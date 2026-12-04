@@ -76,7 +76,8 @@ it because they believe it, and has to rub it out themselves.
 ### Confirmation
 
 - A: any three unconfirmed lease lines that are right confirm together,
-  without the player choosing a batch.
+  without the player choosing a batch. If more than three are right,
+  all of them confirm.
 - B: a chapter's causes confirm together, only when every one is right.
 - C: any three unconfirmed lines that are right in every part confirm
   together. The sheet as a whole is stamped only when it is exactly
@@ -172,7 +173,7 @@ line takes different objects in different moments.
 | I. Beltrán | Post inside the basement door: I. BELTRÁN (9); he is the one whose kit is down there. The poster gives the first name | 2 |
 | K. Adeyemi, R. Adeyemi | One post pile, two parcels (8): K. ADEYEMI's has a potter's-wheel logo, R. ADEYEMI's a ball-of-wool logo. One of that room's two occupants has clay to the elbows (G1); the other knits | 2 |
 | B. Lindqvist | The arch is carved M & B; its builder kneels in front of it (10); only one B on the lease. The truck confirms (11, 13) | 2 |
-| T. Marchetti | Elimination only. He is never named on anything | 11 others |
+| T. Marchetti | Elimination only. He is never named on anything before the epilogue's deposit envelopes | 11 others |
 
 ## The truth
 
@@ -272,7 +273,7 @@ Trap: blaming the wardrobe's owner, or whatever is inside it.
 
 **2. Door frame sawn, pantry room.** Cause: Bart.
 Facts:
-- Present: Bart, Jules.
+- Present: Bart, Jules. Pip, hidden in the wardrobe.
 - Bart kneels at an open toolbox, a handsaw in his hands halfway through
   the door frame. Acorn sticker on the toolbox lid.
 - The wardrobe is half through the doorway. Jules holds its door shut.
@@ -595,6 +596,7 @@ Identity:
 - A character sheet in front of a seated player is that player's. The
   person behind the game screen is the one the roster calls DM.
 - A name badge names the person wearing it.
+- A name painted over a room's door names who lives in that room.
 - Post lying at a room's door is addressed to someone who lives in that
   room. A room with one person's kit set up in it, and one name on its
   post and its poster, is that one person's room.
@@ -649,12 +651,13 @@ Households and closing:
 - Each Schedule C line needs parts from different chapters: existence
   from one calendar week, kind from a photograph, the ending from one
   frozen act.
-- The "how" list has four decoys, and two of them (a kicked door, twice)
-  are things the player watches happen.
+- The "how" list has four decoys, and one of them (a kicked door, in 9)
+  is something the player watches happen. A second door comes off in
+  10a, lifted, not kicked.
 - Two non-relationships that look like relationships, and one
   relationship that looks ended and is not.
 - One hub (stickers) with no key; most lease lines take two or three steps.
-- One tenant never named anywhere.
+- One tenant never named anywhere before the epilogue.
 - Four vantage-only facts: 2 (wardrobe), G1 (handprint), 6 (plank and
   sketchbook), 9 (carving).
 - Chapter 3 is seen out of clock order.
@@ -688,13 +691,19 @@ Households and closing:
 
 ## Open problems
 
-- The solver found draft 6 unique with four readings beyond the listed
-  inferences (name badge, one-occupant room, wardrobe ownership, no line
-  without evidence). Those are now listed above; re-run to confirm none
-  remain.
-- The lease is cheap to brute-force blind (about 60 submissions), and
-  damage and closing follow from it. Consider confirming lease lines in
-  fours, or only alongside a confirmed household.
+- The solver forces 113 of 114 answers from the listed inferences. The
+  last (E2) needed "a name over a door names who lives there", now
+  listed above; re-run to confirm.
+- The lease can be brute-forced blind: about 41 submissions for a
+  careful guesser, 69 at random, and damage and closing follow from it.
+  Confirming in fours raises that to about 168 and 685. Not decided.
+- Section D can be brute-forced in about 11 submissions (everyone alone,
+  then pairings), because each household confirms by itself. Confirming
+  D only as a whole sheet removes this and costs an honest player
+  nothing, since D only becomes solvable at move-out. Not decided.
+- Schedule C is safe from blind guessing (about 97,000 submissions).
+- The lease rests on single facts in two places: S. Quinn on the name
+  badge alone (9), and J. Brandt on the envelope (1) and the cap (G2).
 - The relationship web is cramped at sidebar width in the mockup.
 - "Casual" as a fourth kind was suggested and left out for now; nothing
   in the plot needs it.
