@@ -28,13 +28,14 @@ import {
 } from './clues.ts';
 import { RULES, literal, type Ctx } from './rules.ts';
 
-export type Config = { moments: Set<string>; off: Set<string>; softOff: Set<string>; noSoft?: boolean; variants?: Set<string> };
+// dropObs: single observations to leave out, as "<moment>.<id>" (e.g. "1.pantry-strip").
+export type Config = { moments: Set<string>; off: Set<string>; softOff: Set<string>; noSoft?: boolean; variants?: Set<string>; dropObs?: Set<string> };
 export const fullConfig = (): Config => ({ moments: new Set(MOMENTS), off: new Set(), softOff: new Set() });
 
 export function activeSoft(cfg: Config): Soft[] {
   if (cfg.noSoft) return [];
   return SOFT.filter(s => !cfg.softOff.has(s.id) && s.ms.every(m => m === 'cast' || cfg.moments.has(m)) &&
-    (s.needs ?? []).every(r => !cfg.off.has(r)));
+    (s.needs ?? []).every(r => !cfg.off.has(r)) && (s.obs ?? []).every(o => !cfg.dropObs?.has(o)));
 }
 
 const NF = FACES.length;
@@ -63,6 +64,7 @@ export type Model = {
   rels: P2[]; married: P2[]; declared: P2[]; notDecl: P2[]; kisses: P2[]; continuing: P2[]; noLine: P2[];
   endings: { id: string; who: number; to: number | null; method: string }[];
   aims: Map<string, number>;
+  aimsOther: Map<string, number[]>;
   lessor: number[]; admitter: number[]; shutter: number[]; hideOwner: number[]; notEnding: Set<string>;
   owns: Map<string, number[]>;
   inVehicle: { vehicle: string; obj: string }[];
@@ -82,6 +84,8 @@ function refsOf(c: Con): string[] {
     case 'parcelFor': return ['lease:' + c.lease];
     case 'ending': return c.to ? [c.who, c.to] : [c.who];
     case 'aim': return [c.to];
+    case 'aimOther': return c.among;
+    case 'roomOf': return [c.who];
     case 'calendar': return c.pairs.flat().map(s => 'sticker:' + s);
     default: return [];
   }
@@ -99,7 +103,7 @@ function checkRef(r: string) {
 
 export function constraints(cfg: Config): Con[] {
   const vs = cfg.variants ?? new Set<string>();
-  const obs = OBS.filter(o => cfg.moments.has(o.m) && (!o.variant || vs.has(o.variant)));
+  const obs = OBS.filter(o => cfg.moments.has(o.m) && (!o.variant || vs.has(o.variant)) && !cfg.dropObs?.has(`${o.m}.${o.id}`));
   const ctx: Ctx = { on: r => !cfg.off.has(r), variant: v => vs.has(v) };
   return [
     ...literal(obs),
@@ -161,7 +165,7 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
   const m: Model = {
     unsat: null, cls, leaseCls: LEASE.map(l => C('lease:' + l)), stickerCls: [], notTenant: [], initials: [], parcels: [],
     causes: MOMENTS.map(() => null), rels: [], married: [], declared: [], notDecl: [], kisses: [], continuing: [], noLine: [],
-    endings: [], aims: new Map(), lessor: [], admitter: [], shutter: [], hideOwner: [], notEnding: new Set(), owns: new Map(), inVehicle: [],
+    endings: [], aims: new Map(), aimsOther: new Map(), lessor: [], admitter: [], shutter: [], hideOwner: [], notEnding: new Set(), owns: new Map(), inVehicle: [],
     flags: new Set(), calendar: [], photos: [],
   };
   const pr = (a: string, b: string): P2 => [C(a), C(b)];
@@ -188,6 +192,7 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
         if (p !== undefined && p !== v) fail('two aims for ' + c.id);
         m.aims.set(c.id, v); break;
       }
+      case 'aimOther': m.aimsOther.set(c.id, c.among.map(C)); break;
       case 'lessor': m.lessor.push(C(c.who)); break;
       case 'admitter': m.admitter.push(C(c.who)); break;
       case 'shutter': m.shutter.push(C(c.who)); break;
@@ -200,6 +205,11 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
       case 'photo': m.photos.push(pr(c.a, c.b)); break;
       default: break;
     }
+  }
+  // Furniture carried into a room on move-in day belongs to the room's owner, when that is known.
+  for (const c of cons) {
+    if (c.c !== 'furnitureIn') continue;
+    for (const r of cons) if (r.c === 'roomOf' && r.room === c.room) m.hideOwner.push(C(r.who));
   }
   let ntMask = 0;
   for (const t of m.notTenant) if (popcnt(cls[t].dom) === 1) ntMask |= cls[t].dom;
@@ -414,8 +424,15 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
       if (!T(w)) return null; // an ending is done by a tenant to a tenant
       const aim = m.aims.get(e.id);
       const toC = aim !== undefined ? aim : e.to;
-      if (toC === null) { untargeted.push({ who: w, method: e.method }); continue; }
-      const t = F(toC);
+      let t: number | null = toC === null ? null : F(toC);
+      const among = m.aimsOther.get(e.id);
+      if (among) {
+        const fs = [...new Set(among.map(F))];
+        if (!fs.includes(w)) return null; // the doer must be one of the room's occupants
+        const rest = fs.filter(f => f !== w);
+        if (rest.length === 1) { if (t !== null && t !== rest[0]) return null; t = rest[0]; }
+      }
+      if (t === null) { untargeted.push({ who: w, method: e.method }); continue; }
       if (!T(t) || t === w) return null;
       const k = pk(w, t);
       if (baseEnd.has(k)) return null;

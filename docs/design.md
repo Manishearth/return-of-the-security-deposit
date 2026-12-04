@@ -258,7 +258,7 @@ Facts:
 - Jules stands in the middle of the hall in helmet and raincoat, one arm
   pointing at the pantry door, a tote bag on the other shoulder with a
   sketchbook sticking out of it. A hand-painted banner reads WELCOME
-  JULES. A strip of the same painted paper on the pantry door reads
+  JULES. A strip of the same painted paper over the pantry door reads
   JULES. Everyone not carrying is turned towards Jules. Dev's arm is round
   Jules.
 - Margo holds the house binder, open. Gold star sticker on its cover.

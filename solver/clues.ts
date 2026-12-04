@@ -122,8 +122,8 @@ export const CLOSING: Record<string, string> = {
 // Variants: stricter/looser literal readings, each tested once by check.ts.
 export const VARIANTS: Record<string, string> = {
   'peeled-flame': 'the flame sticker Saoirse is peeling (9) is still on the kick drum the lanky figure plays',
-  'strong-not-relationship': '"Standing close, sharing a vehicle ... is not a relationship" read as: such a pair has no line',
-  'single-entries-no-line': '"Two single entries on one day are not a pair" read as: no line at all (not just not declared)',
+  'strong-not-relationship': '"Standing close, sharing a vehicle ... is not evidence of a relationship" misread as: such a pair has no line',
+  'single-entries-no-line': '"Two single entries on one day are not a declared couple" misread as: no line at all',
   'scarf-aimed-at-hanne': 'the scarf act (12) is aimed at the person it is wound round (and the gift rule is not applied)',
 };
 
@@ -171,6 +171,8 @@ export type Obs = B & (
   | { k: 'aimHint'; act: string; to: string }                    // variant only: a literal target for an untargeted act
   | { k: 'poster'; room: string; name: string }                  // a name on a poster on the room's door
   | { k: 'carriedTowards'; obj: string; room: string }           // furniture carried towards a room
+  | { k: 'throughDoor'; obj: string; room: string }              // furniture half through a room's doorway
+  | { k: 'doorName'; room: string; name: string }                // a name painted on a room's door
   | { k: 'pointsAt'; who: string; room: string }
   | { k: 'mattressFrom'; act: string; room: string }             // the room the mattress comes out of
   | { k: 'roomPhoto'; room: string; a: string; b: string }       // a wedding photograph in or at a room
@@ -209,6 +211,9 @@ export const OBS: Obs[] = [
   { m: '1', id: 'photo-room', k: 'roomPhoto', room: 'front hall', a: 'face:tallest', b: 'face:widest' }, // "On the wall" of the hall
   { m: '1', id: 'towards', k: 'carriedTowards', obj: 'wardrobe', room: 'pantry room' },
   { m: '1', id: 'points', k: 'pointsAt', who: 'face:curly', room: 'pantry room' },
+  // "A strip of the same painted paper on the pantry door reads JULES."
+  { m: '1', id: 'pantry-strip', k: 'doorName', room: 'pantry room', name: 'JULES' },
+  { m: '1', id: 'climbing-helmet', k: 'holds', who: 'face:braid', obj: 'climbing helmet', how: 'holds' }, // "a climbing helmet in her hand"; its flame sticker is seen in 13
   { m: '1', id: 'envelope', k: 'envelopeBadge', lease: 'J. Brandt', badge: 'winged' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
@@ -218,11 +223,12 @@ export const OBS: Obs[] = [
   cause('2', 'face:widest'),
   { m: '2', id: 'toolbox', k: 'holds', who: 'face:widest', obj: 'toolbox', how: 'kneels at' },
   { m: '2', id: 'toolbox-acorn', k: 'mark', obj: 'toolbox', sticker: 'acorn' },
+  { m: '2', id: 'in-doorway', k: 'throughDoor', obj: 'wardrobe', room: 'pantry room' }, // "half through the doorway"
   { m: '2', id: 'shut', k: 'holdsShut', who: 'face:curly', obj: 'wardrobe' },
   { m: '2', id: 'helmet-rainbow', k: 'mark', obj: 'bike helmet', sticker: 'rainbow' }, // worn by nobody stated
   // vantage: a curly-haired face in a grey hood inside the wardrobe; the curly adult is outside holding
   // the door, so by body this is the teen.
-  { m: '2', id: 'hideout', k: 'hides', who: 'face:teen', place: 'wardrobe' },
+  { m: '2', id: 'hideout', k: 'hides', who: 'face:teen', place: 'wardrobe' }, // Present line also lists "Pip, hidden in the wardrobe"
 
   // ---- G1. Ceiling light pulled down ----
   cause('G1', 'face:longhair'),
@@ -262,6 +268,7 @@ export const OBS: Obs[] = [
   // ---- 6. Torn screen, back door ----
   cause('6', 'cat'),
   close('6', 'widest', 'curly', 'two heads close together through the basement window'),
+  { m: '6', id: 'binder', k: 'holds', who: 'face:tallest', obj: 'binder', how: 'dropped at feet' },
   { m: '6', id: 'plank', k: 'scene', text: 'low vantage: plank, tape measure, sawdust, sketchbook open at an arch' },
 
   // ---- 7. Wine stain ----
@@ -273,6 +280,12 @@ export const OBS: Obs[] = [
   cause('8', 'face:tallest'),
   { m: '8', id: 'mattress', k: 'act', who: 'face:tallest', to: null, aim: 'none', method: M.mattress }, // her back to Bart
   { m: '8', id: 'mattress-room', k: 'mattressFrom', act: 'mattress', room: 'big bedroom' },
+  // "Post at that bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST."
+  { m: '8', id: 'okafor-post', k: 'postAt', lease: 'M. Okafor', room: 'big bedroom' },
+  { m: '8', id: 'lindqvist-post', k: 'postAt', lease: 'B. Lindqvist', room: 'big bedroom' },
+  // "one pile of post. Two parcels: K. ADEYEMI ...; R. ADEYEMI ..."
+  { m: '8', id: 'k-post', k: 'postAt', lease: 'K. Adeyemi', room: 'adeyemi door' },
+  { m: '8', id: 'r-post', k: 'postAt', lease: 'R. Adeyemi', room: 'adeyemi door' },
   { m: '8', id: 'photo-room', k: 'roomPhoto', room: 'adeyemi door', a: 'face:afro', b: 'face:round' }, // "outside another door"
   { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: 'face:widest', aim: 'held-out', method: M.made },
   { m: '8', id: 'shelf-out', k: 'heldOut', who: 'face:shortest', obj: 'shelf', to: 'face:widest' },
@@ -308,6 +321,7 @@ export const OBS: Obs[] = [
   { m: '9', id: 'post', k: 'postAt', lease: 'I. Beltrán', room: 'basement' },
   { m: '9', id: 'kit', k: 'kitIn', who: 'face:lanky', room: 'basement' },
   { m: '9', id: 'poster', k: 'scene', text: 'gig poster on the door: IGNACIO BELTRÁN TRIO' },
+  { m: '9', id: 'dust-sheet', k: 'scene', text: 'something tall under a dust sheet; from behind it only: carved "& B" and "XX"' },
 
   // ---- 10. Pergola burnt ----
   cause('10', 'face:teen'),
@@ -321,6 +335,7 @@ export const OBS: Obs[] = [
   cause('10a', 'face:round'),
   { m: '10a', id: 'shed-door', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.kick }, // door held clear of its frame ("a kicked door, twice")
   close('10a', 'lowbun', 'round', 'her hand on his shoulder'),
+  { m: '10a', id: 'wheel-chilli', k: 'mark', obj: "potter's wheel", sticker: 'chilli' }, // shed: kiln, wheel, shelf of dice
   { m: '10a', id: 'clothes', k: 'scene', text: 'afro-puff figure in the olive gown; long-haired figure in the striped smock' },
 
   // ---- 11. Side fence flattened ----
@@ -402,6 +417,9 @@ export type Con =
   | { c: 'noLine'; a: string; b: string }
   | { c: 'ending'; id: string; who: string; to: string | null; method: string }
   | { c: 'aim'; id: string; to: string }
+  | { c: 'aimOther'; id: string; among: string[] }                 // the act's doer is one of these; it is aimed at the other
+  | { c: 'roomOf'; room: string; who: string }                     // the room is this person's
+  | { c: 'furnitureIn'; obj: string; room: string }                // carried into the room on move-in day: the room owner's
   | { c: 'notEnding'; id: string }
   | { c: 'shutter'; who: string }                                  // holds the hiding place shut
   | { c: 'hideOwner'; who: string }                                // owns the hiding place
@@ -418,15 +436,14 @@ export type Con =
 // needs: rules that must be on for the reading to apply.
 // ---------------------------------------------------------------------------
 
-export type Soft = { id: string; ms: string[]; soft: string; needs?: string[]; c: Con[]; group: 'identity' | 'C' | 'closing' };
+// obs: observations ("<moment>.<id>") the reading reads; dropping one switches the reading off.
+export type Soft = { id: string; ms: string[]; soft: string; needs?: string[]; obs?: string[]; c: Con[]; group: 'identity' | 'C' | 'closing' };
 
 export const SOFT: Soft[] = [
   // ---- identity ----
   { id: '8.sunroom-hers', group: 'identity', ms: ['8'], needs: ['post-at-door'],
     c: [{ c: 'livesIn', who: 'face:shortest', room: 'sunroom' }, { c: 'oneOccupant', room: 'sunroom' }],
     soft: 'the shortest figure standing at the sunroom door read as its only occupant (no kit of hers is shown in it)' },
-  { id: '9.gig-poster', group: 'identity', ms: ['9'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
-    soft: 'IGNACIO BELTRÁN TRIO on the basement door read as the drummer behind the kit' },
   { id: '14.deduction', group: 'identity', ms: ['1', '14'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
     soft: 'LESS FRONT HALL GOUGE on BELTRÁN\'s envelope read as Beltrán having caused 1 (a deduction shows liability, not agency)' },
   { id: '11.truck', group: 'identity', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
@@ -439,12 +456,7 @@ export const SOFT: Soft[] = [
     soft: '"Rainbow sticker on the bike helmet" (2) read as the helmet the curly figure wears in 1; 2 does not say anyone wears it' },
 
   // ---- closing ----
-  { id: '1.pantry-is-newcomers', group: 'closing', ms: ['1', '2'], needs: ['newcomer-furniture'], c: [{ c: 'hideOwner', who: 'face:curly' }],
-    soft: 'the pantry room read as the newcomer\'s room: in 1 the curly figure only points at its door while the wardrobe is carried "towards" it; no Facts bullet says whose room it is' },
-
   // ---- Schedule C ----
-  { id: '8.back-to-bart', group: 'C', ms: ['8'], c: [{ c: 'aim', id: 'mattress', to: 'face:widest' }],
-    soft: 'the mattress drag read as aimed at the widest figure, to whom her back is turned' },
   { id: '6.woodwork', group: 'C', ms: ['6'], c: [{ c: 'noLine', a: 'face:widest', b: 'face:curly' }],
     soft: 'plank, tape measure, sawdust and the arch drawing (6, low vantage) read as proving there is no relationship; no visible fact shows a negative' },
 ];
@@ -494,11 +506,9 @@ export const INTENDED = {
 
 // Contradictions and gaps found in design.md while encoding. Printed by check.ts.
 export const GAPS: string[] = [
-  '1/2 (E2): "Furniture carried into the newcomer\'s room" needs the pantry room to be the newcomer\'s. Facts show the curly figure pointing at the pantry door while the wardrobe is carried "towards" it; no bullet says whose room it is. Without that reading E2 is any of the 12 tenants (the only answer not forced).',
-  '8: the mattress rule needs "that bedroom\'s wedding photograph", but no Facts bullet puts a wedding photograph in the big bedroom: the tallest/widest one is on the front-hall wall (1), the other is outside the Adeyemis\' door (8). The rule never fires; line 1 is forced instead by elimination (every ending shown + continuing couples touch at move-out).',
-  '12: the gift rule\'s "whose colour it is" is not encoded: after 10a the afro-puff figure wears the olive gown, so by colour the scarf is hers in 12; the measuring in G2 alone points to the long-haired figure. Harmless to the solver (line 10 is already ended by the ring), risky for players.',
+  '1: the door-name inference says a name painted "over" a room\'s door; moment 1\'s Facts put the JULES strip "on the pantry door". Encoded as the same thing; align the wording.',
   '9: if the flame sticker being peeled still counts as on the drum the lanky figure plays, held-sticker makes flame his: contradiction (variant peeled-flame).',
-  '"Two single entries on one day are not a pair" must mean "not a declared couple"; read as "no relationship" it deletes line 12. "Standing close, sharing a vehicle ... is not a relationship" must mean "is not evidence"; read as "no line" it deletes lines 4, 8, 12, 13. Both rules do no work in the solver.',
+  'Variants single-entries-no-line and strong-not-relationship test readings the design now rules out in words ("not a declared couple, whatever else they may be"; "not evidence of a relationship"). Both still empty the solution set if misread.',
   'Partial scopes: "continuing couples touch at move-out" and "a line needs evidence" only make sense once 13 (and every calendar page) has been seen; applied earlier they contradict the form\'s E3 "(two)". The solver gates them.',
   '13: "Bart, by the truck, still wears his wedding ring" invites reading line 1 as continuing; no listed inference addresses it.',
 ];

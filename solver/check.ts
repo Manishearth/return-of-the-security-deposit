@@ -1,6 +1,7 @@
 // CLI: node solver/check.ts [--without <ids>] [--only <ids>] [--no-rule <name[,name]>] [--variant <name[,name]>]
 //   ids: moment ids (1,2,G1,...,14) or chapter names (ch1..ch6, epilogue), comma-separated.
 //   --without drops those moments' observations and soft readings; --only keeps only those.
+//   --without also takes single observations as <moment>.<id> (e.g. 1.pantry-strip) and soft-reading ids.
 //   --no-rule switches off named intended-inference rules (see rules.ts; --no-rule list prints them).
 //   --variant switches on a stricter/looser literal reading (see VARIANTS in clues.ts; --variant list).
 //   All flags also accept --flag=value.
@@ -38,15 +39,25 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (noRule.includes('list')) { for (const r of RULES) console.log(`${r.name.padEnd(20)} ${r.text}`); process.exit(0); }
 if (variants.includes('list')) { for (const [k, v] of Object.entries(VARIANTS)) console.log(`${k.padEnd(26)} ${v}`); process.exit(0); }
-for (const w of [...without, ...only]) if (!MOMENTS.includes(w)) { console.error(`unknown moment "${w}"; moments: ${MOMENTS.join(' ')}\n${usage}`); process.exit(2); }
+// --without also takes a single observation "<moment>.<id>" (ids in clues.ts OBS) or a soft-reading id.
+const dropObs = new Set<string>(), dropSoft = new Set<string>();
+for (let i = without.length - 1; i >= 0; i--) {
+  const w = without[i];
+  if (MOMENTS.includes(w)) continue;
+  if (SOFT.some(s => s.id === w)) dropSoft.add(w);
+  else if (OBS.some(o => `${o.m}.${o.id}` === w)) dropObs.add(w);
+  else continue;
+  without.splice(i, 1);
+}
+for (const w of [...without, ...only]) if (!MOMENTS.includes(w)) { console.error(`unknown moment, observation or soft reading "${w}"; moments: ${MOMENTS.join(' ')}\n${usage}`); process.exit(2); }
 for (const r of noRule) if (!RULE_NAMES.includes(r)) { console.error(`unknown rule "${r}"; rules: ${RULE_NAMES.join(' ')}`); process.exit(2); }
 for (const v of variants) if (!(v in VARIANTS)) { console.error(`unknown variant "${v}"; variants: ${Object.keys(VARIANTS).join(' ')}`); process.exit(2); }
 
 let moments = new Set(MOMENTS);
 if (only.length) moments = new Set(only);
 for (const w of without) moments.delete(w);
-const base: Config = { moments, off: new Set(noRule), softOff: new Set(), variants: new Set(variants) };
-const flagged = only.length + without.length + noRule.length + variants.length > 0;
+const base: Config = { moments, off: new Set(noRule), softOff: dropSoft, variants: new Set(variants), dropObs };
+const flagged = only.length + without.length + noRule.length + variants.length + dropObs.size + dropSoft.size > 0;
 
 // ---- display ----
 const KEYS = answerKeys();
@@ -104,7 +115,7 @@ const lostFrom = (ref: Map<string, string>, f: Map<string, string>) => [...ref].
 
 // ======================================================================
 const { a: full, forced: fullForced } = summary(flagged
-  ? `Scope: ${only.length ? 'only ' + only.join(',') : 'all moments'}${without.length ? ' minus ' + without.join(',') : ''}${noRule.length ? '; rules off: ' + noRule.join(',') : ''}${variants.length ? '; variants: ' + variants.join(',') : ''}`
+  ? `Scope: ${only.length ? 'only ' + only.join(',') : 'all moments'}${without.length ? ' minus ' + without.join(',') : ''}${dropObs.size + dropSoft.size ? ' minus ' + [...dropObs, ...dropSoft].join(',') : ''}${noRule.length ? '; rules off: ' + noRule.join(',') : ''}${variants.length ? '; variants: ' + variants.join(',') : ''}`
   : 'All rules, all facts, all soft readings', base);
 
 if (flagged) {
@@ -303,14 +314,38 @@ console.log('Blind = every rule off, no soft readings, literal Facts only. Infor
     }
     return e;
   };
-  const dBlind = dCost(() => undefined), dInf = dCost(l => hard.domains.get('D:' + l));
+  // Blind D, better strategy: everyone alone first (the one who stays confirms), then random
+  // pairings (a triple if odd) of the rest, never repeating a block that failed.
+  const simD = (trials = 3000) => {
+    const truth = new Set(INTENDED.households.map(g => g.map(l => LEASE.indexOf(l)).sort((a, b) => a - b).join(',')));
+    const key = (b: number[]) => [...b].sort((a, c) => a - c).join(',');
+    let tot = 0;
+    for (let t = 0; t < trials; t++) {
+      let open = LEASE.map((_, i) => i).filter(l => !truth.has(String(l)));
+      const failed = new Set<string>(); let rounds = 1;
+      while (open.length) {
+        rounds++;
+        let blocks: number[][] = [open];
+        if (open.length > 3) for (let tries = 0; tries < 500; tries++) {
+          const o = [...open].sort(() => rnd() - 0.5); blocks = [];
+          let i = 0; if (o.length % 2) { blocks.push(o.slice(0, 3)); i = 3; }
+          for (; i < o.length; i += 2) blocks.push(o.slice(i, i + 2));
+          if (blocks.every(b => !failed.has(key(b)))) break;
+        }
+        for (const b of blocks) { if (truth.has(key(b))) open = open.filter(l => !b.includes(l)); else failed.add(key(b)); }
+      }
+      tot += rounds;
+    }
+    return tot / trials;
+  };
+  const dBlind = Math.min(dCost(() => undefined), simD()), dInf = dCost(l => hard.domains.get('D:' + l));
   const eSize = (k: string) => { const d = hard.domains.get(k); return !d || [...d].some(v => v.startsWith('~')) ? 66 : d.size; };
   const eBlind = (12 * 12 * 66 + 1) / 2, eInf = (eSize('E:lessor') * eSize('E:admitter') * eSize('E:breach') + 1) / 2;
   const rows: [string, number, number, string][] = [
     ['A lease (any 3 right confirm)', aBlind, aInf, `informed per-line candidates ${hardCands.map(c => c.length).join('/')}`],
     ['B damage (per chapter)', bBlind, bInf, 'blind: 13 options per tenant act; after A confirms, B is 1 per chapter'],
-    ['C Schedule C (threes, last alone, stamp)', cBlind, cInf, `blind: ${perLine} options per line, 66 pairs; with pairs known ${Math.round(cBlindKnownPairs)}; informed options per line ${cInfOpts.join('/')}`],
-    ['D households (whole household)', dBlind, dInf, 'subset guessing, lowest unconfirmed tenant first'],
+    ['C Schedule C (threes, last alone, stamp)', cBlindKnownPairs, cInf, `blind: ${perLine} options per line; drawing all 66 lines is free, so pairs are effectively known (one at a time: ${Math.round(cBlind)}); informed options per line ${cInfOpts.join('/')}`],
+    ['D households (whole household)', dBlind, dInf, 'blind: everyone alone, then pairings; informed: subset guessing, lowest unconfirmed tenant first'],
     ['E closing (all three)', eBlind, eInf, 'readable only after A and B confirm'],
   ];
   for (const [n, b, i, why] of rows) console.log(`  ${n.padEnd(42)} blind ~${String(Math.round(b)).padStart(7)}   informed ~${String(Math.round(i)).padStart(5)}   ${why}`);
