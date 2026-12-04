@@ -1,4 +1,4 @@
-# Art brief for image generation (for design draft 3)
+# Art brief for image generation (for design draft 4)
 
 Working notes for generating the art with an image model (ChatGPT). Work
 through it top to bottom: the sections are in the order the images should be
@@ -6,8 +6,15 @@ made. Each section lists what to generate, the prompt to use, and what to
 check before accepting a result.
 
 The cast, the style and the props can be generated without knowing the
-plot. The sections on the clothes swap, the scarf and the pose list give
-parts of the solution away and are marked.
+plot. The sections on the clothes swap, the scarf, the pose list and the
+readable props (lettering and sticker placements) give parts of the solution
+away and are marked.
+
+Design draft 4 lists the "Facts" of every moment: the things the player can
+see. Its rule is that anything not under Facts cannot be seen. Poses, props,
+stickers and lettering follow those lists exactly. Where a figure is present
+but the Facts do not describe it, its pose is invented and kept neutral (see
+the pose list).
 
 ## What the game needs
 
@@ -17,9 +24,12 @@ paper-theatre cutout (a "card") standing in that space. The assets are:
 
 1. Reference sheets: one per person, plus Pip, Veto and the firefighter.
 2. Pose cutouts: one card per person per moment, in a fixed facing.
-3. Identity props: calendar stickers, character sheets and roster, food-label
-   tape, post, the crew tag, the hospital badge, the ledger.
-4. Scene props: small objects the scenes need (a griddle, a spade, a jar).
+3. Identity props: the stickers (the central identity key), character sheets
+   and roster, the bin rota, the chore wheel, the house agreements poster,
+   post, the crew tag, the hospital badge on its lanyard, the gig poster and
+   kick drum head, the ledger.
+4. Scene props: small objects the scenes need (a griddle, a spade, a jar,
+   a toolbox, moving boxes).
 5. Notebook sketches: one head-and-shoulders drawing per face, uncaptioned.
 
 All lettering is added afterwards, in an editor or in code (see "Readable
@@ -59,9 +69,10 @@ For props, drop the sentences about faces, proportions and feet.
   below). It is how players track a person across scenes.
 - Draw every "never without" item where it can be seen from the side the
   card is drawn on, so it survives mirroring (see "Facing").
-- Nothing that carries lettering (badge, tag, sheets, labels) is drawn with
-  text. It is drawn blank and the text is added as a separate decal, so it
-  is not reversed when a card is mirrored.
+- Nothing that carries lettering or a sticker (badge, tag, sheets, rota,
+  posters, boxes) is drawn with text or the sticker. It is drawn blank and
+  the text or sticker is added as a separate decal, so it is not reversed
+  when a card is mirrored.
 
 ## Cast
 
@@ -94,7 +105,7 @@ can be changed, but keep them fixed once a sheet is approved.
 |---|---|---|---|---|---|
 | Pip | he | 82, skinny teenager | Grey #8E8C88 | Jules's younger brother, late teens, same skin and curls as Jules, grey hoodie, grey socks, no shoes indoors | Grey socks; something to eat in one hand |
 | Veto | he | 24 at the shoulder (knee-high) | Ink brown #1F1B16 | Lean black cat, permanently unimpressed | One torn ear (a notch out of the left ear; draw it on the visible side) |
-| Firefighter | she | 94, broad in turnout gear | Charcoal #3B3833 | Turnout coat and trousers with two cream reflective bands, white helmet, boots | The white helmet (Pip wears it, borrowed, in moment 12) |
+| Firefighter | she | 94, broad in turnout gear | Charcoal #3B3833 | Turnout coat and trousers with two cream reflective bands, white helmet, boots | The white helmet |
 
 Pip's grey and the firefighter's charcoal are deliberately not signature
 colours: neither is on the lease.
@@ -174,8 +185,8 @@ ear on the left ear (visible in the right profile once mirrored, see below).
 ## Facing
 
 Cards do not turn to face the camera. Each card is placed with a fixed
-direction in the scene, and in several moments (G2, 6, 7, 10, 12) the clue
-is who is turned towards whom. A card can be drawn in one of five views:
+direction in the scene, and in several moments (1, G2, 8, 10, 10a and 12)
+the clue is who is turned towards whom. A card can be drawn in one of five views:
 
 | View | What the player sees from the other side of the card | Images per pose |
 |---|---|---|
@@ -242,15 +253,26 @@ prompts free of spoilers.
 
 ## Identity props
 
-The design has no house-wide marking system, only several small ones. The
-ones that need art are below. Generate them blank; lettering comes later.
+The house has one marking system: everyone marks their things with their
+own sticker and uses it on the kitchen calendar. Most identity clues in the
+game are a sticker on an object, so the stickers come first and get the
+strictest test. The other identity props are below. Generate them blank;
+lettering and stickers are added later as decals.
 
 ### Calendar stickers (one sheet)
 
 Twelve stickers on one sheet so they match: star, acorn, mushroom, chilli,
 ball of yarn, skull, lightning bolt, twenty-sided die, flame, aeroplane,
-leaf, rainbow. They appear on the kitchen calendar and on one or two
-personal items each (the starter jar lid, a box, a stack of moving boxes).
+leaf, rainbow. They appear on the kitchen calendar, the game roster, the
+bin rota and the chore wheel, and on personal props: a binder, a toolbox, a
+wood-stain tin, a jar lid, a kick drum, a badge lanyard, a roller bag, a
+cardboard box and the moving boxes. Which sticker goes where is under
+"Readable props", after the spoiler line.
+
+A sticker is only useful if the player can name it at the size it appears
+in the 3D scene: a small patch on a prop, often at an angle, seen from the
+spot where the player can also tell who is holding it. The shape alone has
+to do it.
 
 They must not be in signature colours: there is no key to the stickers
 anywhere, and a sticker coloured like its owner would be one. Natural
@@ -267,65 +289,141 @@ Dev's mustard first.
 > skull, lightning bolt, twenty-sided die, flame, aeroplane, leaf, rainbow.
 > Same size, evenly spaced, front-on.
 
-Shrink each to 24 px in the editor before accepting. Pairs likely to be
-confused at that size, and what to exaggerate:
+Shape rules:
 
-- Flame, leaf, chilli (all teardrops): flame with three separate tongues,
-  leaf with a centre vein and a stalk, chilli curved like a hook with a
-  stem cap.
-- Acorn and mushroom: acorn pointed at the bottom with a cross-hatched cup;
-  mushroom a wide dome with three spots on a thick stem.
-- Skull and ball of yarn (both round): skull with two big eye holes and a
-  jaw step; yarn with crossing wound lines and a loose tail.
-- Star and twenty-sided die: die drawn as a hexagon with an inner
-  triangle, no spikes.
-- Rainbow in one colour: three concentric arcs with gaps between them.
+- Every sticker must be told apart by its outline alone. Interior detail
+  (veins, spots, wound lines, eye holes) disappears at scene size, so it may
+  help but must never be the only difference between two stickers.
+- The cream border is the same thickness on all twelve, about a twelfth of
+  the sticker's width, so every sticker separates from whatever it is stuck
+  on (navy drum, cream binder, cardboard).
+- Each sticker is a single closed shape: no loose parts that break up at
+  small size.
+
+Pairs likely to be confused, and what to exaggerate in the outline:
+
+- Flame, leaf, chilli (all teardrops): flame with three separate tongues
+  notched into the top; leaf a symmetric almond with a pointed tip and a
+  stalk sticking out of the base; chilli curved like a hook with a stem cap.
+- Acorn and mushroom: acorn a pointed nut, longer than its cap, with a nub
+  on top of the cap; mushroom a round dome at least twice the width of a
+  short straight stem with a flat base.
+- Skull and ball of yarn (both round): skull with a jaw step (the jaw
+  clearly narrower than the cranium); yarn a circle with a loose tail
+  trailing out to one side.
+- Star and twenty-sided die: star with five sharp points; die a plain
+  hexagon, no spikes, with an inner triangle as cream lines.
+- Rainbow in one colour: three concentric arcs; at small size it may close
+  into a solid arch, which is still unique.
+- Lightning bolt: two sharp zigzags, clearly taller than wide.
+- Aeroplane: seen from directly above, swept wings and tail, so it reads as
+  a cross; not a side view.
+
+Placing stickers in the scene:
+
+- Make them bigger than real stickers: about palm-sized on hand-held props,
+  larger on a drum head or a box side.
+- Put the sticker on the face of the prop that looks at the vantage where
+  it is meant to be read, never on a top or underside seen only at a steep
+  angle. Keep that face within about 45 degrees of facing the camera.
+- An object with a sticker that a figure holds (binder, jar, box, tin, bag)
+  is a separate prop, not painted into the figure's card, so it can be
+  angled to the vantage whatever the figure's facing.
+- Stickers are flat-coloured decals with no lighting or shading on them.
+- One sticker per object unless the Facts put several on it (the roster,
+  rota, chore wheel and calendar).
+
+Acceptance test, all three steps, before any sticker is used:
+
+1. On the sheet: shrink each sticker to 16 px and fill it solid (no
+   interior lines, no border). Someone who has seen the full sheet once must
+   name all twelve. Then repeat at 24 px with the border.
+2. Foreshortened: squash each to 70% width (about 45 degrees off face-on)
+   and repeat step 1 at 24 px.
+3. In the engine: for every sticker placement in the slice, take a
+   screenshot from the vantage where it is meant to be read, at the lowest
+   supported resolution. The sticker must cover at least 24 px across, and
+   someone who has not seen the placement list must name it. If not,
+   enlarge it, move it to a face-on surface, or redraw the shape.
+
+If the star is gold, check it against Dev's mustard in greyscale and in the
+colour-blindness simulator as well.
 
 ### Character sheets and roster (game night)
 
 - Character sheet: one blank sheet of paper, portrait, with a large empty
   heading band at the top for the character name and some ink doodles of
-  dice and swords below. The name is read from behind the player's chair,
-  so the heading band must take up a quarter of the sheet. One image,
-  reused six times.
-- Party roster: a lined sheet stuck to the fridge with a strip of tape, a
-  two-column table with six rows, and a blank line at the bottom for the
-  signature. One image.
+  swords and shields below (no dice: the die is a sticker shape). The name
+  is read from behind the player's chair, so the heading band must take up
+  a quarter of the sheet and fit the longest name (15 characters) on two
+  lines. One image, reused six times.
+- Party roster: a lined sheet stuck to the fridge with a strip of tape,
+  seven rows, each a wide space for a name and a square at the right end
+  for a sticker. Nothing else on it: no heading, no columns, no signature
+  line. It is read through the kitchen door from the dining room, so the
+  rows are large. One image.
 - Game screen: a folded three-panel cardboard screen, plain, with dragon
   and castle doodles. One image.
 
-### Food-label tape
+### Bin rota
 
-Strips of beige masking tape (#E3D3AE) with torn ends, in three lengths
-(for two-, four- and five-letter names). One sheet. The names are written on
-in code in a marker hand.
+A ruled sheet stuck to the fridge: rows of a wide name space and a square
+for a sticker. The sheet is torn off below the fourth row with a ragged
+edge, so exactly four rows survive. One image.
+
+### Chore wheel
+
+A cardboard disc on the kitchen wall with a paper pointer at the centre,
+divided into equal segments, each with a space for a letter near the rim
+and a square for a sticker. Half of it is hidden by the open fridge door,
+and the visible half must show exactly four segments, so draw eight. The
+hidden segments stay blank. One image.
+
+### House agreements poster
+
+A hand-lettered poster: a heading space and a numbered list of rules, each
+a line of blank space. Only rules 4 and 7 are readable; draw the other rule
+lines as wavy marker strokes that cannot be read as letters. Draw at least
+eight rule lines. One image, used in the kitchen and the basement.
 
 ### Post
 
 One sheet: a long envelope, a square envelope, a padded envelope, a small
 parcel with a blank label, a bundle of envelopes with a rubber band. Piles
-are assembled in code; H. BRANDT's pile in moment 1 is the biggest and
-should include several parcels.
+are assembled in code; J. BRANDT's pile in moment 1 is the tallest and
+should include several parcels. Only the addresses the design gives are
+readable; turn the other labels away or leave them blank.
 
-### Crew tag
+### Crew tag and roller bag
 
 An airline crew luggage tag on a short strap, clipped to the handle of
-Hanne's roller bag: a cream card window in a sky-blue frame. Blank. It must
-be large enough to read from the hall doorway at game-scene distance.
+Hanne's roller bag: a cream card window in a sky-blue frame, with room for
+two lines (the first is 14 characters). Blank. The bag is a separate prop
+with a clear side panel for one sticker. Both must be large enough to read
+from the dining room at game-scene distance.
 
 ### Hospital badge
 
-A clip-on ID card on a short reel, worn on the chest of the scrubs: a small
-square portrait of Saoirse in the same flat style, and a blank space for the
-name. One image.
+A clip-on ID card on a lanyard round the neck, worn on the chest of the
+scrubs: a small square portrait of Saoirse in the same flat style, and a
+blank space for the name. A flat sticker space on the lanyard just above
+the badge, as large as the badge's portrait. One image.
+
+### Gig poster and kick drum head
+
+A band poster for a door: a large blank title band and a flat abstract
+graphic (no sticker shapes, no instruments shaped like them). The kick
+drum's front head: a round cream skin with a blank band-name area and a
+sticker space below it. One image each.
 
 ### Ledger
 
-The house binder (cream cover, ring-bound) and one open double page of the
-rent ledger: surname rows down the left, monthly columns across. Draw the
-binder only; the page is best drawn in code from the puzzle data, with
-marker ticks as thick ink strokes and pencil ticks as thin grey strokes
-(Abernathy's row is pencil).
+The house binder (cream cover, ring-bound, a clear patch on the front cover
+for a sticker) and one open double page of the rent ledger: surname rows
+down the left, monthly columns across. Draw the binder closed and open; the
+page is best drawn in code from the puzzle data, with marker ticks as thick
+ink strokes and pencil ticks as thin grey strokes (the ABERNATHY row is
+pencil).
 
 ### Notebook sketches
 
@@ -335,15 +433,18 @@ from them.
 
 ---
 
-SPOILERS from here on: the swap, the scarf and the pose list give parts of
-the solution away.
+SPOILERS from here on: the swap, the scarf, the pose list and the readable
+props (lettering and sticker placements) give parts of the solution away.
 
 ## The clothes swap
 
-From moment 10a, Kemi and Fitz have swapped outer layers: Kemi wears Fitz's
+In moment 10a, Kemi and Fitz have swapped outer layers: Kemi wears Fitz's
 olive dressing gown and Fitz wears Kemi's striped smock. This holds for
-10a, 11 and 12. Colour now points at the wrong person, on purpose; hair,
-height and build must still identify them.
+10a, 11 and 12 only. Colour now points at the wrong person, on purpose;
+hair, height and build must still identify them. In 12 the figure in the
+olive gown, with the afro puff, is backing away with her elbow through a
+pane of the glazed dining-room door, and causes that damage: she must read
+as Kemi by puff and height alone.
 
 Generate two extra reference sheets (front, back, right profile) for this:
 
@@ -358,13 +459,17 @@ Generate two extra reference sheets (front, back, right profile) for this:
 
 Check them side by side with the normal sheets as black silhouettes: the
 puff against the long hair, and Kemi a head-top clearly above Fitz, must
-read before anyone looks at colour. In moment 13 both are back in their
-own clothes (the design does not say; see the end of this file).
+read before anyone looks at colour. In moment 10 (before the swap) and in
+13 both are in their own clothes; the design states this.
+
+The G1 clay handprint on the back of Fitz's gown (see the pose list) is
+not drawn on the swap sheets or on any card outside G1.
 
 ## Remi's scarf
 
-The scarf is a clock: it is longer every time Remi is seen across the
-weeks. Draw it cream, with a pink (#F0A3C0) band knitted in every
+The scarf orders the chapters: it is longer each week Remi is seen, but
+does not change within one night. The design lists the lengths at its end.
+Draw it cream, with a pink (#F0A3C0) band knitted in every
 forearm-length, so the length can be counted. Until moment 12 it hangs from
 the needles. It is a separate cutout layered on Remi's card, so one pose can
 take different lengths.
@@ -373,13 +478,13 @@ take different lengths.
 |---|---|---|---|
 | 1 | 0 | A few rows long | A hand-width of knitting under the needles; no band yet |
 | G1 | 2 | A forearm long | One forearm-length, ending at the first band |
-| G2 | 2, seconds later | Not stated | Same as G1 (same cutout) |
+| G2 | 2, seconds later | A forearm long (end of design) | Same as G1 (same cutout) |
 | 8 | 5 | Reaches the floor | From the needles at his chest to the floor and pooling slightly: about four bands |
-| 10 | 7 | Trailing behind him | About one and a half times his height, lying on the ground behind him: about eight bands |
-| 10a | 7, minutes later | Not stated; needles still in his fist | Same as 10 |
+| 10 | 7 | Trails three paces behind him | Three of Remi's paces, lying on the ground behind him: about eight bands |
+| 10a | 7, minutes later | Three paces (end of design); both his hands are on the shed door | Same length as 10, trailing from the needles tucked in his cardigan pocket |
 | 11 | 7, same night | Not stated | Same as 10 |
-| 12 | 7, same night | Finished; wound round Hanne's neck over her uniform scarf | Cast off, no needles, tasselled ends: about nine bands, two loops round her neck, ends to her knees |
-| 13 | 9 | Not stated | Finished length, worn by Hanne in the driving seat |
+| 12 | 7, same night | Finished; Remi is winding it round Hanne's neck | Cast off, no needles, tasselled ends: about nine bands; one loop round her neck over her uniform scarf, the rest in Remi's hands |
+| 13 | 9 | Not stated | Not shown: no scarf and no knitting on anyone |
 
 ## Pose list for the first playable slice
 
@@ -389,99 +494,133 @@ Moments 1, 2, G1, G2, 3, 4 and 5. One line per figure per moment, as body
 position and facing. P is a right-profile card (one image); F/B is a
 front/back pair (two images). "Reuse" marks a card that can be the same
 image as the previous moment. Lines marked "invented" fill in people the
-design lists as present but does not describe.
+design lists as present but does not describe. Invented poses stay
+neutral, because the player reads everything on screen as a clue: no
+touching, no gaze or gesture towards a particular person unless the Facts
+give one, no prop carrying a sticker or lettering, and no grouping of
+people by the solution's couples or households.
 
-### 1. Front hall (11 figures; Pip is only a grey sock caught in the wardrobe door)
+### 1. Front hall (12 figures: eleven tenants and Veto; Pip is only a grey sock caught in the wardrobe door; Hanne is absent)
+
+Everyone not carrying the wardrobe is turned towards Jules, so every card
+here is a profile; place each one pointing at Jules.
 
 | Figure | View, facing | Pose |
 |---|---|---|
-| Bart | P, towards the pantry room | Walking forward, knees bent, torso pitched forward, both arms reaching back behind his hips gripping the wardrobe's front edge, head down, shoulders hunched |
-| Nacho | P, towards the pantry room | Stumbling: front knee buckling towards the floor, back leg trailing, torso twisted towards the wall, both hands braced under the wardrobe's rear corner at shoulder height, head thrown back |
-| Jules | P, towards the carriers | Standing, helmet on, one arm fully extended pointing past them, other hand raised palm-out |
-| Dev | P, same way as Jules, half a step behind | Standing, near arm across Jules's shoulders, other hand in his pocket, chin up |
-| Margo | F/B, into the hall | Standing tall, binder open in both hands at chest height, glasses on, head tipped down to read |
-| Remi | P, down the stairs | Sitting on a step, knees together and raised, needles at chest height; scarf: a few rows |
-| Kemi | F/B, into the hall, at one end | Standing, arms folded high, weight on one hip |
-| Fitz | F/B, into the hall, at the other end | Leaning back against the wall, one foot flat on it behind him, gown hanging open, dice bag dangling from one hand |
-| Tamsin (invented) | P, towards the stairs | Walking, a cardboard box on one hip under one arm |
-| Saoirse (invented) | P, up the stairs | One foot on the bottom step, coil of rope over one shoulder, a box in both arms |
-| Wen (invented) | F/B, into the hall | Standing, hugging a potted plant as tall as her torso, peering round one side of it |
+| Bart | P, towards the pantry room (front carrier) | Walking forward, knees bent, torso pitched forward, both arms reaching back behind his hips gripping the wardrobe's front edge, head down, shoulders hunched |
+| Nacho | P, towards the pantry room (rear carrier) | Stumbling: front knee buckled towards the floor, back foot caught under the edge of the doormat, torso twisted towards the wall, both hands braced under the wardrobe's rear corner at shoulder height (that corner is in the plaster), head thrown back |
+| Jules | P, towards the pantry door | Standing in the middle of the hall, helmet on, raincoat, one arm fully extended pointing at the pantry door, other arm at their side |
+| Dev | P, towards Jules, at Jules's side | Standing close, near arm round Jules's shoulders, other hand in his pocket, head turned to Jules |
+| Margo | P, towards Jules | Standing tall, glasses on, holding the binder open at chest height in both hands, head turned to Jules. The binder is a separate prop, its front cover (gold star) angled to the main vantage |
+| Remi | P, towards Jules (on the stairs) | Sitting on a step, knees together and raised, needles at chest height, head up; scarf: a few rows |
+| Kemi (invented) | P, towards Jules | Standing, hands loosely clasped in front |
+| Fitz (invented) | P, towards Jules | Standing, gown hanging open, dice bag at his hip, hands at his sides |
+| Tamsin (invented) | P, towards Jules | Standing, an unmarked cardboard box on one hip under one arm |
+| Saoirse (invented) | P, towards Jules | Standing at the foot of the stairs, coil of rope over one shoulder, an unmarked box in both arms |
+| Wen (invented) | P, towards Jules | Standing, hugging a potted plant as tall as her torso, peering round one side of it |
+| Veto (invented facing) | P, down the stairs | Sitting upright on a stair, tail curled round his feet |
+
+Kemi and Fitz stand at opposite ends of the hall.
 
 ### 2. Pantry room (2 figures and one prop)
 
 | Figure | View, facing | Pose |
 |---|---|---|
-| Bart | P, towards the door frame | Kneeling on one knee, left hand bracing the frame, right arm drawn back at the end of a saw stroke, handsaw in hand |
-| Jules | P, towards Bart | Standing side-on, one arm straight out with the palm flat on the wardrobe door, other hand gripping the tote strap, body leaning into the door, helmet on |
-| Sleeping bag (prop) | Front, seen from inside the room through the wardrobe's back | A bundled sleeping bag with a grey hood showing at the top, no face; a torch beside it |
+| Bart | P, towards the door frame | Kneeling on one knee beside an open toolbox (prop, acorn sticker on the lid, on the face the main vantage sees), left hand bracing the frame, right arm drawn back mid-stroke, handsaw halfway through the frame |
+| Jules | P, towards Bart | Standing side-on, one arm straight out with the palm flat on the wardrobe door holding it shut, other hand gripping the tote strap, body leaning into the door, helmet on |
+| Wardrobe contents (prop) | Front, seen from inside the room through the gap in the wardrobe's back panel only | An unrolled grey sleeping bag, empty; a torch; a crumpled grey hoodie. No person |
 
 ### G1. Dining room, game night (7 figures)
 
+Seats clockwise from Fitz: Remi, Kemi, Tamsin, Dev, Jules, Wen. Each
+player has a character sheet in front of them (see "Readable props").
+
 | Figure | View, facing | Pose |
 |---|---|---|
-| Fitz | F/B, towards the players | Standing on his chair seat, knees slightly bent, both arms flung up and out, head thrown back, gown flying open with the hem swept up over one arm towards the ceiling (the hem round the lamp can be a separate piece) |
-| Kemi | P, towards Fitz's chair | Seated sideways on her chair at the corner next to Fitz, leaning back, arms folded, one leg stretched straight out with the foot resting on the seat of Fitz's chair. This card carries the low-vantage clue: place it so the low vantage at the table end sees it side-on, or redraw as a three-quarter if that vantage is on the table's axis |
-| Remi | F/B, towards the table centre | Seated upright, knitting at chest height; scarf: one forearm, draped over the table edge |
-| Tamsin | F/B, towards the table centre | Seated, leaning back, both hands braced on the table edge, elbows locked, head tilted up |
-| Dev | F/B, towards the table centre | Seated, leaning back, head tipped up, a pencil in one raised hand |
-| Jules | F/B, towards the table centre | Seated, leaning back, both palms raised at shoulder height, helmet on |
-| Wen | F/B, towards the table centre | Seated, shoulders hunched, sleeves over her hands, hands clasped under her chin, looking up |
+| Fitz | F/B, towards the players, behind the game screen | Standing on his chair seat, knees slightly bent, both arms flung up and out, gown flying open with the hem swept up over one arm and wrapped round the pendant lamp (the hem round the lamp can be a separate piece). Long hair falls forward over one shoulder so the upper back is clear. Back image only: a clay handprint (terracotta-grey, Kemi's clay colour) between the shoulders. Place the card so only the vantage behind the game screen sees its back |
+| Remi | F/B, towards the table centre | Seated upright, knitting at chest height; scarf: one forearm, hanging from the needles |
+| Kemi (invented) | F/B, towards the table centre | Seated upright, clay forearms resting on the table either side of her sheet, head tipped up |
+| Tamsin (invented) | F/B, towards the table centre | Seated, leaning back, both hands braced on the table edge, elbows locked, head tilted up |
+| Dev (invented) | F/B, towards the table centre | Seated, leaning back, head tipped up, a pencil in one raised hand |
+| Jules (invented) | F/B, towards the table centre | Seated, leaning back, both palms raised at shoulder height, helmet on |
+| Wen (invented) | F/B, towards the table centre | Seated, shoulders hunched, sleeves over her hands, hands clasped under her chin, looking up |
 
 The seated players are F/B because their character sheets are read from
 behind their chairs: each must be identifiable from the back by hair and
-headgear alone (cap, buzzcut, bun, helmet, bob).
+headgear alone (cap, puff, buzzcut, bun, helmet, bob). The invented
+reactions all look up at the lamp, at nobody.
 
 ### G2. Same room, seconds later (9 figures)
 
 | Figure | View, facing | Pose |
 |---|---|---|
-| Fitz | F/B, towards the table | Crouched on his chair seat, both hands reaching down towards the table, gown fallen back to the floor |
-| Kemi | P, towards the hall doorway (Hanne) | Standing a full pace from Fitz's chair, arms at her sides, chin raised, weight on the back foot |
+| Fitz (invented) | P, towards the table | Standing on his chair seat, arms dropped, gown fallen back to hang straight. Profile, so the handprint (not in G2's Facts) is not seen |
+| Kemi | P, towards the hall doorway (Hanne) | Seated, torso and head twisted round towards the doorway, hands on the table |
 | Remi | P, towards Fitz | Seated, torso twisted round to Fitz, needles frozen mid-stitch at chest height; scarf: same as G1 |
-| Hanne | F/B, into the room | Standing in the doorway, roller bag handle in one hand behind her (crew tag on the handle), other hand halfway to lifting her cap off |
-| Veto | P, away from the lamp | Full-stretch running leap, tail straight out, ears flat |
+| Hanne | F/B, into the room | Standing in the hall doorway in uniform, mid-step, one hand behind her pulling the roller bag. The bag is a separate prop beside her, its side panel (aeroplane sticker) and the crew tag on its handle turned to the main vantage |
+| Veto | P, towards the candle | Standing on the table, one forepaw on a toppling candle (prop); the map under it alight |
 | Tamsin | Reuse G1 | |
 | Dev | Reuse G1 | |
 | Jules | Reuse G1 | |
 | Wen | Reuse G1 | |
 
-### 3. Kitchen, 3:10 (2 figures)
+The pendant lamp lies on the table.
+
+### 3. Kitchen, 6:40 (3 figures)
 
 | Figure | View, facing | Pose |
 |---|---|---|
-| Pip | P, towards the counter | Standing in hoodie and grey socks, hood down, right arm raised with a spatula mid-flip, left hand holding a pancake at his mouth with a bite out of it |
+| Dev | F/B, into the kitchen | Standing, head bowed, both hands just opened at waist height, palms down, fingers spread. The jar (prop, lid on, empty and dry, mushroom sticker on the lid turned to the main vantage) hangs in mid-air below his hands; the cracked tile is a floor decal under it |
+| Margo | P, towards the counter, behind Dev | Standing, cream rubber gloves, spray bottle in one hand aimed down at floury paw prints on the counter, other arm at her side |
+| Veto | P, facing away from Dev and the counter | Sitting upright on the floor behind the flour sack (prop), tail wrapped round his feet; head and back show over the sack. Paws not floured |
+
+Decals: floury paw prints on the counter leading to the fruit bowl; floury
+sock prints on the floor from the counter out to the hall. On the fridge,
+the bin rota; on the wall, the chore wheel, half hidden by the open fridge
+door; the house agreements poster.
+
+### 4. Kitchen, 3:10 (2 figures)
+
+| Figure | View, facing | Pose |
+|---|---|---|
+| Pip | P, towards the counter | Standing at a griddle set on the counter, hood down, sleeves pushed up, forearms white with flour to the elbows, grey socks floured, one hand holding a pancake at his mouth with a bite out of it, other hand resting on the counter. A pancake stack as tall as his arm beside the griddle |
 | Jules | F/B, into the kitchen towards Pip | Standing in the doorway, both hands pressed flat over the mouth, elbows up, knees locked; helmet clipped to the tote |
 
-### 4. Kitchen, 6:40 (3 figures)
-
-| Figure | View, facing | Pose |
-|---|---|---|
-| Dev | F/B, into the kitchen | Standing, head bowed looking at his feet, arms hanging slightly away from his sides, palms open, fingers spread |
-| Margo | P, towards the counter, behind Dev | Standing, cream rubber gloves, spray bottle raised at shoulder height in one hand and aimed forward, other hand on hip |
-| Veto | P, towards the fruit bowl | Sitting upright on the counter, one forepaw raised; paws white with flour (paint the paw tips cream on a copy of the card) |
+Beside Pip: the same jar, open, scraped out, a crusted spatula standing in
+it. The lid is not in the Facts and is not shown, so the jar's shape must
+match moment 3 exactly. Scorch decal on the counter under the griddle.
 
 ### 5. Garden, 8:15, raining (3 figures)
 
 | Figure | View, facing | Pose |
 |---|---|---|
-| Tamsin | P, towards Dev | Standing, one foot on the shoulder of a spade planted in the soil, one hand on the spade handle, the other arm extended up and forward holding an open umbrella over Dev; her own head uncovered |
-| Dev | Reuse 4 (F/B) | Same pose reads as standing over the hole |
+| Tamsin | P, towards Dev | Standing in the flowerbed beside a jar-sized hole, one foot on the shoulder of a spade planted in the soil, one hand on the spade handle, the other arm extended up and forward holding an open umbrella over Dev; her own head uncovered |
+| Dev | Reuse 3 (F/B) | Same pose reads as standing over the hole |
 | Wen | F/B, out of the sunroom window towards the garden | Standing, both palms flat on the glass at head height, face close to the glass (only the upper half shows through the window, but draw the full figure) |
+
+In the soil by the hole: a lolly stick with a mushroom drawn on it in
+marker (the sticker's outline, hand-drawn). At the end of the garden, the
+shed: through its window a kiln, a twenty-sided die on the sill; clay
+handprints (decals) on the door.
 
 ### Count for the slice
 
-37 figure placements, 32 unique poses (G2 reuses four, moment 5 reuses
-one). 17 are profiles (17 images) and 15 are front/back pairs (30 images),
-plus the sleeping-bag prop: about 48 accepted images.
+38 figure placements, 33 unique poses (G2 reuses four, moment 5 reuses
+one). 22 are profiles (22 images) and 11 are front/back pairs (22 images),
+plus the wardrobe-contents prop: about 45 accepted images. Fitz's G1 back
+carries the handprint, painted on after the mirror-and-repaint step.
 
 Scene props for the slice (blank, one sheet per moment where possible): the
-WELCOME JULES banner, the house binder, a handsaw, a torch, the pendant
-lamp, the game screen, character sheets, a candle, a map, a cardboard box,
-a coil of rope, a griddle, a pancake stack as tall as an arm, a spatula, the
-starter jar (whole, and in pieces) with its lid, a spray bottle, a fruit
-bowl, a flour sack, a spade, an umbrella, a lolly stick with a mushroom
-drawn on it, a seed tray. The wardrobe, table, chairs and counter are boxes
-in code.
+WELCOME JULES banner, the house binder, bowed wardrobe feet, a grey sock,
+an open toolbox, a handsaw, a grey sleeping bag, a torch, a grey hoodie,
+the pendant lamp, the game screen, character sheets, a roller bag, a
+candle, a map, unmarked cardboard boxes, a coil of rope, a potted plant, a
+griddle, a pancake stack as tall as an arm, a crusted spatula, the starter
+jar (closed with its lid, and open without it), a spray bottle, a fruit
+bowl, a flour sack, a spade, an umbrella, a lolly stick, a kiln, a
+twenty-sided die. Decals: cracked tile, scorch, floury paw prints, floury
+sock prints, clay handprints. The wardrobe, doormat, table, chairs, counter,
+fridge and shed are boxes in code.
 
 ## Readable props
 
@@ -490,52 +629,84 @@ legible. Image models are unreliable at lettering. Generate every one of
 these blank and add the lettering in an editor, or draw it in code. Clocks
 are lettering too.
 
-Fixtures, visible wherever their room is shown:
+There are no fixtures. An object with lettering or a sticker appears only
+in the moments whose Facts list it; in every other moment the fridge, walls
+and surfaces are bare. The one exception is the lease, which is part of the
+game's interface, not the scene:
 
 | Object | Where | Exact text |
 |---|---|---|
-| Lease | Clipboard; the binder in 1 | M. Okafor, B. Lindqvist, D. Raghunathan, K. Adeyemi, R. Adeyemi, T. Vale, I. Beltrán, F. Marchetti, S. Quinn, H. Brandt, W. Zhao, J. Abernathy, in that order, and the lessor's looped countersignature |
-| Chore wheel | Kitchen | M B D K R T N F S H W J |
-| Food labels | Fridge, shelves | MARGS, BEAR, DEV, KEMI, REMI, TAZ, NACH, FITZ, SQ, HANNE, WEN, JULES |
-| Rent ledger | House binder | Surname rows and monthly ticks; Abernathy's ticks in pencil |
-| Calendar | Kitchen | Sticker entries per day; captions as below in 7 |
+| Lease | Interface (clipboard) | Twelve lines, in this order, each an initial, a surname and a move-in date: M. Okafor 1st, B. Lindqvist 1st, D. Raghunathan 3rd, K. Adeyemi 4th, R. Adeyemi 4th, T. Vale 6th, I. Beltrán 7th, T. Marchetti 8th, S. Quinn 9th, J. Brandt 10th, M. Zhao 11th, J. Abernathy 12th; the lessor's looped countersignature at the foot |
 
-By moment:
+Lettering by moment, verbatim from the Facts:
 
 | Moment | Object | Exact text |
 |---|---|---|
-| 1 | Banner, hand-painted | WELCOME JULES |
-| 1 | Post, biggest pile at the foot of the stairs | H. BRANDT |
-| G1 | Character sheets, six | One character name each (not given in the design) |
-| G1 | Roster on the fridge | Character name against nickname for six players, signed DM: FITZ |
-| G2 | Crew tag | H. BRANDT, CABIN CREW |
-| 3 | Oven clock | 3:10 |
-| 4 | Oven clock | 6:40 |
-| 4 | Flour sack | D. RAGHUNATHAN |
-| 5 | Clock, through the window | 8:15 |
-| 6 | Rent ledger, binder splayed open | As fixture above |
-| 7 | Calendar, every Tuesday | TIMBER YARD (with the acorn), LIFE DRAWING (with the rainbow) |
-| 7 | Calendar, every Thursday | GAME PREP (with the die), KILN (with the chilli) |
-| 8 | Post outside the sunroom | W. ZHAO |
-| 8 | Post outside another door, one pile | K. ADEYEMI, R. ADEYEMI |
+| 1 | Banner over the hall, hand-painted | WELCOME JULES |
+| 1 | Post, tallest pile at the foot of the stairs | J. BRANDT |
+| G1 | Character sheets, clockwise from Fitz | SIR PURL (Remi), BRICK (Kemi), GRAVEDIGGER NAN (Tamsin), BROTHER CRUMB (Dev), POCKET (Jules), MOSS (Wen) |
+| G1 | Party roster on the fridge, seven lines, each a name and a sticker, no other words | SIR PURL / BRICK / GRAVEDIGGER NAN / BROTHER CRUMB / POCKET / MOSS / DM |
+| G2 | Luggage tag on the roller bag | JOHANNE BRANDT, CABIN CREW |
+| 3 | Oven clock | 6:40 |
+| 3 | Flour sack | D. RAGHUNATHAN |
+| 3 | Bin rota on the fridge, four rows, torn below | OKAFOR / RAGHUNATHAN / VALE / ZHAO |
+| 3 | Chore wheel, four visible segments | K / R / N / F |
+| 3 | House agreements poster, readable rules only | 4. NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING / 7. NOBODY DATES THE LANDLORD |
+| 4 | Oven clock | 3:10 |
+| 5 | Kitchen clock, through the window | 8:15 |
+| 6 | Rent ledger, binder dropped open | Surname rows with monthly ticks in marker; the ABERNATHY row's ticks in pencil |
+| 7 | Calendar, one Friday | DINNER (with mushroom and skull) |
+| 7 | Calendar, every Tuesday | TIMBER YARD (with the acorn); separately LIFE DRAWING (with the rainbow) |
+| 7 | Calendar, every Thursday | GAME PREP (with the die); separately KILN (with the chilli) |
+| 8 | Post at Wen's feet, outside the sunroom | M. ZHAO |
+| 8 | Post outside another door, one pile | K. ADEYEMI, POTTERY SUPPLIES / R. ADEYEMI, WOOL WAREHOUSE |
+| 8 | Key tag in Nacho's hand | BASEMENT |
 | 9 | Wall clock | 7:05 |
-| 9 | Hospital badge | S. QUINN RN |
+| 9 | Hospital badge on the lanyard | S. QUINN RN |
+| 9 | Kick drum head | IGNACIO BELTRÁN TRIO |
 | 9 | Gig poster on the door | IGNACIO BELTRÁN TRIO |
 | 9 | Tutor book on the music stand | PARADIDDLES |
-| 9 | Carving, seen from behind the sheet | & B, XX |
-| 10 | The arch, carved | M & B, XX YEARS |
-| 10 | Envelope in Margo's hand | PARADIDDLE PROPERTIES LTD, with a stamp: NOTICE RECEIVED |
-| 10 | Cue card on the roof | LIGHT WHEN SHE SAYS YES |
+| 9 | Carving, seen from behind the sheet only | & B / XX |
+| 10 | The arch, carved | M & B / XX YEARS |
+| 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, PARADIDDLE PROPERTIES LTD |
+| 10 | Card on the roof | LIGHT WHEN SHE SAYS YES |
 | 11 | Truck door | LINDQVIST JOINERY |
-| 11 | Business card Nacho hands over | Not given in the design |
-| 12 | Envelope, face-down | None visible |
+| 11 | Card Nacho hands the firefighter | PARADIDDLE PROPERTIES LTD |
+| 12 | Notice slip, face-down | None visible |
+| 13 | Truck door | LINDQVIST JOINERY |
 | 14 | Brass plate | PARADIDDLE PROPERTIES LTD, REGISTERED OFFICE |
-| 14 | Deposit envelopes, twelve | A pencilled deduction on each; Nacho's reads: less front hall gouge |
-| 14 | Instruction letter | Signed with the same looped signature as the lease |
-| 14 | House agreements, pinned up | Rule 7: NOBODY DATES THE LANDLORD |
+| 14 | Deposit envelopes on the desk, twelve | One surname each, with a pencilled deduction; BELTRÁN's reads LESS FRONT HALL GOUGE |
+| 14 | Instruction letter | Signed in the same looped hand as the lessor's line on the lease |
+| 14 | House agreements poster | Same poster as 3 |
 
 The carved letters (9, 10) can be cut into a flat card as shapes rather than
 added as text; check them at the vantage distance.
+
+### Sticker placements
+
+Stickers are decals, like lettering, and follow the Facts exactly. Every
+placement must pass the in-engine step of the sticker acceptance test.
+
+| Moment | Object | Sticker |
+|---|---|---|
+| 1 | Cover of the house binder in Margo's hands | Gold star |
+| 2 | Lid of the toolbox Bart kneels at | Acorn |
+| G1 | Party roster, one per line, in line order | Yarn, chilli, skull, mushroom, rainbow, leaf, die (DM) |
+| G2 | Hanne's roller bag | Aeroplane |
+| 3 | Lid of the jar below Dev's hands | Mushroom |
+| 3 | Bin rota, one per row | Gold star (OKAFOR), mushroom (RAGHUNATHAN), skull (VALE), leaf (ZHAO) |
+| 3 | Chore wheel, one per visible segment | Chilli (K), yarn (R), lightning (N), die (F) |
+| 5 | Lolly stick in the soil | Mushroom, hand-drawn in marker, not a sticker |
+| 7 | Calendar | One Friday: mushroom and skull together. Every Tuesday: acorn; separately rainbow. Every Thursday: die; separately chilli |
+| 8 | Box Dev holds out | Rainbow |
+| 8 | Bart's open tin of wood stain | Acorn |
+| 9 | Saoirse's lanyard | Flame |
+| 9 | Nacho's kick drum | Lightning |
+| 12 | Jar lid Dev holds up, turned towards Pip | Mushroom |
+| 13 | Moving boxes, one sticker per box, by vehicle | Hatchback: gold star, leaf. Truck: acorn, rainbow. Small car: mushroom, skull. Estate car: aeroplane, yarn, flame. Camper van: die, chilli. No lightning sticker on any box |
+
+The twenty-sided die on the shed sill in 5 is a real die, drawn as an
+object in the window, not as a sticker.
 
 ## Order of work
 
@@ -544,31 +715,62 @@ added as text; check them at the vantage distance.
 | 1 | Style test: Margo's reference sheet. Adjust the style block until it is right, then freeze it | 1 | 5 |
 | 2 | The other eleven tenants, Pip and Veto as reference sheets | 13 | 30 |
 | 3 | Line-up checks: silhouette, greyscale, colour-blindness simulation. Fix hex values or patterns and regenerate the failures | 0 to 3 | 5 |
-| 4 | Sticker sheet, then the blank identity props (character sheet, roster, game screen, tape, post, crew tag, badge, binder) | 9 | 20 |
+| 4 | Sticker sheet and its acceptance test (steps 1 and 2), then the blank identity props (character sheet, roster, game screen, bin rota, chore wheel, agreements poster, post, crew tag, roller bag, badge and lanyard, gig poster, kick drum head, binder) | 14 | 30 |
 | 5 | Scene props for the slice | about 8 sheets | 15 |
-| 6 | Slice poses, moment by moment in the order 1, 2, G1, G2, 3, 4, 5; backs made by the mirror-and-repaint method | about 48 | 90 |
+| 6 | Slice poses, moment by moment in the order 1, 2, G1, G2, 3, 4, 5; backs made by the mirror-and-repaint method | about 45 | 85 |
 | 7 | Notebook sketches | 13 | 20 |
-| 8 | After playtesting the slice with these: the firefighter's sheet, the two swap sheets, scarf lengths, and chapters 4 to 6 and the epilogue (about 75 more placements) | about 110 | 200 |
+| 8 | After playtesting the slice with these: the firefighter's sheet, the two swap sheets, scarf lengths, and chapters 4 to 6 and the epilogue (about 80 more placements) | about 110 | 200 |
 
 Stages 1 to 7 are about 95 accepted images and give a complete first
-playable slice. Lettering for the slice (banner, post, sheets, roster, crew
-tag, clocks, flour sack, labels, chore wheel, lease) is done in code
-alongside stage 6.
+playable slice. Lettering and sticker decals for the slice (banner, post,
+character sheets, roster, crew tag, clocks, flour sack, bin rota, chore
+wheel, agreements poster, lease, and the stickers on the binder, toolbox,
+roller bag and jar lid) are done in code alongside stage 6, followed by the
+in-engine step of the sticker acceptance test.
 
 ## Gaps in the design that affect the art
 
 Decisions taken in this brief where design.md is silent or inconsistent:
 
-- The scarf is "longer in every moment he is in", but G1 and G2 are seconds
-  apart, 10 to 12 are one night, and it is finished in 12 before 13. This
-  brief keeps it equal within a night and grows it only between weeks.
-- The swap is "for three moments" after 10a. This brief takes that as 10a,
-  11 and 12, with own clothes in 10 and 13.
-- Game-night character names, the business card in 11, the other post piles
-  in 1, the other deposit deductions, the other house rules and the
-  instruction letter's text are not given.
+- The scarf list at the end of the design skips 11 and 13. This brief
+  keeps 11 equal to 10 (same night) and shows no scarf in 13, where the
+  Facts do not mention it. The list gives 10a "three paces", but the 10a
+  Facts put both of Remi's hands on the shed door; the needles go in his
+  pocket.
+- The other post piles in 1, the other deposit deductions, the other house
+  rules and the instruction letter's text are not given. The month of the
+  move-in dates is not given.
 - The ledger has "surname rows", but two tenants share a surname and one is
   the landlord: one Adeyemi row or two, and whether Beltrán has a row, is
-  open.
-- Moment 1 says "everyone except Hanne"; Veto is not mentioned, and Pip is
-  only a sock. Tamsin, Saoirse and Wen have invented poses.
+  open. The same problem in 14: "twelve deposit envelopes, one per surname",
+  but the lease has eleven surnames. This brief assumes one envelope per
+  lease line, so two read ADEYEMI.
+- The chore wheel's segment count and the number of house rules are not
+  given. This brief draws eight segments (so half shows four) and at least
+  eight rule lines.
+- Moment 14 lists "The house agreements poster" without saying which rules
+  are readable; this brief reuses the moment-3 poster (rules 4 and 7).
+- Many present figures have no pose in the Facts (in the slice: Kemi, Fitz,
+  Tamsin, Saoirse, Wen and Veto in 1; Kemi, Tamsin, Dev, Jules and Wen in
+  G1; Fitz in G2). Their poses are invented and kept neutral.
+- G2 is seconds after G1, but its Facts do not include the handprint on
+  Fitz's back. This brief draws Fitz in profile in G2 so it is not seen.
+- In 3, Veto "sits behind a sack of flour, facing away": away from what is
+  not said. This brief faces him away from Dev and the counter. His paws
+  are not floured, though the paw prints are.
+- In 4 the jar is "open"; the lid (and so the mushroom sticker) is not in
+  the Facts, so the jar is recognised by shape only.
+- In 12, Dev holds the lid "turned towards Pip", which may turn the sticker
+  away from the vantage the player reads it from. Check when staging.
+- In 13 everyone is "standing on the lawn or in the doorway; nobody is in a
+  vehicle", but Jules is "on the truck's tailgate". This brief will stage
+  Jules standing on the tailgate, which needs confirming.
+- Gaze: the design's open problems name 1, G2, 8, 10 and 12, but the 10a
+  Facts also turn Hanne "to the afro-puff figure", and in 6 Nacho reaches
+  towards Margo.
+- Draft 3 had Pip wearing the firefighter's helmet in 12; the draft 4 Facts
+  give him a foil blanket only, so the helmet is dropped. His "something to
+  eat" is drawn only in 4, where the Facts have pancakes.
+- The cast gives Fitz as "Tobias Fitzgerald" but his lease line is
+  T. Marchetti. No art depends on it (Fitz is never named on anything), but
+  the design should say which is his legal surname.
