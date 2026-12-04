@@ -62,8 +62,10 @@ export interface Confirmation {
   sheet?: boolean;
 }
 
-/** Lease lines and Schedule C lines confirm in batches of this many right answers. */
-export const BATCH = 3;
+/** Lease lines confirm in batches of this many right answers. */
+export const LEASE_BATCH = 4;
+/** Schedule C lines confirm in batches of this many right lines. */
+export const LINE_BATCH = 3;
 /** Chapters before this index are open from the start. */
 const OPEN_CHAPTERS = 4;
 
@@ -240,19 +242,20 @@ export function closingReadable(game: Game, state: State): boolean {
 
 // ---- Confirmation ----
 
-/** How many of `right` to lock: whole batches of three, or all of the rest once fewer than three are open. */
-const batch = (right: number, open: number): number =>
-  open > 0 && open < BATCH && right === open ? right : Math.floor(right / BATCH) * BATCH;
+/** How many of `right` to lock: whole batches of `size`, or all of the rest once fewer than `size` are open. */
+const batch = (right: number, open: number, size: number): number =>
+  open > 0 && open < size && right === open ? right : Math.floor(right / size) * size;
 
 /**
  * Lock in whatever is right (docs/design.md, "Confirmation"):
- * - A: any three unconfirmed right lease lines, together.
+ * - A: any four unconfirmed right lease lines, together.
  * - B: a chapter's causes, only when every one is right.
  * - C: any three unconfirmed lines right in every part, together; when only
  *   one real line is still unconfirmed, it confirms alone once right. The
  *   whole sheet is stamped only when it is exactly right: every real line
  *   drawn and right, and no other line.
- * - D: a household, when its whole membership is right.
+ * - D: every household at once, only when the whole grouping is right (a
+ *   household confirming alone would let the section be guessed).
  * - E: the three closing answers, together.
  * Nothing here ever says an answer is wrong.
  */
@@ -267,7 +270,7 @@ export function check(game: Game, state: State): Confirmation[] {
   // A
   const open = game.people.filter((p) => !has(`lease:${p.id}`));
   const right = open.filter((p) => game.faces.find((f) => f.id === state.lease[p.id])?.person === p.id);
-  const a = batch(right.length, open.length);
+  const a = batch(right.length, open.length, LEASE_BATCH);
   if (a > 0) lock({ section: "A", keys: right.slice(0, a).map((p) => `lease:${p.id}`) });
 
   // B
@@ -284,7 +287,7 @@ export function check(game: Game, state: State): Confirmation[] {
     // Only right lines are ever confirmed, so the real lines still open are the truth less those confirmed.
     const realOpen = truth.length - state.lines.filter((l) => has(lineKey(l))).length;
     const rightLines = state.lines.filter((l) => !has(lineKey(l)) && lineRight(game, l));
-    const n = batch(rightLines.length, realOpen);
+    const n = batch(rightLines.length, realOpen, LINE_BATCH);
     const exact = state.lines.length === truth.length && state.lines.every((l) => lineRight(game, l));
     if (exact) {
       // Every line still open confirms with the stamp.
@@ -296,12 +299,13 @@ export function check(game: Game, state: State): Confirmation[] {
   }
 
   // D
-  for (const members of game.households) {
+  const grouped = (members: Id[]): boolean => {
     const letter = state.household[members[0]];
     const mine = game.people.filter((p) => letter && state.household[p.id] === letter).map((p) => p.id);
-    if (!has(`forward:${members[0]}`) && mine.length === members.length && members.every((id) => mine.includes(id))) {
-      lock({ section: "D", keys: members.map((id) => `forward:${id}`) });
-    }
+    return mine.length === members.length && members.every((id) => mine.includes(id));
+  };
+  if (!has(`forward:${game.people[0].id}`) && game.households.every(grouped)) {
+    lock({ section: "D", keys: game.people.map((p) => `forward:${p.id}`) });
   }
 
   // E

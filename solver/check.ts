@@ -229,13 +229,13 @@ console.log('the two line-needs-evidence rules are applied only at the last step
 }
 
 // ---- brute force ----
-console.log('\nBrute force under the draft-6 confirmation rules. "Submissions" = whole-section submissions until confirmed.');
+console.log('\nBrute force under the confirmation rules. "Submissions" = whole-section submissions until confirmed.');
 console.log('Blind = every rule off, no soft readings, literal Facts only. Informed = all rules, no soft readings (survivors of the hard run).');
 {
   let seed = 12345;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
   const blindCfg: Config = { moments: new Set(MOMENTS), off: new Set(RULE_NAMES), softOff: new Set(), noSoft: true };
-  // A: any three right unconfirmed lines confirm (floor(r/3)*3 of them). Random injective guesses over each line's candidates.
+  // A: any four right unconfirmed lines confirm (floor(r/4)*4 of them). Random injective guesses over each line's candidates.
   const simA = (cands: number[][], trials = 3000, cap = 200000) => {
     let tot = 0;
     for (let t = 0; t < trials; t++) {
@@ -249,7 +249,7 @@ console.log('Blind = every rule off, no soft readings, literal Facts only. Infor
           const f = opts[Math.floor(rnd() * opts.length)]; taken.add(f);
           if (f === FI.get(INTENDED.lease[LEASE[l]])) right.push(l);
         }
-        const n = Math.floor(right.length / 3) * 3 || (open.size < 3 && right.length === open.size ? open.size : 0);
+        const n = Math.floor(right.length / 4) * 4 || (open.size < 4 && right.length === open.size ? open.size : 0);
         right = right.sort(() => rnd() - 0.5).slice(0, n);
         for (const l of right) { open.delete(l); usedF.add(FI.get(INTENDED.lease[LEASE[l]])!); }
       }
@@ -303,49 +303,23 @@ console.log('Blind = every rule off, no soft readings, literal Facts only. Infor
   };
   const cInfOpts = INTENDED.rows.map((_, i) => optsOf(`C${i + 1}`));
   const cInf = simC(cInfOpts);
-  // D: guess the household of the lowest unconfirmed tenant among the rest (subsets), unless forced.
-  const dCost = (domOf: (l: string) => Set<string> | undefined) => {
-    let e = 0, rem = LEASE.length;
-    const groups = [...INTENDED.households].sort((x, y) => LEASE.indexOf(x[0]) - LEASE.indexOf(y[0]));
-    for (const g of groups) {
-      const d = domOf(g[0]);
-      const n = d && d.size === 1 && ![...d][0].startsWith('~') ? 1 : 2 ** (rem - 1);
-      e += (n + 1) / 2; rem -= g.length;
-    }
-    return e;
-  };
-  // Blind D, better strategy: everyone alone first (the one who stays confirms), then random
-  // pairings (a triple if odd) of the rest, never repeating a block that failed.
-  const simD = (trials = 3000) => {
-    const truth = new Set(INTENDED.households.map(g => g.map(l => LEASE.indexOf(l)).sort((a, b) => a - b).join(',')));
-    const key = (b: number[]) => [...b].sort((a, c) => a - c).join(',');
-    let tot = 0;
-    for (let t = 0; t < trials; t++) {
-      let open = LEASE.map((_, i) => i).filter(l => !truth.has(String(l)));
-      const failed = new Set<string>(); let rounds = 1;
-      while (open.length) {
-        rounds++;
-        let blocks: number[][] = [open];
-        if (open.length > 3) for (let tries = 0; tries < 500; tries++) {
-          const o = [...open].sort(() => rnd() - 0.5); blocks = [];
-          let i = 0; if (o.length % 2) { blocks.push(o.slice(0, 3)); i = 3; }
-          for (; i < o.length; i += 2) blocks.push(o.slice(i, i + 2));
-          if (blocks.every(b => !failed.has(key(b)))) break;
-        }
-        for (const b of blocks) { if (truth.has(key(b))) open = open.filter(l => !b.includes(l)); else failed.add(key(b)); }
-      }
-      tot += rounds;
-    }
-    return tot / trials;
-  };
-  const dBlind = Math.min(dCost(() => undefined), simD()), dInf = dCost(l => hard.domains.get('D:' + l));
+  // D: the whole grouping confirms at once. Blind: half the set partitions of twelve (Bell number).
+  // Informed: half the product of each household's options (1 where its first tenant is forced).
+  const bell = (n: number) => { let row = [1]; for (let i = 1; i < n; i++) { const next = [row[row.length - 1]]; for (const v of row) next.push(next[next.length - 1] + v); row = next; } return row[row.length - 1]; };
+  let dOpts = 1, rem = LEASE.length;
+  for (const g of [...INTENDED.households].sort((x, y) => LEASE.indexOf(x[0]) - LEASE.indexOf(y[0]))) {
+    const d = hard.domains.get('D:' + g[0]);
+    dOpts *= d && d.size === 1 && ![...d][0].startsWith('~') ? 1 : 2 ** (rem - 1);
+    rem -= g.length;
+  }
+  const dBlind = (bell(LEASE.length) + 1) / 2, dInf = (dOpts + 1) / 2;
   const eSize = (k: string) => { const d = hard.domains.get(k); return !d || [...d].some(v => v.startsWith('~')) ? 66 : d.size; };
   const eBlind = (12 * 12 * 66 + 1) / 2, eInf = (eSize('E:lessor') * eSize('E:admitter') * eSize('E:breach') + 1) / 2;
   const rows: [string, number, number, string][] = [
-    ['A lease (any 3 right confirm)', aBlind, aInf, `informed per-line candidates ${hardCands.map(c => c.length).join('/')}`],
+    ['A lease (any 4 right confirm)', aBlind, aInf, `informed per-line candidates ${hardCands.map(c => c.length).join('/')}`],
     ['B damage (per chapter)', bBlind, bInf, 'blind: 13 options per tenant act; after A confirms, B is 1 per chapter'],
     ['C Schedule C (threes, last alone, stamp)', cBlindKnownPairs, cInf, `blind: ${perLine} options per line; drawing all 66 lines is free, so pairs are effectively known (one at a time: ${Math.round(cBlind)}); informed options per line ${cInfOpts.join('/')}`],
-    ['D households (whole household)', dBlind, dInf, 'blind: everyone alone, then pairings; informed: subset guessing, lowest unconfirmed tenant first'],
+    ['D households (whole grouping)', dBlind, dInf, 'blind: set partitions of twelve; informed: product of options per household'],
     ['E closing (all three)', eBlind, eInf, 'readable only after A and B confirm'],
   ];
   for (const [n, b, i, why] of rows) console.log(`  ${n.padEnd(42)} blind ~${String(Math.round(b)).padStart(7)}   informed ~${String(Math.round(i)).padStart(5)}   ${why}`);

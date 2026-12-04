@@ -75,15 +75,16 @@ it because they believe it, and has to rub it out themselves.
 
 ### Confirmation
 
-- A: any three unconfirmed lease lines that are right confirm together,
-  without the player choosing a batch. If more than three are right,
-  all of them confirm.
+- A: any four unconfirmed lease lines that are right confirm together,
+  without the player choosing a batch. Twelve lines confirm as three
+  fours.
 - B: a chapter's causes confirm together, only when every one is right.
 - C: any three unconfirmed lines that are right in every part confirm
   together. The sheet as a whole is stamped only when it is exactly
   right: every real line drawn and right, and no line that should not be
   there. A wrong line never says it is wrong.
-- D: a household confirms when its whole membership is right.
+- D: the whole grouping confirms at once, only when every household is
+  right. No household confirms alone.
 - E: the three closing answers confirm together.
 
 Thirteen lines confirm as four threes and one left over. When only one
@@ -694,13 +695,11 @@ Households and closing:
 - The solver forces 113 of 114 answers from the listed inferences. The
   last (E2) needed "a name over a door names who lives there", now
   listed above; re-run to confirm.
-- The lease can be brute-forced blind: about 41 submissions for a
-  careful guesser, 69 at random, and damage and closing follow from it.
-  Confirming in fours raises that to about 168 and 685. Not decided.
-- Section D can be brute-forced in about 11 submissions (everyone alone,
-  then pairings), because each household confirms by itself. Confirming
-  D only as a whole sheet removes this and costs an honest player
-  nothing, since D only becomes solvable at move-out. Not decided.
+- Decided: the lease confirms in fours (blind guessing at random now
+  takes about 490 submissions, up from 69) and section D confirms only
+  as a whole (blind guessing was about 11 submissions; it is now half
+  the 4.2 million ways to group twelve people). Neither costs an honest
+  player anything.
 - Schedule C is safe from blind guessing (about 97,000 submissions).
 - The lease rests on single facts in two places: S. Quinn on the name
   badge alone (9), and J. Brandt on the envelope (1) and the cap (G2).

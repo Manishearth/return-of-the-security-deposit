@@ -66,12 +66,32 @@ function showHouse(at: Pose | null): void {
   beat.inside(false);
 }
 
+/** Say, as the form would, why a piece of damage does not open yet. */
+function refuse(id: Id): void {
+  const n = chapterOf(game, id);
+  const item = items(game).find((i) => i.id === id);
+  if (n < 0 || !item) return;
+  const list = game.chapters[n].items;
+  const line = { no: itemNo(id), wording: item.item, date: game.chapters[n].date };
+  if (access(game, state, id) === "later") {
+    const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
+    // The earlier item is named by number only once it has been found in the house.
+    const what = before && state.found.has(before.id) ? `item ${itemNo(before.id)}` : "an earlier item of this incident";
+    beat.refuse(line, "Pending", `To follow ${what}.`);
+  } else {
+    beat.refuse(line, "Sealed", `Sealed pending inspection of ${n === 4 ? "incidents 1 to 4" : `incident ${n}`}.`);
+  }
+}
+
 /** Go into an item's moment (from the house, or from the file). */
 function go(id: Id, via: "touch" | "file"): void {
   if (beat.running) return;
   const moment = momentOf(id);
   if (!moment || access(game, state, id) !== "open") {
-    if (via === "touch") viewer.rattle(id);
+    if (via === "touch") {
+      viewer.rattle(id);
+      refuse(id);
+    }
     find(state, id);
     notebook.refresh();
     return;

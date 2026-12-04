@@ -30,9 +30,10 @@ const DEG = Math.PI / 180;
 const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6", grey: "#c3c6c8" };
 
 const CROUCH_EYE = 0.8;
-const WALK_SPEED = 1.4; // m/s
-const CROUCH_SPEED = 0.7;
-const TURN_SPEED = 100 * DEG; // per second, arrow keys
+const WALK_SPEED = 2.6; // m/s: a brisk walk; real walking pace (1.4) feels sluggish on a screen
+const STROLL_SPEED = 1.3; // with Shift held
+const CROUCH_SPEED = 1.2;
+const TURN_SPEED = 130 * DEG; // per second, arrow keys
 const PITCH_SPEED = 60 * DEG;
 const PITCH_LIMIT = 1.2;
 const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
@@ -1000,7 +1001,8 @@ export class SceneViewer {
 
     const ahead = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown");
     const right = held("KeyD") - held("KeyA");
-    const speed = (this.crouched ? CROUCH_SPEED : WALK_SPEED) * dt;
+    const slow = held("ShiftLeft", "ShiftRight");
+    const speed = (this.crouched ? CROUCH_SPEED : slow ? STROLL_SPEED : WALK_SPEED) * dt;
     const height = this.eyeGoal + HEAD;
     if (this.ways && (ahead || right)) {
       // Forward is where the camera looks, flattened; yaw 0 looks north (-z).

@@ -306,6 +306,16 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .bs-no { font-weight: 700; font-size: .86rem; letter-spacing: .08em; }
 .bs-what { font-size: 1.05rem; line-height: 1.35; }
 .bs-date { font-size: .8rem; color: var(--muted); }
+/* Damage that does not open yet: its line on a slip over the scene, stamped. */
+.refusal { position: absolute; left: 50%; bottom: 24%; z-index: 14; width: max-content; max-width: min(460px, 90%); background: var(--paper); color: var(--ink);
+  padding: 14px 92px 12px 18px; transform: translateX(-50%) rotate(-1.2deg); box-shadow: 0 6px 20px rgba(0,0,0,.45); font-family: var(--type);
+  display: grid; gap: 5px; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s linear .35s; }
+.refusal.show { opacity: 1; visibility: visible; transition: opacity .12s ease; }
+.bs-why { font-size: .88rem; color: var(--stamp); }
+.refusal-stamp { position: absolute; right: 10px; top: 12px; padding: 2px 7px; border: 2.5px solid var(--stamp); border-radius: 3px; color: var(--stamp);
+  font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .14em; transform: rotate(-8deg); opacity: .9; }
+.refusal.show .refusal-stamp { animation: thunk .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .refusal, .refusal.show { transition: none; } .refusal.show .refusal-stamp { animation: none; } }
 .leave-btn { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 15;
   width: 52px; height: 56px; padding: 12px 0 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink);
   box-shadow: 0 0 0 3px var(--board), 0 3px 8px rgba(0,0,0,.35); display: grid; place-items: center; }

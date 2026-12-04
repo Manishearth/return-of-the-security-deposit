@@ -217,7 +217,7 @@ export class Notebook {
         return `Schedule B: ${c.epilogue ? "epilogue" : `incident ${d.chapter! + 1}`} assessed`;
       }
       case "C": return d.sheet ? "Schedule C: filed in full" : `Schedule C: ${d.count} line${s(d.count)} filed`;
-      case "D": return `Schedule D: household ${this.state.household[d.keys[0].slice(8)] ?? ""} forwarded`;
+      case "D": return "Schedule D: all post forwarded";
       case "E": return "Schedule E: so declared";
     }
   }
@@ -350,7 +350,7 @@ export class Notebook {
       </li>`;
     }).join("");
     return this.formHead("SCHEDULE A", "Parties to the tenancy",
-      "Affix a likeness of each party in the box provided. Likenesses need not be flattering. Entries are verified in batches of three, for reasons of administrative efficiency.") +
+      "Affix a likeness of each party in the box provided. Likenesses need not be flattering. Entries are verified in batches of four, for reasons of administrative efficiency.") +
       `<ol class="lease" aria-label="Lease lines">${rows}</ol>
       <footer class="lease-foot">
         <span class="small-print">Countersigned for the lessor</span>
@@ -696,7 +696,7 @@ export class Notebook {
     const back = pp && s.household[pp.id] ? `<button type="button" class="drop" data-action="place" data-id="" data-key="place-tray">Back to the tray</button>` : "";
     const status = this.status.D ?? (pp ? `Holding ${pp.name}. Choose an envelope.` : "Select a tenant, then an envelope.");
     return this.formHead("SCHEDULE D", "Forwarding addresses",
-      "Group the tenants by the household they left in. Post is forwarded to the household, not the person. A household is forwarded when its membership is complete and correct.") +
+      "Group the tenants by the household they left in. Post is forwarded to the household, not the person. Nothing is forwarded until every household is complete and correct.") +
       `<p class="web-status" aria-live="polite">${esc(status)}</p>
       <section class="tray" aria-labelledby="tray-h"><h3 class="env-head typed" id="tray-h">Not yet forwarded</h3><div class="env-body">${tray || `<span class="small-print">Every tenant is in an envelope.</span>`}</div>${back}</section>
       <div class="envelopes">${env}</div>`;

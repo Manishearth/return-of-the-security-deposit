@@ -10,6 +10,7 @@ const esc = (s: string): string =>
 const FADE = 350; // ms
 const HOLD = 1000; // ms of black before the slip, at least
 const SLIP = 1700; // ms the slip stays up
+const REFUSAL = 3200; // ms a refusal slip stays up
 
 const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -35,6 +36,8 @@ export class Beat {
   private leave: HTMLButtonElement;
   private busy = false;
   private skip: (() => void) | null = null;
+  private notice: HTMLElement;
+  private noticeTimer = 0;
 
   constructor(host: HTMLElement) {
     this.veil = document.createElement("div");
@@ -60,6 +63,32 @@ export class Beat {
       if (!this.busy) this.onLeave();
     });
     host.appendChild(this.leave);
+
+    this.notice = document.createElement("div");
+    this.notice.className = "refusal";
+    this.notice.setAttribute("role", "status");
+    this.notice.setAttribute("aria-live", "polite");
+    host.appendChild(this.notice);
+  }
+
+  /**
+   * Damage that cannot be opened yet: its checklist line on a slip, stamped,
+   * with the reason as the form would put it. The scene stays as it is.
+   */
+  refuse(line: Line, stamp: string, why: string): void {
+    this.notice.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p>` +
+      `<p class="bs-why">${esc(why)}</p><span class="refusal-stamp" aria-hidden="true">${esc(stamp)}</span>`;
+    // Restart the stamp's thunk when the same slip is shown again.
+    this.notice.classList.remove("show");
+    void this.notice.offsetWidth;
+    this.notice.classList.add("show");
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => this.clearNotice(), REFUSAL);
+  }
+
+  clearNotice(): void {
+    clearTimeout(this.noticeTimer);
+    this.notice.classList.remove("show");
   }
 
   get running(): boolean {
@@ -79,6 +108,7 @@ export class Beat {
   async enter(item: string, line: Line, swap: () => void): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.clearNotice();
     const cut = reduced();
     await this.dark(cut);
     swap();
