@@ -343,6 +343,6 @@ export interface Game {
   closing: Closing[];
   /** The present-day house. */
   house: House;
-  /** The instruction letter on top of the clipboard at the start: printed lines, no story. */
+  /** The instruction letter read at the start and kept on top of the clipboard: two reference lines, then paragraphs. */
   letter: string[];
 }

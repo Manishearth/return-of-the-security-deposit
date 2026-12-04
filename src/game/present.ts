@@ -31,6 +31,19 @@ export const LETTER = [
   "Return of deposit is subject to Schedules A to E.",
 ];
 
+/**
+ * The rest of the letter as the inspector reads it at the start: what the job
+ * is, and nothing about who anyone is. It goes between the instruction and the
+ * closing line.
+ */
+export const BRIEFING = [
+  "Dear Inspector,",
+  "The twelve tenants of the above left in a single weekend. They left seventeen items of damage and no forwarding addresses.",
+  "Each item has been tagged. Touch one and you will be shown the moment it happened, in the usual way. Nothing there can be moved. Note who is present and anything written down.",
+  "The enclosed file requires: who each tenant is, who caused each item, and where each of them has gone. The house agreements also oblige us to complete Schedule C. We apologise in advance.",
+  "The company has not had the pleasure of meeting the tenants.",
+];
+
 const MANILA = "#e3cc96";
 const CHAR = "#241c16";
 const BRICK = "#9a6a52";

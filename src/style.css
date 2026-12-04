@@ -296,6 +296,21 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .letter-body { display: flex; flex-direction: column; gap: 14px; font-size: .98rem; line-height: 1.5; }
 .letter-foot { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; margin-top: 6px; }
 .letter-foot .scribble { width: 140px; height: 36px; color: var(--pen); }
+.letter-ref { display: flex; flex-direction: column; gap: 2px; font-weight: 700; }
+
+/* ---------------- the opening: the letter, before the house ---------------- */
+.intro { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: rgba(28, 23, 18, .93); display: flex; justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); animation: intro-in .6s ease both; }
+.intro[hidden] { display: none; }
+.intro-in { width: min(560px, 100%); margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.intro-title { font-family: var(--type); font-weight: 700; font-size: clamp(1rem, 3.6vw, 1.35rem); letter-spacing: .2em; text-transform: uppercase; text-align: center; color: var(--paper); }
+.intro .letter { width: 100%; min-height: 0; padding: 28px 32px 22px; gap: 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); transform: rotate(-.6deg); }
+.intro .letter-body { gap: 10px; font-size: .92rem; line-height: 1.45; }
+.intro-begin { font-size: 1rem; padding: 12px 22px; }
+.intro-keys { font-family: var(--type); font-size: .78rem; color: #cfc6b4; text-align: center; }
+@keyframes intro-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .intro { animation: none; } }
+@media (max-width: 520px) { .intro .letter { padding: 24px 20px 20px; transform: none; } }
 
 /* ---------------- the dark beat and the way out of a moment ---------------- */
 .beat { position: absolute; inset: 0; z-index: 20; background: #000; opacity: 0; pointer-events: none; display: grid; place-items: center; }

@@ -3,7 +3,7 @@ import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
   b, chain, chair, fig, houseFixtures, post, sticker, toward, tread, vantages,
 } from "./house";
-import { LETTER, present } from "./present";
+import { BRIEFING, LETTER, present } from "./present";
 import {
   MAIN_STAIR, UP_FLIGHT, box, calendarWall, flight, floorArea, frontHall, hallAtDining, hallAtKitchen,
   kitchenFromDining, kitchenFromHall, opening, rect, seenIn, walkIn,
@@ -1048,7 +1048,7 @@ export const deposit: Game = {
     { id: "breach", question: "Tenants in breach of house agreement 7 (two)", answer: ["tamsin", "saoirse"] },
   ],
   house: present,
-  letter: LETTER,
+  letter: [LETTER[0], LETTER[1], ...BRIEFING, LETTER[2]],
 };
 
 export type { Figure };

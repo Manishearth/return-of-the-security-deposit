@@ -1,4 +1,5 @@
 import { sketch } from "../art/sketch";
+import { letterHtml } from "./intro";
 import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
@@ -315,14 +316,7 @@ export class Notebook {
 
   /** The instruction letter clipped on top of the schedules: letterhead, three printed lines, a signature. */
   private letterSheet(): string {
-    return `<article class="letter" aria-label="Letter from Backbeat Properties Ltd">
-      <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
-      <div class="letter-body">${this.game.letter.map((l) => `<p class="typed">${esc(l)}</p>`).join("")}</div>
-      <footer class="letter-foot">
-        <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M6 26 C 18 8, 30 36, 44 18 S 66 10, 70 28 S 92 30, 100 12 C 106 4, 112 30, 124 22 S 146 16, 156 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <span class="small-print">Backbeat Properties Ltd</span>
-      </footer>
-    </article>`;
+    return letterHtml("Backbeat Properties Ltd", this.game.letter);
   }
 
   private formHead(ref: string, title: string, small: string): string {

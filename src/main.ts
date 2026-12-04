@@ -4,6 +4,7 @@ import { deposit } from "./game/deposit";
 import { access, chapterOf, enter, find, houseScene, items, newState, restore, serialize } from "./game/state";
 import { built, type Id, type Moment } from "./game/types";
 import { Beat } from "./ui/beat";
+import { Intro } from "./ui/intro";
 import { Notebook } from "./ui/notebook";
 import { SceneViewer, type Place, type Pose } from "./viewer/SceneViewer";
 
@@ -156,7 +157,24 @@ notebook.onReset = () => {
   store(WHERE, null);
   showHouse(null);
 };
-notebook.onChange = (s) => store(SAVE, serialize(s));
+notebook.onChange = (s) => {
+  store(SAVE, serialize(s));
+  // A voided file starts again from the letter.
+  if (begun && !s.flipped) intro.show();
+  begun = s.flipped;
+  viewer.frozen = intro.showing || beat.running;
+};
+
+// The opening: the letter in full, before the house.
+const intro = new Intro(app, game.title, "Backbeat Properties Ltd", game.letter);
+let begun = state.flipped;
+intro.onBegin = () => {
+  viewer.frozen = false;
+};
+if (!state.flipped) {
+  intro.show();
+  viewer.frozen = true;
+}
 beat.onLeave = leave;
 
 window.addEventListener("keydown", (e) => {
