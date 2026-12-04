@@ -1,0 +1,37 @@
+import type { Vec3 } from "../../game/types";
+
+// How a figure is posed. Postures are keyed by scene id and figure id (a
+// colour); nothing here names a person.
+
+/** One arm: degrees forward from hanging, out to the side (negative: across the body), and the elbow's bend. */
+export interface Arm {
+  fwd: number;
+  out: number;
+  elbow: number;
+}
+
+/** A frozen posture in the figure's own frame (front towards +z). Heading is the figure's own `facing`. */
+export interface Pose {
+  kind: "stand" | "sit" | "crouch" | "lie";
+  /** Degrees the body leans forward from the hips. */
+  lean: number;
+  /** Degrees the head tips up (negative: down), and turns to the figure's left. */
+  head: number;
+  yaw: number;
+  /** Degrees the knees bend when standing. */
+  knees: number;
+  /** Left (+x) then right. */
+  arms: [Arm, Arm];
+  /** Where a hand is, in the world, if it reaches for something: overrides that arm. */
+  reach: [Vec3 | null, Vec3 | null];
+}
+
+/** Postures for one group of moments: scene id, then figure id. */
+export type PoseTable = Record<string, Record<string, Partial<Pose>>>;
+
+export const HANG: Arm = { fwd: 3, out: 7, elbow: 10 };
+export const LAP: Arm = { fwd: 30, out: 6, elbow: 50 };
+export const TABLE: Arm = { fwd: 45, out: 8, elbow: 35 };
+export const KNIT: Arm = { fwd: 22, out: -14, elbow: 95 };
+export const WHEEL: Arm = { fwd: 55, out: 6, elbow: 30 };
+export const FLUNG: Arm = { fwd: 20, out: 128, elbow: 18 };

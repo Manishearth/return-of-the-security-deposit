@@ -3,6 +3,10 @@ import { deposit } from "../game/deposit";
 import { built, type Cue, type Face, type Figure, type Moment, type Prop, type Vec3 } from "../game/types";
 import type { CardMaterial } from "./figures";
 import { readSwitches } from "./looks";
+import { EARLY } from "./poses/early";
+import { LATE } from "./poses/late";
+import { MIDDLE } from "./poses/middle";
+import { HANG, LAP, type Pose, type PoseTable } from "./poses/model";
 
 // `?fig=3d`: each person as a jointed low-poly mannequin, a painted wooden or
 // folded-paper figure built in code, instead of the drawn cutouts. A trial:
@@ -378,60 +382,8 @@ class Mesher {
 
 // ---------------------------------------------------------------- pose model
 
-/** One arm: degrees forward from hanging, out to the side (negative: across the body), and the elbow's bend. */
-export interface Arm {
-  fwd: number;
-  out: number;
-  elbow: number;
-}
-
-/** A frozen posture in the figure's own frame (front towards +z). Heading is the figure's own `facing`. */
-export interface Pose {
-  kind: "stand" | "sit" | "crouch" | "lie";
-  /** Degrees the body leans forward from the hips. */
-  lean: number;
-  /** Degrees the head tips up (negative: down), and turns to the figure's left. */
-  head: number;
-  yaw: number;
-  /** Degrees the knees bend when standing. */
-  knees: number;
-  /** Left (+x) then right. */
-  arms: [Arm, Arm];
-  /** Where a hand is, in the world, if it reaches for something: overrides that arm. */
-  reach: [Vec3 | null, Vec3 | null];
-}
-
-const HANG: Arm = { fwd: 3, out: 7, elbow: 10 };
-const LAP: Arm = { fwd: 30, out: 6, elbow: 50 };
-const TABLE: Arm = { fwd: 45, out: 8, elbow: 35 };
-const KNIT: Arm = { fwd: 22, out: -14, elbow: 95 };
-const WHEEL: Arm = { fwd: 55, out: 6, elbow: 30 };
-const FLUNG: Arm = { fwd: 20, out: 128, elbow: 18 };
-
-/** Per-moment postures for the trial, by scene id and figure id. Everything else comes from the figure's flags. */
-const POSES: Record<string, Record<string, Partial<Pose>>> = {
-  g1: {
-    // On his chair, knees bent, both arms flung up and out (the left is the arm reaching for the lamp in the data).
-    olive: { knees: 14, head: 18, arms: [FLUNG, FLUNG] },
-    pink: { head: 10, arms: [KNIT, KNIT] },
-    stripes: { head: 28, arms: [TABLE, TABLE] },
-    violet: { head: 28, arms: [TABLE, TABLE] },
-    mustard: { head: 28, arms: [TABLE, TABLE] },
-    yellow: { head: 28, arms: [TABLE, TABLE] },
-    green: { head: 28, arms: [TABLE, TABLE] },
-  },
-  m13: {
-    sky: { arms: [WHEEL, WHEEL] },
-    yellow: { lean: 8, head: -8 },
-    violet: { lean: 10, head: -6, yaw: -10 },
-    mustard: { head: -6 },
-    teal: { head: -8 },
-    green: { head: 8 },
-    pink: { head: -12, arms: [KNIT, KNIT] },
-    stripes: { head: -4 },
-    olive: { head: 4 },
-  },
-};
+/** Per-moment postures, by scene id and figure id. Everything else comes from the figure's flags. */
+const POSES: PoseTable = { ...EARLY, ...MIDDLE, ...LATE };
 
 /** Arms the data draws as a chain of sleeve cubes (`…arm…-0`, `-1`, …, and a `-hand`): who they belong to, and where the hand is. */
 interface Reach {
