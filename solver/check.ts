@@ -1,29 +1,31 @@
-// CLI: node solver/check.ts [--without <ids>] [--only <ids>] [--no-rule <name[,name]>]
+// CLI: node solver/check.ts [--without <ids>] [--only <ids>] [--no-rule <name[,name]>] [--variant <name[,name]>]
 //   ids: moment ids (1,2,G1,...,14) or chapter names (ch1..ch6, epilogue), comma-separated.
 //   --without drops those moments' observations and soft readings; --only keeps only those.
 //   --no-rule switches off named intended-inference rules (see rules.ts; --no-rule list prints them).
+//   --variant switches on a stricter/looser literal reading (see VARIANTS in clues.ts; --variant list).
 //   All flags also accept --flag=value.
 //
 // Default report (no flags): solution count; intended solution consistent or not;
-// every answer forced or its survivors; for each forced answer, the rules and the
-// soft readings it depends on (each switched off in turn); the run with every soft
-// reading removed; the order-of-deduction trace by chapter; a brute-force estimate;
-// the soft readings; gaps in design.md.
+// every answer forced or its survivors, with the rules and soft readings it
+// depends on; the run with every soft reading removed; a minimal set of soft
+// readings; Schedule C parts with no visible evidence; the variants; the
+// order-of-deduction trace by chapter; a brute-force estimate; the soft readings;
+// gaps in design.md.
 // With flags: the same summary for that scope (and with soft readings removed).
 
-import { LEASE, MOMENTS, CHAPTERS, DAMAGE, CLOSING, FACE_LABEL, INTENDED, GAPS, SOFT, OBS } from './clues.ts';
+import { LEASE, MOMENTS, CHAPTERS, DAMAGE, CLOSING, FACE_LABEL, INTENDED, GAPS, SOFT, OBS, VARIANTS, METHODS } from './clues.ts';
 import { RULES, RULE_NAMES } from './rules.ts';
 import {
-  analyse, forcedOf, answerKeys, activeSoft, exists, lastStats, INTENDED_VALUES, BELL, FI, NF, pairLabel,
+  analyse, forcedOf, answerKeys, activeSoft, exists, INTENDED_VALUES, FI, NF, pairLabel,
   type Config, type Analysis,
 } from './solve.ts';
 
 const t0 = Date.now();
 
 // ---- args ----
-const without: string[] = [], only: string[] = [], noRule: string[] = [];
+const without: string[] = [], only: string[] = [], noRule: string[] = [], variants: string[] = [];
 const argv = process.argv.slice(2);
-const usage = 'usage: node solver/check.ts [--without <ids>] [--only <ids>] [--no-rule <name[,name]>]';
+const usage = 'usage: node solver/check.ts [--without <ids>] [--only <ids>] [--no-rule <name[,name]>] [--variant <name[,name]>]';
 const expand = (s: string) => s.split(',').filter(Boolean).flatMap(x => CHAPTERS.find(([c]) => c === x)?.[1] ?? [x]);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -31,17 +33,20 @@ for (let i = 0; i < argv.length; i++) {
   if (a === '--without' || a.startsWith('--without=')) without.push(...expand(val('--without')));
   else if (a === '--only' || a.startsWith('--only=')) only.push(...expand(val('--only')));
   else if (a === '--no-rule' || a.startsWith('--no-rule=')) noRule.push(...val('--no-rule').split(',').filter(Boolean));
+  else if (a === '--variant' || a.startsWith('--variant=')) variants.push(...val('--variant').split(',').filter(Boolean));
   else { console.error(`unknown argument ${a}\n${usage}`); process.exit(2); }
 }
 if (noRule.includes('list')) { for (const r of RULES) console.log(`${r.name.padEnd(20)} ${r.text}`); process.exit(0); }
+if (variants.includes('list')) { for (const [k, v] of Object.entries(VARIANTS)) console.log(`${k.padEnd(26)} ${v}`); process.exit(0); }
 for (const w of [...without, ...only]) if (!MOMENTS.includes(w)) { console.error(`unknown moment "${w}"; moments: ${MOMENTS.join(' ')}\n${usage}`); process.exit(2); }
 for (const r of noRule) if (!RULE_NAMES.includes(r)) { console.error(`unknown rule "${r}"; rules: ${RULE_NAMES.join(' ')}`); process.exit(2); }
+for (const v of variants) if (!(v in VARIANTS)) { console.error(`unknown variant "${v}"; variants: ${Object.keys(VARIANTS).join(' ')}`); process.exit(2); }
 
 let moments = new Set(MOMENTS);
 if (only.length) moments = new Set(only);
 for (const w of without) moments.delete(w);
-const base: Config = { moments, off: new Set(noRule), softOff: new Set() };
-const flagged = only.length + without.length + noRule.length > 0;
+const base: Config = { moments, off: new Set(noRule), softOff: new Set(), variants: new Set(variants) };
+const flagged = only.length + without.length + noRule.length + variants.length > 0;
 
 // ---- display ----
 const KEYS = answerKeys();
@@ -52,21 +57,19 @@ const label = (k: string) => {
   if (kind === 'B') return `B cause ${name} (${DAMAGE[name]})`;
   if (kind === 'D') return `D household of ${name}`;
   if (kind === 'E') return `E ${CLOSING[name]}`;
-  if (kind === 'Cpre') return `C pre-printed (${pairLabel(INTENDED.prePair)}) ${name}`;
-  if (kind === 'C') return 'C rows other than the 13 intended pairs';
-  return `C row ${kind.slice(1)} (${rowName(+kind.slice(1) - 1)}) ${name}`;
+  if (kind === 'C') return 'C lines other than the 13 intended';
+  if (kind.startsWith('Cno')) return `C look-alike ${pairLabel(INTENDED.nonRel[+kind.slice(3) - 1])} line`;
+  return `C line ${kind.slice(1)} (${rowName(+kind.slice(1) - 1)}) ${name}`;
 };
 const show = (k: string, v: string) => k.startsWith('A:') && FACE_LABEL[v.replace('?', '')] ? `${v}(${FACE_LABEL[v.replace('?', '')]})` : v;
-const fmtCount = (a: Analysis) => {
-  const c = a.count.toString();
-  const s = c.length > 12 ? `${c[0]}.${c.slice(1, 3)}e+${c.length - 1}` : c;
-  return `${a.capped ? 'at least ' : a.approx ? 'about ' : ''}${s}`;
-};
+const fmtBig = (n: bigint) => { const c = n.toString(); return c.length > 12 ? `${c[0]}.${c.slice(1, 3)}e+${c.length - 1}` : c; };
+const fmtCount = (a: Analysis) => `${a.capped ? 'at least ' : a.approx ? 'about ' : ''}${fmtBig(a.count)}`;
 const domStr = (k: string, d: Set<string> | undefined, max = 8) => {
   const vs = [...(d ?? [])];
   return `(${vs.length}${vs.some(x => x.startsWith('~')) ? '+' : ''}) ` + vs.slice(0, max).map(v => show(k, v)).join(' | ') + (vs.length > max ? ` | ... ${vs.length - max} more` : '');
 };
 const section = (k: string) => k[0];
+const perSec = (f: Map<string, string>) => ['A', 'B', 'C', 'D', 'E'].map(s => `${s} ${[...f.keys()].filter(k => section(k) === s).length}`).join(', ');
 
 function summary(title: string, cfg: Config, opts = {}): { a: Analysis; forced: Map<string, string> } {
   const a = analyse(cfg, { samples: 12, sampleLeaves: 150, ...opts });
@@ -79,12 +82,11 @@ function summary(title: string, cfg: Config, opts = {}): { a: Analysis; forced: 
     const miss = KEYS.filter(k => { const d = a.domains.get(k); const v = INTENDED_VALUES.get(k)!; return d && !d.has(v) && ![...d].some(x => x.startsWith('~')); });
     if (miss.length) console.log(`  intended value excluded for: ${miss.map(k => `${k}=${show(k, INTENDED_VALUES.get(k)!)} (got ${[...a.domains.get(k)!].slice(0, 3).join(' | ')})`).join('; ')}`);
   }
+  console.log(`Answers forced: ${forced.size} of ${KEYS.length} [${perSec(forced)}]`);
   return { a, forced };
 }
 
 function printAnswers(a: Analysis, forced: Map<string, string>, deps?: Map<string, { rules: string[]; softs: string[] }>) {
-  const nf = KEYS.filter(k => !forced.has(k));
-  console.log(`Answers: ${forced.size} forced, ${nf.length} not forced (of ${KEYS.length})`);
   for (const k of KEYS) {
     const v = forced.get(k), iv = INTENDED_VALUES.get(k)!;
     if (v === undefined) {
@@ -98,16 +100,16 @@ function printAnswers(a: Analysis, forced: Map<string, string>, deps?: Map<strin
     }
   }
 }
+const lostFrom = (ref: Map<string, string>, f: Map<string, string>) => [...ref].filter(([k, v]) => f.get(k) !== v);
 
 // ======================================================================
 const { a: full, forced: fullForced } = summary(flagged
-  ? `Scope: ${only.length ? 'only ' + only.join(',') : 'all moments'}${without.length ? ' minus ' + without.join(',') : ''}${noRule.length ? '; rules off: ' + noRule.join(',') : ''}`
+  ? `Scope: ${only.length ? 'only ' + only.join(',') : 'all moments'}${without.length ? ' minus ' + without.join(',') : ''}${noRule.length ? '; rules off: ' + noRule.join(',') : ''}${variants.length ? '; variants: ' + variants.join(',') : ''}`
   : 'All rules, all facts, all soft readings', base);
 
 if (flagged) {
   printAnswers(full, fullForced);
-  const { a: h, forced: hf } = summary('Same scope, soft readings removed', { ...base, noSoft: true });
-  if (h.leaves) console.log(`Answers forced: ${hf.size} of ${KEYS.length}`);
+  summary('Same scope, soft readings removed', { ...base, noSoft: true });
   console.log(`\nDone in ${Date.now() - t0} ms`);
   process.exit(0);
 }
@@ -118,145 +120,207 @@ const ruleRows: string[] = [];
 for (const r of RULES) {
   const a = analyse({ ...base, off: new Set([r.name]) }, { samples: 6 });
   const f = forcedOf(a);
-  const lost = [...fullForced].filter(([k, v]) => f.get(k) !== v);
+  const lost = lostFrom(fullForced, f);
   lost.forEach(([k]) => deps.get(k)!.rules.push(r.name));
   const bySec = ['A', 'B', 'C', 'D', 'E'].map(s => `${s}${lost.filter(([k]) => section(k) === s).length}`).join(' ');
-  ruleRows.push(`  ${r.name.padEnd(20)} un-forces ${String(lost.length).padStart(3)} (${bySec}); solutions ${fmtCount(a)}; intended ${a.intended ? 'consistent' : 'EXCLUDED'}`);
+  const hard = forcedOf(analyse({ ...base, noSoft: true, off: new Set([r.name]) }, { samples: 4 }));
+  ruleRows.push(`  ${r.name.padEnd(20)} with softs: un-forces ${String(lost.length).padStart(3)} (${bySec}); solutions ${a.unsat ? 'UNSAT: ' + a.unsat : fmtCount(a)}; intended ${a.unsat ? '-' : a.intended ? 'consistent' : 'EXCLUDED'}  | no softs: forced ${hard.size}`);
 }
 const softRows: string[] = [];
 for (const s of activeSoft(base)) {
   const a = analyse({ ...base, softOff: new Set([s.id]) }, { samples: 6 });
   const f = forcedOf(a);
-  const lost = [...fullForced].filter(([k, v]) => f.get(k) !== v);
+  const lost = lostFrom(fullForced, f);
   lost.forEach(([k]) => deps.get(k)!.softs.push(s.id));
-  if (lost.length) softRows.push(`  ${s.id.padEnd(22)} un-forces ${lost.length}: ${lost.map(([k]) => k).join(' ')}`);
+  if (lost.length) softRows.push(`  ${s.id.padEnd(24)} un-forces ${lost.length}: ${lost.map(([k]) => k).join(' ')}`);
 }
 
 printAnswers(full, fullForced, deps);
 
 console.log('\nRules: what switching each off un-forces (A lease, B damage, C Schedule C, D households, E closing)');
 ruleRows.forEach(r => console.log(r));
-console.log('\nSoft readings that are individually necessary for some answer:');
+console.log('\nSoft readings that are individually necessary for some answer (all others on):');
 softRows.forEach(r => console.log(r));
-console.log('  (soft readings not listed are redundant: another route forces the same answers)');
+console.log('  (soft readings not listed are redundant given the others)');
 
 // ---- hard run ----
 const { a: hard, forced: hardForced } = summary('All rules, soft readings removed (only what Facts state + listed inferences)', { ...base, noSoft: true });
 if (hard.leaves) {
-  console.log(`Answers forced: ${hardForced.size} of ${KEYS.length}. Not forced (survivors):`);
+  console.log('Not forced (survivors):');
   for (const k of KEYS) if (!hardForced.has(k)) console.log(`  ${label(k)}: ${domStr(k, hard.domains.get(k), 5)}`);
   const wrong = [...hardForced].filter(([k, v]) => v !== INTENDED_VALUES.get(k));
   if (wrong.length) console.log(`Forced to a NON-intended value: ${wrong.map(([k, v]) => `${k}=${v}`).join('; ')}`);
 }
 
-// ---- Schedule C on its own evidence: identity readings kept, every other soft reading removed ----
+// ---- minimal soft set: greedily drop soft readings while the full forced set survives ----
 {
-  const idSoft = new Set(['1.banner-lease', '1.winged-badge', '9.basement-post', '14.deduction', '11.truck', '8.zhao-post', 'cast.clay', '3.kiln']);
-  const cfg: Config = { ...base, softOff: new Set(SOFT.filter(s => !idSoft.has(s.id)).map(s => s.id)) };
-  const a = analyse(cfg, { samples: 6 });
+  const ids = activeSoft(base).map(s => s.id);
+  const off = new Set<string>();
+  for (const id of ids) {
+    off.add(id);
+    const f = forcedOf(analyse({ ...base, softOff: new Set(off) }, { samples: 4 }));
+    if (lostFrom(fullForced, f).length) off.delete(id);
+  }
+  const kept = ids.filter(id => !off.has(id));
+  console.log(`\nA minimal set of soft readings that keeps every answer forced (greedy, in list order): ${kept.join(', ') || '(none)'}`);
+  for (const id of kept) {
+    const f = forcedOf(analyse({ ...base, softOff: new Set([...off, id]) }, { samples: 4 }));
+    console.log(`  without ${id.padEnd(24)} loses ${lostFrom(fullForced, f).map(([k]) => k).join(' ')}`);
+  }
+}
+
+// ---- Schedule C on its own evidence: identity and closing readings kept, every Schedule C soft reading removed ----
+{
+  const cSoft = SOFT.filter(s => s.group === 'C').map(s => s.id);
+  for (const [title, offIds] of [
+    ['every Schedule C soft reading removed', cSoft],
+    ['only the closed-world reading kept', cSoft.filter(id => id !== 'cw.only-evidenced-lines')],
+  ] as [string, string[]][]) {
+    const a = analyse({ ...base, softOff: new Set(offIds) }, { samples: 6 });
+    const f = forcedOf(a);
+    const loose = KEYS.filter(k => k.startsWith('C') && !f.has(k));
+    console.log(`\nSchedule C parts not forced (identity readings kept, ${title}; ${fmtCount(a)} solutions):`);
+    for (const k of loose) console.log(`  ${label(k)}: ${domStr(k, a.domains.get(k), 4)}`);
+  }
+}
+
+// ---- variants ----
+console.log('\nVariants (each alone, all rules and soft readings on):');
+for (const [v, text] of Object.entries(VARIANTS)) {
+  const a = analyse({ ...base, variants: new Set([v]) }, { samples: 4 });
   const f = forcedOf(a);
-  const loose = KEYS.filter(k => k.startsWith('C') && !f.has(k));
-  console.log(`\nSchedule C parts with no visible evidence (identity readings kept, all other soft readings removed; ${fmtCount(a)} solutions):`);
-  for (const k of loose) console.log(`  ${label(k)}: ${domStr(k, a.domains.get(k), 4)}`);
+  const lost = lostFrom(fullForced, f);
+  console.log(`  ${v}: ${text}`);
+  console.log(`    -> with softs: ${a.unsat ? 'CONTRADICTION: ' + a.unsat : a.count === 0n ? 'NO SOLUTION' : `${fmtCount(a)} solutions; intended ${a.intended ? 'consistent' : 'EXCLUDED'}; un-forces ${lost.length}${lost.length ? ': ' + lost.map(([k]) => k).join(' ') : ''}`}`);
+  const h = analyse({ ...base, noSoft: true, variants: new Set([v]) }, { samples: 4 });
+  const hf = forcedOf(h);
+  console.log(`    -> no softs: ${h.unsat ? 'CONTRADICTION: ' + h.unsat : h.count === 0n && !h.capped ? 'NO SOLUTION' : `${fmtCount(h)} solutions; intended ${h.intended ? 'consistent' : 'EXCLUDED'}; forced ${hf.size} (hard run: ${hardForced.size})`}`);
 }
 
 // ---- trace ----
-console.log('\nOrder of deduction (chapters added in order; "*" = forced only with soft readings; "?" = not proven, capped):');
+console.log('\nOrder of deduction (chapters added in order; "*" = forced only with soft readings; "?" = not proven, capped;');
+console.log('the closed-world soft reading is applied only at the last step):');
 {
   const ms = new Set<string>();
   let prev = new Map<string, string>();
   for (const [ch, ids] of CHAPTERS) {
     ids.forEach(x => ms.add(x));
-    const cfg: Config = { moments: new Set(ms), off: new Set(), softOff: new Set() };
+    // The closed-world reading only makes sense once every moment has been seen.
+    const last = ch === CHAPTERS[CHAPTERS.length - 1][0];
+    const cfg: Config = { moments: new Set(ms), off: new Set(), softOff: new Set(last ? [] : ['cw.only-evidenced-lines']) };
     const o = { leafCap: 3000, samples: 10, sampleLeaves: 80 };
     const fa = analyse(cfg, o), fh = analyse({ ...cfg, noSoft: true }, o);
     const fm = forcedOf(fa), fhm = forcedOf(fh);
-    const per = ['A', 'B', 'C', 'D', 'E'].map(s => `${s} ${[...fm.keys()].filter(k => section(k) === s).length}`).join(', ');
     const fresh = [...fm].filter(([k, v]) => prev.get(k) !== v);
-    console.log(`  + ${ch} (${ids.join(',')}): ${fm.size}/${KEYS.length} forced [${per}]; hard ${fhm.size}; solutions ${fmtCount(fa)}`);
+    console.log(`  + ${ch} (${ids.join(',')}): ${fm.size}/${KEYS.length} forced [${perSec(fm)}]; without softs ${fhm.size}; solutions ${fmtCount(fa)}`);
     console.log(`      new: ${fresh.length ? fresh.map(([k, v]) => `${k}=${show(k, v)}${fhm.has(k) ? '' : '*'}`).join(', ') : '(none)'}`);
     prev = fm;
   }
 }
 
 // ---- brute force ----
-console.log('\nBrute force: a player with NO understanding (every rule off, no soft readings, literal Facts only),');
-console.log('confirming by the draft\'s rules. Guesses = entries submitted until the section is confirmed.');
+console.log('\nBrute force under the draft-6 confirmation rules. "Submissions" = whole-section submissions until confirmed.');
+console.log('Blind = every rule off, no soft readings, literal Facts only. Informed = all rules, no soft readings (survivors of the hard run).');
 {
-  const cfg: Config = { moments: new Set(MOMENTS), off: new Set(RULE_NAMES), softOff: new Set(), noSoft: true };
-  const a = analyse(cfg, { leafCap: 40, samples: 4, sampleLeaves: 20, prove: false });
-  const stats = lastStats!;
-  // A: per-line face domains by query; player-chosen batches of three, greedy smallest first.
-  const leaseDom = LEASE.map((_, i) => {
-    const s = new Set<number>();
-    for (let f = 0; f < NF; f++) if (exists(cfg, [{ line: i, face: f, eq: true }], 50_000) !== false) s.add(f);
-    return s;
-  });
-  let used = 0, open = LEASE.map((_, i) => i), aW = 0, aE = 0;
-  const combos = (ls: number[]) => {
-    let n = 0;
-    const rec = (j: number, mask: number) => { if (j === ls.length) { n++; return; } for (const f of leaseDom[ls[j]]) if (!(mask & (1 << f))) rec(j + 1, mask | (1 << f)); };
-    rec(0, used); return n;
+  let seed = 12345;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
+  const blindCfg: Config = { moments: new Set(MOMENTS), off: new Set(RULE_NAMES), softOff: new Set(), noSoft: true };
+  // A: any three right unconfirmed lines confirm (floor(r/3)*3 of them). Random injective guesses over each line's candidates.
+  const simA = (cands: number[][], trials = 3000, cap = 200000) => {
+    let tot = 0;
+    for (let t = 0; t < trials; t++) {
+      const open = new Set(LEASE.map((_, i) => i)); const usedF = new Set<number>(); let rounds = 0;
+      while (open.size && rounds < cap) {
+        rounds++;
+        const taken = new Set(usedF); let right: number[] = [];
+        for (const l of [...open].sort(() => rnd() - 0.5)) {
+          const opts = cands[l].filter(f => !taken.has(f));
+          if (!opts.length) continue;
+          const f = opts[Math.floor(rnd() * opts.length)]; taken.add(f);
+          if (f === FI.get(INTENDED.lease[LEASE[l]])) right.push(l);
+        }
+        const n = Math.floor(right.length / 3) * 3 || (open.size < 3 && right.length === open.size ? open.size : 0);
+        right = right.sort(() => rnd() - 0.5).slice(0, n);
+        for (const l of right) { open.delete(l); usedF.add(FI.get(INTENDED.lease[LEASE[l]])!); }
+      }
+      tot += rounds;
+    }
+    return tot / trials;
   };
-  while (open.length) {
-    let best: number[] = [], bn = Infinity;
-    const k = Math.min(3, open.length);
-    const pick = (start: number, cur: number[]) => {
-      if (cur.length === k) { const n = combos(cur); if (n < bn) { bn = n; best = [...cur]; } return; }
-      for (let i = start; i < open.length; i++) { cur.push(open[i]); pick(i + 1, cur); cur.pop(); }
-    };
-    pick(0, []);
-    aW += bn; aE += (bn + 1) / 2;
-    for (const l of best) used |= 1 << FI.get(INTENDED.lease[LEASE[l]])!;
-    open = open.filter(l => !best.includes(l));
-  }
-  // B: per chapter, product of per-moment cause domains (the act's face is visible; its line is
-  // any line whose candidates include that face, or "guest" if the face can be off the lease).
-  let bW = 0, bE = 0;
-  const bDom = new Map<string, number>();
-  for (const x of MOMENTS) {
-    const o = OBS.find(ob => ob.m === x && ob.k === 'cause') as { who: string } | undefined;
-    if (!o) { bDom.set(x, 15); continue; }
-    if (o.who === 'cat') { bDom.set(x, 1); continue; }
-    const f = FI.get(o.who.slice(5))!;
-    const lines = leaseDom.filter(s => s.has(f)).length;
-    const pinned = leaseDom.some(s => s.size === 1 && s.has(f));
-    bDom.set(x, lines + (pinned ? 0 : 1));
-  }
+  const allFaces = Array.from({ length: NF }, (_, i) => i);
+  const aBlind = simA(LEASE.map(() => allFaces), 400);
+  const hardCands = LEASE.map(l => [...(hard.domains.get('A:' + l) ?? [])].map(v => FI.get(v)!).filter(x => x !== undefined));
+  const aInf = simA(hardCands);
+  // B: per chapter, product of per-moment options; blind = 12 lines + guest (+ pet for the cat), informed = hard domains.
+  let bBlind = 0, bInf = 0;
   for (const [, ids] of CHAPTERS) {
-    let n = 1;
-    for (const x of ids) n *= bDom.get(x)!;
-    bW += n; bE += (n + 1) / 2;
+    let nb = 1, ni = 1;
+    for (const x of ids) {
+      const o = OBS.find(ob => ob.m === x && ob.k === 'cause') as { who: string } | undefined;
+      nb *= o?.who === 'cat' ? 1 : 13;
+      ni *= hard.domains.get('B:' + x)?.size ?? 15;
+    }
+    bBlind += (nb + 1) / 2; bInf += (ni + 1) / 2;
   }
-  // C: known rows cost their option count; unknown rows mean trying every option of every unevidenced pair.
-  const cRows = stats.rowsN.map(Number), F = stats.poolF.map(Number), u = F.length, kk = stats.kNeed;
-  const avgF = u ? F.reduce((x, y) => x + y, 0) / u : 0;
-  const cW = cRows.reduce((x, y) => x + y, 0) + F.reduce((x, y) => x + y, 0) + Number(stats.preN);
-  const cE = cRows.reduce((x, y) => x + (y + 1) / 2, 0) + kk * (avgF + 1) / 2 + (u - kk) * avgF * kk / (kk + 1) + (Number(stats.preN) + 1) / 2;
+  // C: lines confirm in threes; the last real line confirms alone; then erase every other pencil line for the stamp (+1).
+  const simC = (opts: number[], trials = 3000, cap = 2_000_000) => {
+    let tot = 0;
+    for (let t = 0; t < trials; t++) {
+      const open = opts.map((_, i) => i); let rounds = 0;
+      while (open.length && rounds < cap) {
+        rounds++;
+        const right = open.filter(i => rnd() * opts[i] < 1);
+        let n = Math.floor(right.length / 3) * 3;
+        if (open.length === 1 && right.length === 1) n = 1;
+        const conf = new Set(right.sort(() => rnd() - 0.5).slice(0, n));
+        for (let j = open.length - 1; j >= 0; j--) if (conf.has(open[j])) open.splice(j, 1);
+      }
+      tot += rounds + 1;
+    }
+    return tot / trials;
+  };
+  // Blind, homogeneous p: expected rounds by stage (13 -> 10 -> 7 -> 4 -> 1 -> stamp).
+  const perLine = 3 * (1 + 2 * METHODS.length);
+  const p = 1 / perLine;
+  const binomTail = (m: number, k: number) => { let s = 0; for (let j = k; j <= m; j++) { let c = 1; for (let i = 0; i < j; i++) c = c * (m - i) / (i + 1); s += c * p ** j * (1 - p) ** (m - j); } return s; };
+  const cBlindKnownPairs = [13, 10, 7, 4].reduce((s, m) => s + 1 / binomTail(m, 3), 0) + perLine + 1;
+  const cBlind = cBlindKnownPairs - perLine + (66 - 12) * perLine / 2; // last line: unknown pair among the 54 left
+  const optsOf = (k: string) => {
+    const d = (p: string) => [...(hard.domains.get(`${k}:${p}`) ?? [])].filter(v => v !== '(no line)' && !v.startsWith('~'));
+    const kinds = Math.max(1, d('kind').length), outs = d('outcome');
+    const en = d('ender').filter(v => v !== '—').length, me = d('method').filter(v => v !== '—').length;
+    return kinds * ((outs.includes('continuing') ? 1 : 0) + (outs.includes('ended') ? Math.max(1, en) * Math.max(1, me) : 0)) || 1;
+  };
+  const cInfOpts = INTENDED.rows.map((_, i) => optsOf(`C${i + 1}`));
+  const cInf = simC(cInfOpts);
   // D: guess the household of the lowest unconfirmed tenant among the rest (subsets), unless forced.
-  let dW = 0, dE = 0, rem = LEASE.length;
-  const groups = [...INTENDED.households].sort((x, y) => LEASE.indexOf(x[0]) - LEASE.indexOf(y[0]));
-  for (const g of groups) {
-    const d = a.domains.get('D:' + g[0]);
-    const n = d && d.size === 1 && ![...d][0].startsWith('~') ? 1 : 2 ** (rem - 1);
-    dW += n; dE += (n + 1) / 2; rem -= g.length;
-  }
-  // E: all three together.
-  const eN = stats.breachN * stats.admitN;
+  const dCost = (domOf: (l: string) => Set<string> | undefined) => {
+    let e = 0, rem = LEASE.length;
+    const groups = [...INTENDED.households].sort((x, y) => LEASE.indexOf(x[0]) - LEASE.indexOf(y[0]));
+    for (const g of groups) {
+      const d = domOf(g[0]);
+      const n = d && d.size === 1 && ![...d][0].startsWith('~') ? 1 : 2 ** (rem - 1);
+      e += (n + 1) / 2; rem -= g.length;
+    }
+    return e;
+  };
+  const dBlind = dCost(() => undefined), dInf = dCost(l => hard.domains.get('D:' + l));
+  const eSize = (k: string) => { const d = hard.domains.get(k); return !d || [...d].some(v => v.startsWith('~')) ? 66 : d.size; };
+  const eBlind = (12 * 12 * 66 + 1) / 2, eInf = (eSize('E:lessor') * eSize('E:admitter') * eSize('E:breach') + 1) / 2;
   const rows: [string, number, number, string][] = [
-    ['A lease (3 at a time)', aW, aE, `per-line candidates ${leaseDom.map(s => s.size).join('/')}`],
-    ['B damage (per chapter)', bW, bE, `per-moment candidates ${MOMENTS.map(x => bDom.get(x)).join('/')}`],
-    ['C Schedule C (per row)', cW, cE, `${cRows.length} rows evidenced, ${kk} of ${u} pairs unknown at ~${Math.round(avgF)} options each; pre-printed ${stats.preN}`],
-    ['D households (per household)', dW, dE, 'subset guessing, lowest unconfirmed tenant first'],
-    ['E closing (all three)', eN, (eN + 1) / 2, `lessor x breach pairs ${stats.breachN}, admitter ${stats.admitN}; readable only after A and B confirm`],
+    ['A lease (any 3 right confirm)', aBlind, aInf, `informed per-line candidates ${hardCands.map(c => c.length).join('/')}`],
+    ['B damage (per chapter)', bBlind, bInf, 'blind: 13 options per tenant act; after A confirms, B is 1 per chapter'],
+    ['C Schedule C (threes, last alone, stamp)', cBlind, cInf, `blind: ${perLine} options per line, 66 pairs; with pairs known ${Math.round(cBlindKnownPairs)}; informed options per line ${cInfOpts.join('/')}`],
+    ['D households (whole household)', dBlind, dInf, 'subset guessing, lowest unconfirmed tenant first'],
+    ['E closing (all three)', eBlind, eInf, 'readable only after A and B confirm'],
   ];
-  for (const [n, w, e, why] of rows) console.log(`  ${n.padEnd(30)} worst ${String(Math.round(w)).padStart(6)}   expected ${String(Math.round(e)).padStart(6)}   ${why}`);
-  const cheapest = rows.reduce((x, y) => (y[1] < x[1] ? y : x));
-  console.log(`  Cheapest to brute-force: ${cheapest[0]} (worst ${Math.round(cheapest[1])}).`);
+  for (const [n, b, i, why] of rows) console.log(`  ${n.padEnd(42)} blind ~${String(Math.round(b)).padStart(7)}   informed ~${String(Math.round(i)).padStart(5)}   ${why}`);
 }
 
 console.log(`\nSoft readings (${SOFT.length}): each is a reading neither the Facts text nor a listed inference states`);
-for (const s of SOFT) console.log(`  - ${s.id}: ${s.soft}${s.needs ? ` [needs rule ${s.needs.join(', ')}]` : ''}`);
-console.log('\nGaps and contradictions in design.md found while encoding:');
-for (const g of GAPS) console.log('  - ' + g);
+for (const s of SOFT) console.log(`  - ${s.id} [${s.group}]: ${s.soft}${s.needs ? ` [needs rule ${s.needs.join(', ')}]` : ''}`);
+if (GAPS.length) {
+  console.log('\nGaps and contradictions in design.md found while encoding:');
+  for (const g of GAPS) console.log('  - ' + g);
+}
 console.log(`\nDone in ${Date.now() - t0} ms`);

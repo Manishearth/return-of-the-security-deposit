@@ -1,32 +1,34 @@
-// Search over every answer sheet consistent with clues.ts + rules.ts (draft 5).
+// Search over every answer sheet consistent with clues.ts + rules.ts (draft 6).
 //
 // Identity layer (searched): every reference ("lease:M. Zhao", "sticker:leaf",
 // "face:shortest", "character:MOSS") names a face. `same` constraints merge
-// references into classes (union-find). Lease, sticker, character and nick tokens
-// are one face each; the lease is twelve of the thirteen faces; sticker owners are
+// references into classes (union-find). Lease, sticker and character tokens are
+// one face each; the lease is twelve of the thirteen faces; sticker owners are
 // tenants. The search assigns lease classes first, then sticker classes, then
 // checks the rest only for existence.
 //
 // Answer layer (derived per identity): given who is who, sections B to E follow
 // directly, with any freedom left counted exactly:
 //   B  causes: the lease line (or pet / guest) of each act's face.
-//   C  Schedule C: rows = evidenced tenant pairs (13 blank rows; the rest of the
-//      13 are free choices among unevidenced pairs); per row kind, outcome, ender
-//      and method from the constraints, otherwise every option the form allows.
-//   D  households from vehicles (see rules vehicle-leaves / no-belongings-stays).
-//   E  lessor, admitter, and the two tenants with a row with the lessor.
+//   C  Schedule C, a free web: evidenced pairs are lines; every other tenant pair
+//      may or may not be a line (unless the closed-world soft reading is on).
+//      Per line: kind, outcome, ender and method from the constraints, otherwise
+//      every option the form allows. Untargeted ending acts branch over the
+//      actor's possible lines.
+//   D  households from vehicles (rules vehicle-leaves / no-belongings-stays).
+//   E  lessor, admitter, and the two tenants with a line to the lessor.
 // Answers are keyed:
-//   A:<line>  B:<moment>  C<n>:exists|kind|outcome|ender|method (n = design row
-//   1..13, i.e. that pair of lease lines)  Cpre:kind|outcome|ender|method
-//   C:other  D:<line>  E:lessor|admitter|breach
+//   A:<line>  B:<moment>  C<n>:exists|kind|outcome|ender|method (n = design line
+//   1..13, i.e. that pair of lease lines)  Cno<n>:exists (look-alike non-
+//   relationships)  C:other  D:<line>  E:lessor|admitter|breach
 
 import {
-  FACES, LEASE, STICKERS, MOMENTS, KINDS, NO_SUCH, METHODS, VEHICLES, OBS, SOFT, INTENDED,
+  FACES, LEASE, STICKERS, MOMENTS, KINDS, METHODS, VEHICLES, OBS, SOFT, INTENDED,
   type Con, type Soft,
 } from './clues.ts';
-import { RULES, literal } from './rules.ts';
+import { RULES, literal, type Ctx } from './rules.ts';
 
-export type Config = { moments: Set<string>; off: Set<string>; softOff: Set<string>; noSoft?: boolean };
+export type Config = { moments: Set<string>; off: Set<string>; softOff: Set<string>; noSoft?: boolean; variants?: Set<string> };
 export const fullConfig = (): Config => ({ moments: new Set(MOMENTS), off: new Set(), softOff: new Set() });
 
 export function activeSoft(cfg: Config): Soft[] {
@@ -39,7 +41,7 @@ const NF = FACES.length;
 const FI = new Map<string, number>(FACES.map((f, i) => [f, i]));
 const ALLF = (1 << NF) - 1;
 const NL = LEASE.length;
-const INJ = ['lease', 'sticker', 'character', 'nick'];
+const INJ = ['lease', 'sticker', 'character'];
 const bit = (i: number) => 1 << i;
 function popcnt(x: number) { let c = 0; while (x) { x &= x - 1; c++; } return c; }
 function ctz(x: number) { return 31 - Math.clz32(x & -x); }
@@ -55,32 +57,32 @@ export type Model = {
   leaseCls: number[];
   stickerCls: number[];
   notTenant: number[];
-  initials: { who: number; to: number; initials: string[] }[];
+  initials: { who: number; whoLetter: string; to: number; toLetter: string }[];
   parcels: { lease: number; holders: number[] }[];
   causes: (number | 'cat' | null)[];
-  rels: P2[]; married: P2[]; declared: P2[]; ended: P2[]; continuing: P2[];
-  endings: { who: number; to: number | null; method: string }[];
-  noSuch: boolean;
+  rels: P2[]; married: P2[]; declared: P2[]; notDecl: P2[]; kisses: P2[]; continuing: P2[]; noLine: P2[];
+  endings: { id: string; who: number; to: number | null; method: string }[];
+  aims: Map<string, number>;
   lessor: number[]; admitter: number[];
-  owns: Map<string, number[]>; ownsAct: Map<string, string[]>;
-  activities: { who: number; activity: string }[];
+  owns: Map<string, number[]>;
   inVehicle: { vehicle: string; obj: string }[];
   flags: Set<string>;
-  calendar: { month: string; pairs: P2[] }[];
+  calendar: P2[];
   photos: P2[];
 };
 
 function refsOf(c: Con): string[] {
   switch (c.c) {
-    case 'same': case 'rel': case 'married': case 'declared': case 'ended': case 'continuing': case 'photo':
+    case 'same': case 'rel': case 'married': case 'declared': case 'notDeclared': case 'kiss': case 'continuing':
+    case 'noLine': case 'photo':
       return [c.a, c.b];
-    case 'notTenant': case 'lessor': case 'admitter': case 'activity': case 'owns': return [c.who];
+    case 'notTenant': case 'lessor': case 'admitter': case 'activity': case 'owns': case 'livesIn': return [c.who];
     case 'cause': return c.who === 'cat' ? [] : [c.who];
     case 'initials': return [c.who, c.to];
     case 'parcelFor': return ['lease:' + c.lease];
     case 'ending': return c.to ? [c.who, c.to] : [c.who];
-    case 'given': return [c.who, c.to];
-    case 'calendar': return [...c.pairs.flat(), ...c.crossed.flat()].map(s => 'sticker:' + s);
+    case 'aim': return [c.to];
+    case 'calendar': return c.pairs.flat().map(s => 'sticker:' + s);
     default: return [];
   }
 }
@@ -91,23 +93,35 @@ function checkRef(r: string) {
   if (s === 'face') { if (!FI.has(t)) throw new Error('unknown face ' + r); return; }
   if (s === 'lease') { if (!LEASE.includes(t)) throw new Error('unknown lease line ' + r); return; }
   if (s === 'sticker') { if (!STICKERS.includes(t)) throw new Error('unknown sticker ' + r); return; }
-  if (s === 'character' || s === 'nick') return;
+  if (s === 'character') return;
   throw new Error('bad reference ' + r);
 }
 
-export function build(cfg: Config, restr: Restr[] = []): Model {
-  const obs = OBS.filter(o => cfg.moments.has(o.m));
-  const cons: Con[] = [
+export function constraints(cfg: Config): Con[] {
+  const vs = cfg.variants ?? new Set<string>();
+  const obs = OBS.filter(o => cfg.moments.has(o.m) && (!o.variant || vs.has(o.variant)));
+  const ctx: Ctx = { on: r => !cfg.off.has(r), variant: v => vs.has(v) };
+  return [
     ...literal(obs),
-    ...RULES.filter(r => !cfg.off.has(r.name)).flatMap(r => r.apply(obs)),
+    ...RULES.filter(r => !cfg.off.has(r.name)).flatMap(r => r.apply(obs, ctx)),
     ...activeSoft(cfg).flatMap(s => s.c),
   ];
+}
+
+export function build(cfg: Config, restr: Restr[] = []): Model {
+  const cons = constraints(cfg);
   const parent = new Map<string, string>();
   const add = (r: string) => { if (!parent.has(r)) { checkRef(r); parent.set(r, r); } };
   const find = (r: string): string => { let p = parent.get(r)!; while (p !== parent.get(p)) p = parent.get(p)!; parent.set(r, p); return p; };
   const union = (a: string, b: string) => { add(a); add(b); const x = find(a), y = find(b); if (x !== y) parent.set(x, y); };
   FACES.forEach(f => add('face:' + f)); LEASE.forEach(l => add('lease:' + l)); STICKERS.forEach(s => add('sticker:' + s));
   for (const c of cons) { refsOf(c).forEach(add); if (c.c === 'same') union(c.a, c.b); }
+  // A room with one occupant: everyone who lives in it is the same person.
+  for (const o of cons) {
+    if (o.c !== 'oneOccupant') continue;
+    const who = cons.filter(c => c.c === 'livesIn' && c.room === o.room).map(c => (c as { who: string }).who);
+    for (let i = 1; i < who.length; i++) union(who[0], who[i]);
+  }
   // A parcel's activity, when exactly one class does it, ties the line to that class.
   const parcels = cons.filter(c => c.c === 'parcelFor') as Extract<Con, { c: 'parcelFor' }>[];
   const acts = cons.filter(c => c.c === 'activity') as Extract<Con, { c: 'activity' }>[];
@@ -146,8 +160,8 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
   }
   const m: Model = {
     unsat: null, cls, leaseCls: LEASE.map(l => C('lease:' + l)), stickerCls: [], notTenant: [], initials: [], parcels: [],
-    causes: MOMENTS.map(() => null), rels: [], married: [], declared: [], ended: [], continuing: [], endings: [],
-    noSuch: false, lessor: [], admitter: [], owns: new Map(), ownsAct: new Map(), activities: [], inVehicle: [],
+    causes: MOMENTS.map(() => null), rels: [], married: [], declared: [], notDecl: [], kisses: [], continuing: [], noLine: [],
+    endings: [], aims: new Map(), lessor: [], admitter: [], owns: new Map(), inVehicle: [],
     flags: new Set(), calendar: [], photos: [],
   };
   const pr = (a: string, b: string): P2 => [C(a), C(b)];
@@ -159,28 +173,31 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
         if (m.causes[mi] !== null && m.causes[mi] !== v) fail('two causes for ' + c.m);
         m.causes[mi] = v; break;
       }
-      case 'initials': m.initials.push({ who: C(c.who), to: C(c.to), initials: c.initials }); break;
+      case 'initials': m.initials.push({ who: C(c.who), whoLetter: c.whoLetter, to: C(c.to), toLetter: c.toLetter }); break;
       case 'parcelFor': m.parcels.push({ lease: C('lease:' + c.lease), holders: acts.filter(a => a.activity === c.activity).map(a => C(a.who)) }); break;
-      case 'activity': m.activities.push({ who: C(c.who), activity: c.activity }); break;
       case 'rel': m.rels.push(pr(c.a, c.b)); break;
       case 'married': m.married.push(pr(c.a, c.b)); break;
       case 'declared': m.declared.push(pr(c.a, c.b)); break;
-      case 'ended': m.ended.push(pr(c.a, c.b)); break;
+      case 'notDeclared': m.notDecl.push(pr(c.a, c.b)); break;
+      case 'kiss': m.kisses.push(pr(c.a, c.b)); break;
       case 'continuing': m.continuing.push(pr(c.a, c.b)); break;
-      case 'ending': m.endings.push({ who: C(c.who), to: c.to ? C(c.to) : null, method: c.method }); break;
-      case 'noSuch': m.noSuch = true; break;
+      case 'noLine': m.noLine.push(pr(c.a, c.b)); break;
+      case 'ending': m.endings.push({ id: c.id, who: C(c.who), to: c.to ? C(c.to) : null, method: c.method }); break;
+      case 'aim': {
+        const p = m.aims.get(c.id), v = C(c.to);
+        if (p !== undefined && p !== v) fail('two aims for ' + c.id);
+        m.aims.set(c.id, v); break;
+      }
       case 'lessor': m.lessor.push(C(c.who)); break;
       case 'admitter': m.admitter.push(C(c.who)); break;
       case 'owns': { const l = m.owns.get(c.obj) ?? []; l.push(C(c.who)); m.owns.set(c.obj, l); break; }
-      case 'ownsByActivity': { const l = m.ownsAct.get(c.obj) ?? []; l.push(c.activity); m.ownsAct.set(c.obj, l); break; }
       case 'inVehicle': m.inVehicle.push({ vehicle: c.vehicle, obj: c.obj }); break;
       case 'flag': m.flags.add(c.name); break;
-      case 'calendar': m.calendar.push({ month: c.month, pairs: c.pairs.map(([x, y]) => pr('sticker:' + x, 'sticker:' + y)) }); break;
+      case 'calendar': m.calendar.push(...c.pairs.map(([x, y]) => pr('sticker:' + x, 'sticker:' + y))); break;
       case 'photo': m.photos.push(pr(c.a, c.b)); break;
       default: break;
     }
   }
-  // Singleton non-tenants are kept off the lease up front.
   let ntMask = 0;
   for (const t of m.notTenant) if (popcnt(cls[t].dom) === 1) ntMask |= cls[t].dom;
   for (const lc of m.leaseCls) cls[lc].dom &= ~ntMask;
@@ -230,10 +247,8 @@ export function search(m: Model, onLeaf: (A: Int32Array) => boolean, budget: num
     const lo = lineOfFace();
     for (const ini of m.initials) {
       const a = A[ini.who], b = A[ini.to];
-      if (a < 0 || b < 0) continue;
-      if (lo[a] < 0 || lo[b] < 0) return false;
-      const got = [LEASE[lo[a]][0], LEASE[lo[b]][0]].sort().join();
-      if (got !== [...ini.initials].sort().join()) return false;
+      if (a >= 0 && (lo[a] < 0 || LEASE[lo[a]][0] !== ini.whoLetter)) return false;
+      if (b >= 0 && (lo[b] < 0 || LEASE[lo[b]][0] !== ini.toLetter)) return false;
     }
     return true;
   };
@@ -308,32 +323,19 @@ for (let n = 1; n <= 16; n++) {
   BELL.push(S2[n].reduce((a, b) => a + b, 0n));
 }
 function binom(n: number, k: number): bigint { if (k < 0 || k > n) return 0n; let r = 1n; for (let i = 0; i < k; i++) r = r * BigInt(n - i) / BigInt(i + 1); return r; }
+// Elementary symmetric polynomials e_0..e_k of vals.
 function esp(vals: bigint[], k: number): bigint[] {
   const e: bigint[] = [1n]; for (let j = 1; j <= k; j++) e.push(0n);
   for (const v of vals) for (let j = k; j >= 1; j--) e[j] += e[j - 1] * v;
   return e;
 }
-// Divide the generating polynomial prod(1 + v x) by (1 + v x) for each v in `vals`.
-function espRemove(e: bigint[], vals: bigint[]): bigint[] {
-  let cur = e;
-  for (const v of vals) {
-    const nx: bigint[] = [cur[0]];
-    for (let j = 1; j < cur.length; j++) nx.push(cur[j] - v * nx[j - 1]);
-    cur = nx;
-  }
-  return cur;
-}
-
-// Section statistics of the most recent derived leaf (first valid branch), for the brute-force estimate.
-export type Stats = { rowsN: bigint[]; kNeed: number; poolF: bigint[]; preN: bigint; breachN: number; lessorN: number; admitN: number };
-export let lastStats: Stats | null = null;
 export { BELL };
 
 // ---------------- answer layer ----------------
 
 export const lineStr = (ls: number[]) => [...ls].sort((a, b) => a - b).map(i => LEASE[i]).join(' + ');
 export const pairLabel = (p: [string, string]) => `${p[0]} + ${p[1]}`;
-const DASH = '—', NOROW = '(no row)';
+const DASH = '—', NOROW = '(no line)';
 const DOMCAP = 60;
 
 export type LeafOut = { count: bigint; dom: Map<string, Set<string>>; leaseKey: string; intended: boolean };
@@ -342,12 +344,11 @@ export const answerKeys = (): string[] => [
   ...LEASE.map(l => 'A:' + l),
   ...MOMENTS.map(x => 'B:' + x),
   ...INTENDED.rows.flatMap((_, i) => ['exists', 'kind', 'outcome', 'ender', 'method'].map(p => `C${i + 1}:${p}`)),
-  ...['kind', 'outcome', 'ender', 'method'].map(p => 'Cpre:' + p), 'C:other',
+  ...INTENDED.nonRel.map((_, i) => `Cno${i + 1}:exists`), 'C:other',
   ...LEASE.map(l => 'D:' + l),
   'E:lessor', 'E:admitter', 'E:breach',
 ];
 
-// Intended value per key.
 export const INTENDED_VALUES: Map<string, string> = (() => {
   const v = new Map<string, string>();
   for (const l of LEASE) v.set('A:' + l, INTENDED.lease[l]);
@@ -356,17 +357,17 @@ export const INTENDED_VALUES: Map<string, string> = (() => {
     v.set(`C${i + 1}:exists`, 'yes'); v.set(`C${i + 1}:kind`, r.kind); v.set(`C${i + 1}:outcome`, r.outcome);
     v.set(`C${i + 1}:ender`, r.ender ?? DASH); v.set(`C${i + 1}:method`, r.method ?? DASH);
   });
-  v.set('Cpre:kind', NO_SUCH); v.set('Cpre:outcome', DASH); v.set('Cpre:ender', DASH); v.set('Cpre:method', DASH);
+  INTENDED.nonRel.forEach((_, i) => v.set(`Cno${i + 1}:exists`, 'no'));
   v.set('C:other', '(none)');
   const hh = INTENDED.households.map(g => g.map(l => LEASE.indexOf(l)));
   for (const g of hh) for (const l of g) v.set('D:' + LEASE[l], lineStr(g));
   v.set('E:lessor', INTENDED.closing.lessor); v.set('E:admitter', INTENDED.closing.admitter); v.set('E:breach', INTENDED.closing.breach);
-  v.set('E:pair', INTENDED.closing.lessor + '|' + INTENDED.closing.breach);
   return v;
 })();
 const INTENDED_PARTITION = INTENDED.households.map(g => lineStr(g.map(l => LEASE.indexOf(l)))).sort().join(' | ');
 
 type RD = { kinds: string[]; outs: string[]; enders: number[]; methods: string[]; n: bigint };
+type End = { who: number; method: string };
 
 export function derive(m: Model, A: Int32Array): LeafOut | null {
   const F = (c: number) => A[c];
@@ -377,6 +378,7 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   const pk = (x: number, y: number) => (x < y ? x * 16 + y : y * 16 + x);
   const dom = new Map<string, Set<string>>();
   const add = (k: string, v: string) => { let s = dom.get(k); if (!s) { s = new Set(); dom.set(k, s); } s.add(v); };
+  const L = (f: number) => LEASE[lineOf[f]];
 
   LEASE.forEach((l, i) => add('A:' + l, FACES[leaseFace[i]]));
   MOMENTS.forEach((x, i) => {
@@ -387,197 +389,167 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   });
 
   // ---- C ----
-  const Ev = new Set<number>();
-  const S = () => new Set<number>();
-  const marriedS = S(), declaredS = S(), endedS = S(), contS = S();
-  const addPairs = (list: P2[], set?: Set<number>) => {
-    for (const [a, b] of list) {
-      const fa = F(a), fb = F(b);
-      if (fa === fb || !T(fa) || !T(fb)) continue;
-      const k = pk(fa, fb); Ev.add(k); set?.add(k);
-    }
-  };
-  addPairs(m.rels); addPairs(m.married, marriedS); addPairs(m.declared, declaredS);
-  addPairs(m.ended, endedS); addPairs(m.continuing, contS);
-  const onCal = S(), nextS = S(), earlierS = S();
-  let hasNext = false;
-  for (const p of m.calendar) {
-    if (p.month === 'next') hasNext = true;
-    for (const [a, b] of p.pairs) { const k = pk(F(a), F(b)); onCal.add(k); (p.month === 'next' ? nextS : earlierS).add(k); }
-  }
-  const photoS = S();
-  for (const [a, b] of m.photos) photoS.add(pk(F(a), F(b)));
-  const targeted: { k: number; who: number; method: string }[] = [];
-  const untargeted: { who: number; method: string }[] = [];
-  for (const e of m.endings) {
-    const w = F(e.who);
-    if (!T(w)) continue;
-    if (e.to === null) { untargeted.push({ who: w, method: e.method }); continue; }
-    const t = F(e.to);
-    if (!T(t) || t === w) continue;
-    const k = pk(w, t); Ev.add(k); targeted.push({ k, who: w, method: e.method });
-  }
-  const iB = LEASE.indexOf(INTENDED.prePair[0]), iJ = LEASE.indexOf(INTENDED.prePair[1]);
-  const P = pk(leaseFace[iB], leaseFace[iJ]);
-  const preReal = Ev.has(P);
-  if (preReal && m.noSuch) return null;
-  const rowKeys = [...Ev].filter(k => k !== P);
-  if (rowKeys.length > 13) return null;
-  const kNeed = 13 - rowKeys.length;
   const fl = m.flags;
+  const S = () => new Set<number>();
+  const keysOf = (list: P2[], set: Set<number>) => {
+    for (const [a, b] of list) { const fa = F(a), fb = F(b); if (fa !== fb && T(fa) && T(fb)) set.add(pk(fa, fb)); }
+    return set;
+  };
+  const relS = keysOf(m.rels, S()), marriedS = keysOf(m.married, S()), declaredS = keysOf(m.declared, S());
+  const notDeclS = keysOf(m.notDecl, S()), contS = keysOf(m.continuing, S()), noLineS = keysOf(m.noLine, S());
+  const photoS = keysOf(m.photos, S()), onCal = keysOf(m.calendar, S()), kissS = keysOf(m.kisses, S());
+  const undS = S();
+  for (const k of kissS) if (!onCal.has(k)) { undS.add(k); relS.add(k); }
+  const Ev = new Set<number>([...relS, ...marriedS, ...declaredS]);
+  const endingAct = fl.has('endingAct'), enderIsActor = fl.has('enderIsActor'), cw = fl.has('cw');
+  const baseEnd = new Map<number, End>();
+  const untargeted: End[] = [];
+  if (endingAct) {
+    for (const e of m.endings) {
+      const w = F(e.who);
+      if (!T(w)) return null; // an ending is done by a tenant to a tenant
+      const aim = m.aims.get(e.id);
+      const toC = aim !== undefined ? aim : e.to;
+      if (toC === null) { untargeted.push({ who: w, method: e.method }); continue; }
+      const t = F(toC);
+      if (!T(t) || t === w) return null;
+      const k = pk(w, t);
+      if (baseEnd.has(k) || contS.has(k)) return null;
+      baseEnd.set(k, { who: w, method: e.method }); Ev.add(k);
+    }
+  }
+  for (const k of Ev) if (noLineS.has(k)) return null;
+
   const kindsOf = (k: number) => {
     let ks = new Set(KINDS);
     if (marriedS.has(k)) ks = new Set(['married']);
-    else if (fl.has('noOtherPhotos') && !photoS.has(k)) ks.delete('married');
     if (declaredS.has(k)) ks.delete('undeclared');
-    if (fl.has('neverOnCalendar') && !onCal.has(k)) ks = ks.has('undeclared') ? new Set(['undeclared']) : new Set();
+    if (notDeclS.has(k)) { ks.delete('married'); ks.delete('partners'); }
+    if (fl.has('noPhotoPartners') && !photoS.has(k)) ks.delete('married');
+    if (undS.has(k)) { ks.delete('married'); ks.delete('partners'); }
     return ks;
   };
-  const outsOf = (k: number) => {
-    const os = new Set(['continuing', 'ended']);
-    if (endedS.has(k)) os.delete('continuing');
-    if (contS.has(k)) os.delete('ended');
-    if (fl.has('absentNextMonth') && hasNext && earlierS.has(k) && !nextS.has(k)) os.delete('continuing');
-    return os;
-  };
-  const rd = (k: number, end: { who: number; method: string } | undefined): RD | null => {
-    const ks = kindsOf(k), os = outsOf(k);
-    if (end) os.delete('continuing');
-    if (!ks.size || !os.size) return null;
-    const enders = end ? [end.who] : [k >> 4, k & 15];
-    const methods = end ? [end.method] : METHODS;
-    const n = BigInt(ks.size) * ((os.has('continuing') ? 1n : 0n) + (os.has('ended') ? BigInt(enders.length * methods.length) : 0n));
-    return { kinds: [...ks], outs: [...os], enders, methods, n };
-  };
-  const baseEnd = new Map<number, { who: number; method: string }>();
-  for (const t of targeted) {
-    const prev = baseEnd.get(t.k);
-    if (prev && (prev.who !== t.who || prev.method !== t.method)) return null;
-    baseEnd.set(t.k, { who: t.who, method: t.method });
-  }
-  // Untargeted acts: each ends one of the actor's evidenced, endable rows.
-  const branches: Map<number, { who: number; method: string }>[] = [];
-  const candRows = preReal ? [...rowKeys, P] : rowKeys;
-  const branch = (i: number, ends: Map<number, { who: number; method: string }>) => {
-    if (i === untargeted.length) { branches.push(new Map(ends)); return; }
-    const u = untargeted[i];
-    for (const k of candRows) {
-      if ((k >> 4) !== u.who && (k & 15) !== u.who) continue;
-      if (ends.has(k) || !outsOf(k).has('ended')) continue;
-      ends.set(k, u); branch(i + 1, ends); ends.delete(k);
+  const NM = BigInt(METHODS.length);
+  const rd = (k: number, end: End | undefined): RD | null => {
+    const ks = kindsOf(k);
+    if (!ks.size) return null;
+    if (end) {
+      if (contS.has(k)) return null;
+      const enders = enderIsActor ? [end.who] : [k >> 4, k & 15];
+      return { kinds: [...ks], outs: ['ended'], enders, methods: [end.method], n: BigInt(ks.size * enders.length) };
     }
+    const outs = endingAct || contS.has(k) ? ['continuing'] : ['continuing', 'ended'];
+    const n = BigInt(ks.size) * (outs.length === 1 ? 1n : 1n + 2n * NM);
+    return { kinds: [...ks], outs, enders: [k >> 4, k & 15], methods: METHODS, n };
   };
-  branch(0, baseEnd);
 
   const tenants: number[] = [];
   for (let f = 0; f < NF; f++) if (T(f)) tenants.push(f);
-  const pool: number[] = [];
-  const evSet = new Set(rowKeys);
+  const poolAll: number[] = [];
   for (let i = 0; i < tenants.length; i++) for (let j = i + 1; j < tenants.length; j++) {
     const k = pk(tenants[i], tenants[j]);
-    if (k !== P && !evSet.has(k)) pool.push(k);
+    if (!Ev.has(k) && !noLineS.has(k)) poolAll.push(k);
   }
   const poolF = new Map<number, bigint>();
-  for (const k of pool) poolF.set(k, rd(k, undefined)?.n ?? 0n);
-  const poolSet = new Set(pool);
+  for (const k of poolAll) poolF.set(k, cw ? 0n : (rd(k, undefined)?.n ?? 0n));
 
-  // ---- E candidates ----
-  const cands = (list: number[]) => {
-    if (!list.length) return tenants;
-    const fs = new Set(list.map(F));
-    return [...fs].filter(T);
+  // Untargeted acts: each ends one of the actor's lines (an evidenced one, or a new one if the web is open).
+  const branches: { ends: Map<number, End>; promoted: Set<number> }[] = [];
+  const evList = [...Ev];
+  const branch = (i: number, ends: Map<number, End>, promoted: Set<number>) => {
+    if (i === untargeted.length) { branches.push({ ends: new Map(ends), promoted: new Set(promoted) }); return; }
+    const u = untargeted[i];
+    const cands = [...evList, ...(cw ? [] : poolAll)];
+    for (const k of cands) {
+      if ((k >> 4) !== u.who && (k & 15) !== u.who) continue;
+      if (ends.has(k) || contS.has(k)) continue;
+      const isPool = !Ev.has(k);
+      if (isPool && !kindsOf(k).size) continue;
+      ends.set(k, u); if (isPool) promoted.add(k);
+      branch(i + 1, ends, promoted);
+      ends.delete(k); promoted.delete(k);
+    }
   };
-  const lessorC = cands(m.lessor), admitC = cands(m.admitter);
+  branch(0, baseEnd, new Set());
+
+  const lessorC = (m.lessor.length ? [...new Set(m.lessor.map(F))].filter(T) : tenants);
+  const admitC = (m.admitter.length ? [...new Set(m.admitter.map(F))].filter(T) : tenants);
   if (!lessorC.length || !admitC.length) return null;
 
-  // ---- D ----
   const D = households(m, A, F, T, lineOf);
   if (!D) return null;
 
-  // ---- per branch counting ----
-  const L = (f: number) => LEASE[lineOf[f]];
   const intendedPairs = INTENDED.rows.map(r => pk(leaseFace[LEASE.indexOf(r.pair[0])], leaseFace[LEASE.indexOf(r.pair[1])]));
+  const nonRelPairs = INTENDED.nonRel.map(r => pk(leaseFace[LEASE.indexOf(r[0])], leaseFace[LEASE.indexOf(r[1])]));
   const intendedSet = new Set(intendedPairs);
-  let total = 0n;
-  let anyBranch = false;
-  for (const ends of branches) {
+  const touches = (k: number, f: number) => (k >> 4) === f || (k & 15) === f;
+  let total = 0n, anyBranch = false;
+  const addRow = (key: string, r: RD) => {
+    r.kinds.forEach(v => add(key + ':kind', v));
+    r.outs.forEach(v => add(key + ':outcome', v));
+    if (r.outs.includes('continuing')) { add(key + ':ender', DASH); add(key + ':method', DASH); }
+    if (r.outs.includes('ended')) { r.enders.forEach(f => add(key + ':ender', L(f))); r.methods.forEach(v => add(key + ':method', v)); }
+  };
+
+  for (const br of branches) {
+    const rowKeys = [...Ev, ...br.promoted];
     const rows = new Map<number, RD>();
     let ok = true;
-    for (const k of rowKeys) { const r = rd(k, ends.get(k)); if (!r) { ok = false; break; } rows.set(k, r); }
+    for (const k of rowKeys) { const r = rd(k, br.ends.get(k)); if (!r) { ok = false; break; } rows.set(k, r); }
     if (!ok) continue;
     let prod = 1n; for (const r of rows.values()) prod *= r.n;
-    type PreOpt = { n: bigint; real: boolean; rd: RD | null };
-    const preOpts: PreOpt[] = [];
-    if (preReal) { const r = rd(P, ends.get(P)); if (!r) continue; preOpts.push({ n: r.n, real: true, rd: r }); }
-    else {
-      preOpts.push({ n: 1n, real: false, rd: null });
-      if (!m.noSuch) { const r = rd(P, undefined); if (r) preOpts.push({ n: r.n, real: true, rd: r }); }
-    }
+    const pool = poolAll.filter(k => !br.promoted.has(k));
+    // Per lessor: exactly two lines touch the lessor.
+    const presentOK = new Set<number>(), absentOK = new Set<number>();
     let bTotal = 0n;
-    const lessorOK: string[] = [], breachVals: string[] = [], pairVals: string[] = [];
-    const eAll = esp(pool.map(k => poolF.get(k)!), kNeed);
-    let breachN = 0;
+    const lessorOK: string[] = [];
     for (const Lf of lessorC) {
-      let bestBreach = 0;
-      const known: number[] = [];
-      for (const k of rowKeys) { if ((k >> 4) === Lf) known.push(k & 15); else if ((k & 15) === Lf) known.push(k >> 4); }
-      const UL: bigint[] = [];
-      for (const k of pool) if ((k >> 4) === Lf || (k & 15) === Lf) UL.push(poolF.get(k)!);
-      const eL = esp(UL, Math.min(2, kNeed)), eN = espRemove(eAll, UL);
-      let nc = 0n;
-      for (const o of preOpts) {
-        const touch = o.real && ((P >> 4) === Lf || (P & 15) === Lf);
-        for (let j = 0; j <= Math.min(2, kNeed); j++) {
-          if (known.length + (touch ? 1 : 0) + j !== 2) continue;
-          const ways = eL[j] * eN[kNeed - j];
-          if (!ways) continue;
-          nc += prod * o.n * ways;
-          const ps = [...known.map(f => lineOf[f]), ...(touch ? [lineOf[(P >> 4) === Lf ? P & 15 : P >> 4]] : [])];
-          const b = j === 0 ? lineStr(ps) : `~${ps.length ? lineStr(ps) + ' + ' : ''}any ${j} of ${UL.length} unevidenced partners`;
-          breachVals.push(b); pairVals.push(L(Lf) + '|' + b);
-          bestBreach = Math.max(bestBreach, j === 0 ? 1 : Number(binom(UL.length, j)));
-        }
+      const known = rowKeys.filter(k => touches(k, Lf));
+      const need = 2 - known.length;
+      if (need < 0) continue;
+      const UL = pool.filter(k => touches(k, Lf));
+      const ULv = UL.map(k => poolF.get(k)!);
+      const e = esp(ULv, need);
+      if (e[need] === 0n) continue;
+      let others = 1n; for (const k of pool) if (!touches(k, Lf)) others *= 1n + poolF.get(k)!;
+      const nc = prod * others * e[need];
+      bTotal += nc; lessorOK.push(L(Lf));
+      const partners = known.map(k => lineOf[(k >> 4) === Lf ? k & 15 : k >> 4]);
+      if (need === 0) add('E:breach', lineStr(partners));
+      else {
+        const nz = ULv.filter(v => v > 0n).length;
+        add('E:breach', `~${partners.length ? lineStr(partners) + ' + ' : ''}any ${need} of ${nz} unevidenced partners`);
       }
-      breachN += bestBreach;
-      if (nc > 0n) { lessorOK.push(L(Lf)); bTotal += nc; }
+      for (const k of pool) {
+        const f = poolF.get(k)!;
+        if (!touches(k, Lf)) { absentOK.add(k); if (f > 0n) presentOK.add(k); continue; }
+        const rest = UL.filter(x => x !== k).map(x => poolF.get(x)!);
+        const er = esp(rest, need);
+        if (er[need] > 0n) absentOK.add(k);
+        if (f > 0n && need >= 1 && er[need - 1] > 0n) presentOK.add(k);
+      }
     }
     if (bTotal === 0n) continue;
-    if (!anyBranch) {
-      let preN = 0n; for (const o of preOpts) preN += o.n;
-      lastStats = { rowsN: [...rows.values()].map(r => r.n), kNeed, poolF: pool.map(k => poolF.get(k)!), preN, breachN, lessorN: lessorOK.length, admitN: admitC.length };
-    }
     anyBranch = true;
     total += bTotal;
     lessorOK.forEach(v => add('E:lessor', v));
-    breachVals.forEach(v => add('E:breach', v));
-    pairVals.forEach(v => add('E:pair', v));
-    // C domains
-    const addRow = (key: string, r: RD) => {
-      r.kinds.forEach(v => add(key + ':kind', v));
-      r.outs.forEach(v => add(key + ':outcome', v));
-      if (r.outs.includes('continuing')) { add(key + ':ender', DASH); add(key + ':method', DASH); }
-      if (r.outs.includes('ended')) { r.enders.forEach(f => add(key + ':ender', L(f))); r.methods.forEach(v => add(key + ':method', v)); }
-    };
     intendedPairs.forEach((k, i) => {
       const key = `C${i + 1}`;
       if (rows.has(k)) { add(key + ':exists', 'yes'); addRow(key, rows.get(k)!); return; }
-      if (kNeed > 0 && poolSet.has(k) && poolF.get(k)! > 0n) {
-        add(key + ':exists', 'yes'); add(key + ':exists', 'no'); addRow(key, rd(k, undefined)!);
-        if (kNeed < pool.length) for (const p of ['kind', 'outcome', 'ender', 'method']) add(`${key}:${p}`, NOROW);
-        return;
-      }
-      add(key + ':exists', 'no'); for (const p of ['kind', 'outcome', 'ender', 'method']) add(`${key}:${p}`, NOROW);
+      if (presentOK.has(k)) { add(key + ':exists', 'yes'); addRow(key, rd(k, undefined)!); }
+      if (absentOK.has(k) || !presentOK.has(k)) { add(key + ':exists', 'no'); for (const p of ['kind', 'outcome', 'ender', 'method']) add(`${key}:${p}`, NOROW); }
     });
-    for (const o of preOpts) {
-      if (!o.real) { add('Cpre:kind', NO_SUCH); for (const p of ['outcome', 'ender', 'method']) add('Cpre:' + p, DASH); }
-      else addRow('Cpre', o.rd!);
-    }
+    nonRelPairs.forEach((k, i) => {
+      const key = `Cno${i + 1}:exists`;
+      if (rows.has(k)) add(key, 'yes');
+      else { if (presentOK.has(k)) add(key, 'yes'); if (absentOK.has(k) || !presentOK.has(k)) add(key, 'no'); }
+    });
     const extra = rowKeys.filter(k => !intendedSet.has(k));
     extra.forEach(k => add('C:other', `${L(k >> 4)} + ${L(k & 15)}`));
-    if (kNeed > 0) {
-      add('C:other', `~any ${kNeed} of ${pool.length} unevidenced pairs`);
-      if (!extra.length && pool.filter(k => intendedSet.has(k)).length >= kNeed) add('C:other', '(none)');
-    } else if (!extra.length) add('C:other', '(none)');
+    const extraPool = pool.filter(k => !intendedSet.has(k));
+    const nPresent = extraPool.filter(k => presentOK.has(k)).length;
+    if (nPresent) add('C:other', `~any of ${nPresent} unevidenced pairs`);
+    if (!extra.length && extraPool.every(k => absentOK.has(k))) add('C:other', '(none)');
   }
   if (!anyBranch) return null;
 
@@ -585,10 +557,9 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   for (const [k, vs] of D.dom) for (const v of vs) add(k, v);
   const count = total * BigInt(admitC.length) * D.count;
 
-  // Intended check (per key, plus the lessor/breach pairing and the partition).
   let intended = true;
   for (const [k, v] of INTENDED_VALUES) {
-    if (k.startsWith('D:') || k === 'E:breach' || k === 'E:lessor') continue;
+    if (k.startsWith('D:') || k === 'E:breach') continue;
     const d = dom.get(k);
     if (!d || !(d.has(v) || [...d].some(x => x.startsWith('~')))) { intended = false; break; }
   }
@@ -607,12 +578,7 @@ function households(m: Model, A: Int32Array, F: (c: number) => number, T: (f: nu
     tenants.forEach(f => add('D:' + LEASE[lineOf[f]], '~any household'));
     return { count: BELL[tenants.length], dom, partitionOK: true };
   }
-  const owners = (obj: string) => {
-    const out = new Set<number>();
-    for (const c of m.owns.get(obj) ?? []) out.add(F(c));
-    for (const act of m.ownsAct.get(obj) ?? []) for (const a of m.activities) if (a.activity === act) out.add(F(a.who));
-    return [...out].filter(T);
-  };
+  const owners = (obj: string) => [...new Set((m.owns.get(obj) ?? []).map(F))].filter(T);
   const vehOf = new Map<number, string>();
   const hasBel = new Set<number>();
   for (const iv of m.inVehicle) for (const f of owners(iv.obj)) {
@@ -635,7 +601,6 @@ function households(m: Model, A: Int32Array, F: (c: number) => number, T: (f: nu
     for (const b of bs) for (const f of b) add('D:' + LEASE[lineOf[f]], ln(b));
   };
   const intendedOK = (blocks: number[][]) => {
-    // fixed blocks must each lie inside one intended household and not be merged wrongly
     const ip = INTENDED.households.map(g => new Set(g));
     for (const b of blocks) {
       if (!b.length) continue;
@@ -669,7 +634,6 @@ function households(m: Model, A: Int32Array, F: (c: number) => number, T: (f: nu
       partitionOK = intendedOK(SLOTS.map(s => fixed.get(s)!));
     }
   } else {
-    // stays only: tenants without belongings share the house; the rest are unconstrained
     const stay = fixed.get('stay')!;
     const items = free.length;
     if (items <= 6) {
@@ -715,7 +679,7 @@ function mulberry(seed: number) {
 export type Opts = { leafCap?: number; budget?: number; samples?: number; sampleLeaves?: number; prove?: boolean };
 
 export function analyse(cfg: Config, opts: Opts = {}): Analysis {
-  const leafCap = opts.leafCap ?? 60000, budget = opts.budget ?? 4_000_000;
+  const leafCap = opts.leafCap ?? 20000, budget = opts.budget ?? 4_000_000;
   const m = build(cfg);
   const res: Analysis = { count: 0n, approx: false, capped: false, unsat: m.unsat, leaves: 0, domains: new Map(), intended: false, proven: new Set() };
   if (m.unsat) return res;
@@ -749,7 +713,6 @@ export function analyse(cfg: Config, opts: Opts = {}): Analysis {
     }
   }
   if (res.capped && opts.prove !== false) {
-    // Lease answers (and causes resting on them) can be proven forced by a pruned query.
     LEASE.forEach((l, i) => {
       const d = res.domains.get('A:' + l);
       if (!d || d.size !== 1) return;
@@ -760,7 +723,6 @@ export function analyse(cfg: Config, opts: Opts = {}): Analysis {
   return res;
 }
 
-// Is there any consistent sheet with these lease restrictions? ('unknown' if out of budget)
 export function exists(cfg: Config, restr: Restr[], budget = 300_000): boolean | 'unknown' {
   const m = build(cfg, restr);
   if (m.unsat) return false;
@@ -768,7 +730,6 @@ export function exists(cfg: Config, restr: Restr[], budget = 300_000): boolean |
   return st === 'stopped' ? true : st === 'complete' ? false : 'unknown';
 }
 
-// Forced answers of an analysis: key -> value ('?' suffix = not proven, enumeration capped).
 export function forcedOf(a: Analysis): Map<string, string> {
   const out = new Map<string, string>();
   if (a.unsat || (a.count === 0n && !a.domains.size)) return out;
@@ -779,7 +740,7 @@ export function forcedOf(a: Analysis): Map<string, string> {
     if (v.startsWith('~')) continue;
     if (!a.capped || a.proven.has(k)) out.set(k, v);
     else if (k.startsWith('B:')) {
-      const x = k.slice(2), line = LEASE.indexOf(v);
+      const line = LEASE.indexOf(v);
       if (v === 'pet' || (line >= 0 && a.proven.has('A:' + v))) out.set(k, v); else out.set(k, v + '?');
     } else out.set(k, v + '?');
   }

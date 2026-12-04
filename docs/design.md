@@ -534,14 +534,14 @@ Facts:
   - Camper van: the game screen with the die sticker in the back window;
     the potter's wheel with the chilli sticker.
 - On the lawn, Dev presses a door key on a mushroom-sticker fob into
-  Margo's hand; a key on a gold-star fob already hangs on a cord round
-  his neck. Tamsin's chin is on Dev's shoulder. Wen, in Margo's teal
+  Margo's hand. It is not a house key: see Nacho, below. Tamsin's chin is on Dev's shoulder. Wen, in Margo's teal
   cardigan, holds Margo's other hand.
 - Bart, by the truck, still wears his wedding ring.
 - Kemi and Fitz, in their own clothes, hold hands by the camper van.
 - Remi stands alone by the estate car, knitting something new in pink.
-- Nacho in the front doorway in slippers, holding a mug. Nothing of his
-  is in any vehicle.
+- Nacho in the front doorway in slippers, holding a mug in one hand and,
+  in the other, a ring of eleven identical house keys, each on a plain
+  numbered tag. Nothing of his is in any vehicle.
 Trap: the wardrobe's owner put it there but did not hit it. Sharing a
 vehicle is not a relationship, twice. Leaving in different vehicles is not
 a breakup, once.
@@ -592,8 +592,10 @@ Identity:
   to someone else marks who made or owns it, not who is holding it.
 - A character sheet in front of a seated player is that player's. The
   person behind the game screen is the one the roster calls DM.
+- A name badge names the person wearing it.
 - Post lying at a room's door is addressed to someone who lives in that
-  room. The person whose kit fills a room lives in it.
+  room. A room with one person's kit set up in it, and one name on its
+  post and its poster, is that one person's room.
 - A badge printed on an envelope and worn on a cap belongs to one person.
 - A parcel's logo says what is in it. Clay on the arms means the potter;
   knitting in the hands means the knitter.
@@ -609,18 +611,27 @@ Schedule C:
   wedding photograph anywhere in the house are partners.
 - Two people kissing who are never side by side on the calendar are
   undeclared.
-- An ending is one frozen act from the "how" list, done by one person and
-  aimed at another. The one doing it ended it. Something held out towards
-  a person is being handed to them.
-- A couple still touching, or exchanging a key, or keeping each other's
-  photograph, at move-out is continuing.
+- A line needs evidence: a calendar pair or a kiss. With neither, there
+  is no line, however it looks.
+- An ending is one frozen act from the "how" list, done by one person to
+  a partner or to that partner's things. The one doing it ended it.
+  Something held out towards a person is being handed to them.
+- Damage to the house is never how something ended.
+- A mattress dragged out of a shared bedroom ends it with the person in
+  that bedroom's wedding photograph.
+- A gift is "meant for" the person it was measured against and whose
+  colour it is, not the person who ends up with it.
+- Every ending is shown. A couple with no ending act is continuing; at
+  move-out each such couple is touching, or passing a key, or keeping
+  the other's photograph.
 - Standing close, sharing a vehicle, or being handed something that was
   made for someone else is not a relationship.
 
 Households and closing:
 - Stickered belongings in a vehicle mean that person is leaving in it.
   The person with nothing in any vehicle is not leaving.
-- Whoever brought the hiding place into the house, and holds it shut,
+- Furniture carried into the newcomer's room on the day they move in is
+  the newcomer's. Whoever owns the hiding place, and holds it shut,
   admitted the person inside it.
 - The company on the instruction letter, the card, the plate and the
   tutor book is one company, and the person with all four runs it.
@@ -637,7 +648,7 @@ Households and closing:
   frozen act.
 - The "how" list has four decoys, and two of them (a kicked door, twice)
   are things the player watches happen.
-- Three non-relationships that look like relationships, and one
+- Two non-relationships that look like relationships, and one
   relationship that looks ended and is not.
 - One hub (stickers) with no key; most lease lines take two or three steps.
 - One tenant never named anywhere.
@@ -674,8 +685,13 @@ Households and closing:
 
 ## Open problems
 
-- Unverified. Re-encode the solver for draft 6 and re-run; cold-read
-  again.
+- The solver found draft 6 unique with four readings beyond the listed
+  inferences (name badge, one-occupant room, wardrobe ownership, no line
+  without evidence). Those are now listed above; re-run to confirm none
+  remain.
+- The lease is cheap to brute-force blind (about 60 submissions), and
+  damage and closing follow from it. Consider confirming lease lines in
+  fours, or only alongside a confirmed household.
 - The relationship web is cramped at sidebar width in the mockup.
 - "Casual" as a fourth kind was suggested and left out for now; nothing
   in the plot needs it.

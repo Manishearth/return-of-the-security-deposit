@@ -1,19 +1,27 @@
-// Observable evidence from docs/design.md (draft 5), encoded as data for the solver.
+// Observable evidence from docs/design.md (draft 6), encoded as data for the solver.
 //
 // Three layers, kept apart:
-//   OBS   literal observations: what a "Facts" bullet says is visible, as tuples.
-//         Never the Cause, Trap or Rule lines (the 10a Rule is visible and needs
-//         no encoding: faces are told apart by body), the cast table's names,
+//   OBS   literal observations: what a moment's "Facts" bullet says is visible, as
+//         tuples. Never the Cause, Trap or Rule lines (the 10a Rule is visible and
+//         needs no encoding: faces are told apart by body), the cast table's names,
 //         "How identity works", "The truth", "Closing questions" or "Answer key".
-//   RULES the design's "Intended inferences", one named, switchable rule each
-//         (rules.ts). A rule reads OBS and emits constraints.
+//   RULES the design's "Intended inferences", one named, switchable rule per
+//         sentence (rules.ts). A rule reads OBS and emits constraints.
 //   SOFT  readings a player must make that the Facts text does not state AND no
 //         listed intended inference covers. Each carries `soft: '<why>'`.
-// A few observations yield a constraint with no rule (literal.ts in rules.ts):
-// a damage act names its doer; a rota or roster row pairs its label with its
-// sticker; a name badge names its wearer; a sticker on an object marks it as
-// its owner's (the house premise "everyone marks their things with their own
-// sticker"); the calendar, photographs and vehicle contents are recorded as is.
+// A few observations yield a constraint with no rule (literal() in rules.ts): a
+// damage act names its doer; a rota or roster row pairs its label with its
+// sticker; a sticker on an object marks it as its owner's (the house premise
+// "everyone marks their things with their own sticker"); the calendar,
+// photographs and vehicle contents are recorded as is.
+//
+// GAME-GIVEN DATA (not Facts, but "What the game tells you"): the lease's move-in
+// dates, and the checklist's chapter dates (chapter 1's date is the last move-in
+// date, per "How identity works").
+//
+// VARIANTS: a few observations and rule readings are tagged with a variant name.
+// They are off by default and exist to test a stricter or looser literal reading
+// (check.ts runs each once). See VARIANTS below.
 //
 // FACES. The player sees uncaptioned sketches and tells them apart by the cast
 // table's "Body" column. Names in the Facts text are the designer's shorthand for
@@ -31,21 +39,22 @@
 //   lowbun   upright, low blonde bun      (Hanne)
 //   shortest shortest, bob                (Wen)
 //   curly    slight, curly hair           (Jules)
-//   teen     skinny teenager, curls       (Pip)
+//   teen     head shorter, curls, grey hood (Pip)
 // plus 'cat' (Veto), which can only be a damage cause.
 //
 // REFERENCES are "space:token": face:<sketch>, lease:<line>, sticker:<name>,
-// character:<NAME> (game night), nick:<NAME> (a name written on an object).
-// lease, sticker, character and nick tokens are one person each.
+// character:<NAME> (game night). lease, sticker and character tokens are one
+// person each.
 //
 // MODEL PREMISES (not facts, not rules; stated here so they can be argued with):
 //   - The lease is twelve different people out of the thirteen faces.
-//   - The twelve stickers belong to twelve different tenants ("Everyone marks
-//     their things with their own sticker", How identity works).
-//   - Schedule C has exactly thirteen blank rows, each a different pair of tenants
-//     other than the pre-printed pair; only tenant-tenant relationships are rows.
+//   - The twelve stickers belong to twelve different tenants.
+//   - Schedule C: a line joins two lease names; at most one line per pair. Any
+//     of the 66 pairs may have a line. Nothing fixes the number of lines.
+//   - Every visible act from the "how" list (Facts) is an ending of exactly one
+//     line, and no line has two endings ("An ending is one frozen act").
 //   - Section E3 ("breach of house agreement 7, two") is the set of tenants who
-//     have a Schedule C row with the lessor, and it has exactly two members.
+//     have a Schedule C line with the lessor, and it has exactly two members.
 //   - Each vehicle in 13 is one household; tenants not leaving share the house.
 
 export const FACES = [
@@ -64,6 +73,12 @@ export const LEASE = [
   'M. Okafor', 'B. Lindqvist', 'D. Raghunathan', 'K. Adeyemi', 'R. Adeyemi', 'T. Vale',
   'I. Beltrán', 'T. Marchetti', 'S. Quinn', 'J. Brandt', 'M. Zhao', 'J. Abernathy',
 ];
+// Game-given: move-in dates printed on the lease, and the checklist's chapter 1 date.
+export const LEASE_DATE: Record<string, number> = {
+  'M. Okafor': 1, 'B. Lindqvist': 1, 'D. Raghunathan': 3, 'K. Adeyemi': 4, 'R. Adeyemi': 4, 'T. Vale': 6,
+  'I. Beltrán': 7, 'T. Marchetti': 8, 'S. Quinn': 9, 'J. Brandt': 10, 'M. Zhao': 11, 'J. Abernathy': 12,
+};
+export const CH1_DATE = 12;
 export const SURNAME: Record<string, string> = {
   OKAFOR: 'M. Okafor', RAGHUNATHAN: 'D. Raghunathan', VALE: 'T. Vale', ZHAO: 'M. Zhao',
 };
@@ -83,99 +98,125 @@ export const DAMAGE: Record<string, string> = {
   'G2': 'Burn, dining table', '3': 'Cracked floor tile', '4': 'Scorched counter', '5': 'Flowerbed dug up',
   '6': 'Torn screen, back door', '7': 'Wine stain, living room carpet', '8': 'Drag marks, upstairs hall floor',
   '9': 'Basement door off its hinges', '10': 'Pergola burnt', '10a': 'Shed door off its hinges',
-  '11': 'Side fence flattened', '12': 'Cracked pane, dining room door', '13': 'Wardrobe abandoned, front lawn',
+  '11': 'Side fence flattened', '12': 'Cracked pane, dining room door', '13': 'Gatepost snapped, driveway',
   '14': 'Drill holes, basement wall',
 };
 
 export const KINDS = ['married', 'partners', 'undeclared'];
-export const NO_SUCH = 'no such relationship';
 export const METHODS = [
   'returned their belongings in a box', 'dragged the mattress out', 'handed back something the other had made',
-  'put their things in a bin bag', 'kicked a door in', 'took off the ring', 'gave away a gift meant for them',
-  'changed the locks', 'left a note', 'moved out without a word',
+  'put their things in a bin bag', 'took their sticker back', 'took off the ring', 'gave away a gift meant for them',
+  'kicked a door in', 'changed the locks', 'left a note', 'moved out without a word',
 ];
 export const M = {
-  box: METHODS[0], mattress: METHODS[1], made: METHODS[2], binbag: METHODS[3], kick: METHODS[4],
-  ring: METHODS[5], gift: METHODS[6],
+  box: METHODS[0], mattress: METHODS[1], made: METHODS[2], binbag: METHODS[3], sticker: METHODS[4],
+  ring: METHODS[5], gift: METHODS[6], kick: METHODS[7],
 };
 export const VEHICLES = ['hatchback', 'truck', 'small car', 'estate', 'camper'];
-export const CLOSING_KEYS = ['lessor', 'admitter', 'breach'];
 export const CLOSING: Record<string, string> = {
   lessor: "Lessor or lessor's agent resident at the property",
   admitter: 'Unauthorised occupant admitted by',
   breach: 'Tenants in breach of house agreement 7 (two)',
 };
 
+// Variants: stricter/looser literal readings, each tested once by check.ts.
+export const VARIANTS: Record<string, string> = {
+  'neck-key-is-worn': 'the gold-star key "hangs on a cord round his neck" (13) counts as something the top-bun figure wears (held-sticker, literally)',
+  'peeled-flame': 'the flame sticker Saoirse is peeling (9) is still on the kick drum the lanky figure plays',
+  'strong-not-relationship': '"Standing close, sharing a vehicle ... is not a relationship" read as: such a pair has no line',
+  'single-entries-no-line': '"Two single entries on one day are not a pair" read as: no line at all (not just not declared)',
+  'scarf-aimed-at-hanne': 'the scarf act (12) is aimed at the person it is wound round, as "done by one person and aimed at another" reads literally',
+  'kick-is-ending': 'the boot print on the swinging basement door (9) read as "kicked a door in", a visible act from the how list',
+};
+
 // ---------------------------------------------------------------------------
 // Literal observations
 // ---------------------------------------------------------------------------
 
-type B = { m: string; id: string };
+type B = { m: string; id: string; variant?: string };
+export type Aim = 'direct' | 'held-out' | 'none';
 export type Obs = B & (
   | { k: 'cause'; who: string }                                  // the damage act is visibly this figure's (or 'cat')
-  | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / kneels at
+  | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / presses / kneels at / at feet
+  | { k: 'heldOut'; who: string; obj: string; to: string }       // holds an object out towards someone
   | { k: 'mark'; obj: string; sticker: string }                  // a sticker on an object
   | { k: 'rota'; surname: string; sticker: string }              // bin rota row
   | { k: 'roster'; character: string; sticker: string }          // party roster row
-  | { k: 'badge'; who: string; lease: string }                   // name badge on what the figure wears
+  | { k: 'nameBadge'; who: string; text: string }                // name badge on what the figure wears
   | { k: 'sheet'; who: string; character: string }               // character sheet in front of a seated player
   | { k: 'screen'; who: string }                                 // stands behind the game screen
   | { k: 'banner'; name: string }
   | { k: 'turnedTo'; who: string }                               // everyone not carrying is turned to
-  | { k: 'calendar'; month: 'this' | 'next'; pairs: [string, string][]; crossed: [string, string][] }
-  | { k: 'photo'; a: string; b: string }                         // framed wedding photograph of two figures
-  | { k: 'heldOut'; who: string; obj: string; to: string }
+  | { k: 'postAt'; lease: string; room: string }                 // post lying at / inside a room's door
+  | { k: 'kitIn'; who: string; room: string }                    // the figure's kit fills the room
+  | { k: 'atDoor'; who: string; room: string }                   // the figure stands at the room's door
+  | { k: 'envelopeBadge'; lease: string; badge: string }         // an envelope addressed to the line bears the badge
+  | { k: 'capBadge'; who: string; badge: string }                // the figure's cap bears the badge
   | { k: 'parcel'; lease: string; logo: string }
-  | { k: 'does'; who: string; activity: string }
-  | { k: 'wardrobeItem'; item: string }
-  | { k: 'wearsItem'; who: string; item: string }
+  | { k: 'clayArms'; who: string }
+  | { k: 'knits'; who: string }
   | { k: 'kneels'; who: string; to: string; obj: string }
   | { k: 'carved'; obj: string; initials: string[] }
+  | { k: 'hides'; who: string; place: string }                   // the figure seen hiding inside
+  | { k: 'carries'; who: string; obj: string }                   // carries (brings) an object into the house
+  | { k: 'holdsShut'; who: string; obj: string }
+  | { k: 'calendar'; week: number; pairs: [string, string][]; singles: [string, string, string][] } // singles: day, sticker, text
+  | { k: 'photo'; a: string; b: string }                         // framed wedding photograph of two figures
+  | { k: 'kiss'; a: string; b: string }
+  | { k: 'act'; who: string; to: string | null; aim: Aim; method: string }  // a visible act from the how list
+  | { k: 'measure'; who: string; obj: string; on: string }       // holds a made thing up against someone, as if measuring
+  | { k: 'handed'; who: string; obj: string; to: string }        // gives a made thing to someone
+  | { k: 'together'; a: string; b: string; how: 'touching' | 'key' | 'photo' } // at move-out
+  | { k: 'close'; a: string; b: string; why: string }            // standing close or sharing a vehicle
   | { k: 'company'; obj: string; who: string }                   // a PARADIDDLE object, and the figure with it
   | { k: 'inVehicle'; vehicle: string; obj: string }
+  | { k: 'aimHint'; act: string; to: string }                    // variant only: a literal target for an untargeted act
   | { k: 'scene'; text: string }                                 // recorded for completeness; yields nothing
 );
 
 const cause = (m: string, who: string): Obs => ({ m, id: 'cause', k: 'cause', who });
-const veh = (vehicle: string, obj: string): Obs => ({ m: '13', id: `${vehicle}-${obj}`, k: 'inVehicle', vehicle, obj });
+const veh = (vehicle: string, obj: string, sticker: string): Obs[] => [
+  { m: '13', id: `${vehicle}-${obj}`, k: 'inVehicle', vehicle, obj },
+  { m: '13', id: `${obj}-mark`, k: 'mark', obj, sticker },
+];
 const sheet = (who: string, character: string): Obs => ({ m: 'G1', id: 'sheet-' + character, k: 'sheet', who, character });
 const roster = (character: string, sticker: string): Obs => ({ m: 'G1', id: 'roster-' + character, k: 'roster', character, sticker });
 const rota = (surname: string, sticker: string): Obs => ({ m: '3', id: 'rota-' + surname, k: 'rota', surname, sticker });
-const knits = (m: string): Obs => ({ m, id: 'knitting', k: 'does', who: 'face:round', activity: 'knitting' });
+const knits = (m: string): Obs => ({ m, id: 'knitting', k: 'knits', who: 'face:round' });
+const close = (m: string, a: string, b: string, why: string): Obs => ({ m, id: `close-${a}-${b}`, k: 'close', a: 'face:' + a, b: 'face:' + b, why });
 
-const PAGE3: [string, string][] = [
-  ['gold star', 'acorn'], ['gold star', 'mushroom'], ['acorn', 'leaf'], ['mushroom', 'skull'], ['mushroom', 'rainbow'],
-  ['skull', 'lightning'], ['lightning', 'flame'], ['flame', 'aeroplane'], ['aeroplane', 'chilli'], ['chilli', 'yarn'],
-  ['yarn', 'die'],
-];
-const CROSSED12: [string, string][] = [
-  ['gold star', 'acorn'], ['acorn', 'leaf'], ['mushroom', 'rainbow'], ['skull', 'lightning'], ['lightning', 'flame'],
-];
-const PAGE12: [string, string][] = [
-  ...CROSSED12, ['gold star', 'mushroom'], ['mushroom', 'skull'], ['flame', 'aeroplane'], ['aeroplane', 'chilli'],
-  ['chilli', 'yarn'], ['yarn', 'die'], ['gold star', 'leaf'],
-];
-const PAGE13: [string, string][] = [['gold star', 'mushroom'], ['mushroom', 'skull'], ['gold star', 'leaf'], ['flame', 'aeroplane']];
+const THU: [string, string, string][] = [['Thu', 'die', 'GAME PREP'], ['Thu', 'chilli', 'KILN']];
+const TUE: [string, string, string][] = [['Tue', 'acorn', 'OUT'], ['Tue', 'rainbow', 'LIFE DRAWING']];
+export const PAGES: Record<number, [string, string][]> = {
+  3: [['gold star', 'acorn'], ['acorn', 'leaf'], ['mushroom', 'rainbow'], ['skull', 'lightning'], ['chilli', 'yarn']],
+  4: [['gold star', 'mushroom'], ['mushroom', 'skull'], ['lightning', 'flame'], ['flame', 'aeroplane']],
+  7: [['gold star', 'leaf'], ['gold star', 'mushroom'], ['aeroplane', 'chilli'], ['chilli', 'yarn'], ['yarn', 'die']],
+};
 
 export const OBS: Obs[] = [
   // ---- 1. Gouge, front hall wall ----
   cause('1', 'face:lanky'), // his foot caught, knee buckled, the wardrobe corner he holds is in the plaster
+  { m: '1', id: 'carry-b', k: 'carries', who: 'face:widest', obj: 'wardrobe' },
+  { m: '1', id: 'carry-n', k: 'carries', who: 'face:lanky', obj: 'wardrobe' },
   { m: '1', id: 'binder', k: 'holds', who: 'face:tallest', obj: 'binder', how: 'holds' },
   { m: '1', id: 'binder-star', k: 'mark', obj: 'binder', sticker: 'gold star' },
   { m: '1', id: 'banner', k: 'banner', name: 'JULES' },
   { m: '1', id: 'turned', k: 'turnedTo', who: 'face:curly' },
   { m: '1', id: 'photo', k: 'photo', a: 'face:tallest', b: 'face:widest' },
-  { m: '1', id: 'sock', k: 'wardrobeItem', item: 'grey sock' },
+  { m: '1', id: 'envelope', k: 'envelopeBadge', lease: 'J. Brandt', badge: 'winged' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
-  { m: '1', id: 'post', k: 'scene', text: 'tallest post pile addressed J. BRANDT; top envelope bears a winged badge' },
+  { m: '1', id: 'sock', k: 'scene', text: 'a grey sock caught in the wardrobe door; Jules points at the pantry door; Nacho "in his denim vest"' },
 
   // ---- 2. Door frame sawn, pantry room ----
   cause('2', 'face:widest'),
   { m: '2', id: 'toolbox', k: 'holds', who: 'face:widest', obj: 'toolbox', how: 'kneels at' },
   { m: '2', id: 'toolbox-acorn', k: 'mark', obj: 'toolbox', sticker: 'acorn' },
-  { m: '2', id: 'hideout', k: 'wardrobeItem', item: 'grey hoodie' }, // vantage: sleeping bag, torch, grey hoodie
-  { m: '2', id: 'door-shut', k: 'scene', text: 'Jules holds the wardrobe door shut' },
+  { m: '2', id: 'shut', k: 'holdsShut', who: 'face:curly', obj: 'wardrobe' },
+  { m: '2', id: 'helmet-rainbow', k: 'mark', obj: 'bike helmet', sticker: 'rainbow' }, // worn by nobody stated
+  // vantage: a curly-haired face in a grey hood inside the wardrobe; the curly adult is outside holding
+  // the door, so by body this is the teen.
+  { m: '2', id: 'hideout', k: 'hides', who: 'face:teen', place: 'wardrobe' },
 
   // ---- G1. Ceiling light pulled down ----
   cause('G1', 'face:longhair'),
@@ -184,104 +225,151 @@ export const OBS: Obs[] = [
   roster('SIR PURL', 'yarn'), roster('BRICK', 'chilli'), roster('GRAVEDIGGER NAN', 'skull'),
   roster('BROTHER CRUMB', 'mushroom'), roster('POCKET', 'rainbow'), roster('MOSS', 'leaf'), roster('DM', 'die'),
   { m: 'G1', id: 'screen', k: 'screen', who: 'face:longhair' },
+  { m: 'G1', id: 'screen-die', k: 'mark', obj: 'game screen', sticker: 'die' },
+  { m: 'G1', id: 'clay', k: 'clayArms', who: 'face:afro' },
   knits('G1'),
-  { m: 'G1', id: 'handprint', k: 'scene', text: "vantage: clay handprint on the back of Fitz's gown" },
+  { m: 'G1', id: 'handprint', k: 'scene', text: "vantage: clay handprint on the back of the long-haired figure's gown" },
 
   // ---- G2. Burn, dining table ----
   cause('G2', 'cat'),
   { m: 'G2', id: 'bag', k: 'holds', who: 'face:lowbun', obj: 'roller bag', how: 'pulls' },
   { m: 'G2', id: 'bag-plane', k: 'mark', obj: 'roller bag', sticker: 'aeroplane' },
-  { m: 'G2', id: 'cap', k: 'scene', text: 'a winged badge on her cap' },
-  { m: 'G2', id: 'measure', k: 'scene', text: "Remi holds the knitting up against Fitz's shoulders" },
+  { m: 'G2', id: 'cap', k: 'capBadge', who: 'face:lowbun', badge: 'winged' },
+  { m: 'G2', id: 'measure', k: 'measure', who: 'face:round', obj: 'olive knitting', on: 'face:longhair' },
+  { m: 'G2', id: 'arms', k: 'scene', text: 'Kemi half out of her chair towards Hanne, arms open' },
 
   // ---- 3. Cracked floor tile ----
   cause('3', 'face:topbun'), // jar in mid-air below his open hands
-  { m: '3', id: 'jar', k: 'scene', text: 'mushroom-lidded jar falling below Dev\'s open hands (not held)' },
+  { m: '3', id: 'jar-mushroom', k: 'mark', obj: 'jar', sticker: 'mushroom' }, // falling, not held
   rota('OKAFOR', 'gold star'), rota('RAGHUNATHAN', 'mushroom'), rota('VALE', 'skull'), rota('ZHAO', 'leaf'),
-  { m: '3', id: 'calendar', k: 'calendar', month: 'this', pairs: PAGE3, crossed: [] },
-  { m: '3', id: 'singles', k: 'scene', text: 'every Thursday: a die, GAME PREP; a chilli, KILN' },
+  { m: '3', id: 'calendar', k: 'calendar', week: 3, pairs: PAGES[3], singles: THU },
+  { m: '3', id: 'poster', k: 'scene', text: 'house agreements poster, rules 4 and 7' },
 
   // ---- 4. Scorched counter ----
   cause('4', 'face:teen'),
-  { m: '4', id: 'socks', k: 'wearsItem', who: 'face:teen', item: 'grey sock' },
 
   // ---- 5. Flowerbed dug up ----
   cause('5', 'face:buzzcut'),
+  { m: '5', id: 'umbrella', k: 'scene', text: 'Tamsin holds an umbrella over Dev; Wen at the sunroom window; Veto by the lolly stick' },
+  { m: '5', id: 'markers', k: 'mark', obj: 'seedlings', sticker: 'leaf' }, // plant markers; no one holds them
 
   // ---- 6. Torn screen, back door ----
   cause('6', 'cat'),
-  { m: '6', id: 'plank', k: 'scene', text: 'low vantage: plank, tape measure, sawdust, pencil behind the broad one\'s ear' },
+  close('6', 'widest', 'curly', 'two heads close together through the basement window'),
+  { m: '6', id: 'plank', k: 'scene', text: 'low vantage: plank, tape measure, sawdust, sketchbook open at an arch' },
 
   // ---- 7. Wine stain ----
   cause('7', 'face:shortest'),
-  { m: '7', id: 'singles', k: 'scene', text: 'every Tuesday: an acorn, OUT; a rainbow, LIFE DRAWING' },
+  close('7', 'widest', 'curly', 'share a pizza box in the doorway'),
+  { m: '7', id: 'calendar', k: 'calendar', week: 4, pairs: PAGES[4], singles: [...TUE, ...THU] },
 
   // ---- 8. Drag marks ----
   cause('8', 'face:tallest'),
-  { m: '8', id: 'tin', k: 'holds', who: 'face:widest', obj: 'stain tin', how: 'holds' },
+  { m: '8', id: 'mattress', k: 'act', who: 'face:tallest', to: null, aim: 'none', method: M.mattress }, // her back to Bart
+  { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: 'face:widest', aim: 'held-out', method: M.made },
+  { m: '8', id: 'shelf-out', k: 'heldOut', who: 'face:shortest', obj: 'shelf', to: 'face:widest' },
+  { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' },
+  { m: '8', id: 'box', k: 'act', who: 'face:topbun', to: 'face:curly', aim: 'held-out', method: M.box },
+  { m: '8', id: 'box-out', k: 'heldOut', who: 'face:topbun', obj: 'box', to: 'face:curly' },
+  { m: '8', id: 'sock', k: 'scene', text: "the curly figure's hand on the box flap, pushing down a grey sock" },
+  { m: '8', id: 'tin', k: 'holds', who: 'face:widest', obj: 'stain tin', how: 'dropped at feet' },
   { m: '8', id: 'tin-acorn', k: 'mark', obj: 'stain tin', sticker: 'acorn' },
-  { m: '8', id: 'shelf', k: 'heldOut', who: 'face:shortest', obj: 'handmade shelf', to: 'face:widest' },
-  { m: '8', id: 'box', k: 'heldOut', who: 'face:topbun', obj: 'box', to: 'face:curly' },
   { m: '8', id: 'photo', k: 'photo', a: 'face:afro', b: 'face:round' },
   { m: '8', id: 'parcel-K', k: 'parcel', lease: 'K. Adeyemi', logo: "potter's wheel" },
   { m: '8', id: 'parcel-R', k: 'parcel', lease: 'R. Adeyemi', logo: 'ball of wool' },
+  { m: '8', id: 'zhao-post', k: 'postAt', lease: 'M. Zhao', room: 'sunroom' },
+  { m: '8', id: 'wen-door', k: 'atDoor', who: 'face:shortest', room: 'sunroom' },
   knits('8'),
-  { m: '8', id: 'zhao-post', k: 'scene', text: 'post at Wen\'s feet: M. ZHAO' },
+  close('8', 'buzzcut', 'braid', 'together on the stairs'),
+  { m: '8', id: 'ringbox', k: 'scene', text: "ring box in the widest figure's bib pocket; phone in the tallest's pocket" },
 
   // ---- 9. Basement door off its hinges ----
-  cause('9', 'face:braid'),
-  { m: '9', id: 'badge', k: 'badge', who: 'face:braid', lease: 'S. Quinn' }, // S. QUINN RN on her lanyard
+  cause('9', 'face:braid'), // boot print on the swinging door; she is inside, in boots
+  { m: '9', id: 'badge', k: 'nameBadge', who: 'face:braid', text: 'S. QUINN RN' },
   { m: '9', id: 'lanyard', k: 'holds', who: 'face:braid', obj: 'lanyard', how: 'wears' },
   { m: '9', id: 'lanyard-flame', k: 'mark', obj: 'lanyard', sticker: 'flame' },
   { m: '9', id: 'kick', k: 'holds', who: 'face:lanky', obj: 'kick drum', how: 'plays' },
   { m: '9', id: 'kick-lightning', k: 'mark', obj: 'kick drum', sticker: 'lightning' },
-  { m: '9', id: 'bin-bag', k: 'heldOut', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
+  { m: '9', id: 'kick-flame', k: 'mark', obj: 'kick drum', sticker: 'flame', variant: 'peeled-flame' },
+  { m: '9', id: 'sticker-back', k: 'act', who: 'face:braid', to: 'face:lanky', aim: 'direct', method: M.sticker }, // off the drum he plays
+  { m: '9', id: 'kicked', k: 'act', who: 'face:braid', to: null, aim: 'none', method: M.kick, variant: 'kick-is-ending' },
+  { m: '9', id: 'bin-bag', k: 'act', who: 'face:buzzcut', to: 'face:lanky', aim: 'held-out', method: M.binbag },
+  { m: '9', id: 'bin-bag-out', k: 'heldOut', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
   { m: '9', id: 'tutor', k: 'company', obj: 'tutor book', who: 'face:lanky' }, // PARADIDDLES, on his music stand
-  { m: '9', id: 'post', k: 'scene', text: 'post on the floor inside the door: I. BELTRÁN; poster IGNACIO BELTRÁN TRIO' },
+  { m: '9', id: 'post', k: 'postAt', lease: 'I. Beltrán', room: 'basement' },
+  { m: '9', id: 'kit', k: 'kitIn', who: 'face:lanky', room: 'basement' },
+  { m: '9', id: 'poster', k: 'scene', text: 'gig poster on the door: IGNACIO BELTRÁN TRIO' },
 
   // ---- 10. Pergola burnt ----
   cause('10', 'face:teen'),
   { m: '10', id: 'kneel', k: 'kneels', who: 'face:widest', to: 'face:tallest', obj: 'arch' },
   { m: '10', id: 'carving', k: 'carved', obj: 'arch', initials: ['M', 'B'] },
+  { m: '10', id: 'kiss', k: 'kiss', a: 'face:afro', b: 'face:longhair' },
   knits('10'),
-  { m: '10', id: 'kiss', k: 'scene', text: 'shed window: afro-puff figure and long-haired figure kissing' },
+  { m: '10', id: 'hands', k: 'scene', text: "the tallest figure's left hand holds the shortest's; notice slip TUESDAYS" },
 
   // ---- 10a. Shed door off its hinges ----
   cause('10a', 'face:round'),
+  close('10a', 'lowbun', 'round', 'her hand on his shoulder'),
   { m: '10a', id: 'clothes', k: 'scene', text: 'afro-puff figure in the olive gown; long-haired figure in the striped smock' },
 
   // ---- 11. Side fence flattened ----
   cause('11', 'face:curly'),
   { m: '11', id: 'card', k: 'company', obj: 'card', who: 'face:lanky' },
-  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST JOINERY truck, Jules at the wheel, Bart holding the arch' },
+  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST JOINERY truck pulling forward, the curly figure at the wheel, the widest holding the arch; the braid figure in a harness brings the teen down the roof' },
 
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
+  { m: '12', id: 'ring', k: 'act', who: 'face:round', to: 'face:afro', aim: 'direct', method: M.ring },
+  { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: 'face:afro', aim: 'held-out', method: M.made },
+  { m: '12', id: 'necklace-out', k: 'heldOut', who: 'face:lowbun', obj: 'clay-bead necklace', to: 'face:afro' },
+  { m: '12', id: 'scarf', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.gift },
+  { m: '12', id: 'scarf-aim', k: 'aimHint', act: 'scarf', to: 'face:lowbun', variant: 'scarf-aimed-at-hanne' },
+  { m: '12', id: 'scarf-hand', k: 'handed', who: 'face:round', obj: 'olive knitting', to: 'face:lowbun' },
   { m: '12', id: 'lid', k: 'holds', who: 'face:topbun', obj: 'jar lid', how: 'holds' },
   { m: '12', id: 'lid-mushroom', k: 'mark', obj: 'jar lid', sticker: 'mushroom' },
-  { m: '12', id: 'calendar', k: 'calendar', month: 'this', pairs: PAGE12, crossed: CROSSED12 },
+  { m: '12', id: 'calendar', k: 'calendar', week: 7, pairs: PAGES[7], singles: [...TUE, ...THU] },
+  close('12', 'lowbun', 'round', 'at his right shoulder'),
+  close('12', 'braid', 'lowbun', 'stands behind her'),
+  close('12', 'buzzcut', 'topbun', 'sits beside him'),
   knits('12'),
-  { m: '12', id: 'table', k: 'scene', text: 'wedding ring and clay-bead necklace before the afro figure; Remi\'s left hand bare; Hanne\'s hand open over the necklace' },
+  { m: '12', id: 'reach', k: 'scene', text: "the long-haired figure's hand is out towards the scarf" },
 
-  // ---- 13. Wardrobe abandoned ----
-  cause('13', 'face:curly'),
-  veh('hatchback', 'leaf boxes'), veh('hatchback', 'binder'),
-  { m: '13', id: 'boxes-leaf', k: 'mark', obj: 'leaf boxes', sticker: 'leaf' },
-  veh('truck', 'toolbox'), veh('truck', 'bike helmet'), veh('truck', 'sleeping bag'), veh('truck', 'arch'),
-  { m: '13', id: 'toolbox-acorn', k: 'mark', obj: 'toolbox', sticker: 'acorn' },
-  veh('small car', 'new jar'), veh('small car', 'carrier seat'),
-  { m: '13', id: 'jar-mushroom', k: 'mark', obj: 'new jar', sticker: 'mushroom' },
-  { m: '13', id: 'seat-skull', k: 'mark', obj: 'carrier seat', sticker: 'skull' },
-  veh('estate', 'roller bag'), veh('estate', 'knitting bag'), veh('estate', 'climbing helmet'),
-  { m: '13', id: 'helmet-flame', k: 'mark', obj: 'climbing helmet', sticker: 'flame' },
-  veh('camper', 'game screen'), veh('camper', "potter's wheel"),
-  { m: '13', id: 'calendar', k: 'calendar', month: 'next', pairs: PAGE13, crossed: [] },
+  // ---- 13. Gatepost snapped ----
+  cause('13', 'face:lowbun'),
+  ...veh('hatchback', 'leaf boxes', 'leaf'), ...veh('hatchback', 'binder', 'gold star'),
+  ...veh('truck', 'toolbox', 'acorn'), ...veh('truck', 'bike helmet', 'rainbow'),
+  ...veh('small car', 'new jar', 'mushroom'), ...veh('small car', 'carrier seat', 'skull'),
+  ...veh('estate', 'roller bag', 'aeroplane'), ...veh('estate', 'knitting bag', 'yarn'), ...veh('estate', 'climbing helmet', 'flame'),
+  ...veh('camper', 'game screen', 'die'), ...veh('camper', "potter's wheel", 'chilli'),
+  { m: '13', id: 'fob', k: 'heldOut', who: 'face:topbun', obj: 'key fob', to: 'face:tallest' }, // presses into her hand
+  { m: '13', id: 'fob-mushroom', k: 'mark', obj: 'key fob', sticker: 'mushroom' },
+  { m: '13', id: 'neck', k: 'holds', who: 'face:topbun', obj: 'neck key', how: 'hangs round neck' },
+  { m: '13', id: 'neck-star', k: 'mark', obj: 'neck key', sticker: 'gold star' },
+  { m: '13', id: 'neck-worn', k: 'holds', who: 'face:topbun', obj: 'neck key', how: 'wears', variant: 'neck-key-is-worn' },
+  { m: '13', id: 'truck', k: 'scene', text: 'truck door LINDQVIST & ABERNATHY JOINERY (last two words fresh); sketchbook on the dashboard' },
+  { m: '13', id: 'ring', k: 'scene', text: 'the widest figure, by the truck, still wears his wedding ring' },
+  { m: '13', id: 'shift', k: 'scene', text: 'hospital shift rota with today ringed, in the estate car' },
+  { m: '13', id: 'pink', k: 'scene', text: 'the round figure alone by the estate car, knitting in pink' },
+  { m: '13', id: 'key', k: 'together', a: 'face:topbun', b: 'face:tallest', how: 'key' },
+  { m: '13', id: 'chin', k: 'together', a: 'face:buzzcut', b: 'face:topbun', how: 'touching' },
+  { m: '13', id: 'hand', k: 'together', a: 'face:shortest', b: 'face:tallest', how: 'touching' },
+  { m: '13', id: 'kf-hands', k: 'together', a: 'face:afro', b: 'face:longhair', how: 'touching' },
+  { m: '13', id: 'strip', k: 'together', a: 'face:braid', b: 'face:lowbun', how: 'photo' },
+  { m: '13', id: 'strip-kiss', k: 'kiss', a: 'face:braid', b: 'face:lowbun' },
+  close('13', 'widest', 'curly', 'truck'), close('13', 'lowbun', 'round', 'estate car'),
+  close('13', 'lowbun', 'braid', 'estate car'), close('13', 'round', 'braid', 'estate car'),
+  close('13', 'afro', 'longhair', 'camper van'), close('13', 'tallest', 'shortest', 'hatchback'),
+  close('13', 'topbun', 'buzzcut', 'small car'),
+  { m: '13', id: 'stays', k: 'scene', text: 'the lanky figure in the doorway in slippers; nothing of his in any vehicle' },
+  { m: '13', id: 'knit13', k: 'knits', who: 'face:round' },
 
   // ---- 14. Drill holes ----
   cause('14', 'face:lanky'),
   { m: '14', id: 'plate', k: 'company', obj: 'plate', who: 'face:lanky' },
   { m: '14', id: 'letter', k: 'company', obj: 'instruction letter', who: 'face:lanky' }, // on his desk; he is alone
   { m: '14', id: 'envelopes', k: 'scene', text: "twelve deposit envelopes; I. BELTRÁN's reads LESS FRONT HALL GOUGE" },
+  { m: '14', id: 'hold', k: 'scene', text: 'HOLD tray: NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: TUESDAYS, week 6, never countersigned' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -292,23 +380,25 @@ export type Con =
   | { c: 'same'; a: string; b: string }
   | { c: 'notTenant'; who: string }
   | { c: 'cause'; m: string; who: string }
-  | { c: 'initials'; who: string; to: string; initials: string[] } // their lease initials are these two, either way round
+  | { c: 'initials'; who: string; whoLetter: string; to: string; toLetter: string }
   | { c: 'parcelFor'; lease: string; activity: string }            // the line's face does this activity
   | { c: 'activity'; who: string; activity: string }
-  | { c: 'rel'; a: string; b: string }                             // a relationship existed between them
+  | { c: 'livesIn'; who: string; room: string }
+  | { c: 'oneOccupant'; room: string }
+  | { c: 'rel'; a: string; b: string }                             // a line exists between them
   | { c: 'married'; a: string; b: string }
   | { c: 'declared'; a: string; b: string }
-  | { c: 'ended'; a: string; b: string }
-  | { c: 'continuing'; a: string; b: string }
-  | { c: 'ending'; who: string; to: string | null; method: string } // `who` ended it (with `to`, or with one of theirs) this way
-  | { c: 'noSuch' }                                                // pre-printed row: no such relationship
+  | { c: 'notDeclared'; a: string; b: string }
+  | { c: 'kiss'; a: string; b: string }                            // undeclared line if never side by side on a calendar
+  | { c: 'continuing'; a: string; b: string }                      // if they have a line, it is continuing
+  | { c: 'noLine'; a: string; b: string }
+  | { c: 'ending'; id: string; who: string; to: string | null; method: string }
+  | { c: 'aim'; id: string; to: string }
   | { c: 'lessor'; who: string }
   | { c: 'admitter'; who: string }
   | { c: 'owns'; obj: string; who: string }
-  | { c: 'ownsByActivity'; obj: string; activity: string }
-  | { c: 'given'; who: string; obj: string; to: string }
-  | { c: 'flag'; name: 'vehLeaves' | 'staysWithout' | 'noOtherPhotos' | 'neverOnCalendar' | 'absentNextMonth' }
-  | { c: 'calendar'; month: 'this' | 'next'; pairs: [string, string][]; crossed: [string, string][] }
+  | { c: 'flag'; name: 'vehLeaves' | 'staysWithout' | 'noPhotoPartners' | 'enderIsActor' | 'endingAct' | 'cw' }
+  | { c: 'calendar'; week: number; pairs: [string, string][] }
   | { c: 'photo'; a: string; b: string }
   | { c: 'inVehicle'; vehicle: string; obj: string };
 
@@ -317,83 +407,43 @@ export type Con =
 // needs: rules that must be on for the reading to apply.
 // ---------------------------------------------------------------------------
 
-export type Soft = { id: string; ms: string[]; soft: string; needs?: string[]; c: Con[] };
-const NOT_LISTED = 'no listed inference says an act like this ends a relationship, or that the actor is the ender (only "Where the trickiness is" does)';
+export type Soft = { id: string; ms: string[]; soft: string; needs?: string[]; c: Con[]; group: 'identity' | 'C' | 'closing' };
 
 export const SOFT: Soft[] = [
   // ---- identity ----
-  { id: '1.banner-lease', ms: ['1'], c: [{ c: 'same', a: 'nick:JULES', b: 'lease:J. Abernathy' }],
-    soft: 'WELCOME JULES tied to J. Abernathy because chapter 1\'s checklist date is the last move-in date; no listed inference says the banner names the tenant moving in that day (and lease initials are "not the names people use")' },
-  { id: '1.winged-badge', ms: ['1', 'G2'], c: [{ c: 'same', a: 'lease:J. Brandt', b: 'face:lowbun' }],
-    soft: 'a winged badge on an envelope in the J. BRANDT pile read as the emblem on the low-bun figure\'s cap; no listed inference covers badges' },
-  { id: '9.basement-post', ms: ['9'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
-    soft: 'post inside the basement door read as the basement occupant\'s; "post at a door is for whoever lives behind it" is not listed' },
-  { id: '14.deduction', ms: ['1', '14'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
+  { id: '9.name-badge', group: 'identity', ms: ['9'], c: [{ c: 'same', a: 'lease:S. Quinn', b: 'face:braid' }],
+    soft: 'hospital badge S. QUINN RN on the braid figure\'s lanyard read as naming her; no listed inference covers name badges (the badge rule is the winged one)' },
+  { id: '9.one-occupant', group: 'identity', ms: ['9'], needs: ['post-at-door', 'kit-room'], c: [{ c: 'oneOccupant', room: 'basement' }],
+    soft: 'the basement has one occupant; post-at-door gives "someone who lives in that room", kit-room gives one resident, and nothing says they are the same person' },
+  { id: '8.sunroom-hers', group: 'identity', ms: ['8'], needs: ['post-at-door'],
+    c: [{ c: 'livesIn', who: 'face:shortest', room: 'sunroom' }, { c: 'oneOccupant', room: 'sunroom' }],
+    soft: 'the shortest figure standing at the sunroom door read as its only occupant (no kit of hers is shown in it)' },
+  { id: '9.gig-poster', group: 'identity', ms: ['9'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
+    soft: 'IGNACIO BELTRÁN TRIO on the basement door read as the drummer behind the kit' },
+  { id: '14.deduction', group: 'identity', ms: ['1', '14'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
     soft: 'LESS FRONT HALL GOUGE on BELTRÁN\'s envelope read as Beltrán having caused 1 (a deduction shows liability, not agency)' },
-  { id: '11.truck', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
+  { id: '11.truck', group: 'identity', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
     soft: 'LINDQVIST JOINERY on the truck read as the surname of the man holding the arch (the driver is someone else)' },
-  { id: '8.zhao-post', ms: ['8'], c: [{ c: 'same', a: 'lease:M. Zhao', b: 'face:shortest' }],
-    soft: 'M. ZHAO post at the shortest figure\'s feet read as hers (post-at-door, not listed)' },
-  { id: 'cast.clay', ms: ['cast'], c: [{ c: 'activity', who: 'face:afro', activity: 'pottery' }],
-    soft: '"clay to the elbows" is in the cast table and the identity table only; no moment\'s Facts says the afro-puff figure is a potter' },
-  { id: '3.kiln', ms: ['3'], c: [{ c: 'activity', who: 'sticker:chilli', activity: 'pottery' }],
+  { id: '14.hold-notice', group: 'identity', ms: ['10', '14'], c: [{ c: 'same', a: 'lease:M. Okafor', b: 'face:tallest' }],
+    soft: 'the NOTICE TO QUIT, M. OKAFOR, TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
+  { id: '3.kiln', group: 'identity', ms: ['3'], c: [{ c: 'activity', who: 'sticker:chilli', activity: 'pottery' }],
     soft: 'the chilli\'s Thursday entry KILN read as the chilli owner doing pottery' },
-
-  // ---- households (belongings without a sticker) ----
-  { id: '13.knitting-bag', ms: ['13'], c: [{ c: 'ownsByActivity', obj: 'knitting bag', activity: 'knitting' }],
-    soft: 'a knitting bag with needles read as the knitter\'s; nothing marks it' },
-  { id: '13.potters-wheel', ms: ['13'], c: [{ c: 'ownsByActivity', obj: "potter's wheel", activity: 'pottery' }],
-    soft: 'a potter\'s wheel read as the potter\'s; nothing marks it' },
-  { id: '13.game-screen', ms: ['G1', '13'], c: [{ c: 'owns', obj: 'game screen', who: 'face:longhair' }],
-    soft: 'the game screen read as belonging to the figure who stood behind it in G1 (standing behind is not holding)' },
-  { id: '13.bike-helmet', ms: ['13'], c: [{ c: 'owns', obj: 'bike helmet', who: 'face:curly' }],
-    soft: 'the bike helmet read as the curly figure\'s; Facts give them only "helmet" (1, 11), and Saoirse also carries a helmet' },
+  { id: '2.helmet-worn', group: 'identity', ms: ['1', '2'], c: [{ c: 'same', a: 'sticker:rainbow', b: 'face:curly' }],
+    soft: '"Rainbow sticker on the bike helmet" (2) read as the helmet the curly figure wears in 1; 2 does not say anyone wears it' },
 
   // ---- closing ----
-  { id: '2.door-shut', ms: ['2'], c: [{ c: 'admitter', who: 'face:curly' }],
-    soft: 'holding the wardrobe door shut over the hideout read as having let its occupant in' },
+  { id: '1.brought-by-owner', group: 'closing', ms: ['1', '2'], needs: ['admitter'], c: [{ c: 'admitter', who: 'face:curly' }],
+    soft: 'the curly figure "brought the hiding place into the house": in 1 the widest and lanky figures carry it, the curly one only points; the admitter rule as written has no one who both brought it and holds it shut' },
 
-  // ---- Schedule C: existence ----
-  { id: '6.plank', ms: ['6'], c: [{ c: 'noSuch' }],
-    soft: 'plank, tape measure, sawdust (and 9\'s carving, 10\'s arch) read as woodwork, so the alleged relationship never existed; no visible fact shows a negative' },
-  { id: '10.kiss', ms: ['10'], c: [{ c: 'rel', a: 'face:afro', b: 'face:longhair' }],
-    soft: 'two figures kissing read as a relationship; no listed inference' },
-  { id: 'G1.handprint', ms: ['G1'], c: [{ c: 'rel', a: 'face:afro', b: 'face:longhair' }],
-    soft: 'vantage-only clay handprint on the long-haired figure\'s back read as the potter\'s and as intimacy' },
-  { id: '10a.clothes', ms: ['10a'], c: [{ c: 'rel', a: 'face:afro', b: 'face:longhair' }],
-    soft: 'wearing each other\'s clothes read as a relationship' },
-  { id: '1.arm', ms: ['1'], c: [{ c: 'rel', a: 'face:topbun', b: 'face:curly' }],
-    soft: 'an arm round someone read as a relationship' },
-  { id: '10.hands', ms: ['10'], c: [{ c: 'rel', a: 'face:tallest', b: 'face:shortest' }],
-    soft: 'holding hands read as a relationship' },
-
-  // ---- Schedule C: closed-world readings of the listed rules ----
-  { id: 'cw.no-other-photos', ms: ['1', '8'], c: [{ c: 'flag', name: 'noOtherPhotos' }],
-    soft: 'a couple with no wedding photograph is not married ("kind from a photograph or its absence" is only in Where the trickiness is; the listed rule is one-way)' },
-  { id: 'cw.never-on-calendar', ms: ['3', '12', '13'], c: [{ c: 'flag', name: 'neverOnCalendar' }],
-    soft: 'a relationship never side by side on any calendar page is undeclared (the listed rule is one-way)' },
-  { id: 'cw.absent-next-month', ms: ['13'], c: [{ c: 'flag', name: 'absentNextMonth' }],
-    soft: 'a declared pair missing from next month\'s calendar (13, "Nothing else") has ended; not listed, and the listed rule only covers crossing-through' },
-  { id: '13.camper', ms: ['13'], c: [{ c: 'continuing', a: 'face:afro', b: 'face:longhair' }],
-    soft: 'potter\'s wheel and game screen in one camper read as the pair still together, though 13\'s own Trap says sharing a vehicle is not a relationship' },
-
-  // ---- Schedule C: endings (ender and method) ----
-  { id: '8.mattress', ms: ['8'], c: [{ c: 'ending', who: 'face:tallest', to: null, method: M.mattress }],
-    soft: NOT_LISTED + '; the mattress names no partner (the solver resolves which of hers ended)' },
-  { id: '8.shelf', ms: ['8'], c: [{ c: 'ending', who: 'face:shortest', to: 'face:widest', method: M.made }],
-    soft: NOT_LISTED + '; also, nothing visible says the widest figure made the shelf' },
-  { id: '8.box', ms: ['8'], needs: ['box-given'], c: [{ c: 'ending', who: 'face:topbun', to: 'face:curly', method: M.box }],
-    soft: NOT_LISTED + ' (the box being given is listed; that it ends the relationship is not)' },
-  { id: '9.bin-bag', ms: ['9'], c: [{ c: 'ending', who: 'face:buzzcut', to: 'face:lanky', method: M.binbag }],
-    soft: NOT_LISTED + '; Facts never show the lanky figure in the denim vest that hangs out of the bag' },
-  { id: '9.kick', ms: ['9'], c: [{ c: 'ending', who: 'face:braid', to: 'face:lanky', method: M.kick }],
-    soft: NOT_LISTED + '; the door is the basement\'s, read as kicking in on its occupant' },
-  { id: '12.ring', ms: ['12'], c: [{ c: 'ending', who: 'face:round', to: 'face:afro', method: M.ring }],
-    soft: NOT_LISTED + '; a ring on the table and a bare left hand read as his ring, taken off' },
-  { id: '12.necklace', ms: ['12'], c: [{ c: 'ending', who: 'face:lowbun', to: 'face:afro', method: M.made }],
-    soft: NOT_LISTED + '; clay beads read as made by the afro figure (needs her to be the potter)' },
-  { id: '12.scarf', ms: ['G2', '12'], c: [{ c: 'ending', who: 'face:round', to: 'face:longhair', method: M.gift }],
-    soft: NOT_LISTED + '; the scarf read as meant for the long-haired figure because it was measured on him in G2' },
+  // ---- Schedule C ----
+  { id: 'cw.only-evidenced-lines', group: 'C', ms: ['cast'], c: [{ c: 'flag', name: 'cw' }],
+    soft: 'closed world: a pair with no positive evidence has no line. No listed inference says so; without it every unevidenced pair (Bart-Jules included) may carry a line' },
+  { id: '8.back-to-bart', group: 'C', ms: ['8'], c: [{ c: 'aim', id: 'mattress', to: 'face:widest' }],
+    soft: 'the mattress drag read as aimed at the widest figure, to whom her back is turned (the ending rule needs a target; nothing is held out)' },
+  { id: 'G2.scarf-meant-for', group: 'C', ms: ['G2', '12'], c: [{ c: 'aim', id: 'scarf', to: 'face:longhair' }],
+    soft: 'the scarf given to the low-bun figure read as meant for the long-haired figure (measured on him in G2; his hand out in 12)' },
+  { id: '6.woodwork', group: 'C', ms: ['6'], c: [{ c: 'noLine', a: 'face:widest', b: 'face:curly' }],
+    soft: 'plank, tape measure, sawdust and the arch drawing (6, low vantage) read as proving there is no relationship; no visible fact shows a negative' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -410,7 +460,7 @@ export const INTENDED = {
   cause: {
     '1': 'I. Beltrán', '2': 'B. Lindqvist', 'G1': 'T. Marchetti', 'G2': 'pet', '3': 'D. Raghunathan',
     '4': 'guest', '5': 'T. Vale', '6': 'pet', '7': 'M. Zhao', '8': 'M. Okafor', '9': 'S. Quinn',
-    '10': 'guest', '10a': 'R. Adeyemi', '11': 'J. Abernathy', '12': 'K. Adeyemi', '13': 'J. Abernathy',
+    '10': 'guest', '10a': 'R. Adeyemi', '11': 'J. Abernathy', '12': 'K. Adeyemi', '13': 'J. Brandt',
     '14': 'I. Beltrán',
   } as Record<string, string>,
   rows: [
@@ -420,7 +470,7 @@ export const INTENDED = {
     { pair: ['D. Raghunathan', 'T. Vale'], kind: 'partners', outcome: 'continuing' },
     { pair: ['D. Raghunathan', 'J. Abernathy'], kind: 'partners', outcome: 'ended', ender: 'D. Raghunathan', method: M.box },
     { pair: ['T. Vale', 'I. Beltrán'], kind: 'partners', outcome: 'ended', ender: 'T. Vale', method: M.binbag },
-    { pair: ['I. Beltrán', 'S. Quinn'], kind: 'partners', outcome: 'ended', ender: 'S. Quinn', method: M.kick },
+    { pair: ['I. Beltrán', 'S. Quinn'], kind: 'partners', outcome: 'ended', ender: 'S. Quinn', method: M.sticker },
     { pair: ['S. Quinn', 'J. Brandt'], kind: 'partners', outcome: 'continuing' },
     { pair: ['J. Brandt', 'K. Adeyemi'], kind: 'partners', outcome: 'ended', ender: 'J. Brandt', method: M.made },
     { pair: ['K. Adeyemi', 'R. Adeyemi'], kind: 'married', outcome: 'ended', ender: 'R. Adeyemi', method: M.ring },
@@ -428,8 +478,10 @@ export const INTENDED = {
     { pair: ['K. Adeyemi', 'T. Marchetti'], kind: 'undeclared', outcome: 'continuing' },
     { pair: ['M. Okafor', 'M. Zhao'], kind: 'partners', outcome: 'continuing' },
   ] as Row[],
-  prePair: ['B. Lindqvist', 'J. Abernathy'] as [string, string],
-  pre: NO_SUCH,
+  // Pairs that look like relationships and are not; reported individually.
+  nonRel: [
+    ['B. Lindqvist', 'J. Abernathy'], ['R. Adeyemi', 'J. Brandt'], ['T. Vale', 'S. Quinn'], ['R. Adeyemi', 'S. Quinn'],
+  ] as [string, string][],
   households: [
     ['M. Okafor', 'M. Zhao'], ['B. Lindqvist', 'J. Abernathy'], ['D. Raghunathan', 'T. Vale'],
     ['R. Adeyemi', 'S. Quinn', 'J. Brandt'], ['K. Adeyemi', 'T. Marchetti'], ['I. Beltrán'],
@@ -438,17 +490,18 @@ export const INTENDED = {
 };
 
 // Contradictions and gaps found in design.md while encoding. Printed by check.ts.
-export const GAPS = [
-  'Most identity routes rest on readings no "Intended inference" covers: the winged badge (J. Brandt), post at a door (I. Beltrán, M. Zhao), the banner-to-move-in-date link (J. Abernathy), and "clay to the elbows" (K. Adeyemi), which is in the cast table but under no moment\'s Facts.',
-  'Ender and method in Schedule C rest on "the ending from one frozen act, and the ender from who is holding the object" ("Where the trickiness is"), which is not in "Intended inferences".',
-  '"Kind from a photograph or its absence" and "existence from the calendar" are two-way in "Where the trickiness is" but one-way in "Intended inferences" ("A framed wedding photograph means married").',
-  'Row 12 (Kemi, Fitz) "Continuing" cites 13, but 13\'s Trap says "sharing a vehicle is not a relationship, twice"; nothing else visible shows the pair still together at move-out.',
-  'Rows 9-11 end in moment 12, where page 12 leaves them uncrossed; "ended" comes only from the frozen acts or from absence on page 13 (neither is a listed inference).',
-  '"Belongings in a vehicle" needs owners for the knitting bag, potter\'s wheel, game screen and bike helmet; none is stickered, and the listed rule "A person with no belongings in any vehicle is not leaving" then actively keeps Remi, Kemi, Fitz and Jules at the house.',
-  '8: "handed back something the other had made" needs the widest figure to have made the shelf; no Facts bullet says so.',
-  '9: the bin bag holds "a denim vest", but no Facts bullet ever shows the lanky figure wearing one (cast table only).',
-  'R_thirteen ("the one who hides in a wardrobe") reaches Pip only through the grey sock (1) and his grey socks (4); the grey hoodie (2) is never on Pip in any Facts bullet.',
-  'Jules ("Slight, curly hair") and Pip ("skinny teenager with Jules\'s curls") differ in body only by age; Fitz is also "Slight".',
-  'The arch rule says the maker "is one of its two initials", not which; it pins B. Lindqvist only together with gold star = M. Okafor (two Ms on the lease).',
-  'Closing question 3 "(two)" is treated as a form constraint; the rule-7 poster says "dates", and the solver counts every Schedule C row with the lessor, ended or not.',
+export const GAPS: string[] = [
+  '13: "a key on a gold-star fob already hangs on a cord round his neck" is something the top-bun figure wears; held-sticker then makes gold star his, contradicting the binder (1) and the rota (3). Literal reading is UNSAT (variant neck-key-is-worn).',
+  '9: S. Quinn rests on the hospital name badge (How identity works), which no listed inference covers. It is the single most load-bearing soft reading (32 answers: A, B, C lines 7, 8, 11, 12, D, E3).',
+  '9: post-at-door and kit-room each say someone lives in the basement; nothing says it is the same one person, so the rules are inert. I. Beltrán needs one of: one occupant, the gig poster, or the 14 deduction envelope.',
+  '1/2: the admitter rule needs someone who brought the wardrobe in AND holds it shut. In 1 the widest and lanky figures carry it; the curly figure only points. No one satisfies the rule; E2 is open without a soft reading.',
+  'Schedule C is a free web and no listed inference says an unevidenced pair has no line. Without a closed-world reading, Bart-Jules, Tamsin-Saoirse, Remi-Saoirse and any other extra line stay possible, and the mattress (8) and scarf (12) can end a new, unevidenced line instead of lines 1 and 11.',
+  '8: the mattress act has no target ("her back to Bart" is the opposite of aimed at). "Aimed at another" cannot be read off the Facts; line 1 follows only by elimination (closed world) or a reading.',
+  '12: the scarf is literally aimed at the low-bun figure (wound round her neck). Read that way, ending-act makes Remi-Hanne a line and not-relationship forbids it: no solution (variant scarf-aimed-at-hanne). "Aimed at" has to mean "meant for", which the Facts show only through G2\'s measuring.',
+  '"Two single entries on one day are not a pair": read as "no relationship", it deletes line 12 (die and chilli every Thursday) and the puzzle has no solution. It must mean "not a declared couple"; then it does no work anywhere (Bart-Jules is excluded only by closed world).',
+  '"Standing close, sharing a vehicle ... is not a relationship": read as "such pairs have no line", it deletes lines 4, 8, 12 and 13 (small car, estate, camper, hatchback; Saoirse behind Hanne in 12). It must mean "is not evidence of one".',
+  '9: the boot print on the swinging door is visibly "kicked a door in". Counted as an ending, it collides with the sticker act on the same pair (no solution with closed world) and the player has to pick which of two visible acts ended line 7; nothing listed says the kick is not an ending.',
+  'The rule "continuing" is redundant once "an ending is one frozen act" is read as "every ending is shown": any line with no act is continuing. If the rule was meant to carry the five continuing lines alone, say so.',
+  '"Where the trickiness is" promises three look-alike non-relationships; "The truth" names two (Bart-Jules, Remi-Hanne).',
+  '13: "Bart, by the truck, still wears his wedding ring" invites reading line 1 as continuing; no listed inference addresses it (harmless to the solver, risky for players).',
 ];
