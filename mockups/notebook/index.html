@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inspector's file: notebook mockup</title>
+  <link rel="stylesheet" href="css/notebook.css">
+</head>
+<body>
+  <a class="skip" href="#file-paper">Skip to the inspection file</a>
+  <div id="app" class="app">
+    <!-- Stand-in for the 3D viewer. Figures are buttons so tapping one behaves like tapping a person in the scene. -->
+    <main id="scene" class="scene" aria-label="Scene viewer (stand-in)"></main>
+
+    <aside id="notebook" class="notebook" aria-label="Inspection file">
+      <div class="board">
+        <div class="clip" aria-hidden="true"></div>
+        <section id="strip" class="strip" aria-label="Sketches in hand"></section>
+        <nav id="tabs" class="tabs" role="tablist" aria-label="Sections of the file" aria-orientation="vertical"></nav>
+        <div id="file-paper" class="paper" tabindex="-1"></div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="slip" class="slip" aria-labelledby="slip-title"></dialog>
+
+  <div id="toast" class="toast" aria-hidden="true"></div>
+  <div id="announce" class="sr" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/faces.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
