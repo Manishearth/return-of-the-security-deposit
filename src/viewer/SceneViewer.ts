@@ -16,7 +16,7 @@ import {
   type Vec3,
 } from "../game/types";
 import { CardBuilder, Kit } from "./card";
-import { buildFigure } from "./figures";
+import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
@@ -332,6 +332,7 @@ export class SceneViewer {
     const tags = new Map<Id, THREE.Mesh>();
     for (const room of scene.rooms) group.add(this.buildRoom(room));
     for (const prop of scene.props) {
+      if (replacedByFigure(prop)) continue;
       const mesh = this.buildProp(prop, faces);
       group.add(mesh);
       if (prop.damage) {
@@ -372,6 +373,7 @@ export class SceneViewer {
     for (const room of scene.rooms) card.room(room);
     for (const prop of scene.props) {
       if (card.skip(prop)) continue;
+      if (replacedByFigure(prop)) continue;
       const mesh = this.buildProp(prop, faces, card);
       card.under(prop);
       if (card.absorb(mesh, prop)) continue;

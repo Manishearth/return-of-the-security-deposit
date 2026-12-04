@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { drawnSides, loadCast, pending, VIEWS, type Side, type View } from "../art/cast";
 import { figureCards } from "../art/cutout";
-import type { Face, Figure } from "../game/types";
+import type { Face, Figure, Prop } from "../game/types";
+import { buildMannequin, standsInForBody } from "./mannequin";
 
 const CARD = 0.025; // the gap between a figure's back-to-back cards, metres
 const DEG = Math.PI / 180;
@@ -30,10 +31,15 @@ export type Arrangement = "cross" | "pick" | "turn";
 const switches = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("fig")?.split(",") ?? [];
 export const ARRANGEMENT: Arrangement = (["cross", "pick", "turn"] as const).find((m) => switches.includes(m)) ?? "pick";
 const CODE = switches.includes("code");
+/** `3d`: a posed low-poly mannequin instead of the cards (a trial; see mannequin.ts). */
+const MANNEQUIN = switches.includes("3d");
 /** The most a `turn` card turns off its fixed plane toward the viewer. */
 const TURN = 30 * DEG;
 
-if (!CODE) void loadCast();
+if (!CODE && !MANNEQUIN) void loadCast();
+
+/** Sleeve and hand stand-ins in the scene data, which a figure with a body of its own replaces. */
+export const replacedByFigure = (prop: Prop): boolean => MANNEQUIN && standsInForBody(prop);
 
 /** Where each side stands in the figure's frame (front towards +z), and the direction it is seen from. */
 const PLACE: Record<View, { rot: number; x: number; z: number }> = {
@@ -63,6 +69,7 @@ function codeSides(face: Face, figure: Figure): Record<View, Side> {
  * arrives). This is the one place figure cards are made.
  */
 export function buildFigure(figure: Figure, face: Face, mat: CardMaterial = plainCard): THREE.Group {
+  if (MANNEQUIN) return buildMannequin(figure, face, mat);
   const group = new THREE.Group();
   group.position.set(...figure.position);
   // Facing is clockwise from north (-z); rotation.y turns +z anticlockwise seen from above.
