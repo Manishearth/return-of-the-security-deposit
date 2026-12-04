@@ -17,6 +17,7 @@ import {
 } from "../game/types";
 import { CardBuilder, Kit } from "./card";
 import { buildFigure } from "./figures";
+import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
@@ -396,6 +397,11 @@ export class SceneViewer {
     }
     const done = card.finish();
     group.add(...done.meshes);
+    if (scene.reach) {
+      const dust = motes(scene.reach.walk, look.weather === "night" || look.weather === "fire");
+      dust.layers.set(1);
+      group.add(dust);
+    }
     for (const l of done.lights) {
       group.add(l);
       lights.push(l);
@@ -424,6 +430,8 @@ export class SceneViewer {
     pass.uniforms.uSat.value = look.grade.saturation;
     pass.uniforms.uTint.value.set(look.grade.tint);
     pass.uniforms.uLift.value = look.grade.lift;
+    const reach = this.scene?.reach;
+    pass.setReach(reach ? [...reach.walk, ...(reach.seen ?? [])] : null, look.weather === "night" || look.weather === "fire");
     kit.u.gradeSat.value = look.grade.saturation;
     kit.u.gradeTint.value.set(look.grade.tint);
     kit.u.gradeLift.value = look.grade.lift;
@@ -605,6 +613,7 @@ export class SceneViewer {
       const g = ways.ground(x, z, p.foot);
       if (g === null || Math.abs(g - p.foot) > 0.25) return null;
       const s = { x, z, foot: g };
+      if (!ways.within(x, g, z)) return null;
       if (!ways.fits(s, eye + HEAD)) return null;
       if (figures.some((f) => Math.hypot(f.position[0] - x, f.position[2] - z) < 0.5 && Math.abs(f.position[1] - g) < 1.5)) return null;
       return s;
@@ -629,7 +638,10 @@ export class SceneViewer {
   }
 
   private get shortcuts(): Vantage[] {
-    return this.scene && this.scene.markers !== false ? this.scene.vantages : [];
+    if (!this.scene || this.scene.markers === false) return [];
+    // A memory offers only the vantages inside it.
+    const ways = this.ways;
+    return this.scene.vantages.filter((v) => !ways || ways.within(v.position[0], v.position[1] - (v.eye ?? EYE_HEIGHT), v.position[2]));
   }
 
   /** Every vantage of the moment is a shortcut, numbered in authored order. */

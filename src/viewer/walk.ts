@@ -1,4 +1,4 @@
-import { floorRects, type Room, type Scene } from "../game/types";
+import { floorRects, type Area, type Room, type Scene } from "../game/types";
 
 // Walking collision for one scene, in plan (x, z) with a height range per
 // obstacle. Derived from the scene data: room footprints are the floor, room
@@ -38,8 +38,11 @@ export class Walkways {
   private blocks: Block[] = [];
   private walls: Wall[] = [];
   private floors: Floor[];
+  /** Where a memory lets the player stand; null for everywhere. */
+  private reach: Area[] | null;
 
   constructor(scene: Scene) {
+    this.reach = scene.reach?.walk ?? null;
     this.floors = scene.rooms.flatMap((r) => floorRects(r).map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, y: r.y ?? 0 })));
     for (const room of scene.rooms) this.walls.push(...roomWalls(room));
     for (const p of scene.props) {
@@ -56,6 +59,12 @@ export class Walkways {
       const t = (p.turn ?? 0) * DEG;
       this.blocks.push({ x, z, hx: sx / 2, hz: sz / 2, cos: Math.cos(t), sin: Math.sin(t), y0, y1, walk: !!p.walk });
     }
+  }
+
+  /** Whether feet at this spot are inside the memory (always, where the scene has no reach). */
+  within(x: number, foot: number, z: number): boolean {
+    return !this.reach || this.reach.some((a) =>
+      x >= a.min[0] && x <= a.max[0] && foot >= a.min[1] && foot <= a.max[1] && z >= a.min[2] && z <= a.max[2]);
   }
 
   /** Height of what the player would stand on at (x, z), stepping from `foot`; null off the edge of the world. */
@@ -100,6 +109,8 @@ export class Walkways {
   stand(from: Spot, x: number, z: number, height: number): number | null {
     const g = this.ground(x, z, from.foot);
     if (g === null) return null;
+    // The edge of the memory stops the player like a wall (someone already outside it can still walk back in).
+    if (!this.within(x, g, z) && this.within(from.x, from.foot, from.z)) return null;
     if (!this.clear(x, z, g + STEP_UP, g + height)) return null;
     // Stepping down off a ledge: nothing may be in the way between the old head height and the new one,
     // except the ledge itself and anything else under the old feet.

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Area } from "../game/types";
 
 // The card look's frame: the house and props (layer 0) are drawn into a
 // target with depth; one full-screen pass grades the colour and inks the
@@ -21,6 +22,14 @@ uniform float uSat;
 uniform vec3 uTint;
 uniform float uLift;
 uniform float uDiag;
+#define REACH_MAX 16
+uniform int uReachN;
+uniform vec3 uReachMin[REACH_MAX];
+uniform vec3 uReachMax[REACH_MAX];
+uniform mat4 uUnproject;
+uniform vec3 uVoid;
+uniform vec3 uVoidInk;
+uniform float uMemory;
 varying vec2 vUv;
 
 /**
@@ -48,12 +57,49 @@ float seam(vec2 uv, float id, float d) {
   return tie;
 }
 
+/** Metres from a point to the nearest box of the memory. */
+float beyond(vec3 p) {
+  float best = 1e6;
+  for (int i = 0; i < REACH_MAX; i++) {
+    if (i >= uReachN) break;
+    vec3 q = max(max(uReachMin[i] - p, p - uReachMax[i]), 0.0);
+    best = min(best, length(q));
+  }
+  return best;
+}
+
+float grain(vec2 p) {
+  return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 void main() {
   vec4 c = texture2D(tColor, vUv);
   float d = texture2D(tDepth, vUv).r;
   vec3 col = c.rgb;
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(l), col, uSat) * uTint + uLift;
+
+  // A memory: painted in full inside its reach, thinning beyond it to bare
+  // paper with only the drawn line left, and then to nothing.
+  float inkKeep = 1.0;
+  vec3 ink = uInk;
+  if (uMemory > 0.5) {
+    vec3 paper = uVoid * (1.0 + (grain(gl_FragCoord.xy / max(1.0, uDpr)) - 0.5) * 0.035);
+    float away = 1e3;
+    if (d < 1.0) {
+      vec4 wp = uUnproject * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+      away = uReachN > 0 ? beyond(wp.xyz / wp.w) : 0.0;
+    }
+    float wash = smoothstep(0.2, 2.2, away);
+    // A little of the colour survives as a pale wash before it goes.
+    col = mix(col, mix(paper, col, 0.18 * (1.0 - smoothstep(2.0, 6.0, away))), wash);
+    inkKeep = 1.0 - 0.85 * smoothstep(3.0, 9.0, away);
+    ink = mix(uInk, uVoidInk, wash);
+    // The corners of the view go the same way: remembered, not seen.
+    vec2 v = (vUv - 0.5) * 2.0;
+    float corner = smoothstep(0.85, 1.5, length(v * vec2(0.92, 1.0)));
+    col = mix(col, paper, corner * 0.4);
+  }
 
   // Id 1/255 is lettering and sticker faces: never inked.
   if (uLine > 0.5 && d < 1.0 && c.a > 1.5 / 255.0) {
@@ -88,12 +134,14 @@ void main() {
     // Lighter in the distance, so far detail does not turn to hatching.
     float z = uNear * uFar / (uFar - d * (uFar - uNear));
     edge *= mix(1.0, 0.45, smoothstep(16.0, 50.0, z));
-    col = mix(col, uInk, edge * 0.9);
+    col = mix(col, ink, edge * 0.9 * inkKeep);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
   gl_FragDepth = d;
 }`;
+
+const REACH_MAX = 16;
 
 export class CardPass {
   readonly target: THREE.WebGLRenderTarget;
@@ -115,7 +163,33 @@ export class CardPass {
     uTint: { value: new THREE.Color(1, 1, 1) },
     uLift: { value: 0 },
     uDiag: { value: 1 },
+    uReachN: { value: 0 },
+    uReachMin: { value: Array.from({ length: REACH_MAX }, () => new THREE.Vector3()) },
+    uReachMax: { value: Array.from({ length: REACH_MAX }, () => new THREE.Vector3()) },
+    uUnproject: { value: new THREE.Matrix4() },
+    uVoid: { value: new THREE.Color("#efe7d6") },
+    uVoidInk: { value: new THREE.Color("#6f6558") },
+    uMemory: { value: 0 },
   };
+
+  /**
+   * The boxes of a memory (see Reach in the game types), or null for a scene
+   * that is all there. Beyond them the picture thins to paper: cream by day,
+   * blue-black by night.
+   */
+  setReach(boxes: Area[] | null, night: boolean): void {
+    const u = this.uniforms;
+    u.uMemory.value = boxes ? 1 : 0;
+    const list = (boxes ?? []).slice(0, REACH_MAX);
+    if (boxes && boxes.length > REACH_MAX) console.warn(`Reach has ${boxes.length} boxes; only ${REACH_MAX} are drawn`);
+    u.uReachN.value = list.length;
+    list.forEach((b, i) => {
+      u.uReachMin.value[i].set(...b.min);
+      u.uReachMax.value[i].set(...b.max);
+    });
+    u.uVoid.value.set(night ? "#17161f" : "#efe7d6");
+    u.uVoidInk.value.set(night ? "#4a4a5c" : "#6f6558");
+  }
 
   constructor() {
     this.target = new THREE.WebGLRenderTarget(1, 1, {
@@ -166,6 +240,8 @@ export class CardPass {
     }
     this.uniforms.uNear.value = camera.near;
     this.uniforms.uFar.value = camera.far;
+    // Screen and depth back to the world, for the memory's edge.
+    this.uniforms.uUnproject.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     const auto = renderer.autoClear;
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
