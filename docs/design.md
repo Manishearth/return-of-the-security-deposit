@@ -85,9 +85,11 @@ it because they believe it, and has to rub it out themselves.
 - D: a household confirms when its whole membership is right.
 - E: the three closing answers confirm together.
 
-Thirteen lines confirm as four threes and one left over. The last line
-confirms only with the stamp, so the player's last act on Schedule C is
-usually to erase Bart and Jules.
+Thirteen lines confirm as four threes and one left over. When only one
+real line is still unconfirmed, it confirms on its own as soon as it is
+right. After that, anything still in pencil is a line that should not be
+there, and the sheet says so only by refusing to stamp. The player's last
+act on Schedule C is to erase Bart and Jules.
 
 ### Order
 
@@ -203,7 +205,7 @@ her neck; they share a car).
 | Week 0 | Jules moves in as Dev's new partner, with Pip hidden in the wardrobe |
 | Week 2 | Game night. Kemi and Fitz have been undeclared since before the lease |
 | Week 3 | Pip eats the starter |
-| Week 4 | Margo sees the basement, believes Bart and Jules, tells Dev and Wen but not Bart. Margo and Wen begin |
+| Week 4 | Margo sees the basement, believes Bart and Jules, tells Dev (her partner since before the lease) and Wen, but not Bart. Margo and Wen begin |
 | Week 5 | Margo ends it with Bart; Wen ends it with Bart; Dev ends it with Jules. None of them says why |
 | Week 6 | Saoirse and Tamsin end it with Nacho for covering. Margo gives notice |
 | Week 7 | The arch is unveiled. Pip sets it alight. Kemi and Fitz are found. Remi ends it with both; Hanne ends it with Kemi |
@@ -226,14 +228,14 @@ DATES THE LANDLORD.
 
 A week-to-view planner on the kitchen wall. Date nights are two stickers
 side by side on a day. It shows one week, so no single sighting lists the
-polycule; the three sightings between them cover the eleven declared
+polycule; the three sightings between them cover the twelve declared
 couples, and nothing is ever crossed out.
 
 | Seen in | Week | Pairs | Single entries |
 |---|---|---|---|
 | 3 | 3 | Star and acorn. Acorn and leaf. Mushroom and rainbow. Skull and lightning. Chilli and yarn | Thursday: a die, GAME PREP; a chilli, KILN |
 | 7 | 4 | Star and mushroom. Mushroom and skull. Lightning and flame. Flame and aeroplane | Tuesday: an acorn, OUT; a rainbow, LIFE DRAWING. Thursday: as before |
-| 12 | 7 | Star and leaf (new). Star and mushroom. Aeroplane and chilli. Chilli and yarn. Yarn and die | Tuesday: an acorn, OUT; a rainbow, LIFE DRAWING. Thursday: as before |
+| 12 | 7 | Star and leaf. Star and mushroom. Aeroplane and chilli. Chilli and yarn. Yarn and die | Tuesday: an acorn, OUT; a rainbow, LIFE DRAWING. Thursday: as before |
 
 The week-7 page has none of the pairs that ended in weeks 5 and 6. That
 is consistent with the endings but is not how the player is meant to learn
@@ -319,7 +321,7 @@ Cause: Dev.
 Facts:
 - Present: Dev, Margo, Veto.
 - A jar in mid-air below Dev's open hands, lid on. Mushroom sticker on
-  the lid. The jar is empty and dry.
+  the lid. The jar is empty, scraped to the glass.
 - Margo, in rubber gloves, sprays bleach on floury paw prints on the
   counter. The paw prints lead to the fruit bowl.
 - Veto sits behind a sack of flour, facing the wall.
@@ -342,12 +344,15 @@ Facts:
   (mushroom sticker) beside it.
 - Jules in the doorway, both hands over their mouth.
 
-**5. Flowerbed dug up (kitchen clock through the window 8:15).** Cause:
+**5. Flowerbed dug up (oven clock through the window 8:15).** Cause:
 Tamsin.
 Facts:
 - Present: Dev, Tamsin, Wen.
 - Tamsin stands in a flowerbed with a spade, beside a jar-sized hole. A
-  lolly stick in the soil has a mushroom drawn on it.
+  lolly stick in the soil, stood up like a headstone, has a mushroom
+  drawn on it. Veto sits beside it.
+- The bed is full of seedlings with leaf-sticker plant markers; several
+  are uprooted on the spade.
 - She holds an umbrella over Dev, not herself.
 - Wen at the sunroom window above, both hands on the glass.
 
@@ -391,9 +396,10 @@ Facts:
 - Margo drags a mattress out of the big bedroom, her back to Bart; the
   marks follow it. Her phone is in her cardigan pocket.
 - Wen, at the sunroom door, holds out a handmade shelf, empty, towards
-  Bart. Acorn sticker on its underside. Post at her feet: M. ZHAO.
+  Bart. Acorn sticker on its front edge. Post at her feet: M. ZHAO.
 - Dev, at his door, holds out a cardboard box towards Jules; a yellow
-  raincoat sleeve hangs out of it.
+  raincoat sleeve hangs out of it. Jules's hand is on the box flap,
+  pushing down a grey sock.
 - Bart at the top of the stairs, both palms up, mouth open. At his feet a
   dropped tin of wood stain (acorn sticker), brush still in it. The corner
   of a ring box shows in his bib pocket. Jules behind him.
@@ -431,7 +437,8 @@ Trap: it looks like a bed under the sheet.
 **10. Pergola burnt.** Cause: guest.
 Facts:
 - Present: all twelve tenants, Pip.
-- An arch in the garden, carved M & B and XX YEARS. Bart on one knee in
+- An arch in the garden, the size of a bed's headboard on two posts,
+  carved M & B and XX YEARS. Bart on one knee in
   front of it, ring box open, sawdust on his knees. Jules beside the arch,
   holding the sketchbook open at the same drawing.
 - Margo faces him. Her left hand holds Wen's. Her right holds a slip:
@@ -463,13 +470,15 @@ Trap: a door off its hinges is not how anything ended.
 **11. Side fence flattened.** Cause: Jules.
 Facts:
 - Present: all twelve tenants, Pip, a firefighter.
-- A truck, LINDQVIST JOINERY on the door, reversed through the fence.
-  Jules at the wheel, helmet on. A tow rope runs from the truck to the
-  arch, which has been dragged clear of the burning pergola. Bart holds
-  the arch upright at the other end.
+- A truck, LINDQVIST JOINERY on the door, has come in backwards through
+  the fence and is now pulling forward over it. Jules at the wheel,
+  helmet on. A taut tow rope runs from the truck to the arch, which has
+  been dragged clear of the burning pergola. Bart holds the arch upright
+  at the other end.
 - A fire engine's nose in the drive.
 - Nacho hands the firefighter a card: PARADIDDLE PROPERTIES LTD.
-- Pip on a ladder, the firefighter's hand on his back.
+- Saoirse, in a climbing harness, roped to the chimney, is bringing Pip
+  down the roof. The firefighter's ladder has not reached them yet.
 Trap: the name on the truck is not the driver.
 
 **12. Cracked pane, dining room door.** Cause: Kemi.
@@ -484,12 +493,15 @@ Facts:
   the clasp undone. Her own neck is bare.
 - Remi's right hand is winding the finished olive scarf round Hanne's
   neck. The long-haired figure's hand is out towards the scarf.
-- Bart carries the scorched arch on his shoulder.
+- Layout: Remi stands at one corner of the table, Hanne at his right
+  shoulder, the afro-puff figure across the corner from them.
+- Bart stands in the garden doorway, tilting the scorched arch through it.
 - Pip, in a foil blanket, holds out a plate of pancakes to Dev. Dev holds
   the mushroom jar lid. Jules stands between them.
 - Margo at the head of the table, the notice slip face-down under her
   hand, turned to the arch. Wen beside her.
-- Saoirse and Tamsin on one side of the table. Nacho alone on the other.
+- Tamsin sits beside Dev. Saoirse stands behind Hanne. Nacho is alone at
+  the far end.
 - The kitchen calendar through the door, week 7 (see "The calendar").
 Trap: answering by colour gives Fitz. The scarf round Hanne's neck is the
 end of something, not the start of something.
@@ -507,7 +519,9 @@ Facts:
 - Five vehicles, doors open:
   - Hatchback: boxes with leaf stickers; the house binder (gold star) on
     the dashboard.
-  - Truck, LINDQVIST JOINERY: the toolbox with the acorn sticker; a bicycle
+  - Truck, the door now reading LINDQVIST & ABERNATHY JOINERY, the last
+    two words in fresh paint: on the dashboard the sketchbook, open at a
+    drawing of a staircase with measurements; the toolbox with the acorn sticker; a bicycle
     and the bike helmet with the rainbow sticker; a grey sleeping bag; the
     arch roped down.
   - Small car: a new jar belted into the back seat, mushroom sticker on
@@ -515,16 +529,19 @@ Facts:
   - Estate car: the roller bag with the aeroplane sticker; a knitting bag
     with a yarn sticker; a climbing helmet with a flame sticker. Tucked in
     the sun visor, a photo-booth strip: the braid figure and the low-bun
-    figure, kissing.
+    figure, kissing. Hanging from the mirror, a hospital shift rota with
+    today ringed.
   - Camper van: the game screen with the die sticker in the back window;
     the potter's wheel with the chilli sticker.
 - On the lawn, Dev presses a door key on a mushroom-sticker fob into
-  Margo's hand. Tamsin's chin is on Dev's shoulder. Wen, in Margo's teal
+  Margo's hand; a key on a gold-star fob already hangs on a cord round
+  his neck. Tamsin's chin is on Dev's shoulder. Wen, in Margo's teal
   cardigan, holds Margo's other hand.
+- Bart, by the truck, still wears his wedding ring.
 - Kemi and Fitz, in their own clothes, hold hands by the camper van.
-- Remi stands alone by the estate car, knitting something new in sky blue.
-- Nacho in the front doorway in slippers, holding a mug. Through the
-  basement window: the drum kit, set up. Nothing of his is in any vehicle.
+- Remi stands alone by the estate car, knitting something new in pink.
+- Nacho in the front doorway in slippers, holding a mug. Nothing of his
+  is in any vehicle.
 Trap: the wardrobe's owner put it there but did not hit it. Sharing a
 vehicle is not a relationship, twice. Leaving in different vehicles is not
 a breakup, once.
@@ -542,6 +559,9 @@ Facts:
 - The inspector's instruction letter, signed in the same hand as the
   lessor's line on the lease.
 - The house agreements poster, rule 7 readable.
+- A desk tray labelled HOLD. In it, one sheet: NOTICE TO QUIT, M. OKAFOR,
+  REASON FOR LEAVING: TUESDAYS, dated week 6 and never countersigned.
+  He sat on it, betting the arch would save his house.
 
 ### Closing questions
 
@@ -567,8 +587,9 @@ and the Facts.
 Identity:
 - The banner names the person everyone is turned towards, and that person
   moved in on the day of chapter 1.
-- A sticker on something a person holds, wears, plays or is packing is
-  that person's sticker.
+- A sticker on something a person holds as their own, wears, plays or is
+  packing is that person's sticker. A sticker on something being held out
+  to someone else marks who made or owns it, not who is holding it.
 - A character sheet in front of a seated player is that player's. The
   person behind the game screen is the one the roster calls DM.
 - Post lying at a room's door is addressed to someone who lives in that
@@ -609,7 +630,7 @@ Households and closing:
 - The central belief is false and is never corrected in words. The form
   never asks about it. The player draws the line themselves, and the
   sheet will not stamp until they rub it out.
-- The real affair has been on the calendar since week 2 in the same shape
+- The real affair has been on the calendar since its first page in the same shape
   as the false one.
 - Each Schedule C line needs parts from different chapters: existence
   from one calendar week, kind from a photograph, the ending from one
