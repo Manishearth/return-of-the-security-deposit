@@ -259,3 +259,97 @@ export function backdrop(kit: Kit, batches: Batches, tones: [near: string, far: 
     for (let i = 0; i < n; i++) card(batches, green, tree(((i + 0.3 + rnd() * 0.4) / n) * len, 5 + rnd() * 2, 1.6 + rnd() * 1.0), ax, az, bx, bz);
   }
 }
+
+// ---------------------------------------------------------------------------
+// The painted backdrop: hand-painted cutouts (public/backdrop/<name>.webp) in place of the cards above, on the
+// same lines, all beyond anywhere the player can walk. Tinted per look by the kit (see Kit.backdrop), so night and
+// rain still read; the far rows are hazed toward the far tone.
+
+/** Each cutout: its world width and height in metres (the images are cropped tight, base flat on the ground). */
+const CUTOUTS = {
+  "terrace-a": [15, 15 / (1024 / 583)],
+  "terrace-b": [14.5, 14.5 / (1024 / 615)],
+  "house-back-a": [10, 10 / (1024 / 800)],
+  "house-back-b": [8, 8 / (1024 / 957)],
+  hedge: [2.2 * (1024 / 235), 2.2],
+  "tree-a": [6.8 * (704 / 1024), 6.8],
+  "tree-b": [6.4 * (882 / 1024), 6.4],
+  "lamp-post": [4.6 * (272 / 1024), 4.6],
+} as const;
+export type Cutout = keyof typeof CUTOUTS;
+
+/** A cutout standing on the line from (ax, az) to (bx, bz), from `x` along it, `w` wide and `h` tall; `u` repeats across. */
+function cutout(b: Batches, batch: Batch, x: number, w: number, h: number, ax: number, az: number, bx: number, bz: number, u = 1): void {
+  const len = Math.hypot(bx - ax, bz - az);
+  const dx = (bx - ax) / len;
+  const dz = (bz - az) / len;
+  const m = new THREE.Matrix4().set(dx, 0, -dz, ax, 0, 1, 0, 0, dz, 0, dx, az, 0, 0, 0, 1);
+  const g = new THREE.PlaneGeometry(w, h).translate(x + w / 2, h / 2, 0);
+  if (u !== 1) {
+    const uv = g.getAttribute("uv");
+    for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * u);
+  }
+  b.geometry(batch, g, m);
+  g.dispose();
+}
+
+export function paintedBackdrop(kit: Kit, batches: Batches): void {
+  const rnd = seeded(11);
+  const get = (name: Cutout, far: boolean): Batch => batches.get(kit.backdrop(name, far));
+
+  /** A row of houses along a line: cutouts of the given kinds in turn, a gap of a few metres between. */
+  const row = (a: [number, number], b: [number, number], kinds: Cutout[], far: boolean, gaps: [number, number][] = []): void => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let x = rnd() * 3;
+    let i = Math.floor(rnd() * kinds.length);
+    while (x < len) {
+      const kind = kinds[i++ % kinds.length];
+      const [w, h] = CUTOUTS[kind];
+      const s = 0.94 + rnd() * 0.12;
+      if (x + w * s > len) break;
+      if (gaps.some(([g0, g1]) => x + w * s > g0 && x < g1)) {
+        x += 2;
+        continue;
+      }
+      cutout(batches, get(kind, far), x, w * s, h * s, a[0], a[1], b[0], b[1]);
+      x += w * s + 1.5 + rnd() * 3;
+    }
+  };
+  const terraces: Cutout[] = ["terrace-a", "terrace-b"];
+  const backs: Cutout[] = ["house-back-a", "house-back-b"];
+  // Near: the backs of the next street (north), the houses across the road (south), the neighbours either side
+  // (their gable ends). Far: a street further on, showing in the gaps, and the street across the end of the road.
+  row([-30, -27], [40, -27], backs, false);
+  row([40, 34], [-30, 34], terraces, false);
+  row([-17, 15], [-17, -24], backs, false);
+  row([25, -24], [25, 15], backs, false);
+  row([-34, -42], [44, -42], terraces, true);
+  row([44, 48], [-34, 48], terraces, true);
+  row([-31, 44], [-31, -38], backs, true, [[13, 28]]);
+  row([39, -38], [39, 44], backs, true, [[54, 69]]);
+  row([62, 6], [62, 44], terraces, true);
+  row([-48, 44], [-48, 6], terraces, true);
+
+  // Hedges just beyond the boundaries: one cutout, repeated along.
+  const [hw, hh] = CUTOUTS.hedge;
+  const hedge = (ax: number, az: number, bx: number, bz: number, h: number): void => {
+    const len = Math.hypot(bx - ax, bz - az);
+    cutout(batches, get("hedge", false), 0, len, h, ax, az, bx, bz, len / (hw * (h / hh)));
+  };
+  hedge(-4.8, -12.5, 12.8, -12.5, 2.25);
+  hedge(-4.95, 16, -4.95, -12.5, 2.1);
+  hedge(12.95, -12.5, 12.95, 15.5, 2.0);
+
+  // Trees on the lines between the hedges and the rows, and street lamps beyond the far kerb of the road.
+  for (const [ax, az, bx, bz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31.6, -14, 31.6, 3]] as const) {
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let i = 0; i < n; i++) {
+      const kind: Cutout = rnd() < 0.5 ? "tree-a" : "tree-b";
+      const s = 0.85 + rnd() * 0.3;
+      const [w, h] = CUTOUTS[kind];
+      cutout(batches, get(kind, false), ((i + 0.3 + rnd() * 0.4) / n) * len - (w * s) / 2, w * s, h * s, ax, az, bx, bz);
+    }
+  }
+  const [lw, lh] = CUTOUTS["lamp-post"];
+  for (const x of [-9, 5, 19]) cutout(batches, get("lamp-post", false), 40 - x - lw / 2, lw, lh, 40, 31.2, -30, 31.2);
+}

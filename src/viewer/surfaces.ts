@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import type { Quality } from "./looks";
 
 /**
  * Surface texture slots for the "card" look. Each slot is a square, seamless
- * tile. A hand-painted PNG at `public/surfaces/<slot>.png` replaces the
+ * tile. A hand-painted tile at `public/surfaces/<slot>.webp` replaces the
  * generator below for that slot (see `PAINTED`).
  *
  * Palette: low-chroma tints, so the cast's twelve signature colours stay the
@@ -15,6 +16,7 @@ import * as THREE from "three";
  * wall-hall          1.2   front hall, stairwell, upstairs hall: stripe above the dado (below it, plain sage paint)
  * wall-dining        1.2   dining room: small diamond trellis
  * wall-kitchen       1.2   kitchen, floor to 1.4 m: square tiles (above, plain pale paint)
+ * wall-kitchen-paint 1.2   kitchen above the tiles: plain pale paint
  * wall-living        1.2   living room: fine pinstripe
  * wall-bedroom       1.2   the four bedrooms: pale blue-grey wash
  * wall-pantry        1.2   pantry room: bare pinkish plaster
@@ -43,7 +45,7 @@ import * as THREE from "three";
  * door-panels        (face) added in round two: one whole face of a door leaf, four panels, light neutral, tinted
  */
 export type Slot =
-  | "wall-hall" | "wall-dining" | "wall-kitchen" | "wall-living" | "wall-bedroom" | "wall-pantry" | "wall-sunroom"
+  | "wall-hall" | "wall-dining" | "wall-kitchen" | "wall-kitchen-paint" | "wall-living" | "wall-bedroom" | "wall-pantry" | "wall-sunroom"
   | "wall-basement" | "wall-cellar" | "wall-shed" | "wall-brick" | "wall-render" | "ceiling-plaster"
   | "floor-boards" | "floor-parquet" | "floor-lino" | "floor-carpet" | "floor-concrete" | "floor-shed"
   | "ground-lawn" | "ground-paving" | "ground-gravel" | "ground-slabs" | "ground-asphalt" | "ground-soil"
@@ -51,7 +53,7 @@ export type Slot =
 
 /** World size of one tile, metres. */
 export const TILE: Record<Slot, number> = {
-  "wall-hall": 1.2, "wall-dining": 1.2, "wall-kitchen": 1.2, "wall-living": 1.2, "wall-bedroom": 1.2,
+  "wall-hall": 1.2, "wall-dining": 1.2, "wall-kitchen": 1.2, "wall-kitchen-paint": 1.2, "wall-living": 1.2, "wall-bedroom": 1.2,
   "wall-pantry": 1.2, "wall-sunroom": 1.2, "wall-basement": 1.2, "wall-cellar": 1.2, "wall-shed": 1.2,
   "wall-brick": 1.2, "wall-render": 1.2, "ceiling-plaster": 1,
   "floor-boards": 1, "floor-parquet": 1, "floor-lino": 1.2, "floor-carpet": 1, "floor-concrete": 1, "floor-shed": 1,
@@ -69,20 +71,51 @@ export const ORIGIN: Partial<Record<Slot, [number, number]>> = {
 export const TINTED = new Set<Slot>(["door-paint", "door-panels"]);
 
 /**
- * Slots with a hand-painted tile in public/surfaces/<slot>.png. Add one line
- * per painted tile; every other slot uses its generator.
+ * Slots with a hand-painted tile in public/surfaces/<slot>.webp (1024 px; a
+ * 512 px copy in public/surfaces/512/), and how much of the world one painted
+ * tile covers, in metres. Every other slot uses its generator, which also
+ * stands in until the painting has loaded. The paintings come from
+ * handoff/out/05-house-look/b, converted as they are except: floor-boards and
+ * floor-shed turned a quarter so the boards run along u (east-west), and
+ * floor-lino rebuilt from its whole squares into an even 2 x 2 checker (the
+ * painted one was uneven across its wrap), cream at the corner as here; and
+ * wall-bedroom, wall-pantry, wall-living and floor-concrete with most of
+ * their large-scale tone taken out (minus a share of a wrapped heavy blur), as
+ * their brush clouds repeated visibly across a wall.
  */
-const PAINTED = new Set<Slot>([
-  // "wall-hall",
-]);
+const PAINTED: Partial<Record<Slot, number>> = {
+  "wall-hall": 1.2, "wall-dining": 1.2, "wall-kitchen": 1.2, "wall-kitchen-paint": 1.2, "wall-living": 1.2,
+  "wall-bedroom": 1.2, "wall-pantry": 1.2, "wall-sunroom": 1.2, "wall-basement": 1.2, "wall-cellar": 1.2,
+  "wall-shed": 1.2, "wall-brick": 1, "wall-render": 1, "ceiling-plaster": 1.2,
+  "floor-boards": 1, "floor-parquet": 1, "floor-carpet": 1, "floor-concrete": 1, "floor-shed": 1,
+  // Two squares across: 0.3 m squares, lined up with the cracked tile through ORIGIN.
+  "floor-lino": 0.6,
+  "ground-lawn": 2, "ground-paving": 1, "ground-gravel": 2, "ground-asphalt": 2, "ground-soil": 1,
+  // One slab across: 0.5 m slabs, as the generator's.
+  "ground-slabs": 0.5,
+  "roof-tiles": 1, "fence-planks": 1,
+};
+
+/**
+ * Painted tiles whose repeat shows across a big wall or floor (washes with a few countable marks): repeated
+ * mirrored, which doubles the period and breaks the marks' rhythm, at no cost (the tiles are seamless, so the
+ * mirrored edges meet too).
+ */
+const MIRROR = new Set<Slot>(["wall-bedroom", "wall-living", "wall-pantry", "floor-concrete", "ground-paving"]);
+
+/** Which painted tiles to load: full size, the 512 px copies, or none (generated tiles only). */
+let detail: 0 | 512 | 1024 = 1024;
+export function paintedDetail(q: Quality | "none"): void {
+  detail = q === "none" ? 0 : q === "high" ? 1024 : 512;
+}
 
 const SIZE = 256;
 /** Slots drawn larger than SIZE (a big tile seen close). */
 const SIZES: Partial<Record<Slot, number>> = { "ground-lawn": 512 };
 const cache = new Map<Slot, THREE.Texture>();
 
-/** The texture for a slot: the painted PNG if there is one, else the generated tile. */
-export function surface(slot: Slot, anisotropy = 4): THREE.Texture {
+/** The texture for a slot: the painted tile if there is one (once it has loaded), else the generated tile. */
+export function surface(slot: Slot): THREE.Texture {
   let t = cache.get(slot);
   if (t) return t;
   const canvas = document.createElement("canvas");
@@ -90,18 +123,23 @@ export function surface(slot: Slot, anisotropy = 4): THREE.Texture {
   canvas.width = canvas.height = size;
   GENERATORS[slot](canvas.getContext("2d")!, size, rng(hash(slot)));
   t = new THREE.CanvasTexture(canvas);
-  if (PAINTED.has(slot)) {
+  const cover = PAINTED[slot];
+  if (cover && detail) {
     const img = new Image();
     const tex = t;
     img.onload = () => {
-      tex.image = img;
+      // A new source, not a new image on the old one: the generated tile's storage is a different size.
+      tex.source = new THREE.Source(img);
+      tex.repeat.setScalar(TILE[slot] / cover);
+      if (MIRROR.has(slot)) tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
       tex.needsUpdate = true;
     };
-    img.src = new URL(`surfaces/${slot}.png`, document.baseURI).href;
+    img.src = new URL(`surfaces/${detail === 512 ? "512/" : ""}${slot}.webp`, document.baseURI).href;
   }
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = anisotropy;
+  // Floors, and walls seen along a corridor, are mostly at a grazing angle: more anisotropic filtering where it is cheap.
+  t.anisotropy = detail === 1024 ? 8 : 4;
   cache.set(slot, t);
   return t;
 }
@@ -172,6 +210,10 @@ const GENERATORS: Record<Slot, Gen> = {
   },
   "wall-kitchen": (g, n, r) => {
     tiles(g, n, r, 8, 8, ["#ece6d2", "#e7e0cb", "#efe9d8"], "#cdc4ae", 0.05);
+    speckle(g, n, r, 0.03);
+  },
+  "wall-kitchen-paint": (g, n, r) => {
+    wash(g, n, r, "#ebe4d1", 0.04);
     speckle(g, n, r, 0.03);
   },
   "wall-living": (g, n, r) => {
@@ -629,4 +671,40 @@ function herringbone(g: CanvasRenderingContext2D, n: number, r: () => number, co
       });
     }
   }
+}
+
+/** The size painted tiles are loaded at (0: none, generated tiles and the built backdrop only). */
+export function paintedSize(): 0 | 512 | 1024 {
+  return detail;
+}
+
+const cards = new Map<string, THREE.Texture>();
+/**
+ * A painted backdrop cutout, public/backdrop/<name>.webp (transparent). Empty, so drawing nothing, until it has
+ * loaded; halved below the high quality level.
+ */
+export function backdropTexture(name: string): THREE.Texture {
+  let t = cards.get(name);
+  if (t) return t;
+  const tex = (t = new THREE.Texture());
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  // The hedge repeats along its length.
+  if (name === "hedge") tex.wrapS = THREE.RepeatWrapping;
+  const img = new Image();
+  img.onload = () => {
+    if (detail === 1024) {
+      tex.image = img;
+    } else {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width / 2));
+      c.height = Math.max(1, Math.round(img.height / 2));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      tex.image = c;
+    }
+    tex.needsUpdate = true;
+  };
+  img.src = new URL(`backdrop/${name}.webp`, document.baseURI).href;
+  cards.set(name, tex);
+  return tex;
 }

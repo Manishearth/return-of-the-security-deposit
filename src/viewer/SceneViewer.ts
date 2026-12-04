@@ -20,13 +20,16 @@ import { buildFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
+import { paintedDetail } from "./surfaces";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
 const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
 const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
-const MIN_HORIZONTAL_FOV = 58; // keeps tall screens from feeling like a slot
-const MAX_FOV = 95;
+// The file takes a column of the window, so the scene is often near square: at a fixed vertical angle that is under
+// 70 degrees across, and every room feels like a corridor. Hold the width of the view instead, and let the height follow.
+const MIN_HORIZONTAL_FOV = 88;
+const MAX_FOV = 90; // vertical; beyond this floors stretch
 const DEG = Math.PI / 180;
 const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6", grey: "#c3c6c8" };
 
@@ -188,6 +191,8 @@ export class SceneViewer {
   constructor(private host: HTMLElement) {
     this.quality = this.switches.quality ?? (matchMedia("(any-pointer: coarse)").matches ? "med" : "high");
     if (this.switches.look === "card") {
+      // Painted surface tiles at the size the starting quality can afford (a phone gets the 512 px copies).
+      paintedDetail(this.quality);
       this.kit = new Kit();
       this.pass = new CardPass();
       this.pass.uniforms.uLine.value = this.switches.line ? 1 : 0;
@@ -425,6 +430,7 @@ export class SceneViewer {
     kit.u.indoorAmb.value.set(...look.indoor);
     kit.u.outdoorAmb.value.set(...look.outdoor);
     kit.u.figTint.value.set(...look.figures);
+    kit.setBackdrop(look.backdrop);
     kit.u.shade.value = look.weather === "night" || look.weather === "fire" ? 0.7 : 1;
     const pass = this.pass!;
     pass.uniforms.uSat.value = look.grade.saturation;

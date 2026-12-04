@@ -4,9 +4,9 @@ import { ceilingRects, floorRects, rectsMinus, type Opening, type Prop, type Rec
 import type { Look, Quality } from "./looks";
 import { Batches, V, seeded, worldUV, type Batch } from "./build";
 import { dressFacade } from "./facade";
-import { backdrop, dressGrounds } from "./grounds";
+import { backdrop, dressGrounds, paintedBackdrop } from "./grounds";
 import { Roof, isRoofCourse } from "./roof";
-import { TINTED, paperGrain, surface, type Slot } from "./surfaces";
+import { TINTED, backdropTexture, paintedSize, paperGrain, surface, type Slot } from "./surfaces";
 import { DOOR_HEIGHT, WALL_THICKNESS } from "./walk";
 
 // The "card" look: the house as a card model painted in flat gouache. Built
@@ -16,6 +16,8 @@ import { DOOR_HEIGHT, WALL_THICKNESS } from "./walk";
 // and as see-through as in the plain look. Decoration never takes taps.
 
 const HALF = WALL_THICKNESS / 2;
+/** The day look's near backdrop tone: what the painted backdrop is painted for (see Kit.setBackdrop). */
+const BACKDROP_DAY = "#a9b3a2";
 const TRIM = "#ede7da";
 const WALL = "#f0eadd";
 /** Trim that stands proud of the wall stops this far short of an opening; the last bit is painted flat. */
@@ -31,7 +33,7 @@ const WALL_BANDS: Record<string, Band[]> = {
   hall: HALL,
   stairwell: HALL,
   upHall: HALL,
-  kitchen: [{ to: 1.4, slot: "wall-kitchen" }, { to: 99, color: "#ebe4d1" }],
+  kitchen: [{ to: 1.4, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
   dining: [{ to: 99, slot: "wall-dining" }],
   living: [{ to: 99, slot: "wall-living" }],
   pantry: [{ to: 99, slot: "wall-pantry" }],
@@ -163,7 +165,47 @@ export class Kit {
     gradeSat: { value: 1 },
     gradeTint: { value: new THREE.Color(1, 1, 1) },
     gradeLift: { value: 0 },
+    /** The painted backdrop: a multiply on the cutouts, and the haze the far rows are mixed toward (per look). */
+    backTint: { value: new THREE.Vector3(1, 1, 1) },
+    backHaze: { value: new THREE.Color(1, 1, 1) },
   };
+
+  /**
+   * Tint the painted backdrop for a look from its backdrop tones: the cutouts are painted for daylight, so they are
+   * multiplied by the look's near tone over the day's (cooler for the present, dark blue at night) and the far rows
+   * hazed toward its far tone.
+   */
+  setBackdrop([near, far]: [string, string]): void {
+    const day = new THREE.Color(BACKDROP_DAY);
+    const n = new THREE.Color(near);
+    this.u.backTint.value.set(Math.min(1.25, n.r / day.r), Math.min(1.25, n.g / day.g), Math.min(1.25, n.b / day.b));
+    this.u.backHaze.value.set(far);
+  }
+
+  /** A painted backdrop cutout: unlit, tinted by the look, never inked (cut paper, like the cast). */
+  backdrop(name: string, far: boolean): THREE.MeshBasicMaterial {
+    return this.shared(`backdrop:${name}:${far ? 1 : 0}`, () => {
+      const m = new THREE.MeshBasicMaterial({ map: backdropTexture(name), alphaTest: 0.5, side: THREE.DoubleSide });
+      const u = this.u;
+      m.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, {
+          uBackTint: u.backTint, uBackHaze: u.backHaze, uBackFar: { value: far ? 0.4 : 0 },
+          uGradeOn: u.gradeOn, uGradeSat: u.gradeSat, uGradeTint: u.gradeTint, uGradeLift: u.gradeLift,
+        });
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            "#include <common>",
+            "#include <common>\nuniform vec3 uBackTint;\nuniform vec3 uBackHaze;\nuniform float uBackFar;\nuniform float uGradeOn;\nuniform float uGradeSat;\nuniform vec3 uGradeTint;\nuniform float uGradeLift;",
+          )
+          .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb * uBackTint, uBackHaze, uBackFar);")
+          .replace("#include <colorspace_fragment>", `${GRADE_F}#include <colorspace_fragment>`)
+          // Id 1/255: the ink pass leaves it alone (opaque when drawn straight to the screen).
+          .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = uGradeOn > 0.5 ? 1.0 : 1.0 / 255.0;");
+      };
+      m.customProgramCacheKey = () => "card-backdrop";
+      return m;
+    });
+  }
   private mats = new Map<string, THREE.Material>();
   private ids = 0;
 
@@ -310,6 +352,24 @@ class Shade {
     );
   }
 
+  /**
+   * A band standing on a wall, `w` wide out from a room corner (or any edge) at `o`: dark at the corner, soft at its
+   * far edge. `along` is a unit vector from the corner across the wall, `up` the band's height, `n` the wall's face.
+   */
+  band(o: THREE.Vector3, along: THREE.Vector3, up: THREE.Vector3, n: THREE.Vector3, w: number, strength: number): void {
+    const a = along.clone().multiplyScalar(w);
+    const c = [o, o.clone().add(up), o.clone().add(up).add(a), o.clone().add(a)];
+    const base = this.p.length / 3;
+    c.forEach((v, k) => {
+      this.p.push(v.x, v.y, v.z);
+      this.t.push(0.75, k < 2 ? 0.02 : 0.98);
+      this.s.push(strength);
+    });
+    const front = up.clone().cross(a).dot(n) > 0;
+    if (front) this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    else this.i.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  }
+
   /** A soft rounded blob centred at (x, z), size w by d, turned by `turn` radians about y. */
   blob(x: number, z: number, y: number, w: number, d: number, turn: number, strength: number): void {
     const c = Math.cos(turn);
@@ -390,14 +450,15 @@ function shadeAtlas(): THREE.Texture {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       let v: number;
+      // Painted, not photographic: a flat darker tone over most of the shape, and a soft edge.
       if (x < W / 2) {
         const px = Math.abs((x + 0.5) / (W / 2) * 2 - 1);
         const py = Math.abs((y + 0.5) / H * 2 - 1);
-        const shape = (1 - ss(0.3, 1, px)) * (1 - ss(0.3, 1, py));
-        v = 1 - 0.55 * shape;
+        const r = Math.pow(Math.pow(px, 3) + Math.pow(py, 3), 1 / 3);
+        v = 1 - 0.55 * (1 - ss(0.5, 1, r));
       } else {
         const t = 1 - (y + 0.5) / H; // canvas row 0 is v = 1 (flipY)
-        v = 1 - 0.45 * Math.pow(1 - t, 2.2);
+        v = 1 - 0.5 * (1 - ss(0.4, 1, t));
       }
       const k = (y * W + x) * 4;
       img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.round(v * 255);
@@ -605,11 +666,18 @@ export class CardBuilder {
         }
       }
 
-      // Contact shade along the wall's foot, inside.
+      // Contact shade along the wall's foot, inside: a narrow flat darker tone with a soft edge.
       if (inside && pc.lo < 1e-3 && r.id !== "backStair") {
         const s0 = P(pc.from, 0, HALF);
         const s1 = P(pc.to, 0, HALF);
-        this.shade.strip(s0.x, s0.z, s1.x, s1.z, inN.x, inN.z, y + 0.001, 0.32, 0.75);
+        this.shade.strip(s0.x, s0.z, s1.x, s1.z, inN.x, inN.z, y + 0.001, 0.24, 1);
+      }
+      // And up each inside corner, on both walls that meet there (the other wall draws its own half).
+      if (inside && r.id !== "backStair") {
+        const unit = alongX ? V(1, 0, 0) : V(0, 0, 1);
+        const h = Math.min(pc.hi, r.height) - pc.lo;
+        if (l0 !== pc.from && h > 1e-3) this.shade.band(P(l0, pc.lo, HALF + 0.001), unit, UP(h), inN, Math.min(0.18, l1 - l0), 0.85);
+        if (l1 !== pc.to && h > 1e-3) this.shade.band(P(l1, pc.lo, HALF + 0.001), unit.clone().negate(), UP(h), inN, Math.min(0.18, l1 - l0), 0.85);
       }
     }
 
@@ -898,7 +966,9 @@ export class CardBuilder {
     const color = (prop.color ?? "#a89a87").toLowerCase();
     const outdoor = !this.indoor(...prop.position);
     const slot = PROP_SLOTS[color];
-    const mat = slot ? this.kit.mat({ slot, outdoor, tint: TINTED.has(slot) ? color : undefined }) : this.kit.mat({ color, outdoor });
+    // Furnishings indoors in dustier tints, so the cast carries the colour (by colour, not by piece, so the parts of
+    // one thing stay one colour). Outdoors (the cars, the bins) stay as painted.
+    const mat = slot ? this.kit.mat({ slot, outdoor, tint: TINTED.has(slot) ? color : undefined }) : this.kit.mat({ color: outdoor ? color : dusty(color), outdoor });
     mesh.updateMatrix();
     if (prop.id === "porch-roof") {
       // The canopy: painted boards round its edge and underneath, a lead top.
@@ -972,7 +1042,7 @@ export class CardBuilder {
     if (!fp) return;
     const p = group.position;
     if (!this.floorAt(p.x, fp.feet, p.z)) return;
-    this.shade.blob(p.x, p.z, fp.feet + 0.001, Math.max(0.3, fp.across * 0.8), Math.max(0.28, fp.along * 0.6), group.rotation.y, 0.8);
+    this.shade.blob(p.x, p.z, fp.feet + 0.001, Math.max(0.44, fp.across * 1.05), Math.max(0.34, fp.along * 0.9), group.rotation.y, 1);
   }
 
   private floorAt(x: number, y: number, z: number): boolean {
@@ -1110,7 +1180,8 @@ export class CardBuilder {
     this.roof.build({ kit: this.kit, batches: this.batches });
     dressFacade({ kit: this.kit, batches: this.batches, roof: this.roof, props: this.props });
     dressGrounds({ kit: this.kit, batches: this.batches, props: this.props });
-    backdrop(this.kit, this.batches, this.look.backdrop);
+    if (paintedSize()) paintedBackdrop(this.kit, this.batches);
+    else backdrop(this.kit, this.batches, this.look.backdrop);
     const meshes: THREE.Object3D[] = [this.sky(), ...this.batches.meshes()];
     const shade = this.shade.mesh(this.kit);
     if (shade) meshes.push(shade);
@@ -1126,4 +1197,16 @@ export class CardBuilder {
     }
     return { meshes, lights };
   }
+}
+
+/** A furnishing colour, dustier: a third of its chroma taken out toward its own grey (hue and luminance kept). */
+function dusty(hex: string): string {
+  const c = new THREE.Color(hex);
+  const [r, g, b] = [c.r, c.g, c.b].map((v) => THREE.MathUtils.clamp(v, 0, 1));
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  if (chroma < 0.04) return hex;
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const k = 0.68;
+  c.setRGB(l + (r - l) * k, l + (g - l) * k, l + (b - l) * k);
+  return `#${c.getHexString()}`;
 }
