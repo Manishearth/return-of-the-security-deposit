@@ -64,6 +64,9 @@ export interface Face {
   cat?: boolean;
 }
 
+/** A rectangle on the floor plane: x0, z0, x1, z1. */
+export type Rect = [x0: number, z0: number, x1: number, z1: number];
+
 /** An axis-aligned box room. Walls are derived from the footprint. */
 export interface Room {
   id: Id;
@@ -80,7 +83,38 @@ export interface Room {
   floor?: string;
   /** Doorways and windows. Everything else on a wall is solid. */
   openings?: Opening[];
+  /** Parts of the footprint with no floor (a stairwell, a shed standing on the lawn). */
+  floorHoles?: Rect[];
+  /** Parts of the footprint with no ceiling. */
+  ceilingHoles?: Rect[];
 }
+
+/** `r` less every hole, as non-overlapping rectangles. */
+export function rectsMinus(r: Rect, holes: Rect[] = []): Rect[] {
+  let out: Rect[] = [r];
+  for (const [hx0, hz0, hx1, hz1] of holes) {
+    const next: Rect[] = [];
+    for (const [x0, z0, x1, z1] of out) {
+      if (hx0 >= x1 || hx1 <= x0 || hz0 >= z1 || hz1 <= z0) {
+        next.push([x0, z0, x1, z1]);
+        continue;
+      }
+      const cx0 = Math.max(x0, hx0);
+      const cx1 = Math.min(x1, hx1);
+      if (hz0 > z0) next.push([x0, z0, x1, hz0]);
+      if (hz1 < z1) next.push([x0, hz1, x1, z1]);
+      const mz0 = Math.max(z0, hz0);
+      const mz1 = Math.min(z1, hz1);
+      if (cx0 > x0) next.push([x0, mz0, cx0, mz1]);
+      if (cx1 < x1) next.push([cx1, mz0, x1, mz1]);
+    }
+    out = next;
+  }
+  return out;
+}
+
+export const floorRects = (room: Room): Rect[] => rectsMinus([room.min[0], room.min[1], room.max[0], room.max[1]], room.floorHoles);
+export const ceilingRects = (room: Room): Rect[] => rectsMinus([room.min[0], room.min[1], room.max[0], room.max[1]], room.ceilingHoles);
 
 /** A gap in one wall of a room: a doorway by default, a window with `bottom`. */
 export interface Opening {
@@ -165,6 +199,12 @@ export interface Prop {
   solid?: boolean;
   /** Its top can be stood on (stairs, a landing). */
   walk?: boolean;
+  /** Part of the present-day evidence of this damage item: touching it opens the moment. */
+  damage?: Id;
+  /** The inspector's paper tag on a damage item: it glints when the item is within reach. */
+  tag?: boolean;
+  /** Not drawn and never in the way: a generous touch area round a small piece of damage. */
+  hit?: boolean;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */
@@ -176,18 +216,47 @@ export interface Item {
   cause: Id;
 }
 
-/** One frozen moment: a damage item the player can walk into. */
-export interface Moment extends Item {
-  /** What shows through windows and doors to outside. Default: a neutral wash. */
-  outside?: "day" | "night";
+/** Something the viewer can show and the player can walk round: a moment, or the empty house. */
+export interface Scene {
+  /** What shows through windows and doors to outside. Default: a neutral wash. "grey": the present day, flat daylight. */
+  outside?: "day" | "night" | "grey";
   rooms: Room[];
   vantages: Vantage[];
   start: Id;
   figures: Figure[];
   props: Prop[];
+  /** Vantages are shortcuts with markers. Default true. */
+  markers?: boolean;
+  /** Damage items that can be touched here, and where to look at each. */
+  damage?: { item: Id; focus: Vec3 }[];
+  /** Small pools of light: daylight through an open door. */
+  lamps?: Vec3[];
 }
 
+/** One frozen moment: a damage item the player can walk into. */
+export interface Moment extends Item, Scene {}
+
 export const built = (item: Item): item is Moment => "rooms" in item;
+
+/**
+ * Where a damage item is in the house. The player touches it in the present
+ * day and is put into its moment standing where they were, turned to `look`.
+ */
+export interface DamageSpot {
+  item: Id;
+  /** The damage in the present-day house: what "near" and "in view" measure to. */
+  focus: Vec3;
+  /** The damage as it is in the moment, if somewhere else (a door that was hanging, now rehung). */
+  look?: Vec3;
+  /** Feet, for arriving from the clipboard rather than on foot. */
+  stand: Vec3;
+}
+
+/** The house as the inspector finds it: empty, a week after everyone left. */
+export interface House {
+  scene: Scene;
+  spots: DamageSpot[];
+}
 
 /** Items in checklist order. Chapters have no titles, only a number (or "Epilogue") and a date. */
 export interface Chapter {
@@ -241,4 +310,8 @@ export interface Game {
   /** Ground truth: who left with whom. Every person is in exactly one. */
   households: Id[][];
   closing: Closing[];
+  /** The present-day house. */
+  house: House;
+  /** The instruction letter on top of the clipboard at the start: printed lines, no story. */
+  letter: string[];
 }

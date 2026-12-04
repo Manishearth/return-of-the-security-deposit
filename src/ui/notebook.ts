@@ -1,8 +1,8 @@
 import { sketch } from "../art/cutout";
-import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Moment, type Person } from "../game/types";
+import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
-  findLine, freeLetters, items, leaseOf, lineKey, moments, newState, progress, see,
+  findLine, freeLetters, items, leaseOf, lineKey, newState, progress, see,
   type Confirmation, type Line, type Section, type State,
 } from "../game/state";
 import { bow, quad, ringLayout, type Pt, type RingLayout } from "./ring";
@@ -46,12 +46,16 @@ const sample = (kind: string): string =>
 const eye = `<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7 Q10 -2 19 7 Q10 16 1 7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="7" r="2.6" fill="currentColor"/></svg>`;
 
 export class Notebook {
-  /** The player asked to see a moment. */
-  onView: (moment: Moment) => void = () => {};
+  /** The player asked to see a moment again. */
+  onView: (item: Id) => void = () => {};
+  /** The file was voided and started again. */
+  onReset: () => void = () => {};
   /** The form changed and should be saved. */
   onChange: (state: State) => void = () => {};
 
   private tab: Section = "A";
+  /** The instruction letter is on top of the file. */
+  private letter: boolean;
   private open = false;
   /** Schedule C: the party picked first when drawing a line by taps or keys. */
   private pending: Id | null = null;
@@ -95,8 +99,9 @@ export class Notebook {
     this.toast = host.querySelector(".toast")!;
     this.live = host.querySelector("[role=status]")!;
 
-    if (!state.current || access(game, state, state.current) !== "open") state.current = moments(game)[0].id;
-    state.viewed.add(state.current);
+    this.letter = !state.flipped;
+    // A new file opens on the letter, so it is read first, even on a phone.
+    this.open = !state.flipped;
 
     host.addEventListener("click", (e) => this.onClick(e));
     host.addEventListener("keydown", (e) => this.onKey(e));
@@ -121,9 +126,26 @@ export class Notebook {
     this.render();
   }
 
-  /** The moment to show. */
-  moment(): Moment {
-    return moments(this.game).find((m) => m.id === this.state.current) ?? moments(this.game)[0];
+  /** The state changed outside the file (a moment entered or left, damage found). */
+  refresh(): void {
+    this.onChange(this.state);
+    this.render();
+  }
+
+  /** Turn past the letter to a section, the first time only. */
+  flipTo(tab: Section): void {
+    if (this.state.flipped) return;
+    this.state.flipped = true;
+    this.letter = false;
+    this.tab = tab;
+    this.refresh();
+  }
+
+  /** Close the drawer on a phone (entering a moment). */
+  close(): void {
+    if (!this.open) return;
+    this.open = false;
+    this.render();
   }
 
   /** A tap in the viewer. Tapping a person collects their sketch and puts it in hand. */
@@ -231,7 +253,7 @@ export class Notebook {
     const hf = this.face(s.hand);
     const on = this.handTenant();
     let note = "";
-    if (!s.seen.length) note = "Walk with WASD or by tapping the floor. Drag to look. Tap a person to sketch them.";
+    if (!s.seen.length) note = "Walk with WASD or by tapping the floor. Drag to look. Touch damage to go in. Tap a person to sketch them.";
     else if (hf) note = on ? `Affixed to line ${this.lineNo(on)}, ${esc(this.person(on)!.name.toUpperCase())}.` : "Not affixed.";
     const sketches = s.seen.map((id) => {
       const f = this.face(id)!;
@@ -260,7 +282,7 @@ export class Notebook {
     this.tabs.setAttribute("aria-orientation", this.phone.matches ? "horizontal" : "vertical");
     this.tabs.innerHTML = TABS.map((t) => {
       const p = pr[t.id];
-      const sel = t.id === this.tab;
+      const sel = t.id === this.tab && !this.letter;
       const text = p.sealed ? "sealed" : p.total === null ? `${p.ink} filed` : `${p.ink}/${p.total}`;
       const sr = p.sealed ? "sealed" : p.total === null
         ? `${p.ink} line${p.ink === 1 ? "" : "s"} filed, ${p.pencil} pencilled${p.complete ? ", filed in full" : ""}`
@@ -270,7 +292,7 @@ export class Notebook {
         ? `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${p.complete ? 100 : 0}%"></span><span class="m-pencil" style="width:${p.complete ? 0 : p.pencil ? 100 : 0}%"></span></span>`
         : `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${w(p.ink)}%"></span><span class="m-pencil" style="width:${w(p.pencil)}%"></span></span>`;
       return `<button type="button" role="tab" id="tab-${t.id}" class="tab${sel ? " sel" : ""}${p.sealed ? " sealed" : ""}${p.complete ? " done" : ""}"
-        aria-selected="${sel}" aria-controls="nb-panel" tabindex="${sel ? 0 : -1}" data-action="tab" data-id="${t.id}" data-key="tab-${t.id}"
+        aria-selected="${sel}" aria-controls="nb-panel" tabindex="${sel || (this.letter && t.id === "A") ? 0 : -1}" data-action="tab" data-id="${t.id}" data-key="tab-${t.id}"
         aria-label="${t.id}, ${t.long}: ${sr}">
         <span class="tab-letter" aria-hidden="true">${t.id}</span><span class="tab-word" aria-hidden="true">${t.word}</span>
         <span class="tab-count" aria-hidden="true">${text}</span>${meter}
@@ -280,11 +302,27 @@ export class Notebook {
 
   private renderPanel(): void {
     const top = this.paper.scrollTop;
+    if (this.letter) {
+      this.paper.innerHTML = this.letterSheet();
+      return;
+    }
     const body = { A: () => this.panelA(), B: () => this.panelB(), C: () => this.panelC(), D: () => this.panelD(), E: () => this.panelE() }[this.tab]();
     this.paper.innerHTML = `<div role="tabpanel" id="nb-panel" class="panel panel-${this.tab}" aria-labelledby="tab-${this.tab}">${body}
       <p class="void-line"><button type="button" class="void-btn" data-action="reset" data-key="reset">Void this file</button></p></div>`;
     if (this.tab === "C") this.fillRing();
     this.paper.scrollTop = top;
+  }
+
+  /** The instruction letter clipped on top of the schedules: letterhead, three printed lines, a signature. */
+  private letterSheet(): string {
+    return `<article class="letter" aria-label="Letter from Paradiddle Properties Ltd">
+      <header class="letterhead"><p class="lh-name">PARADIDDLE PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
+      <div class="letter-body">${this.game.letter.map((l) => `<p class="typed">${esc(l)}</p>`).join("")}</div>
+      <footer class="letter-foot">
+        <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M6 26 C 18 8, 30 36, 44 18 S 66 10, 70 28 S 92 30, 100 12 C 106 4, 112 30, 124 22 S 146 16, 156 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="small-print">Paradiddle Properties Ltd</span>
+      </footer>
+    </article>`;
   }
 
   private formHead(ref: string, title: string, small: string): string {
@@ -356,11 +394,16 @@ export class Notebook {
     const s = this.state;
     const cur = it.id === s.current;
     const acc = access(this.game, s, it.id);
+    const revisit = s.viewed.has(it.id);
+    const found = s.found.has(it.id);
     const val = s.damage[it.id];
     const fillable = causeOpen(this.game, s, it.id);
-    const no = itemNo(it.id);
-    const word = cur ? "Viewing" : acc === "open" ? "See it" : acc === "later" ? "Later" : "Sealed";
-    const why = acc === "later" ? `, after item ${itemNo(this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : acc === "sealed" ? ", sealed" : "";
+    // The number is entered once the damage has been found in the house.
+    const no = found ? itemNo(it.id) : "—";
+    const spoken = found ? no : "unnumbered";
+    const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : "Later";
+    const why = revisit || cur ? "" : acc === "sealed" ? ", sealed"
+      : acc === "later" && found ? `, after item ${itemNo(this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : ", not yet seen";
     const ready = fillable && handOn ? " ready" : "";
     const blank = !fillable && !val ? `<span class="blank-hint">${stamped ? "" : "sealed"}</span>`
       : val ? this.partyText(val) : `<span class="blank-hint">${handOn ? "enter sketch in hand" : "fill in"}</span>`;
@@ -370,12 +413,12 @@ export class Notebook {
         <span class="no typed">No.&nbsp;${esc(no)}</span>
         <span class="what typed">${esc(it.item)}.</span>
         <button type="button" class="see${cur ? " on" : ""}" data-action="view" data-id="${esc(it.id)}" data-key="view-${esc(it.id)}"
-          aria-label="${cur ? "Now viewing" : "See the moment"}: item ${esc(no)}, ${esc(it.item)}${why}"${acc === "open" && !cur ? "" : ` aria-disabled="true"`}${cur ? ` aria-current="true"` : ""}>${eye}<span>${word}</span></button>
+          aria-label="${cur ? "Now viewing" : "See the moment"}: item ${esc(spoken)}, ${esc(it.item)}${why}"${revisit && !cur ? "" : ` aria-disabled="true"`}${cur ? ` aria-current="true"` : ""}>${eye}<span>${word}</span></button>
       </div>
       <div class="cause-row">
         <span class="lbl typed">Caused by</span>
         <button type="button" class="blank-line${val ? (stamped ? " inked" : " pencil") : ""}${ready}" data-action="cause-slot" data-id="${esc(it.id)}" data-key="cause-${esc(it.id)}"
-          aria-label="Item ${esc(no)}, caused by: ${esc(val ? this.causeLabel(val) : "blank")}${stamped ? ", assessed" : !fillable ? ", sealed" : handOn ? ". Enter the party for the sketch in hand." : ""}"${fillable ? "" : ` aria-disabled="true"`}>${blank}</button>
+          aria-label="Item ${esc(spoken)}, caused by: ${esc(val ? this.causeLabel(val) : "blank")}${stamped ? ", assessed" : !fillable ? ", sealed" : handOn ? ". Enter the party for the sketch in hand." : ""}"${fillable ? "" : ` aria-disabled="true"`}>${blank}</button>
       </div>
     </li>`;
   }
@@ -869,6 +912,7 @@ export class Notebook {
     switch (d.action) {
       case "tab":
         if (this.phone.matches && !this.open) this.open = true;
+        this.letter = false;
         this.setTab(d.id as Section);
         return;
       case "toggle-sheet":
@@ -900,14 +944,10 @@ export class Notebook {
         return this.changed();
       case "view": {
         const id = d.id!;
-        if (id === s.current || access(g, s, id) !== "open") return;
-        s.current = id;
-        s.viewed.add(id);
-        this.onView(this.moment());
-        this.announce(`Now viewing item ${itemNo(id)}.`);
+        if (id === s.current || !s.viewed.has(id) || access(g, s, id) !== "open") return;
         if (this.phone.matches) this.open = false;
-        this.changed();
-        if (this.phone.matches) this.host.querySelector<HTMLElement>(`[data-key="toggle-sheet"]`)?.focus();
+        this.render();
+        this.onView(id);
         return;
       }
       case "jump": {
@@ -999,16 +1039,15 @@ export class Notebook {
       case "reset-confirm": {
         const fresh = newState(g);
         Object.assign(s, fresh);
-        s.current = moments(g)[0].id;
-        s.viewed.add(s.current);
         this.slipReturn = null;
         this.closeSlip();
         this.tab = "A";
+        this.letter = true;
         this.scroll = {};
         this.status = {};
         this.pending = null;
         this.picked = null;
-        this.onView(this.moment());
+        this.onReset();
         this.announce("File voided.");
         return this.changed();
       }

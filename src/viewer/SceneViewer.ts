@@ -3,12 +3,15 @@ import { drawCutout, figureCards } from "../art/cutout";
 import { drawSticker } from "../art/stickers";
 import {
   EYE_HEIGHT,
+  ceilingRects,
+  floorRects,
   type Face,
   type Figure,
-  type Moment,
+  type Id,
   type Opening,
   type Prop,
   type Room,
+  type Scene,
   type Vantage,
   type Vec3,
 } from "../game/types";
@@ -21,7 +24,7 @@ const LANDSCAPE_FOV = 62; // vertical degrees
 const MIN_HORIZONTAL_FOV = 58; // keeps tall screens from feeling like a slot
 const MAX_FOV = 95;
 const DEG = Math.PI / 180;
-const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6" };
+const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6", grey: "#c3c6c8" };
 
 const CROUCH_EYE = 0.8;
 const WALK_SPEED = 1.4; // m/s
@@ -33,6 +36,16 @@ const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than
 const ARRIVED = 0.05;
 const MARKER_HIDE = 0.45; // a vantage marker this close to the player is hidden
 
+/** Damage is within reach at this distance from the eye, in plan, and this far above or below it. */
+const REACH = 2.6;
+const REACH_UP = 1.9;
+const REACH_DOWN = 2.1;
+/** A tap on damage further than this from the eye walks towards it instead. */
+const TOUCH = 3.2;
+/** Damage within reach and this close to the middle of the view is what Enter touches. */
+const AIM = 50 * DEG;
+const RATTLE_SECONDS = 0.45;
+
 /** Physical keys (KeyboardEvent.code) the viewer holds down. */
 const HELD = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown",
@@ -40,29 +53,80 @@ const HELD = new Set([
 
 const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Where to put the player when a scene loads. */
+export interface Place {
+  x: number;
+  z: number;
+  foot: number;
+  /** Look this way... */
+  yaw?: number;
+  pitch?: number;
+  /** ...or at this point. */
+  look?: Vec3;
+  /** Crouched or standing. */
+  eye?: number;
+  /** Exactly here (a return to a spot the player stood on), or the nearest clear spot (arriving in a moment). */
+  exact?: boolean;
+}
+
+/** Where the player is. */
+export interface Pose {
+  x: number;
+  z: number;
+  foot: number;
+  yaw: number;
+  pitch: number;
+  eye: number;
+}
+
+interface Built {
+  group: THREE.Group;
+  ways: Walkways;
+  /** Meshes that are part of each damage item, and the tag of each. */
+  damage: Map<Id, THREE.Mesh[]>;
+  tags: Map<Id, THREE.Mesh>;
+  lights: THREE.Light[];
+}
+
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
+
 /**
- * Grey-box 3D view of one frozen moment. The player walks (WASD or arrows,
- * or tap the floor), drags to look, crouches (C, Ctrl or the on-screen
- * button), can still jump to the authored vantage points (tap an orange spot
- * or press its number), and taps a figure to report it. Figures are flat
- * cards at fixed facings. Words exist only as lettering on props. Knows
- * nothing about the notebook.
+ * Grey-box 3D view of one scene: a frozen moment, or the empty house. The
+ * player walks (WASD or arrows, or tap the floor), drags to look, crouches
+ * (C, Ctrl or the on-screen button), can jump to the authored vantage points
+ * (tap an orange spot or press its number), taps a figure to report it, and
+ * touches damage (tap it, or Enter when it is within reach and in view).
+ * Figures are flat cards at fixed facings. Words exist only as lettering on
+ * props. Knows nothing about the notebook or the order of moments.
  */
 export class SceneViewer {
   /** A tap landed on a figure, or (null) on anything else. */
   onTap: (figure: Figure | null) => void = () => {};
+  /** The player touched a damage item. */
+  onDamage: (item: Id) => void = () => {};
+  /** A damage item came within reach and into sight (repeats are fine). */
+  onNear: (item: Id) => void = () => {};
+  /** The damage Enter would touch changed. */
+  onTarget: (item: Id | null) => void = () => {};
 
   private renderer = new THREE.WebGLRenderer({ antialias: true });
-  private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, 100);
+  private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, 120);
   private world = new THREE.Scene();
   private content = new THREE.Group();
   private markers = new THREE.Group();
+  private hemi = new THREE.HemisphereLight("#fff7ea", "#b8ab99", 2.4);
+  private sun = new THREE.DirectionalLight("#ffffff", 1.1);
   private target = new THREE.Mesh(
     new THREE.RingGeometry(0.12, 0.17, 32),
     new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.7, depthTest: false }),
   );
   private raycaster = new THREE.Raycaster();
-  private moment: Moment | null = null;
+  private scene: Scene | null = null;
+  private built: Built | null = null;
+  private cache = new Map<Scene, Built>();
+  private keep = new Set<Scene>();
+  private materials = new Map<string, THREE.MeshLambertMaterial>();
   private ways: Walkways | null = null;
   /** Where the player stands: plan position and the height of the floor under them. */
   private at: Spot = { x: 0, z: 0, foot: 0 };
@@ -88,15 +152,25 @@ export class SceneViewer {
   private press: { id: number; x: number; y: number; dragged: boolean; slop: number } | null = null;
   private clock = new THREE.Clock();
   private crouchButton: HTMLButtonElement;
+  /** Damage within reach and in sight, refreshed a few times a second; the one Enter touches. */
+  private inReach = new Set<Id>();
+  private aimed: Id | null = null;
+  private lastReach = 0;
+  private rattles = new Map<Id, number>();
+  private hover = { x: 0, y: 0, due: false };
+  /** Damage that never responds: no glint, no pointer, no touch. */
+  inert = new Set<Id>();
+  /** Input is ignored (a scene change is under way). */
+  frozen = false;
+  /** Frame time, smoothed, in milliseconds (for checking performance). */
+  frameMs = 0;
 
   constructor(private host: HTMLElement) {
-    this.world.add(new THREE.HemisphereLight("#fff7ea", "#b8ab99", 2.4));
-    const sun = new THREE.DirectionalLight("#ffffff", 1.1);
-    sun.position.set(3, 6, 2);
+    this.sun.position.set(3, 6, 2);
     this.target.rotation.x = -Math.PI / 2;
     this.target.renderOrder = 11;
     this.target.visible = false;
-    this.world.add(sun, this.content, this.markers, this.target);
+    this.world.add(this.hemi, this.sun, this.content, this.markers, this.target);
     this.camera.rotation.order = "YXZ";
 
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -106,7 +180,7 @@ export class SceneViewer {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Scene. W A S D or the arrow keys walk and turn; C crouches; number keys jump to the marked spots.",
+      "Scene. W A S D or the arrow keys walk and turn; C crouches; Enter touches damage within reach; number keys jump to the marked spots.",
     );
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
     host.appendChild(canvas);
@@ -119,6 +193,7 @@ export class SceneViewer {
     canvas.addEventListener("pointercancel", (e) => {
       if (this.press?.id === e.pointerId) this.press = null;
     });
+    canvas.addEventListener("pointerleave", () => (canvas.style.cursor = ""));
     // Keys are heard page-wide (so walking works before the scene is clicked) but never taken from a form control.
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onKeyUp);
@@ -132,37 +207,254 @@ export class SceneViewer {
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
-  load(moment: Moment, faces: Face[]): void {
-    this.moment = moment;
-    this.content.traverse((o) => {
+  /**
+   * Show a scene with the player at `place` (or the scene's start). A scene
+   * loaded with `keep` stays built while others are shown, so going back to
+   * it is instant.
+   */
+  load(scene: Scene, faces: Face[], place?: Place, keep = false): void {
+    if (keep) this.keep.add(scene);
+    const old = this.scene;
+    if (old && old !== scene && !this.keep.has(old)) {
+      const b = this.cache.get(old);
+      if (b) this.dispose(b);
+      this.cache.delete(old);
+    }
+    this.content.clear();
+    let built = this.cache.get(scene);
+    if (!built) {
+      built = this.build(scene, faces);
+      this.cache.set(scene, built);
+    }
+    this.scene = scene;
+    this.built = built;
+    this.ways = built.ways;
+    this.content.add(built.group);
+    this.world.background = new THREE.Color(OUTSIDE[scene.outside ?? "none"]);
+    const grey = scene.outside === "grey";
+    this.hemi.color.set(grey ? "#eef0f2" : "#fff7ea");
+    this.hemi.groundColor.set(grey ? "#a8a59e" : "#b8ab99");
+    this.hemi.intensity = grey ? 2.3 : 2.4;
+    this.sun.intensity = grey ? 0.45 : 1.1;
+    this.rattles.clear();
+    this.inReach.clear();
+    this.setAimed(null);
+    this.showMarkers();
+    this.move = null;
+    this.walkTo = null;
+    this.keys.clear();
+    this.press = null;
+    this.placePlayer(place);
+  }
+
+  /** Where the player is now. */
+  pose(): Pose {
+    return { x: this.at.x, z: this.at.z, foot: this.at.foot, yaw: this.yaw, pitch: this.pitch, eye: this.eyeGoal };
+  }
+
+  /** Shake a damage item that will not open yet. */
+  rattle(item: Id): void {
+    this.rattles.set(item, performance.now());
+  }
+
+  /** Touch the damage Enter would touch, if any. */
+  touchAimed(): boolean {
+    if (!this.aimed || this.frozen) return false;
+    this.onDamage(this.aimed);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- building
+
+  private material(color: string): THREE.MeshLambertMaterial {
+    let m = this.materials.get(color);
+    if (!m) {
+      m = new THREE.MeshLambertMaterial({ color });
+      this.materials.set(color, m);
+    }
+    return m;
+  }
+
+  private build(scene: Scene, faces: Face[]): Built {
+    const group = new THREE.Group();
+    const damage = new Map<Id, THREE.Mesh[]>();
+    const tags = new Map<Id, THREE.Mesh>();
+    for (const room of scene.rooms) group.add(this.buildRoom(room));
+    for (const prop of scene.props) {
+      const mesh = this.buildProp(prop, faces);
+      group.add(mesh);
+      if (prop.damage) {
+        if (!damage.has(prop.damage)) damage.set(prop.damage, []);
+        damage.get(prop.damage)!.push(mesh);
+        mesh.userData.base = mesh.position.clone();
+        if (prop.tag) tags.set(prop.damage, mesh);
+      }
+    }
+    for (const figure of scene.figures) {
+      const face = faces.find((f) => f.id === figure.face);
+      if (!face) throw new Error(`Unknown face "${figure.face}"`);
+      group.add(buildFigure(figure, face));
+    }
+    const lights: THREE.Light[] = [];
+    for (const at of scene.lamps ?? []) {
+      const l = new THREE.PointLight("#fff4dc", 1.6, 3.5, 1.2);
+      l.position.set(...at);
+      group.add(l);
+      lights.push(l);
+    }
+    return { group, ways: new Walkways(scene), damage, tags, lights };
+  }
+
+  private dispose(b: Built): void {
+    b.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose();
-      for (const m of [o.material].flat() as THREE.MeshBasicMaterial[]) {
+      if (o.geometry !== UNIT_BOX && o.geometry !== UNIT_PLANE) o.geometry.dispose();
+      const shared = new Set<THREE.Material>(this.materials.values());
+      for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
+        if (shared.has(m)) continue;
         m.map?.dispose();
         m.dispose();
       }
     });
-    this.content.clear();
-    this.world.background = new THREE.Color(OUTSIDE[moment.outside ?? "none"]);
-    for (const room of moment.rooms) this.content.add(buildRoom(room));
-    for (const prop of moment.props) this.content.add(buildProp(prop, faces));
-    for (const figure of moment.figures) {
-      const face = faces.find((f) => f.id === figure.face);
-      if (!face) throw new Error(`Unknown face "${figure.face}"`);
-      this.content.add(buildFigure(figure, face));
+  }
+
+  private buildRoom(room: Room): THREE.Group {
+    const group = new THREE.Group();
+    group.position.y = room.y ?? 0;
+    const [x0, z0] = room.min;
+    const [x1, z1] = room.max;
+    const plane = (rect: [number, number, number, number], color: string, y: number, up: boolean): void => {
+      const [a0, b0, a1, b1] = rect;
+      const mesh = new THREE.Mesh(UNIT_PLANE, this.material(color));
+      mesh.scale.set(a1 - a0, b1 - b0, 1);
+      mesh.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
+      mesh.position.set((a0 + a1) / 2, y, (b0 + b1) / 2);
+      mesh.userData.floor = up; // a tap here walks
+      group.add(mesh);
+    };
+    for (const r of floorRects(room)) plane(r, room.floor ?? "#c9b79c", 0, true);
+    if (!room.sky) for (const r of ceilingRects(room)) plane(r, "#efe8dc", room.height, false);
+
+    const wallMat = this.material("#f6f0e4");
+    const sides: [Opening["wall"], number, number, number][] = [
+      ["n", z0, x0, x1],
+      ["s", z1, x0, x1],
+      ["w", x0, z0, z1],
+      ["e", x1, z0, z1],
+    ];
+    for (const [wall, fixed, a, b] of sides) {
+      if (!(room.walls ?? "nsew").includes(wall)) continue;
+      const alongX = wall === "n" || wall === "s";
+      const piece = (from: number, to: number, y0: number, y1: number): void => {
+        if (to - from < 1e-3 || y1 - y0 < 1e-3) return;
+        const mid = (from + to) / 2;
+        const mesh = new THREE.Mesh(UNIT_BOX, wallMat);
+        mesh.position.set(...((alongX ? [mid, (y0 + y1) / 2, fixed] : [fixed, (y0 + y1) / 2, mid]) as Vec3));
+        mesh.scale.set(...((alongX ? [to - from, y1 - y0, WALL_THICKNESS] : [WALL_THICKNESS, y1 - y0, to - from]) as Vec3));
+        group.add(mesh);
+      };
+      const gaps = (room.openings ?? []).filter((o) => o.wall === wall).sort((p, q) => p.from - q.from);
+      let cursor = a;
+      for (const gap of gaps) {
+        piece(cursor, gap.from, 0, room.height);
+        piece(gap.from, gap.to, 0, gap.bottom ?? 0);
+        piece(gap.from, gap.to, gap.top ?? DOOR_HEIGHT, room.height);
+        cursor = gap.to;
+      }
+      piece(cursor, b, 0, room.height);
     }
-    this.ways = new Walkways(moment);
-    this.showMarkers();
-    const start = this.vantage(moment.start);
-    ({ yaw: this.yaw, pitch: this.pitch } = aim(new THREE.Vector3(...start.position), start.lookAt));
-    this.move = null;
-    this.arrive(start);
+    return group;
+  }
+
+  /** Lettering and marks go on the two largest opposite faces (or one, if `oneSide`), so a sign reads from either side. */
+  private buildProp(prop: Prop, faces: Face[]): THREE.Mesh {
+    const color = prop.color ?? "#a89a87";
+    let material: THREE.Material | THREE.Material[];
+    if (prop.hit) {
+      material = new THREE.MeshBasicMaterial({ visible: false });
+    } else if (prop.tag) {
+      // Its own material, so it can glint.
+      material = new THREE.MeshLambertMaterial({ color, emissive: "#fff2c8", emissiveIntensity: 0.18 });
+    } else if (prop.text || prop.mark || prop.wedding) {
+      const plain = this.material(color);
+      const [sx, sy, sz] = prop.size;
+      const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
+      const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
+      const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
+      // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
+      material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
+    } else {
+      material = this.material(color);
+    }
+    const mesh = new THREE.Mesh(UNIT_BOX, material);
+    mesh.position.set(...prop.position);
+    mesh.scale.set(...prop.size);
+    mesh.rotation.y = -(prop.turn ?? 0) * DEG;
+    mesh.userData.walk = !!prop.walk; // a tap on its top walks
+    if (prop.damage) mesh.userData.damage = prop.damage;
+    return mesh;
+  }
+
+  // ---------------------------------------------------------------- placing the player
+
+  private placePlayer(place?: Place): void {
+    const scene = this.scene!;
+    if (!place) {
+      const start = this.vantage(scene.start);
+      ({ yaw: this.yaw, pitch: this.pitch } = aim(new THREE.Vector3(...start.position), start.lookAt));
+      this.arrive(start);
+      return;
+    }
+    const eye = place.eye ?? EYE_HEIGHT;
+    const spot = place.exact ? { x: place.x, z: place.z, foot: place.foot } : this.clearSpot(place, eye);
+    this.at = spot;
+    this.shownFoot = spot.foot;
+    this.eye = this.eyeGoal = eye;
+    if (place.look) {
+      ({ yaw: this.yaw, pitch: this.pitch } = aim(new THREE.Vector3(spot.x, spot.foot + eye, spot.z), place.look));
+      // Turned towards the damage, but not staring at the floor.
+      this.pitch = THREE.MathUtils.clamp(this.pitch, -0.45, 0.45);
+    } else {
+      this.yaw = place.yaw ?? this.yaw;
+      this.pitch = place.pitch ?? 0;
+    }
+    this.syncCrouchButton();
+    this.camera.position.set(spot.x, spot.foot + eye, spot.z);
+  }
+
+  /** The nearest spot to `p` on the same floor where the player fits, clear of anyone in the scene. */
+  private clearSpot(p: Place, eye: number): Spot {
+    const ways = this.ways!;
+    const figures = this.scene!.figures;
+    const ok = (x: number, z: number): Spot | null => {
+      const g = ways.ground(x, z, p.foot);
+      if (g === null || Math.abs(g - p.foot) > 0.25) return null;
+      const s = { x, z, foot: g };
+      if (!ways.fits(s, eye + HEAD)) return null;
+      if (figures.some((f) => Math.hypot(f.position[0] - x, f.position[2] - z) < 0.5 && Math.abs(f.position[1] - g) < 1.5)) return null;
+      return s;
+    };
+    const here = ok(p.x, p.z);
+    if (here) return here;
+    for (let r = 0.15; r <= 2.4; r += 0.15) {
+      const n = Math.max(8, Math.round((2 * Math.PI * r) / 0.15));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI;
+        const s = ok(p.x + r * Math.cos(a), p.z + r * Math.sin(a));
+        if (s) return s;
+      }
+    }
+    return { x: p.x, z: p.z, foot: p.foot };
   }
 
   private vantage(id: string): Vantage {
-    const v = this.moment?.vantages.find((v) => v.id === id);
+    const v = this.scene?.vantages.find((v) => v.id === id);
     if (!v) throw new Error(`Unknown vantage "${id}"`);
     return v;
+  }
+
+  private get shortcuts(): Vantage[] {
+    return this.scene && this.scene.markers !== false ? this.scene.vantages : [];
   }
 
   /** Every vantage of the moment is a shortcut, numbered in authored order. */
@@ -172,7 +464,7 @@ export class SceneViewer {
     });
     this.markers.clear();
     const geometry = new THREE.CircleGeometry(0.28, 32);
-    for (const to of this.moment?.vantages ?? []) {
+    for (const to of this.shortcuts) {
       // Solid where in view, plus a faint ghost through walls so a spot in the next room can still be reached.
       const disc = new THREE.Mesh(
         geometry,
@@ -200,6 +492,7 @@ export class SceneViewer {
     this.eye = this.eyeGoal = eye;
     this.walkTo = null;
     this.syncCrouchButton();
+    this.camera.position.set(...v.position);
   }
 
   private goTo(id: string): void {
@@ -224,7 +517,7 @@ export class SceneViewer {
   }
 
   private toggleCrouch(): void {
-    if (this.move) return;
+    if (this.move || this.frozen) return;
     if (this.crouched) {
       // Stand up only where there is headroom.
       if (this.ways && !this.ways.fits(this.at, EYE_HEIGHT + HEAD)) return;
@@ -239,6 +532,7 @@ export class SceneViewer {
   private makeCrouchButton(): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "crouch-btn";
     b.textContent = "Crouch";
     b.setAttribute("aria-pressed", "false");
     Object.assign(b.style, {
@@ -272,11 +566,14 @@ export class SceneViewer {
     this.crouchButton.style.color = down ? "#fbf6ec" : "#1f1b16";
   }
 
-  /** Keys reach the scene unless a form control has focus (a plain button keeps only its arrow keys). */
+  // ---------------------------------------------------------------- input
+
+  /** Keys reach the scene unless a form control has focus (a plain button keeps only its arrow keys and Enter). */
   private forScene(e: KeyboardEvent): boolean {
     const t = e.target;
     if (t === this.renderer.domElement || t === document.body || t === document.documentElement || t === window) return true;
-    return t instanceof HTMLButtonElement && !e.key.startsWith("Arrow");
+    if (document.querySelector("dialog[open]")) return false;
+    return t instanceof HTMLButtonElement && !e.key.startsWith("Arrow") && e.key !== "Enter" && e.key !== " ";
   }
 
   private onKey = (e: KeyboardEvent): void => {
@@ -285,14 +582,16 @@ export class SceneViewer {
       return;
     }
     this.ctrlAlone = false;
-    if (!this.forScene(e) || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (this.frozen || !this.forScene(e) || e.altKey || e.metaKey || e.ctrlKey) return;
     if (HELD.has(e.code)) {
       this.keys.add(e.code);
       if (!e.code.startsWith("Page")) this.walkTo = null;
     } else if (e.code === "KeyC") {
       if (!e.repeat) this.toggleCrouch();
-    } else if (/^[1-9]$/.test(e.key) && this.moment?.vantages[Number(e.key) - 1]) {
-      this.goTo(this.moment.vantages[Number(e.key) - 1].id);
+    } else if ((e.key === "Enter" || e.code === "KeyE") && !e.repeat) {
+      if (!this.touchAimed()) return;
+    } else if (/^[1-9]$/.test(e.key) && this.shortcuts[Number(e.key) - 1]) {
+      this.goTo(this.shortcuts[Number(e.key) - 1].id);
     } else return;
     e.preventDefault();
   };
@@ -305,12 +604,15 @@ export class SceneViewer {
 
   private onDown = (e: PointerEvent): void => {
     if (e.pointerType === "touch") this.crouchButton.style.display = "block";
-    if (this.press) return; // one finger looks; others are ignored
+    if (this.press || this.frozen) return; // one finger looks; others are ignored
     this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false, slop: e.pointerType === "touch" ? TAP_SLOP.touch : TAP_SLOP.mouse };
     this.renderer.domElement.setPointerCapture(e.pointerId);
   };
 
   private onMove = (e: PointerEvent): void => {
+    if (e.pointerType === "mouse" && !this.press?.dragged) {
+      this.hover = { x: e.clientX, y: e.clientY, due: true };
+    }
     if (!this.press || this.press.id !== e.pointerId) return;
     const dx = e.clientX - this.press.x;
     const dy = e.clientY - this.press.y;
@@ -324,21 +626,44 @@ export class SceneViewer {
     this.press.y = e.clientY;
   };
 
+  private cast(clientX: number, clientY: number): THREE.Intersection[] {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.far = Infinity;
+    return this.raycaster.intersectObject(this.content, true);
+  }
+
   private onUp = (e: PointerEvent): void => {
     const press = this.press;
     if (!press || press.id !== e.pointerId) return;
     this.press = null;
-    if (press.dragged) return;
+    if (press.dragged || this.frozen) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.far = Infinity;
     const marker = this.raycaster.intersectObject(this.markers, true).find((h) => h.object.visible && h.object.parent?.visible !== false);
     if (marker) return this.goTo(marker.object.userData.vantage as string);
     // Walls are in the hit list on purpose: what you cannot see, you cannot tap.
-    const hit = this.raycaster.intersectObject(this.content, true)[0];
+    const hit = firstHit(this.raycaster.intersectObject(this.content, true));
+    const item = hit?.object.userData.damage as Id | undefined;
+    if (item && hit && !this.inert.has(item)) {
+      if (hit.distance <= TOUCH) {
+        this.onDamage(item);
+        return;
+      }
+      // Too far to touch: walk towards it.
+      if (!this.move) this.walkTo = { x: hit.point.x, z: hit.point.z };
+      this.onTap(null);
+      return;
+    }
     const figure = hit?.object.userData.figure as Figure | undefined;
     if (!figure && hit && !this.move && isFloor(hit)) {
       this.walkTo = { x: hit.point.x, z: hit.point.z };
@@ -359,18 +684,101 @@ export class SceneViewer {
     this.renderer.setSize(w, h);
   }
 
+  // ---------------------------------------------------------------- per frame
+
   private frame(): void {
     const dt = Math.min(MAX_DT, this.clock.getDelta());
     if (document.hidden) return;
-    if (this.move) this.tween(dt);
-    else this.walk(dt);
+    const t0 = performance.now();
+    if (!this.frozen) {
+      if (this.move) this.tween(dt);
+      else this.walk(dt);
+    }
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.target.visible = !!this.walkTo && !this.move;
     for (const m of this.markers.children) {
       const p = m.position;
       m.visible = this.move !== null || Math.hypot(p.x - this.at.x, p.z - this.at.z) > MARKER_HIDE || Math.abs(p.y - this.at.foot) > 0.5;
     }
+    this.updateReach(t0);
+    this.animateDamage(t0);
+    if (this.hover.due) this.updateCursor();
     this.renderer.render(this.world, this.camera);
+    this.frameMs += (performance.now() - t0 - this.frameMs) * 0.05;
+  }
+
+  private updateCursor(): void {
+    this.hover.due = false;
+    const canvas = this.renderer.domElement;
+    if (this.frozen) {
+      canvas.style.cursor = "";
+      return;
+    }
+    const hit = firstHit(this.cast(this.hover.x, this.hover.y));
+    const o = hit?.object;
+    const live = o && o.userData.damage && !this.inert.has(o.userData.damage as Id);
+    canvas.style.cursor = o && (live || o.userData.figure) ? "pointer" : "";
+  }
+
+  /** Which damage is within reach and in sight, and which of it is in the middle of the view. */
+  private updateReach(now: number): void {
+    const scene = this.scene;
+    if (!scene?.damage?.length || now - this.lastReach < 150 || this.move) return;
+    this.lastReach = now;
+    const eye = this.camera.position;
+    const forward = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation);
+    let best: { item: Id; angle: number } | null = null;
+    const reach = new Set<Id>();
+    for (const d of scene.damage) {
+      if (this.inert.has(d.item)) continue;
+      const [fx, fy, fz] = d.focus;
+      const dy = fy - eye.y;
+      if (Math.hypot(fx - eye.x, fz - eye.z) > REACH || dy > REACH_UP || dy < -REACH_DOWN) continue;
+      const to = new THREE.Vector3(fx, fy, fz).sub(eye);
+      const dist = to.length();
+      this.raycaster.set(eye, to.clone().normalize());
+      this.raycaster.far = dist + 0.3;
+      const first = firstHit(this.raycaster.intersectObject(this.content, true));
+      // In sight: the first thing the ray meets is the damage itself (or nothing, for a focus in open air).
+      const seen = first ? first.object.userData.damage === d.item : true;
+      if (!seen) continue;
+      reach.add(d.item);
+      if (!this.inReach.has(d.item)) this.onNear(d.item);
+      const angle = to.angleTo(forward);
+      if (angle <= AIM && (!best || angle < best.angle)) best = { item: d.item, angle };
+    }
+    this.inReach = reach;
+    this.setAimed(best?.item ?? null);
+  }
+
+  private setAimed(item: Id | null): void {
+    if (item === this.aimed) return;
+    this.aimed = item;
+    this.onTarget(item);
+  }
+
+  /** Tags glint when their damage is within reach (brightest for the one Enter touches); refused damage rattles. */
+  private animateDamage(now: number): void {
+    const b = this.built;
+    if (!b) return;
+    const pulse = reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+    for (const [item, tag] of b.tags) {
+      const m = tag.material as THREE.MeshLambertMaterial;
+      const rattling = this.rattles.has(item) && reducedMotion();
+      m.emissive.set(rattling ? "#ff9a7a" : "#fff2c8");
+      m.emissiveIntensity = item === this.aimed ? 0.45 + 0.4 * pulse : this.inReach.has(item) ? 0.3 + 0.15 * pulse : 0.15;
+    }
+    for (const [item, start] of this.rattles) {
+      const t = (now - start) / 1000;
+      const meshes = b.damage.get(item) ?? [];
+      const done = t >= RATTLE_SECONDS;
+      const k = done || reducedMotion() ? 0 : Math.sin(t * 70) * 0.014 * (1 - t / RATTLE_SECONDS);
+      for (const m of meshes) {
+        const base = m.userData.base as THREE.Vector3;
+        m.position.set(base.x + k, base.y, base.z + k * 0.6);
+      }
+      if (done) this.rattles.delete(item);
+    }
   }
 
   /** A jump to a vantage, eased. */
@@ -439,6 +847,19 @@ export class SceneViewer {
   }
 }
 
+/**
+ * The first real hit. Lights are skipped, and where damage lies flush on a
+ * floor (so its underside is level with the ceiling below), the building
+ * wins the tie: damage is never touched or seen through a ceiling.
+ */
+function firstHit(hits: THREE.Intersection[]): THREE.Intersection | undefined {
+  const real = hits.filter((h) => !(h.object instanceof THREE.Light));
+  const first = real[0];
+  // Only a hit on the underside counts as a tie (props turn only about the vertical, so local y is world y).
+  if (!first?.object.userData.damage || !first.face || first.face.normal.y > -0.5) return first;
+  return real.find((h) => h.distance <= first.distance + 0.01 && !h.object.userData.damage) ?? first;
+}
+
 /** A tap that lands on a floor, or on the top of something you can stand on. */
 function isFloor(hit: THREE.Intersection): boolean {
   const o = hit.object;
@@ -458,76 +879,8 @@ function box(center: Vec3, size: Vec3, material: THREE.Material | THREE.Material
   return mesh;
 }
 
-function buildRoom(room: Room): THREE.Group {
-  const group = new THREE.Group();
-  group.position.y = room.y ?? 0;
-  const [x0, z0] = room.min;
-  const [x1, z1] = room.max;
-  const plane = (color: string, y: number, up: boolean): void => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ color }));
-    mesh.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
-    mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
-    mesh.userData.floor = up; // a tap here walks
-    group.add(mesh);
-  };
-  plane(room.floor ?? "#c9b79c", 0, true);
-  if (!room.sky) plane("#efe8dc", room.height, false);
-
-  const wallMat = new THREE.MeshLambertMaterial({ color: "#f6f0e4" });
-  const sides: [Opening["wall"], number, number, number][] = [
-    ["n", z0, x0, x1],
-    ["s", z1, x0, x1],
-    ["w", x0, z0, z1],
-    ["e", x1, z0, z1],
-  ];
-  for (const [wall, fixed, a, b] of sides) {
-    if (!(room.walls ?? "nsew").includes(wall)) continue;
-    const alongX = wall === "n" || wall === "s";
-    const piece = (from: number, to: number, y0: number, y1: number): void => {
-      if (to - from < 1e-3 || y1 - y0 < 1e-3) return;
-      const mid = (from + to) / 2;
-      group.add(
-        box(
-          alongX ? [mid, (y0 + y1) / 2, fixed] : [fixed, (y0 + y1) / 2, mid],
-          alongX ? [to - from, y1 - y0, WALL_THICKNESS] : [WALL_THICKNESS, y1 - y0, to - from],
-          wallMat,
-        ),
-      );
-    };
-    const gaps = (room.openings ?? []).filter((o) => o.wall === wall).sort((p, q) => p.from - q.from);
-    let cursor = a;
-    for (const gap of gaps) {
-      piece(cursor, gap.from, 0, room.height);
-      piece(gap.from, gap.to, 0, gap.bottom ?? 0);
-      piece(gap.from, gap.to, gap.top ?? DOOR_HEIGHT, room.height);
-      cursor = gap.to;
-    }
-    piece(cursor, b, 0, room.height);
-  }
-  return group;
-}
-
 const INK = "#1f1b16";
 const FONT = "system-ui, sans-serif";
-
-/** Lettering and marks go on the two largest opposite faces (or one, if `oneSide`), so a sign reads from either side. */
-function buildProp(prop: Prop, faces: Face[]): THREE.Mesh {
-  const color = prop.color ?? "#a89a87";
-  const plain = new THREE.MeshLambertMaterial({ color });
-  let material: THREE.Material | THREE.Material[] = plain;
-  if (prop.text || prop.mark || prop.wedding) {
-    const [sx, sy, sz] = prop.size;
-    const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
-    const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
-    const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
-    // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
-    material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
-  }
-  const mesh = box(prop.position, prop.size, material);
-  mesh.rotation.y = -(prop.turn ?? 0) * DEG;
-  mesh.userData.walk = !!prop.walk; // a tap on its top walks
-  return mesh;
-}
 
 /** Texture for a w x h metre face: a photograph, or an optional mark (a sticker) then the text or a grid of it. */
 function lettering(prop: Prop, background: string, w: number, h: number, faces: Face[]): THREE.CanvasTexture {

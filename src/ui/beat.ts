@@ -1,0 +1,131 @@
+// The dark beat between the house and a moment: the view fades to black, holds
+// (long enough for a short per-moment sound, once there is one), the checklist
+// line appears on a paper slip, and the moment is revealed. Silent for now.
+// With reduced motion every change is a cut. Also the Leave button, which is
+// shown only inside a moment.
+
+const esc = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+const FADE = 350; // ms
+const HOLD = 1000; // ms of black before the slip, at least
+const SLIP = 1700; // ms the slip stays up
+
+const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** The checklist line for the slip. */
+export interface Line {
+  no: string;
+  wording: string;
+  date: string;
+}
+
+export class Beat {
+  /**
+   * Seconds of sound for an item's beat (0 for none). The hold lasts at least
+   * this long; a sound player can be attached here later.
+   */
+  sound: (item: string) => number = () => 0;
+  /** Inside a moment, the player asked to leave. */
+  onLeave: () => void = () => {};
+
+  private veil: HTMLElement;
+  private slip: HTMLElement;
+  private leave: HTMLButtonElement;
+  private busy = false;
+  private skip: (() => void) | null = null;
+
+  constructor(host: HTMLElement) {
+    this.veil = document.createElement("div");
+    this.veil.className = "beat";
+    this.veil.setAttribute("role", "status");
+    this.veil.setAttribute("aria-live", "polite");
+    this.slip = document.createElement("div");
+    this.slip.className = "beat-slip";
+    this.veil.appendChild(this.slip);
+    host.appendChild(this.veil);
+    // A tap or key during the slip shows the moment straight away.
+    this.veil.addEventListener("pointerdown", () => this.skip?.());
+
+    this.leave = document.createElement("button");
+    this.leave.type = "button";
+    this.leave.className = "leave-btn";
+    this.leave.setAttribute("aria-label", "Leave this moment");
+    this.leave.title = "Leave this moment (Esc)";
+    // A door standing open.
+    this.leave.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10v18H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 3l4 2v16l-4-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="1.1" fill="currentColor"/></svg>`;
+    this.leave.hidden = true;
+    this.leave.addEventListener("click", () => {
+      if (!this.busy) this.onLeave();
+    });
+    host.appendChild(this.leave);
+  }
+
+  get running(): boolean {
+    return this.busy;
+  }
+
+  /** Show or hide the Leave button. */
+  inside(v: boolean): void {
+    this.leave.hidden = !v;
+  }
+
+  focusLeave(): void {
+    this.leave.focus({ preventScroll: true });
+  }
+
+  /** Into a moment: black, `swap` behind it, hold, the slip, then reveal. */
+  async enter(item: string, line: Line, swap: () => void): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const cut = reduced();
+    await this.dark(cut);
+    swap();
+    await wait(Math.max(HOLD, this.sound(item) * 1000 - SLIP));
+    this.slip.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p><p class="bs-date">${esc(line.date)}</p>`;
+    this.slip.classList.add("show");
+    await new Promise<void>((done) => {
+      const t = setTimeout(() => done(), SLIP);
+      this.skip = () => {
+        clearTimeout(t);
+        done();
+      };
+    });
+    this.skip = null;
+    this.slip.classList.remove("show");
+    await this.light(cut);
+    this.slip.textContent = "";
+    this.busy = false;
+  }
+
+  /** Back to the house: a short dip to black, no slip. */
+  async exit(swap: () => void): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const cut = reduced();
+    await this.dark(cut, FADE * 0.6);
+    swap();
+    await this.light(cut, FADE * 0.6);
+    this.busy = false;
+  }
+
+  /** Keys skip the slip. */
+  key(): boolean {
+    if (!this.skip) return false;
+    this.skip();
+    return true;
+  }
+
+  private async dark(cut: boolean, ms = FADE): Promise<void> {
+    this.veil.style.transition = cut ? "none" : `opacity ${ms}ms ease`;
+    this.veil.classList.add("on");
+    if (!cut) await wait(ms);
+  }
+
+  private async light(cut: boolean, ms = FADE): Promise<void> {
+    this.veil.style.transition = cut ? "none" : `opacity ${ms}ms ease`;
+    this.veil.classList.remove("on");
+    if (!cut) await wait(ms);
+  }
+}

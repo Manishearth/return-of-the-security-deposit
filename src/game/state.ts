@@ -27,7 +27,7 @@ export interface State {
   seen: Id[];
   /** The sketch in hand, if any. */
   hand: Id | null;
-  /** The moment being viewed. */
+  /** The moment being viewed, or null in the present-day house. */
   current: Id | null;
   /** Person id -> face id. */
   lease: Record<Id, Id | null>;
@@ -41,6 +41,10 @@ export interface State {
   closing: Record<Id, (Id | null)[]>;
   /** Moments the player has opened. */
   viewed: Set<Id>;
+  /** Damage the player has walked up to or touched in the house (its moment may still be shut). */
+  found: Set<Id>;
+  /** The file has been turned past the instruction letter. */
+  flipped: boolean;
   confirmed: Set<string>;
 }
 
@@ -82,6 +86,8 @@ export function newState(game: Game): State {
     household: map(people, () => null),
     closing: map(game.closing.map((c) => c.id), (): (Id | null)[] => []),
     viewed: new Set(),
+    found: new Set(),
+    flipped: false,
     confirmed: new Set(),
   };
 }
@@ -135,6 +141,22 @@ export function access(game: Game, state: State, id: Id): "open" | "later" | "se
 }
 
 export const canView = (game: Game, state: State, id: Id): boolean => access(game, state, id) === "open";
+
+/** A moment can be revisited from the file only once it has been reached on foot and seen. */
+export const canRevisit = (game: Game, state: State, id: Id): boolean =>
+  state.viewed.has(id) && items(game).some((i) => i.id === id && built(i));
+
+/** Record a damage item as found in the house. */
+export function find(state: State, id: Id): void {
+  state.found.add(id);
+}
+
+/** Record a moment as entered (it was open). */
+export function enter(state: State, id: Id): void {
+  state.current = id;
+  state.found.add(id);
+  state.viewed.add(id);
+}
 
 /** Index of the chapter an item is in. */
 export const chapterOf = (game: Game, id: Id): number => game.chapters.findIndex((c) => c.items.some((i) => i.id === id));
@@ -321,7 +343,7 @@ export function progress(game: Game, state: State): Record<Section, Progress> {
 
 /** Plain JSON for storage. */
 export function serialize(state: State): string {
-  return JSON.stringify({ v: 6, ...state, viewed: [...state.viewed], confirmed: [...state.confirmed] });
+  return JSON.stringify({ v: 7, ...state, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
 }
 
 /**
@@ -336,7 +358,7 @@ export function restore(game: Game, json: string | null): State | null {
   } catch {
     return null;
   }
-  if (!raw || typeof raw !== "object" || raw.v !== 6) return null;
+  if (!raw || typeof raw !== "object" || (raw.v !== 6 && raw.v !== 7)) return null;
   const s = newState(game);
   const faceIds = new Set(game.faces.map((f) => f.id));
   const people = new Set(game.people.map((p) => p.id));
@@ -369,6 +391,11 @@ export function restore(game: Game, json: string | null): State | null {
     });
   }
   s.viewed = new Set(arr(raw.viewed).filter((v): v is string => str(v) && itemIds.has(v)));
+  // Version 6 had no house: everything viewed counts as found, and the letter has been read.
+  s.found = new Set([...s.viewed, ...arr(raw.found).filter((v): v is string => str(v) && itemIds.has(v))]);
+  s.flipped = raw.v === 6 ? true : raw.flipped === true;
+  // A reload always starts in the house.
+  s.current = null;
   // Keep only confirmations that are still true, so a stale or edited save cannot lock a wrong answer.
   const claimed = new Set(arr(raw.confirmed).filter(str));
   check(game, s);

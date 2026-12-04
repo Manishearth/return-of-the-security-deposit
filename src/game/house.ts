@@ -1,9 +1,31 @@
 import type { Figure, Prop, Room, Vantage, Vec3 } from "./types";
 
-// The house, grey-boxed once and shared by every moment. Metres; see Vec3.
-// Ground floor: front hall (with stairs) along the east, pantry room, dining
-// room and kitchen to its west, garden to the north. Wen's sunroom is over
-// the kitchen. The kitchen's long east wall is kept clear for the calendar.
+// The house, built once and shared by every moment and by the present day.
+// Metres; see Vec3 (x east, z south). The front is to the south: pavement,
+// front lawn, porch. The back garden is to the north.
+//
+// Ground floor (y 0). The front hall runs the depth of the house on the east:
+// a double-height stairwell at the front with the main stair up its east
+// wall to the gallery landing, and a single-storey back part with the back
+// door to the patio. West of the hall, front to back: the pantry room (under
+// Dev's room), the dining room, the kitchen. East of the back hall, the
+// living room. Rings: hall, dining room, kitchen, hall; hall, pantry room,
+// dining room, hall; hall, living room, patio, back door, hall.
+//
+// A narrow back stair at the north end of the hall: one flight up to the
+// upstairs hall, one down to the cellarway and the basement's padded door.
+// The two staircases make the upstairs ring.
+//
+// Upstairs (y S): the upstairs hall over the back hall, the gallery landing
+// over the stairwell; off them the sunroom (over the kitchen), the big
+// bedroom (over the dining room), Dev's room (over the pantry room), the
+// Adeyemis' room and Tamsin's room (over the living room).
+//
+// Basement (y BASEMENT): one room under the kitchen, its high window into the
+// window well in the patio. Outside: patio, garden with the flowerbed under
+// the sunroom, pergola, shed with its window facing the house, the side fence
+// between the garden and the drive, the drive down the east side to the
+// pavement, the front lawn with the gatepost, the west side path.
 
 export const WOOD = "#8a6a4a";
 export const PAPER = "#fbf3dc";
@@ -15,94 +37,154 @@ export const GLASS = "#cfe3e8";
 export const FLOUR = "#fbfaf6";
 export const SOIL = "#5a4030";
 export const PLANT = "#5f8a3a";
+export const SAWDUST = "#e2cf9e";
+const DOOR = "#c9b08a";
+const LAWN = "#7d9a5c";
+const PAVING = "#a49c8e";
+const CONCRETE = "#9d978c";
+const BRICK = "#9a6a52";
+const FENCE = "#7a6248";
+const CELLAR = "#7b7368";
 
-/** Storey height. */
+/** Storey height, ground to upstairs floor. */
 export const S = 2.8;
+/** Upstairs room height. */
+export const UP = 2.6;
+/** Height on the upper storey. */
+export const S2 = (y: number): number => S + y;
+/** Basement floor. */
+export const BASEMENT = -2.6;
+/** Window well floor. */
+export const WELL = -1.85;
+
+/** The back stair's shaft in plan: the down flight on the west, the up flight on the east, a landing at the north end. */
+const BS = { x0: 3, xm: 3.65, x1: 4.3, z0: -3, landing: -2.3, z1: -0.6 };
+
+const room = (id: string, min: [number, number], max: [number, number], more: Partial<Room> = {}): Room =>
+  ({ id, min, max, height: S, ...more });
+const outdoor = (id: string, min: [number, number], max: [number, number], floor: string, more: Partial<Room> = {}): Room =>
+  room(id, min, max, { height: 1.2, walls: "", sky: true, floor, ...more });
 
 export const ROOMS = {
-  porch: { id: "porch", min: [3, 10], max: [5.5, 11.6], height: S, walls: "", sky: true, floor: "#9a8f80" },
-  hall: {
-    id: "hall", min: [3, -3], max: [5.5, 10], height: 2 * S,
+  // ---- ground floor ----
+  porch: outdoor("porch", [3, 10], [5.5, 11.6], "#9a8f80"),
+  stairwell: room("stairwell", [3, 3.4], [5.5, 10], {
+    height: S + UP, walls: "sew",
     openings: [
-      { wall: "s", from: 3.6, to: 4.6 },
-      { wall: "w", from: 6, to: 7.2 },
-      { wall: "w", from: 2, to: 3.2 },
-      { wall: "w", from: -0.5, to: 0.4 },
-      // Back door to the patio, and the double doors to the living room (both shut unless a moment opens them).
-      { wall: "n", from: 3.9, to: 4.9 },
-      { wall: "e", from: -1.4, to: 0.9 },
+      { wall: "s", from: 3.4, to: 4.6 }, // front door
+      { wall: "w", from: 6, to: 7.2 }, // pantry room
+      { wall: "w", from: 4.25, to: 5.05, bottom: S, top: S + 2.1 }, // Dev, off the gallery landing
+      { wall: "e", from: 6.4, to: 7.8, bottom: 2.0, top: 3.4 }, // window over the stair
+      { wall: "e", from: 3.7, to: 4.9, bottom: S + 0.8, top: S + 2.0 }, // window on the landing
     ],
-  },
-  pantry: { id: "pantry", min: [0, 5], max: [3, 9], height: S, openings: [{ wall: "e", from: 6, to: 7.2 }] },
-  dining: {
-    id: "dining", min: [-2, 0.5], max: [3, 5], height: S,
-    openings: [{ wall: "e", from: 2, to: 3.2 }, { wall: "n", from: 0.6, to: 1.6 }],
-  },
-  kitchen: {
-    id: "kitchen", min: [-2, -3], max: [3, 0.5], height: S,
+  }),
+  hall: room("hall", [3, -3], [5.5, 3.4], {
+    walls: "new",
+    floorHoles: [[BS.x0, BS.z0, BS.x1, BS.z1]],
+    ceilingHoles: [[BS.xm, BS.landing, BS.x1, BS.z1]],
+    openings: [
+      { wall: "n", from: 4.4, to: 5.4 }, // back door
+      { wall: "w", from: -0.5, to: 0.4 }, // kitchen
+      { wall: "w", from: 2, to: 3.2 }, // dining room
+      { wall: "e", from: -1.4, to: 0.9 }, // living room, double doors
+    ],
+  }),
+  pantry: room("pantry", [0, 5], [3, 10], {
+    openings: [
+      { wall: "e", from: 6, to: 7.2 },
+      { wall: "n", from: 0.3, to: 1.1 }, // through to the dining room
+    ],
+  }),
+  dining: room("dining", [-2, 0.5], [3, 5], {
+    openings: [
+      { wall: "e", from: 2, to: 3.2 },
+      { wall: "n", from: 0.6, to: 1.6 }, // the glazed door to the kitchen
+      { wall: "s", from: 0.3, to: 1.1 },
+      { wall: "w", from: 3.6, to: 4.6 }, // French windows to the side garden
+    ],
+  }),
+  kitchen: room("kitchen", [-2, -3], [3, 0.5], {
     openings: [
       { wall: "s", from: 0.6, to: 1.6 },
       { wall: "e", from: -0.5, to: 0.4 },
       { wall: "n", from: -1.6, to: -0.1, bottom: 1, top: 2 },
     ],
-  },
-  sunroom: {
-    id: "sunroom", min: [-2, -3], max: [3, 0.5], y: S, height: 2.6,
-    openings: [{ wall: "n", from: -0.6, to: 1.6, bottom: 0.8, top: 2.2 }],
-  },
-  garden: { id: "garden", min: [-2, -10], max: [5.5, -4], height: 1.2, walls: "new", sky: true, floor: "#7d9a5c" },
-  // Paving between the back door stoop and the window well's steps.
-  patio: { id: "patio", min: [3.78, -4], max: [5.5, -3], height: 1.2, walls: "e", sky: true, floor: "#a49c8e" },
-  // The basement window well, below the patio, and the trench of steps down into it from the east.
-  well: { id: "well", min: [0, -4], max: [1.8, -3], y: -1.85, height: 1.85, walls: "", sky: true, floor: "#8f8a80" },
-  trench: { id: "trench", min: [1.8, -4], max: [3.78, -3.4], y: -1.85, height: 1.85, walls: "", sky: true, floor: "#8f8a80" },
-  // Nacho's basement, under the kitchen: the window in the well on the north, his door on the east.
-  basement: {
-    id: "basement", min: [-2, -3], max: [3, 1.5], y: -S + 0.2, height: S - 0.2, floor: "#7b7368",
+  }),
+  living: room("living", [5.5, -3], [9.5, 2.5], {
+    floor: "#b9a689",
+    openings: [
+      { wall: "w", from: -1.4, to: 0.9 },
+      { wall: "n", from: 7.4, to: 8.4 }, // glazed door to the patio
+      { wall: "e", from: -1.8, to: 1.4, bottom: 0.7, top: 2.2 }, // bay
+      { wall: "s", from: 6.5, to: 8.5, bottom: 0.8, top: 2.1 },
+    ],
+  }),
+  // ---- the back stair and the cellarway ----
+  backStair: room("backStair", [BS.x0, BS.z0], [BS.x1, BS.z1], {
+    y: BASEMENT, height: S + UP - BASEMENT, walls: "ne", sky: true, floor: CELLAR,
+    openings: [{ wall: "e", from: BS.z0, to: BS.z1, bottom: -BASEMENT, top: S + UP - BASEMENT }],
+  }),
+  cellarway: room("cellarway", [BS.x0, BS.z1], [BS.x1, 1.5], { y: BASEMENT, height: -BASEMENT, walls: "se", floor: CELLAR }),
+  basement: room("basement", [-2, -3], [3, 1.5], {
+    y: BASEMENT, height: -BASEMENT, floor: CELLAR,
     openings: [{ wall: "n", from: 0.4, to: 1.4, bottom: 1.35, top: 2.55 }, { wall: "e", from: 0.2, to: 1.1 }],
-  },
-  /** The stair up from the basement door (only built where the basement is the scene). */
-  basementStair: {
-    id: "basementStair", min: [3, -3], max: [4.4, 1.5], y: -S + 0.2, height: 2 * S, floor: "#7b7368",
-    openings: [{ wall: "w", from: 0.2, to: 1.1 }],
-  },
-  living: {
-    id: "living", min: [5.5, -3], max: [9.5, 2.5], height: S, floor: "#b9a689",
-    openings: [{ wall: "w", from: -1.4, to: 0.9 }],
-  },
-} satisfies Record<string, Room>;
-
-/** Window well floor and basement floor heights. */
-export const WELL = ROOMS.well.y;
-export const BASEMENT = ROOMS.basement.y;
-
-export const GROUND: Room[] = [ROOMS.porch, ROOMS.hall, ROOMS.pantry, ROOMS.dining, ROOMS.kitchen];
-
-/** The back garden: lawn, the patio by the back door, the window well and its steps. */
-export const GARDEN: Room[] = [ROOMS.garden, ROOMS.patio, ROOMS.well, ROOMS.trench];
-
-/**
- * Upstairs, for the landing scene. The ground hall is split so the upper
- * walls can carry bedroom doors: a single-storey north part under the
- * upstairs hall, and the double-height stairwell over the stairs.
- */
-export const UPSTAIRS: Room[] = [
-  { id: "hallNorth", min: [3, -3], max: [5.5, 5.2], height: S, walls: "new",
-    openings: [{ wall: "w", from: -0.5, to: 0.4 }, { wall: "w", from: 2, to: 3.2 }, { wall: "n", from: 3.9, to: 4.9 }, { wall: "e", from: -1.4, to: 0.9 }] },
-  { id: "stairwell", min: [3, 5.2], max: [5.5, 10], height: S + 2.6, walls: "sew",
-    openings: [{ wall: "s", from: 3.6, to: 4.6 }, { wall: "w", from: 6, to: 7.2 }] },
-  { id: "upHall", min: [3, -3], max: [5.5, 5.2], y: S, height: 2.6, walls: "new", floor: "#a8916f",
+  }),
+  // ---- upstairs ----
+  upHall: room("upHall", [3, -3], [5.5, 3.4], {
+    y: S, height: UP, walls: "new", floor: "#a8916f",
+    floorHoles: [[BS.xm, BS.landing, BS.x1, BS.z1]],
     openings: [
       { wall: "w", from: -2.5, to: -1.6 }, // Wen's sunroom
       { wall: "w", from: 1.6, to: 2.5 }, // the big bedroom
-      { wall: "w", from: 4.25, to: 5.05 }, // Dev
+      { wall: "e", from: -1.2, to: -0.3 }, // Tamsin
       { wall: "e", from: 1.2, to: 2.1 }, // the Adeyemis
-    ] },
-  { ...ROOMS.sunroom, openings: [...ROOMS.sunroom.openings, { wall: "e", from: -2.5, to: -1.6 }] },
-  { id: "bigBedroom", min: [-2, 0.5], max: [3, 3.6], y: S, height: 2.6, openings: [{ wall: "e", from: 1.6, to: 2.5 }] },
-  { id: "devRoom", min: [0, 3.6], max: [3, 9], y: S, height: 2.6, openings: [{ wall: "e", from: 4.25, to: 5.05 }] },
-  { id: "adeyemiRoom", min: [5.5, 0], max: [9.5, 3.5], y: S, height: 2.6, openings: [{ wall: "w", from: 1.2, to: 2.1 }] },
-];
+    ],
+  }),
+  sunroom: room("sunroom", [-2, -3], [3, 0.5], {
+    y: S, height: UP,
+    openings: [
+      { wall: "n", from: -1.6, to: 2.4, bottom: 0.8, top: 2.2 },
+      { wall: "w", from: -2.6, to: 0.1, bottom: 0.8, top: 2.2 },
+      { wall: "e", from: -2.5, to: -1.6 },
+    ],
+  }),
+  bigBedroom: room("bigBedroom", [-2, 0.5], [3, 3.6], {
+    y: S, height: UP,
+    openings: [{ wall: "e", from: 1.6, to: 2.5 }, { wall: "w", from: 1.2, to: 2.8, bottom: 0.8, top: 2.0 }],
+  }),
+  devRoom: room("devRoom", [0, 3.6], [3, 10], {
+    y: S, height: UP,
+    openings: [{ wall: "e", from: 4.25, to: 5.05 }, { wall: "s", from: 1.0, to: 2.0, bottom: 0.8, top: 2.0 }],
+  }),
+  adeyemiRoom: room("adeyemiRoom", [5.5, 0], [9.5, 2.5], {
+    y: S, height: UP,
+    openings: [{ wall: "w", from: 1.2, to: 2.1 }, { wall: "e", from: 0.5, to: 2.0, bottom: 0.8, top: 2.0 }],
+  }),
+  tamsinRoom: room("tamsinRoom", [5.5, -3], [9.5, 0], {
+    y: S, height: UP,
+    openings: [{ wall: "w", from: -1.2, to: -0.3 }, { wall: "n", from: 7.0, to: 8.5, bottom: 0.8, top: 2.0 }],
+  }),
+  // ---- outside ----
+  pavement: outdoor("pavement", [-4.5, 16], [12.5, 18], "#a7a39b"),
+  frontLawn: outdoor("frontLawn", [-4.5, 11.6], [9.5, 16], LAWN),
+  lawnWest: outdoor("lawnWest", [-4.5, 10], [3, 11.6], LAWN),
+  lawnEast: outdoor("lawnEast", [5.5, 2.5], [9.5, 11.6], LAWN),
+  nook: outdoor("nook", [-2, 5], [0, 10], LAWN),
+  sideWest: outdoor("sideWest", [-4.5, -4], [-2, 10], LAWN),
+  drive: outdoor("drive", [9.5, -12], [12.5, 16], "#7a766e"),
+  garden: outdoor("garden", [-4.5, -12], [9.5, -4], LAWN, { floorHoles: [[-3.5, -11.6, -0.5, -9.6]] }),
+  patio: outdoor("patio", [3.78, -4], [9.5, -3], PAVING),
+  // The basement window well, below the patio, and the trench of steps down into it from the east.
+  well: outdoor("well", [0, -4], [1.8, -3], "#8f8a80", { y: WELL, height: -WELL }),
+  trench: outdoor("trench", [1.8, -4], [3.78, -3.4], "#8f8a80", { y: WELL, height: -WELL }),
+  shed: room("shed", [-3.5, -11.6], [-0.5, -9.6], {
+    height: 2.3, floor: "#8a7458",
+    openings: [{ wall: "s", from: -3.2, to: -2.4 }, { wall: "s", from: -1.6, to: -0.9, bottom: 1.0, top: 1.7 }],
+  }),
+} satisfies Record<string, Room>;
+
+/** Every room of the house, inside and out. Every scene uses all of them. */
+export const HOUSE: Room[] = Object.values(ROOMS);
 
 /** A box prop from two opposite corners, in any order. */
 export function b(id: string, a: Vec3, c: Vec3, color?: string, more: Partial<Prop> = {}): Prop {
@@ -163,7 +245,7 @@ export function chair(id: string, cx: number, cz: number, k: number): Prop[] {
   ];
 }
 
-/** Hall stairs: 14 steps up the east wall, climbing north from the front door to the landing. */
+/** Main stair: 14 steps up the east wall of the stairwell, climbing north from the front door to the gallery landing. */
 const STEP = { x0: 4.5, x1: 5.5, bottom: 9.4, rise: 0.2, run: 0.3, n: 14 };
 export const tread = (z: number): number =>
   (Math.min(STEP.n - 1, Math.floor((STEP.bottom - z) / STEP.run)) + 1) * STEP.rise;
@@ -178,52 +260,137 @@ export function post(id: string, x: number, y: number, z: number, names: string[
   ];
 }
 
-const DOOR = "#c9b08a";
+/** A thin square plate carrying one sticker, its faces across `axis`: for stickers on a jar, a lid rim, a bag side. */
+export function sticker(id: string, at: Vec3, mark: string, axis: "x" | "z", size = 0.08): Prop {
+  const h = size / 2;
+  const [dx, dz] = axis === "x" ? [0.003, h] : [h, 0.003];
+  return b(id, [at[0] - dx, at[1] - h, at[2] - dz], [at[0] + dx, at[1] + h, at[2] + dz], CREAM, { mark });
+}
 
-/**
- * Fixtures in the hall: stairs, the landing, the casing round the pantry
- * room door, the back door (a step up inside, a stoop outside) and the
- * living room's double doors. Doors are shut unless a moment says otherwise.
- */
-export function hallFixtures(o: { backDoor?: "shut" | "open"; living?: "shut" | "open"; landing?: boolean } = {}): Prop[] {
-  const steps = Array.from({ length: STEP.n }, (_, i) =>
-    b(`step-${i}`, [STEP.x0, 0, STEP.bottom - (i + 1) * STEP.run], [STEP.x1, (i + 1) * STEP.rise, STEP.bottom - i * STEP.run], WOOD, { walk: true }));
+// ---------------------------------------------------------------- fixtures
+
+/** The main stair, its banister, the gallery landing and its rail. */
+function mainStair(): Prop[] {
+  const out: Prop[] = [];
+  for (let i = 0; i < STEP.n; i++) {
+    const z1 = STEP.bottom - i * STEP.run;
+    const z0 = z1 - STEP.run;
+    const top = (i + 1) * STEP.rise;
+    out.push(b(`step-${i}`, [STEP.x0, 0, z0], [STEP.x1, top, z1], WOOD, { walk: true }));
+    if (i >= 2) out.push(b(`banister-${i}`, [STEP.x0 - 0.05, top, z0], [STEP.x0, top + 0.9, z1], WOOD, { solid: true }));
+  }
+  out.push(
+    b("newel", [STEP.x0 - 0.08, 0, 8.72], [STEP.x0, 1.25, 8.8], WOOD),
+    b("landing", [3, S - 0.2, 3.4], [5.5, S, 5.2], WOOD, { walk: true }),
+    b("gallery-rail", [3, S, 5.17], [STEP.x0, S + 0.95, 5.23], WOOD, { solid: true }),
+  );
+  return out;
+}
+
+/** The back stair: a landing at hall level, the flight down to the cellarway, the flight up beside it, and their rails. */
+function backStair(): Prop[] {
+  const out: Prop[] = [];
+  const { x0, xm, x1, z0, landing, z1 } = BS;
+  const len = z1 - landing;
+  out.push(b("bs-landing", [x0, -0.05, z0], [x1, 0, landing], WOOD, { walk: true }));
+  // Down: 12 risers to the cellar floor, southwards.
+  const dn = 12;
+  const rise = -BASEMENT / dn;
+  const runDown = len / dn;
+  for (let k = 1; k < dn; k++) {
+    const top = -k * rise;
+    const za = landing + (k - 1) * runDown;
+    out.push(b(`bs-down-${k}`, [x0, BASEMENT, za], [xm, top, za + runDown], WOOD, { walk: true }));
+    out.push(b(`bs-down-rail-${k}`, [xm - 0.02, top, za], [xm + 0.02, top + 0.9, za + runDown], WOOD, { solid: true }));
+  }
+  // Up: 14 risers to the upstairs hall, northwards from the south end of the shaft.
+  const up = 13;
+  const runUp = len / up;
+  for (let k = 1; k <= up; k++) {
+    const top = k * 0.2;
+    const zb = z1 - (k - 1) * runUp;
+    out.push(b(`bs-up-${k}`, [xm, top - 0.2, zb - runUp], [x1, top, zb], WOOD, { walk: true }));
+    out.push(b(`bs-up-rail-w-${k}`, [xm - 0.02, top, zb - runUp], [xm + 0.02, top + 0.9, zb], WOOD, { solid: true }));
+    out.push(b(`bs-up-rail-e-${k}`, [x1 - 0.02, top, zb - runUp], [x1 + 0.02, top + 0.9, zb], WOOD, { solid: true }));
+  }
+  // At hall level: round the void under the up flight, and across the foot of the down flight.
+  out.push(
+    b("bs-rail-landing", [xm, 0, landing - 0.02], [x1, 0.95, landing + 0.02], WOOD, { solid: true }),
+    b("bs-rail-hall", [x1 - 0.02, 0, landing], [x1 + 0.02, 0.95, z1], WOOD, { solid: true }),
+    b("bs-rail-foot", [x0, 0, z1 - 0.02], [xm, 0.95, z1 + 0.02], WOOD, { solid: true }),
+    // Upstairs: round the stairwell.
+    b("bs-rail-up-w", [xm - 0.02, S, landing], [xm + 0.02, S + 0.95, z1], WOOD, { solid: true }),
+    b("bs-rail-up-e", [x1 - 0.02, S, landing], [x1 + 0.02, S + 0.95, z1], WOOD, { solid: true }),
+    b("bs-rail-up-s", [xm, S, z1 - 0.02], [x1, S + 0.95, z1 + 0.02], WOOD, { solid: true }),
+  );
+  return out;
+}
+
+/** Twelve coat hooks and a shoe rack of twelve cubbies in the back hall; the post shelf by the front door. */
+function hallStorage(): Prop[] {
+  const [z0, z1] = [0.5, 1.95];
+  const out: Prop[] = [
+    b("hook-rail", [3.04, 1.58, z0], [3.07, 1.72, z1], WOOD),
+    b("rack-top", [3.04, 0.43, z0], [3.36, 0.46, z1], WOOD),
+    b("rack-mid", [3.04, 0.21, z0], [3.36, 0.24, z1], WOOD),
+    b("rack-base", [3.04, 0, z0], [3.36, 0.04, z1], WOOD),
+    b("post-shelf", [3.04, 1.05, 9.3], [3.3, 1.08, 9.85], WOOD),
+    b("post-shelf-bracket", [3.04, 0.9, 9.55], [3.2, 1.05, 9.6], STEEL),
+  ];
+  for (let i = 0; i < 12; i++) {
+    const z = z0 + 0.06 + i * 0.12;
+    out.push(b(`hook-${i}`, [3.07, 1.6, z - 0.012], [3.13, 1.66, z + 0.012], STEEL));
+  }
+  for (let i = 0; i <= 6; i++) {
+    const z = z0 + (i * (z1 - z0)) / 6;
+    out.push(b(`rack-div-${i}`, [3.04, 0.04, z - 0.012], [3.36, 0.43, z + 0.012], WOOD));
+  }
+  return out;
+}
+
+/** The pantry room's door casing; the living room's double doors, open; the back door, open against the east jamb. */
+function doors(): Prop[] {
   return [
-    ...steps,
-    ...(o.landing === false ? [] : [b("landing", [3, S - 0.2, 3.4], [5.5, S, 5.2], WOOD, { walk: true })]),
     b("jamb-n", [3.04, 0, 5.9], [3.1, 2.15, 6.0], "#b49a78"),
     b("jamb-s", [3.04, 0, 7.2], [3.1, 2.15, 7.3], "#b49a78"),
     b("jamb-top", [3.04, 2.1, 5.9], [3.1, 2.2, 7.3], "#b49a78"),
     // Back door: the threshold is two steps above the patio, one above the hall.
-    b("back-step-in", [3.9, 0, -3], [4.9, 0.2, -2.65], WOOD, { walk: true }),
-    b("back-sill", [3.9, 0, -3.04], [4.9, 0.4, -2.96], WOOD, { walk: true }),
-    ...(o.backDoor === "open"
-      ? [b("back-door", [3.92, 0.42, -2.95], [3.97, 2.1, -2.05], DOOR)]
-      : [b("back-door", [3.9, 0.4, -3.02], [4.9, 2.1, -2.97], DOOR)]),
-    ...(o.living === "open"
-      ? [b("living-door-a", [5.56, 0, -1.4], [6.7, 2.1, -1.36], DOOR), b("living-door-b", [5.56, 0, 0.86], [6.7, 2.1, 0.9], DOOR)]
-      : [b("living-door-a", [5.47, 0, -1.4], [5.52, 2.1, -0.25], DOOR), b("living-door-b", [5.47, 0, -0.25], [5.52, 2.1, 0.9], DOOR)]),
+    b("back-step-in", [4.4, 0, -3], [5.4, 0.2, -2.65], WOOD, { walk: true }),
+    b("back-sill", [4.4, 0, -3.04], [5.4, 0.4, -2.96], WOOD, { walk: true }),
+    b("back-door", [5.33, 0.42, -2.95], [5.38, 2.1, -2.05], DOOR),
+    b("living-door-a", [5.56, 0, -1.4], [6.7, 2.1, -1.36], DOOR),
+    b("living-door-b", [5.56, 0, 0.86], [6.7, 2.1, 0.9], DOOR),
+  ];
+}
+
+/** Kitchen fixtures. The oven clock faces into the kitchen; it is blank unless the moment gives a time. */
+export function kitchenFixtures(clock?: string): Prop[] {
+  return [
+    b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5"),
+    b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8"),
+    b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8"),
+    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", clock ? { text: clock } : {}),
+    b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD),
+    b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee"),
   ];
 }
 
 /** The back stoop: two steps down from the back door to the patio. */
-export function stoop(): Prop[] {
+function stoop(): Prop[] {
   return [
-    b("stoop-top", [3.85, 0, -3.35], [4.95, 0.4, -3.0], WOOD, { walk: true }),
-    b("stoop-low", [3.85, 0, -3.7], [4.95, 0.2, -3.35], WOOD, { walk: true }),
+    b("stoop-top", [4.35, 0, -3.35], [5.45, 0.4, -3.0], WOOD, { walk: true }),
+    b("stoop-low", [4.35, 0, -3.7], [5.45, 0.2, -3.35], WOOD, { walk: true }),
   ];
 }
 
-const CONCRETE = "#9d978c";
-
 /**
  * Outside the back of the house: a raised herb bed and a planter either side
- * of the window well, its retaining wall, the steps down into it, the patio
- * paving and the stoop. The bed and planter stand on the well's floor so they
- * also make its walls.
+ * of the window well, its retaining wall, the steps down into it, the paving
+ * and the stoop. The bed and planter stand on the well's floor so they also
+ * make its walls. The flowerbed under the sunroom.
  */
-export function gardenFixtures(): Prop[] {
-  const w = ROOMS.well.y;
+function backYard(): Prop[] {
+  const w = WELL;
   const rise = -w / 9;
   return [
     b("herb-bed", [-2, w, -4], [0, 0.5, -3], "#7a5a3e", { solid: true }),
@@ -235,7 +402,8 @@ export function gardenFixtures(): Prop[] {
     b("well-lip", [0, -0.02, -4.12], [3.78, 0.03, -3.98], "#b8b0a2", { solid: false }),
     ...Array.from({ length: 9 }, (_, i) =>
       b(`well-step-${i}`, [1.8 + i * 0.22, w, -4], [2.02 + i * 0.22, w + rise * (i + 1), -3.4], CONCRETE, { walk: true })),
-    b("paving", [0, 0, -6.2], [5.5, 0.01, -4], "#a49c8e"),
+    b("paving", [0, 0, -6.2], [5.5, 0.01, -4], PAVING),
+    b("bed", [-1.5, 0, -5.1], [1.8, 0.12, -4.2], SOIL),
     ...stoop(),
   ];
 }
@@ -245,8 +413,8 @@ export function gardenFixtures(): Prop[] {
  * pane with its bottom east corner broken out, and, inside, a high shelf
  * under the window and a low crate below it.
  */
-export function basementWindow(): Prop[] {
-  const y = (h: number): number => ROOMS.basement.y + h; // heights above the basement floor
+function basementWindow(): Prop[] {
+  const y = (h: number): number => BASEMENT + h;
   const FROST = "#e4ecee";
   const FRAME = "#e8e4da";
   const [x0, x1, z] = [0.4, 1.4, -3];
@@ -271,24 +439,105 @@ export function basementWindow(): Prop[] {
   ];
 }
 
-/**
- * Kitchen fixtures. The oven clock faces into the kitchen and can be read
- * through the garden window; it is blank unless the moment's Facts give a time.
- */
-export function kitchenFixtures(clock?: string): Prop[] {
+/** The basement's heavy padded door, shut, seen from the cellarway (and its plain back, from inside). */
+export function paddedDoor(): Prop[] {
+  const y = (h: number): number => BASEMENT + h;
   return [
-    b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5"),
-    b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8"),
-    b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8"),
-    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", clock ? { text: clock } : {}),
-    b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD),
-    b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee"),
+    b("padded-door", [2.96, y(0), 0.2], [3.06, y(2.05), 1.1], "#5a3a3a"),
+    ...[0.45, 0.85, 1.25, 1.65].map((h, i) => b(`padded-button-${i}`, [3.06, y(h), 0.3], [3.075, y(h + 0.03), 1.0], "#3e2626")),
+    b("padded-handle", [3.06, y(1.0), 0.95], [3.11, y(1.06), 1.04], STEEL),
   ];
 }
 
-/** A thin square plate carrying one sticker, its faces across `axis`: for stickers on a jar, a lid rim, a bag side. */
-export function sticker(id: string, at: Vec3, mark: string, axis: "x" | "z", size = 0.08): Prop {
-  const h = size / 2;
-  const [dx, dz] = axis === "x" ? [0.003, h] : [h, 0.003];
-  return b(id, [at[0] - dx, at[1] - h, at[2] - dz], [at[0] + dx, at[1] + h, at[2] + dz], CREAM, { mark });
+/** Sunroom: the sill under its window, where Wen's hands go on the glass in 5. */
+function upstairsFixtures(): Prop[] {
+  return [b("sunroom-sill", [-1.6, S2(0.75), -2.98], [2.4, S2(0.8), -2.75], WOOD)];
+}
+
+const panel = (id: string, a: Vec3, c: Vec3, color = FENCE): Prop => b(id, a, c, color, { solid: true });
+
+/** The garden in moments: pergola standing, shed door open, the side fence whole, the gatepost whole. */
+export function groundsThen(): Prop[] {
+  return [
+    ...pergola(false),
+    // The shed door, open against the shed front.
+    b("shed-door", [-3.24, 0, -9.6], [-3.2, 2.0, -8.8], "#6f5a3e"),
+    panel("side-fence-mid", [9.45, 0, -9], [9.55, 1.8, -7]),
+    b("gatepost", [9.35, 0, 15.85], [9.65, 1.2, 16.15], BRICK, { solid: true }),
+    b("gatepost-cap", [9.3, 1.2, 15.8], [9.7, 1.3, 16.2], CONCRETE),
+  ];
+}
+
+/** The pergola in the middle of the garden; burnt, in the present day. */
+export function pergola(burnt: boolean, damage?: string): Prop[] {
+  const c = burnt ? "#2e2620" : "#a07a52";
+  const more: Partial<Prop> = damage ? { damage } : {};
+  const out: Prop[] = [];
+  for (const [x, z] of [[2.6, -8.4], [5.4, -8.4], [2.6, -6.6], [5.4, -6.6]]) {
+    out.push(b(`pergola-post-${x}-${z}`, [x - 0.06, 0, z - 0.06], [x + 0.06, 2.4, z + 0.06], c, { solid: true, ...more }));
+  }
+  out.push(
+    b("pergola-beam-n", [2.4, 2.4, -8.46], [5.6, 2.55, -8.34], c, more),
+    b("pergola-beam-s", [2.4, 2.4, -6.66], [5.6, 2.55, -6.54], c, more),
+  );
+  for (let i = 0; i < 7; i++) {
+    const x = 2.7 + i * 0.45;
+    if (burnt && i === 3) continue;
+    out.push(b(`pergola-slat-${i}`, [x - 0.03, 2.55, -8.6], [x + 0.03, 2.65, -6.4], burnt && i % 2 ? "#1e1814" : c, more));
+  }
+  return out;
+}
+
+/** Boundaries, paths and the street: the same in every scene. */
+function grounds(): Prop[] {
+  return [
+    // Garden walls; the neighbours' fence along the far side of the drive.
+    panel("wall-n", [-4.6, 0, -12.1], [12.6, 1.8, -12], BRICK),
+    panel("wall-w", [-4.6, 0, -12], [-4.5, 1.8, 16], BRICK),
+    panel("fence-e", [12.5, 0, -12], [12.6, 1.8, 15.85]),
+    // The side fence between the garden and the drive, and the side gate across the end of the patio.
+    panel("side-fence-n", [9.45, 0, -12], [9.55, 1.8, -9]),
+    panel("side-fence-s", [9.45, 0, -7], [9.55, 1.8, -4]),
+    panel("side-gate", [9.45, 0, -4], [9.55, 1.6, -3], "#8c7354"),
+    // Front: a low wall with a gap for the path, and the far gatepost of the drive.
+    panel("front-wall-w", [-4.5, 0, 15.95], [3.3, 0.6, 16.05], BRICK),
+    panel("front-wall-e", [4.9, 0, 15.95], [9.35, 0.6, 16.05], BRICK),
+    b("gatepost-far", [12.35, 0, 15.85], [12.65, 1.2, 16.15], BRICK, { solid: true }),
+    b("gatepost-far-cap", [12.3, 1.2, 15.8], [12.7, 1.3, 16.2], CONCRETE),
+    b("path", [3.5, 0, 11.6], [4.7, 0.012, 15.95], PAVING),
+    b("kerb", [-12, -0.2, 18], [24, 0.1, 18.15], CONCRETE, { solid: false }),
+    b("road", [-12, -0.25, 18.15], [24, -0.15, 30], "#4a4846", { solid: false }),
+    b("road-line", [-12, -0.15, 23.9], [24, -0.14, 24.05], "#d8d4c8", { solid: false }),
+    // Shed: its window faces the house.
+    b("shed-roof", [-3.7, 2.3, -11.8], [-0.3, 2.42, -9.4], "#4a4038", { solid: false }),
+    b("shed-sill", [-1.6, 0.97, -9.6], [-0.9, 1.0, -9.52], WOOD),
+    // Porch roof.
+    b("porch-roof", [2.9, 2.7, 9.95], [5.6, 2.82, 11.7], "#6a5a4a", { solid: false }),
+  ];
+}
+
+export interface FixtureOptions {
+  /** Oven clock lettering, when the moment's Facts give a time. */
+  clock?: string;
+  /** The padded basement door, shut (default), or left to the moment. */
+  basementDoor?: "shut" | "none";
+  /** The present day: the garden items are left to the damage props. */
+  now?: boolean;
+}
+
+/** Everything built into the house: the same in every moment and in the present day. */
+export function houseFixtures(o: FixtureOptions = {}): Prop[] {
+  return [
+    ...mainStair(),
+    ...backStair(),
+    ...hallStorage(),
+    ...doors(),
+    ...kitchenFixtures(o.clock),
+    ...backYard(),
+    ...basementWindow(),
+    ...(o.basementDoor === "none" ? [] : paddedDoor()),
+    ...upstairsFixtures(),
+    ...grounds(),
+    ...(o.now ? [] : groundsThen()),
+  ];
 }

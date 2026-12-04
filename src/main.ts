@@ -1,33 +1,176 @@
 import "./style.css";
 import { deposit } from "./game/deposit";
-import { newState, restore, serialize } from "./game/state";
+import { access, chapterOf, enter, find, items, newState, restore, serialize } from "./game/state";
+import { built, type Id, type Moment } from "./game/types";
+import { Beat } from "./ui/beat";
 import { Notebook } from "./ui/notebook";
-import { SceneViewer } from "./viewer/SceneViewer";
+import { SceneViewer, type Place, type Pose } from "./viewer/SceneViewer";
 
-const SAVE = "deposit.file.v6";
+const SAVE = "deposit.file.v7";
+const OLD_SAVE = "deposit.file.v6";
+/** Where the player stands in the house, so a reload puts them back there. */
+const WHERE = "deposit.where.v1";
+/** Damage in these chapters and later never responds in the house. */
+const LIVE_CHAPTERS = 4;
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `<main id="scene" aria-label="Scene"></main><aside id="notebook" aria-label="Inspection file"></aside>`;
 
 const game = deposit;
-let saved: string | null = null;
-try {
-  saved = localStorage.getItem(SAVE);
-} catch {
-  // Storage can be unavailable (private modes); the file then lasts for the session only.
-}
-const state = restore(game, saved) ?? newState(game);
+const house = game.house;
 
-const viewer = new SceneViewer(app.querySelector<HTMLElement>("#scene")!);
-const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state);
-viewer.onTap = (figure) => notebook.select(figure);
-notebook.onView = (moment) => viewer.load(moment, game.faces);
-notebook.onChange = (s) => {
+const load = (key: string): string | null => {
   try {
-    localStorage.setItem(SAVE, serialize(s));
+    return localStorage.getItem(key);
+  } catch {
+    // Storage can be unavailable (private modes); the file then lasts for the session only.
+    return null;
+  }
+};
+const store = (key: string, value: string | null): void => {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
   } catch {
     // See above.
   }
 };
-viewer.load(notebook.moment(), game.faces);
-notebook.onChange(state);
+
+const state = restore(game, load(SAVE) ?? load(OLD_SAVE)) ?? newState(game);
+
+const sceneHost = app.querySelector<HTMLElement>("#scene")!;
+const viewer = new SceneViewer(sceneHost);
+const beat = new Beat(sceneHost);
+const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state);
+
+const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());
+const momentOf = (id: Id): Moment | undefined => items(game).find((i): i is Moment => i.id === id && built(i));
+const live = (id: Id): boolean => {
+  const c = chapterOf(game, id);
+  return c >= 0 && c < LIVE_CHAPTERS;
+};
+
+/** Where to stand on going back to the house. */
+let back: Pose | null = null;
+
+function savedPose(): Pose | null {
+  try {
+    const p = JSON.parse(load(WHERE) ?? "null") as Pose | null;
+    if (p && [p.x, p.z, p.foot, p.yaw, p.pitch, p.eye].every((v) => typeof v === "number" && Number.isFinite(v))) return p;
+  } catch {
+    // Unreadable: start on the pavement.
+  }
+  return null;
+}
+
+const asPlace = (p: Pose): Place => ({ x: p.x, z: p.z, foot: p.foot, yaw: p.yaw, pitch: p.pitch, eye: p.eye, exact: true });
+
+function showHouse(at: Pose | null): void {
+  viewer.load(house.scene, game.faces, at ? asPlace(at) : undefined, true);
+  beat.inside(false);
+}
+
+/** Go into an item's moment (from the house, or from the file). */
+function go(id: Id, via: "touch" | "file"): void {
+  if (beat.running) return;
+  if (!live(id)) return;
+  const moment = momentOf(id);
+  if (!moment || access(game, state, id) !== "open") {
+    if (via === "touch") viewer.rattle(id);
+    find(state, id);
+    notebook.refresh();
+    return;
+  }
+  if (via === "file" && !state.viewed.has(id)) return;
+  const spot = house.spots.find((s) => s.item === id);
+  const inHouse = state.current === null;
+  if (inHouse) {
+    back = viewer.pose();
+    store(WHERE, JSON.stringify(back));
+  }
+  // From the house the player arrives where they stood; from the file, where the damage is seen from.
+  const here = viewer.pose();
+  const from = via === "touch" && inHouse ? here : null;
+  const look = spot?.look ?? spot?.focus;
+  const place: Place | undefined = from
+    ? { x: from.x, z: from.z, foot: from.foot, eye: from.eye, look, yaw: from.yaw }
+    : spot
+      ? { x: spot.stand[0], z: spot.stand[2], foot: spot.stand[1], look }
+      : undefined;
+  const chapter = game.chapters[chapterOf(game, id)];
+  enter(state, id);
+  notebook.close();
+  notebook.refresh();
+  viewer.frozen = true;
+  void beat
+    .enter(id, { no: itemNo(id), wording: moment.item, date: chapter.date }, () => {
+      viewer.load(moment, game.faces, place);
+      beat.inside(true);
+    })
+    .then(() => {
+      viewer.frozen = false;
+      if (document.activeElement === document.body || !document.activeElement) beat.focusLeave();
+    });
+}
+
+/** Back to the house, where the player stood. */
+function leave(): void {
+  if (state.current === null || beat.running) return;
+  state.current = null;
+  viewer.frozen = true;
+  void beat
+    .exit(() => showHouse(back))
+    .then(() => {
+      viewer.frozen = false;
+      notebook.flipTo("A");
+      notebook.refresh();
+    });
+}
+
+viewer.inert = new Set(items(game).map((i) => i.id).filter((id) => !live(id)));
+viewer.onTap = (figure) => notebook.select(figure);
+viewer.onDamage = (id) => go(id, "touch");
+viewer.onNear = (id) => {
+  if (!live(id) || state.found.has(id) || state.current !== null) return;
+  find(state, id);
+  notebook.refresh();
+};
+notebook.onView = (id) => go(id, "file");
+notebook.onReset = () => {
+  state.current = null;
+  back = null;
+  store(WHERE, null);
+  showHouse(null);
+};
+notebook.onChange = (s) => store(SAVE, serialize(s));
+beat.onLeave = leave;
+
+window.addEventListener("keydown", (e) => {
+  if (beat.running) {
+    if (beat.key()) e.preventDefault();
+    return;
+  }
+  if (e.key !== "Escape" || state.current === null || document.querySelector("dialog[open]")) return;
+  const t = e.target as HTMLElement | null;
+  if (t && (t.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName))) return;
+  e.preventDefault();
+  leave();
+});
+
+// Remember where the player stands in the house.
+// Inside a moment it is the spot the player will go back to.
+const remember = (): void => {
+  const at = state.current === null ? viewer.pose() : back;
+  if (at) store(WHERE, JSON.stringify(at));
+};
+setInterval(remember, 2000);
+window.addEventListener("pagehide", remember);
+document.addEventListener("visibilitychange", remember);
+
+// A new file starts on the pavement; a reload starts where the player last stood in the house.
+state.current = null;
+showHouse(savedPose());
+notebook.refresh();
+
+// For checking performance and play by hand.
+(window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave };

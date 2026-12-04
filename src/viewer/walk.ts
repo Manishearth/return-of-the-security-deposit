@@ -1,6 +1,6 @@
-import type { Moment, Room } from "../game/types";
+import { floorRects, type Room, type Scene } from "../game/types";
 
-// Walking collision for one moment, in plan (x, z) with a height range per
+// Walking collision for one scene, in plan (x, z) with a height range per
 // obstacle. Derived from the scene data: room footprints are the floor, room
 // walls (minus their openings) are segments, and props are boxes. No three.js
 // here, so it can be checked outside the browser.
@@ -9,6 +9,8 @@ import type { Moment, Room } from "../game/types";
 export const STEP_UP = 0.22;
 /** Player's half-width in plan. */
 export const RADIUS = 0.2;
+/** Half-width of the feet, against things that can be stood on. */
+const TREAD_RADIUS = 0.1;
 /** Top of the head above the eye. */
 export const HEAD = 0.1;
 export const DOOR_HEIGHT = 2.1;
@@ -37,16 +39,18 @@ export class Walkways {
   private walls: Wall[] = [];
   private floors: Floor[];
 
-  constructor(moment: Moment) {
-    this.floors = moment.rooms.map((r) => ({ x0: r.min[0], z0: r.min[1], x1: r.max[0], z1: r.max[1], y: r.y ?? 0 }));
-    for (const room of moment.rooms) this.walls.push(...roomWalls(room));
-    for (const p of moment.props) {
+  constructor(scene: Scene) {
+    this.floors = scene.rooms.flatMap((r) => floorRects(r).map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, y: r.y ?? 0 })));
+    for (const room of scene.rooms) this.walls.push(...roomWalls(room));
+    for (const p of scene.props) {
+      if (p.hit) continue;
       const [sx, sy, sz] = p.size;
       const [x, y, z] = p.position;
       const y0 = y - sy / 2;
       const y1 = y + sy / 2;
       // Clutter: small things, and anything that stays below the shins (post, a doormat, a toolbox), is walked over.
-      const floor = Math.max(0, ...this.floors.filter((f) => f.y <= y0 + 0.01 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1).map((f) => f.y));
+      const under = this.floors.filter((f) => f.y <= y0 + 0.01 && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1).map((f) => f.y);
+      const floor = under.length ? Math.max(...under) : y0;
       const big = Math.max(sx, sz) >= SOLID_ACROSS && y1 - floor > LOW;
       if (!(p.walk || (p.solid ?? big))) continue;
       const t = (p.turn ?? 0) * DEG;
@@ -71,13 +75,14 @@ export class Walkways {
 
   /** Whether a body of radius RADIUS at (x, z) spanning heights lo..hi touches nothing (ignoring anything topping out at or below `skip`). */
   clear(x: number, z: number, lo: number, hi: number, skip = -Infinity): boolean {
-    const r2 = RADIUS * RADIUS;
     for (const b of this.blocks) {
       if (b.y1 <= lo || b.y0 >= hi || b.y1 <= skip) continue;
       const [u, w] = local(b, x, z);
       const du = u - clamp(u, -b.hx, b.hx);
       const dw = w - clamp(w, -b.hz, b.hz);
-      if (du * du + dw * dw < r2) return false;
+      // Treads only catch the feet, so a steep back stair's next-but-one step is not in the way.
+      const r = b.walk ? TREAD_RADIUS : RADIUS;
+      if (du * du + dw * dw < r * r) return false;
     }
     const reach = RADIUS + WALL_THICKNESS / 2;
     for (const s of this.walls) {
