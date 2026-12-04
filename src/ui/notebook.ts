@@ -1,4 +1,4 @@
-import { sketch } from "../art/cutout";
+import { sketch } from "../art/sketch";
 import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,

@@ -1,4 +1,5 @@
 import "./style.css";
+import { loadCast } from "./art/cast";
 import { deposit } from "./game/deposit";
 import { access, chapterOf, enter, find, houseScene, items, newState, restore, serialize } from "./game/state";
 import { built, type Id, type Moment } from "./game/types";
@@ -164,6 +165,8 @@ document.addEventListener("visibilitychange", remember);
 state.current = null;
 showHouse(savedPose());
 notebook.refresh();
+// The drawn cast loads in the background; the notebook's likenesses switch to it when it arrives.
+void loadCast().then(() => notebook.refresh());
 
 // For checking performance and play by hand.
 (window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave, game };

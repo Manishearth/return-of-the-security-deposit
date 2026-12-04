@@ -110,26 +110,6 @@ const CAT_END = 0.26;
 const depth = (f: Face): number =>
   f.cues.includes("round") ? 0.46 : f.cues.includes("cloak") ? 0.42 : f.cues.includes("bib") ? 0.4 : 0.3;
 
-const sketches = new Map<string, string>();
-
-/** An uncaptioned front sketch for the notebook, all faces at one scale so heights compare. */
-export function sketch(face: Face): string {
-  let url = sketches.get(face.id);
-  if (!url) {
-    const card = drawCutout(face, "front");
-    const out = document.createElement("canvas");
-    out.width = 88;
-    out.height = 112;
-    const g = out.getContext("2d")!;
-    const k = (out.height - 8) / (1.9 * PX);
-    const w = card.width * k;
-    g.drawImage(card, (out.width - w) / 2, out.height - 4 - card.height * k, w, card.height * k);
-    url = out.toDataURL();
-    sketches.set(face.id, url);
-  }
-  return url;
-}
-
 function circle(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
   g.fillStyle = color;
   g.beginPath();

@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.local
 .DS_Store
+docs/cast/*
+!docs/cast/modes.png
+!docs/cast/before-after.png
+!docs/cast/notebook-sketches.png
