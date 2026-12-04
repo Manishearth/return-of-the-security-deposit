@@ -154,6 +154,10 @@ export interface Prop {
   torn?: boolean;
   /** A wedding photograph of these faces, front on, side by side. */
   wedding?: Id[];
+  /** Blocks walking. Default: props at least 0.3 m across that reach more than 0.3 m above the floor. */
+  solid?: boolean;
+  /** Its top can be stood on (stairs, a landing). */
+  walk?: boolean;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */
@@ -194,13 +198,12 @@ export interface Closing {
   answer: Id[];
 }
 
-/** Schedule C. Kinds and "how" are the form's fixed lists. */
+/** Schedule C. Kinds and "how" are the form's fixed lists (docs/design.md, "Schedule C"). */
 export const KINDS: [Id, string][] = [["married", "married"], ["partners", "partners (declared to the house)"], ["undeclared", "undeclared"]];
-export const NO_SUCH: [Id, string] = ["none", "no such relationship"];
 export const HOWS = [
   "returned their belongings in a box", "dragged the mattress out", "handed back something the other had made",
-  "put their things in a bin bag", "kicked a door in", "took off the ring", "gave away a gift meant for them",
-  "changed the locks", "left a note", "moved out without a word",
+  "put their things in a bin bag", "took their sticker back", "took off the ring", "gave away a gift meant for them",
+  "kicked a door in", "changed the locks", "left a note", "moved out without a word",
 ];
 
 /** A relationship during the lease. Ended when `endedBy` is set. */
@@ -212,12 +215,13 @@ export interface Relationship {
   how?: number;
 }
 
+/**
+ * Schedule C is a web the player draws between lease lines. Nothing is
+ * pre-printed and the sheet never says how many lines there are.
+ */
 export interface ScheduleC {
-  rows: number;
-  /** Ground truth for the blank rows, in any order. */
+  /** Ground truth: every relationship during the lease, in any order. */
   truth: Relationship[];
-  /** The pre-printed row: always row 1. Its only right answer is NO_SUCH. */
-  alleged: { pair: [Id, Id]; note: string };
 }
 
 export interface Game {

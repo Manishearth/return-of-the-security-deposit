@@ -1,336 +1,1039 @@
 import { sketch } from "../art/cutout";
-import { HOWS, KINDS, NO_SUCH, OTHER_CAUSES, built, type Face, type Figure, type Game, type Item, type Moment, type Person } from "../game/types";
+import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Moment, type Person } from "../game/types";
 import {
-  blankRow, canView, chapterOpen, check, closingReadable, freeLetters, items, progress, see, type State,
+  LETTERS, SHEET_C, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
+  findLine, freeLetters, items, leaseOf, lineKey, moments, newState, progress, see,
+  type Confirmation, type Line, type Section, type State,
 } from "../game/state";
+import { bow, quad, ringLayout, type Pt, type RingLayout } from "./ring";
+
+// The inspector's file (docs/design.md, "The form"; mockups/notebook/): a
+// clipboard with manila dividers A to E, a strip of sketches clipped to the
+// top, and one typed sheet at a time. Answers are pencilled until confirmed,
+// then inked and rubber-stamped. Nothing ever says an answer is wrong, and
+// the only words are the form's own. The viewer is reached only through
+// `onView`; faces only ever appear as uncaptioned sketches.
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const opt = (value: string, label: string, chosen: string | null): string =>
-  `<option value="${esc(value)}"${value === chosen ? " selected" : ""}>${esc(label)}</option>`;
+const TYPE_FONT = `"Courier Prime", "Courier New", "Nimbus Mono PS", "Liberation Mono", Courier, monospace`;
+const PHONE = "(max-width: 760px), (orientation: portrait) and (max-width: 1024px)";
 
-/** A face is only ever shown as its uncaptioned sketch. The text is for screen readers. */
-const swatch = (face: Face): string =>
-  `<span class="swatch" aria-hidden="true"><img src="${sketch(face)}" alt=""></span><span class="sr">${esc(face.id)} face</span>`;
-const mini = (face: Face | undefined): string =>
-  face ? `<img class="mini" src="${sketch(face)}" alt="${esc(face.id)} face">` : `<span class="mini none" aria-label="no face">?</span>`;
+const TABS: { id: Section; word: string; long: string }[] = [
+  { id: "A", word: "Lease", long: "Lease" },
+  { id: "B", word: "Damage", long: "Damage" },
+  { id: "C", word: "Sched. C", long: "Schedule C" },
+  { id: "D", word: "Forward", long: "Forwarding" },
+  { id: "E", word: "Closing", long: "Closing" },
+];
 
-/** A toggle button in a Schedule C row editor. */
-const toggle = (id: string, data: string, on: boolean, inner: string, label?: string): string =>
-  `<button type="button" class="opt" id="${esc(id)}" ${data} aria-pressed="${on}"${label ? ` aria-label="${esc(label)}"` : ""}>${inner}</button>`;
+type Slip =
+  | { kind: "face"; person: Id }
+  | { kind: "cause"; item: Id }
+  | { kind: "line"; a: Id; b: Id }
+  | { kind: "closing"; q: Id; n: number }
+  | { kind: "reset" };
 
-const SECTIONS = ["A. Lease", "B. Damage", "C. Schedule C", "D. Forwarding", "E. Closing"];
+/** Checklist number as printed: m1 -> 1, g1 -> G1, m10a -> 10a. */
+const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());
+const stamp = (word: string, cls: string, fresh: boolean): string =>
+  `<span class="stamp ${cls}${fresh ? " fresh" : ""}" aria-hidden="true">${esc(word)}</span>`;
+const sample = (kind: string): string =>
+  `<svg class="sample k-${kind}" viewBox="0 0 44 12" aria-hidden="true"><g class="strokes">${kind === "married"
+    ? `<line x1="2" y1="3" x2="42" y2="3"/><line x1="2" y1="9" x2="42" y2="9"/>`
+    : `<line x1="2" y1="6" x2="42" y2="6"/>`}</g></svg>`;
+const eye = `<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7 Q10 -2 19 7 Q10 16 1 7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="7" r="2.6" fill="currentColor"/></svg>`;
 
-/**
- * The inspector's form, sections A to E (docs/design.md, "The form"), under
- * a jump bar. A pinned strip holds the last tapped face. Plain DOM so it lays
- * out as a side panel on wide screens and a pull-up sheet on tall ones (see
- * style.css). Knows the game data and state; the viewer is reached only
- * through `onView`.
- */
 export class Notebook {
   /** The player asked to see a moment. */
   onView: (moment: Moment) => void = () => {};
+  /** The form changed and should be saved. */
+  onChange: (state: State) => void = () => {};
 
-  private selected: Face | null = null;
-  private tapped = false;
-  private message = "";
+  private tab: Section = "A";
   private open = false;
-  /** The Schedule C row being edited. */
-  private editing: number | null = null;
+  /** Schedule C: the party picked first when drawing a line by taps or keys. */
+  private pending: Id | null = null;
+  /** Schedule D: the tenant picked up to put in an envelope. */
+  private picked: Id | null = null;
+  private slip: Slip | null = null;
+  private slipReturn: string | null = null;
+  private scroll: Partial<Record<Section, number>> = {};
+  private status: Partial<Record<"C" | "D", string>> = {};
+  /** Keys confirmed just now: only their stamps animate. */
+  private fresh = new Set<string>();
+  private drag: { from: Id; x: number; y: number; moved: boolean; id: number } | null = null;
+  private suppressClick = 0;
+  private ring: RingLayout | null = null;
+  private phone = window.matchMedia(PHONE);
+  private toastTimer = 0;
 
-  constructor(
-    private host: HTMLElement,
-    private game: Game,
-    private state: State,
-    private current: Moment,
-  ) {
-    state.viewed.add(current.id);
-    host.addEventListener("change", (e) => this.onChange(e));
+  private strip: HTMLElement;
+  private tabs: HTMLElement;
+  private paper: HTMLElement;
+  private dialog: HTMLDialogElement;
+  private toast: HTMLElement;
+  private live: HTMLElement;
+
+  constructor(private host: HTMLElement, private game: Game, private state: State) {
+    host.classList.add("notebook");
+    host.innerHTML = `
+      <div class="board">
+        <div class="clip" aria-hidden="true"></div>
+        <section class="strip" aria-label="Sketches"></section>
+        <div class="tabs" role="tablist" aria-label="Sections of the file"></div>
+        <div class="paper" id="nb-paper" tabindex="-1"></div>
+      </div>
+      <dialog class="slip" aria-labelledby="slip-title"></dialog>
+      <div class="toast" aria-hidden="true"></div>
+      <div class="sr" role="status" aria-live="polite"></div>`;
+    this.strip = host.querySelector(".strip")!;
+    this.tabs = host.querySelector(".tabs")!;
+    this.paper = host.querySelector(".paper")!;
+    this.dialog = host.querySelector("dialog")!;
+    this.toast = host.querySelector(".toast")!;
+    this.live = host.querySelector("[role=status]")!;
+
+    if (!state.current || access(game, state, state.current) !== "open") state.current = moments(game)[0].id;
+    state.viewed.add(state.current);
+
     host.addEventListener("click", (e) => this.onClick(e));
+    host.addEventListener("keydown", (e) => this.onKey(e));
+    host.addEventListener("pointerdown", (e) => this.onPointerDown(e));
+    host.addEventListener("pointermove", (e) => this.onPointerMove(e));
+    host.addEventListener("pointerup", (e) => this.onPointerUp(e));
+    host.addEventListener("pointercancel", () => this.endDrag());
+    this.dialog.addEventListener("close", () => this.afterSlipClosed());
+    this.dialog.addEventListener("click", (e) => {
+      if (e.target === this.dialog) this.closeSlip();
+    });
+    this.phone.addEventListener("change", () => this.render());
+    let width = 0;
+    new ResizeObserver(() => {
+      if (this.tab === "C" && Math.abs(this.paper.clientWidth - width) > 1) {
+        width = this.paper.clientWidth;
+        this.fillRing();
+      }
+    }).observe(this.paper);
+
+    check(game, state);
     this.render();
   }
 
-  /** A tap in the viewer. Tapping a figure adds its face to the notebook. */
+  /** The moment to show. */
+  moment(): Moment {
+    return moments(this.game).find((m) => m.id === this.state.current) ?? moments(this.game)[0];
+  }
+
+  /** A tap in the viewer. Tapping a person collects their sketch and puts it in hand. */
   select(figure: Figure | null): void {
-    this.tapped = true;
     const face = this.face(figure?.face ?? null);
-    if (face) {
-      see(this.state, face.id);
-      this.selected = face;
-    }
-    this.render();
+    if (!face || face.cat) return;
+    const isNew = !this.state.seen.includes(face.id);
+    see(this.state, face.id);
+    this.state.hand = face.id;
+    this.announce(`${isNew ? "New sketch: " : ""}${this.faceAlt(face)}, in hand.`);
+    this.changed();
   }
 
-  private onClick(e: Event): void {
-    const el = (e.target as HTMLElement).closest<HTMLElement>("button");
-    if (!el) return;
-    const d = el.dataset;
-    const s = this.state;
-    if (d.jump) {
-      document.getElementById(d.jump)?.scrollIntoView({ block: "start" });
-      return;
-    }
-    if (d.toggle !== undefined) this.open = !this.open;
-    if (d.view && canView(this.game, s, d.view)) {
-      this.current = items(this.game).find((m) => m.id === d.view) as Moment;
-      s.viewed.add(d.view);
-      this.onView(this.current);
-    }
-    if (d.row !== undefined) this.editing = this.editing === Number(d.row) ? null : Number(d.row);
-    const row = this.editing === null ? null : s.rows[this.editing];
-    if (row && !this.locked(`row:${this.editing}`)) {
-      if (d.cface) {
-        const at = row.faces.indexOf(d.cface);
-        if (at >= 0) row.faces[at] = null;
-        else row.faces[row.faces[0] === null ? 0 : 1] = d.cface;
-        row.by = null;
-      }
-      if (d.ckind) row.kind = d.ckind;
-      if (d.cout) row.ended = d.cout === "ended";
-      if (d.cby) row.by = d.cby === "1" ? 1 : 0;
-      if (d.cclear !== undefined) s.rows[this.editing!] = blankRow();
-      if (d.cdone !== undefined) this.editing = null;
-    }
-    this.confirm();
-  }
+  // ---------------------------------------------------------------- lookups
 
-  private onChange(e: Event): void {
-    const el = e.target as HTMLInputElement | HTMLSelectElement;
-    const value = el.value || null;
-    const { stripFace, lease, damage, household, chow, closing, blank } = el.dataset;
-    const s = this.state;
-    if (stripFace !== undefined) {
-      for (const p of this.game.people) {
-        if (s.lease[p.id] === stripFace && !this.locked(`lease:${p.id}`)) s.lease[p.id] = null;
-      }
-      if (value) s.lease[value] = stripFace;
-    }
-    if (lease !== undefined) s.lease[lease] = value;
-    if (damage !== undefined) s.damage[damage] = value;
-    if (household !== undefined) s.household[household] = value;
-    if (chow !== undefined) s.rows[Number(chow)].how = value === null ? null : Number(value);
-    if (closing !== undefined) s.closing[closing][Number(blank)] = value;
-    this.confirm();
+  private face(id: Id | null | undefined): Face | undefined {
+    return id ? this.game.faces.find((f) => f.id === id) : undefined;
   }
-
-  private confirm(): void {
-    const done = check(this.game, this.state);
-    if (done.length) {
-      this.message = `Confirmed: ${done.join(", ")}.`;
-      if (this.editing !== null && this.locked(`row:${this.editing}`)) this.editing = null;
-    }
-    this.render();
+  private person(id: Id | null | undefined): Person | undefined {
+    return id ? this.game.people.find((p) => p.id === id) : undefined;
   }
-
-  private locked(key: string): boolean {
+  private lineNo(id: Id): number {
+    return this.game.people.findIndex((p) => p.id === id) + 1;
+  }
+  private has(key: string): boolean {
     return this.state.confirmed.has(key);
   }
-
-  private face(id: string | null): Face | undefined {
-    return this.game.faces.find((f) => f.id === id);
+  private faceAlt(f: Face | undefined): string {
+    return f ? `sketch ${this.state.seen.indexOf(f.id) + 1}, ${f.id}` : "no likeness";
+  }
+  private photo(f: Face | undefined, cls = ""): string {
+    return `<span class="photo ${cls}">${f ? `<img src="${sketch(f)}" alt="" draggable="false">` : ""}</span>`;
+  }
+  /** The tenant whose lease line carries the sketch in hand. */
+  private handTenant(): Id | null {
+    return leaseOf(this.game, this.state, this.state.hand);
+  }
+  private causeLabel(c: Id | null): string {
+    return this.person(c)?.name ?? OTHER_CAUSES.find(([id]) => id === c)?.[1] ?? "";
+  }
+  /** A filled-in party: their likeness (if affixed) and lease name, in pencil or ink. */
+  private partyText(c: Id | null): string {
+    if (!c) return "";
+    const p = this.person(c);
+    if (p) return `${this.photo(this.face(this.state.lease[p.id]), "mini")}<span class="hand-write">${esc(p.name)}</span>`;
+    return `<span class="hand-write">${esc(this.causeLabel(c))}</span>`;
   }
 
-  private person(id: string | undefined): Person | undefined {
-    return this.game.people.find((p) => p.id === id);
-  }
+  // ---------------------------------------------------------------- changes
 
-  /** Faces the player has seen that could be people, in the order first tapped. */
-  private seenFaces(): Face[] {
-    return this.state.seen.map((id) => this.face(id)!).filter((f) => !f.cat);
-  }
-
-  private causeName(id: string | null): string {
-    return this.person(id ?? undefined)?.name ?? OTHER_CAUSES.find(([c]) => c === id)?.[1] ?? "";
-  }
-
-  private strip(): string {
-    if (!this.tapped) {
-      return `<p class="hint">Drag to look around. Tap an orange spot to move. Tap a person to add their face to your notes.</p>`;
-    }
-    const face = this.selected;
-    if (!face) return "";
-    if (face.cat) return `<div class="row">${swatch(face)}</div>`;
-    const owner = this.game.people.find((p) => this.state.lease[p.id] === face.id);
-    let control: string;
-    if (owner && this.locked(`lease:${owner.id}`)) {
-      control = `<span class="locked">${esc(owner.name)}</span>`;
-    } else {
-      const names = this.game.people
-        .filter((p) => !this.locked(`lease:${p.id}`))
-        .map((p) => opt(p.id, p.name, owner?.id ?? null));
-      control = `<select id="strip-name" data-strip-face="${esc(face.id)}" aria-label="Name on the lease for this face">${opt("", "?", null)}${names.join("")}</select>`;
-    }
-    return `<div class="row">${swatch(face)}${control}</div>`;
-  }
-
-  private leaseRow(p: Person): string {
-    const head = `${esc(p.name)} <span class="ord">moved in ${esc(p.movedIn)}</span>`;
-    const chosen = this.state.lease[p.id];
-    if (this.locked(`lease:${p.id}`)) {
-      return `<li><div>${head}</div><div class="row"><span class="locked">${swatch(this.face(chosen)!)}</span></div></li>`;
-    }
-    const taken = new Set(this.game.people.filter((q) => this.locked(`lease:${q.id}`)).map((q) => this.state.lease[q.id]));
-    const radio = (value: string, inner: string): string =>
-      `<label class="pick"><input type="radio" name="lease-${esc(p.id)}" id="lease-${esc(p.id)}-${esc(value || "none")}" data-lease="${esc(p.id)}" value="${esc(value)}"${(chosen ?? "") === value ? " checked" : ""}>${inner}</label>`;
-    const faces = this.seenFaces().filter((f) => !taken.has(f.id));
-    const picks = faces.length
-      ? radio("", `<span class="swatch none" aria-hidden="true">?</span><span class="sr">not known</span>`) +
-        faces.map((f) => radio(f.id, swatch(f))).join("")
-      : `<span class="hint">No faces yet.</span>`;
-    return `<li><fieldset><legend>${head}</legend><div class="row">${picks}</div></fieldset></li>`;
-  }
-
-  private damageRow(m: Item): string {
-    const key = `damage:${m.id}`;
-    const chosen = this.state.damage[m.id];
-    const options = [...this.game.people.map((p): [string, string] => [p.id, p.name]), ...OTHER_CAUSES];
-    const exists = built(m);
-    const control = this.locked(key)
-      ? `<span class="locked">${esc(this.causeName(chosen))}</span>`
-      : `<label>Caused by <select id="damage-${esc(m.id)}" data-damage="${esc(m.id)}"${exists ? "" : " disabled"}>${opt("", "?", null)}${options
-          .map(([id, label]) => opt(id, label, chosen))
-          .join("")}</select></label>`;
-    const here = m.id === this.current.id;
-    const open = canView(this.game, this.state, m.id);
-    const why = !exists ? "not built in this prototype" : open ? "" : "view the item above first";
-    const view = `<button type="button" class="view" id="view-${esc(m.id)}" data-view="${esc(m.id)}" aria-label="View: ${esc(m.item)}${why ? ` (${why})` : ""}"${here ? ` aria-current="true"` : ""}${open ? "" : " disabled"}>${exists ? "view" : "not built"}</button>`;
-    return `<li${exists ? "" : ` class="unbuilt"`}><div class="row spread"><span>${esc(m.item)}</span>${view}</div><div class="row">${control}</div></li>`;
-  }
-
-  private damage(): string {
-    return this.game.chapters.map((c, i) => {
-      const name = c.epilogue ? "Epilogue" : `Chapter ${i + 1}`;
-      const shut = chapterOpen(this.game, this.state, i) ? "" : ` <span class="ord">opens later</span>`;
-      return `<h3>${name}, ${esc(c.date)}${shut}</h3><ul>${c.items.map((m) => this.damageRow(m)).join("")}</ul>`;
-    }).join("");
-  }
-
-  /** The two people a row names, as faces (blank rows) or printed names (the pre-printed row). */
-  private pair(i: number): [string, string] {
-    if (i === 0) {
-      const [a, b] = this.game.scheduleC.alleged.pair.map((id) => esc(this.person(id)!.name));
-      return [a, b];
-    }
-    const [a, b] = this.state.rows[i].faces.map((f) => (f ? mini(this.face(f)) : ""));
-    return [a, b];
-  }
-
-  private summary(i: number): string {
-    const r = this.state.rows[i];
-    const [a, b] = this.pair(i);
-    const printed = i === 0 ? `${a} and ${b}: ${esc(this.game.scheduleC.alleged.note)}` : "";
-    const kind = [...KINDS, NO_SUCH].find(([k]) => k === r.kind)?.[1];
-    const parts = [
-      kind,
-      r.kind === NO_SUCH[0] || r.ended === null ? "" : r.ended ? "ended" : "continuing",
-      r.ended && r.by !== null ? `by ${this.pair(i)[r.by]}` : "",
-      r.ended && r.how !== null ? HOWS[r.how] : "",
-    ].filter(Boolean).join(", ");
-    const who = i === 0 ? "" : r.faces.some(Boolean) ? `${a}${b} ` : "";
-    return `${printed ? `<span class="printed">${printed}</span> ` : ""}${who}${parts ? `<span>${parts}</span>` : i === 0 ? "" : `<span class="hint">blank</span>`}`;
-  }
-
-  private editor(i: number): string {
-    const r = this.state.rows[i];
-    const id = (part: string): string => `c-${i}-${part}`;
-    const group = (label: string, inner: string): string =>
-      `<div role="group" aria-label="${esc(label)}" class="row"><span class="ord">${esc(label)}</span>${inner}</div>`;
-    let html = "";
-    if (i > 0) {
-      const faces = this.seenFaces();
-      html += group("Who (pick two)", faces.length
-        ? faces.map((f) => toggle(id(`face-${f.id}`), `data-cface="${esc(f.id)}"`, r.faces.includes(f.id), mini(f))).join("")
-        : `<span class="hint">Tap people in a moment first.</span>`);
-    }
-    const kinds = i === 0 ? [...KINDS, NO_SUCH] : KINDS;
-    html += group("Kind", kinds.map(([k, label]) => toggle(id(`kind-${k}`), `data-ckind="${k}"`, r.kind === k, esc(label))).join(""));
-    if (r.kind && r.kind !== NO_SUCH[0]) {
-      html += group("Outcome", toggle(id("cont"), `data-cout="continuing"`, r.ended === false, "continuing at move-out") +
-        toggle(id("ended"), `data-cout="ended"`, r.ended === true, "ended"));
-    }
-    if (r.kind && r.kind !== NO_SUCH[0] && r.ended) {
-      const [a, b] = this.pair(i);
-      html += group("Ended by", [a, b].map((who, k) => toggle(id(`by-${k}`), `data-cby="${k}"`, r.by === k, who || "?",
-        `Ended by the ${k ? "second" : "first"} of the two`)).join(""));
-      html += `<div class="row"><label>How <select id="${id("how")}" data-chow="${i}">${opt("", "?", null)}${HOWS.map((h, k) => opt(String(k), h, r.how === null ? null : String(r.how))).join("")}</select></label></div>`;
-    }
-    html += `<div class="row"><button type="button" id="${id("done")}" data-cdone>Done</button><button type="button" class="opt" id="${id("clear")}" data-cclear>Clear row</button></div>`;
-    return `<div class="editor">${html}</div>`;
-  }
-
-  private scheduleC(): string {
-    return this.state.rows.map((_, i) => {
-      const locked = this.locked(`row:${i}`);
-      const head = `<span class="ord">${i + 1}.</span> ${this.summary(i)}`;
-      if (locked) return `<li><div class="locked-row"><span class="locked"></span>${head}</div></li>`;
-      const open = this.editing === i;
-      return `<li><button type="button" class="rowhead" id="c-${i}" data-row="${i}" aria-expanded="${open}">${head}</button>${open ? this.editor(i) : ""}</li>`;
-    }).join("");
-  }
-
-  private forwardRow(p: Person, letters: string[]): string {
-    const chosen = this.state.household[p.id];
-    const control = this.locked(`forward:${p.id}`)
-      ? `<span class="locked">${esc(chosen ?? "")}</span>`
-      : `<select id="forward-${esc(p.id)}" data-household="${esc(p.id)}" aria-label="Household for ${esc(p.name)}">${opt("", "?", null)}${letters
-          .map((l) => opt(l, l, chosen))
-          .join("")}</select>`;
-    return `<li class="row spread"><span>${esc(p.name)}</span>${control}</li>`;
-  }
-
-  /** Closing questions: blocked out (only their rough length shows) until A and B are confirmed. */
-  private closing(): string {
+  private changed(): void {
     const readable = closingReadable(this.game, this.state);
-    return this.game.closing.map((c) => {
-      if (!readable) {
-        const bars = c.question.split(" ").map((w) => `<span class="bar" style="width:${w.length * 0.55}em"></span>`).join("");
-        return `<li class="redacted"><span class="sr">Unreadable until sections A and B are confirmed.</span><span class="bars" aria-hidden="true">${bars}</span></li>`;
-      }
-      const chosen = this.state.closing[c.id];
-      const blanks = c.answer.map((_, k) => this.locked(`closing:${c.id}`)
-        ? `<span class="locked">${esc(this.person(chosen[k] ?? undefined)?.name ?? "")}</span>`
-        : `<select id="closing-${c.id}-${k}" data-closing="${c.id}" data-blank="${k}" aria-label="${esc(c.question)}, answer ${k + 1}">${opt("", "?", null)}${this.game.people
-            .map((p) => opt(p.id, p.name, chosen[k] ?? null)).join("")}</select>`).join("");
-      return `<li><div>${esc(c.question)}</div><div class="row">${blanks}</div></li>`;
-    }).join("");
+    const done = check(this.game, this.state);
+    this.fresh = new Set(done.flatMap((d) => d.keys));
+    const words = done.map((d) => this.confirmWords(d));
+    if (!readable && closingReadable(this.game, this.state)) words.push("Schedule E released");
+    if (words.length) this.showToast(words);
+    this.onChange(this.state);
+    this.render();
+    this.refreshSlip();
   }
+
+  private confirmWords(d: Confirmation): string {
+    const s = (n: number): string => (n === 1 ? "" : "s");
+    switch (d.section) {
+      case "A": return `Schedule A: ${d.count} line${s(d.count)} verified`;
+      case "B": {
+        const c = this.game.chapters[d.chapter!];
+        return `Schedule B: ${c.epilogue ? "epilogue" : `incident ${d.chapter! + 1}`} assessed`;
+      }
+      case "C": return d.sheet ? "Schedule C: filed in full" : `Schedule C: ${d.count} line${s(d.count)} filed`;
+      case "D": return `Schedule D: household ${this.state.household[d.keys[0].slice(8)] ?? ""} forwarded`;
+      case "E": return "Schedule E: so declared";
+    }
+  }
+
+  private showToast(words: string[]): void {
+    this.toast.innerHTML = `<span class="typed">Office use only</span> ${words.map(esc).join("; ")}.`;
+    this.toast.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.toast.classList.remove("show"), 3600);
+    this.announce(`${words.join("; ")}.`);
+  }
+
+  private announce(msg: string): void {
+    this.live.textContent = "";
+    window.setTimeout(() => (this.live.textContent = msg), 30);
+  }
+
+  // ---------------------------------------------------------------- render
 
   private render(): void {
-    const focused = document.activeElement?.id;
-    const scroll = this.host.querySelector(".body")?.scrollTop ?? 0;
-    const counts = progress(this.game, this.state);
-    const letters = freeLetters(this.game, this.state);
-    this.host.className = `notebook${this.open ? " open" : ""}`;
-    const jump = SECTIONS.map((name, i) =>
-      `<button type="button" class="opt" id="jump-${i}" data-jump="sec-${i}" aria-label="Go to ${name}, ${counts[i][0]} of ${counts[i][1]} confirmed"><b>${name[0]}</b> ${counts[i][0]}/${counts[i][1]}</button>`).join("");
-    const section = (i: number, intro: string, inner: string): string =>
-      `<section id="sec-${i}" aria-labelledby="sec-${i}-h"><h2 id="sec-${i}-h">${SECTIONS[i]}</h2>${intro}${inner}</section>`;
-    this.host.innerHTML = `
-      <div class="strip">
-        <div class="strip-text">${this.strip()}</div>
-        <button type="button" id="toggle" data-toggle aria-expanded="${this.open}">${this.open ? "Close" : "Form"}</button>
+    const active = document.activeElement as HTMLElement | null;
+    const key = active && this.host.contains(active) && !this.dialog.contains(active) ? active.dataset.key : undefined;
+    this.host.classList.toggle("open", this.open);
+    document.body.classList.toggle("sheet-wide", this.tab === "C");
+    this.renderStrip();
+    this.renderTabs();
+    this.renderPanel();
+    if (key) this.host.querySelector<HTMLElement>(`.board [data-key="${key}"]`)?.focus({ preventScroll: true });
+  }
+
+  private renderStrip(): void {
+    const s = this.state;
+    const hf = this.face(s.hand);
+    const on = this.handTenant();
+    let note = "";
+    if (!s.seen.length) note = "Walk with WASD or by tapping the floor. Drag to look. Tap a person to sketch them.";
+    else if (hf) note = on ? `Affixed to line ${this.lineNo(on)}, ${esc(this.person(on)!.name.toUpperCase())}.` : "Not affixed.";
+    const sketches = s.seen.map((id) => {
+      const f = this.face(id)!;
+      const held = id === s.hand;
+      const at = leaseOf(this.game, s, id);
+      return `<button type="button" class="sketch-btn" data-action="hand" data-id="${esc(id)}" data-key="hand-${esc(id)}" aria-pressed="${held}"
+        aria-label="${held ? "Holding" : "Pick up"} ${esc(this.faceAlt(f))}${at ? `, affixed to line ${this.lineNo(at)}` : ""}">${this.photo(f, "mini")}${at ? `<span class="sk-line" aria-hidden="true">${this.lineNo(at)}</span>` : ""}</button>`;
+    }).join("");
+    this.strip.innerHTML = `
+      <div class="in-hand">
+        ${hf ? `<span class="clipped">${this.photo(hf, "held")}</span>` : `<span class="clipped empty" aria-hidden="true"></span>`}
+        <div class="strip-text">
+          <p class="type-label">${hf ? "In hand" : "Sketches"}</p>
+          <p class="strip-note">${note}</p>
+        </div>
       </div>
-      <div class="body">
-        <nav class="jump" aria-label="Form sections">${jump}</nav>
-        <header>
-          <h1>${esc(this.game.title)}</h1>
-          <p class="message" role="status">${esc(this.message)}</p>
-        </header>
-        ${section(0, `<p class="hint">Which face is each tenant. Lines confirm three at a time.</p>`,
-          `<ul>${this.game.people.map((p) => this.leaseRow(p)).join("")}</ul>
-          <p class="sign">Countersigned, lessor: <svg viewBox="0 0 120 30" width="120" height="30" aria-label="an illegible signature"><path d="M4 22 C14 2 20 30 30 14 S42 6 46 20 S60 26 64 10 S80 4 82 20 S100 24 116 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></p>`)}
-        ${section(1, `<p class="hint">Who caused each item. A chapter confirms when all its causes are right.</p>`, this.damage())}
-        ${section(2, `<p class="hint">Relationship disclosure: every relationship between tenants during the lease. A row confirms when every part is right. Prototype: chapters 4 to 6 are not built, so most rows cannot be worked out yet.</p>`,
-          `<ol class="rows">${this.scheduleC()}</ol>`)}
-        ${section(3, `<p class="hint">Which household each tenant left in. A household confirms when its whole membership is right.</p>`,
-          `<ul>${this.game.people.map((p) => this.forwardRow(p, letters)).join("")}</ul>`)}
-        ${section(4, "", `<ul>${this.closing()}</ul>`)}
+      <div class="strip-tools">
+        ${s.seen.length ? `<div class="sketches" role="group" aria-label="Sketches">${sketches}</div>` : ""}
+        ${hf ? `<button type="button" class="btn-quiet put-down" data-action="drop-hand" data-key="drop-hand">Put down</button>` : ""}
+        <button type="button" class="btn sheet-toggle" data-action="toggle-sheet" data-key="toggle-sheet" aria-expanded="${this.open}" aria-controls="nb-paper">${this.open ? "Close file" : "Open file"}</button>
       </div>`;
-    const body = this.host.querySelector(".body")!;
-    body.scrollTop = scroll;
-    // Re-rendering replaces the DOM; keep keyboard focus where it was.
-    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  }
+
+  private renderTabs(): void {
+    const pr = progress(this.game, this.state);
+    this.tabs.setAttribute("aria-orientation", this.phone.matches ? "horizontal" : "vertical");
+    this.tabs.innerHTML = TABS.map((t) => {
+      const p = pr[t.id];
+      const sel = t.id === this.tab;
+      const text = p.sealed ? "sealed" : p.total === null ? `${p.ink} filed` : `${p.ink}/${p.total}`;
+      const sr = p.sealed ? "sealed" : p.total === null
+        ? `${p.ink} line${p.ink === 1 ? "" : "s"} filed, ${p.pencil} pencilled${p.complete ? ", filed in full" : ""}`
+        : `${p.ink} of ${p.total} confirmed, ${p.pencil} pencilled`;
+      const w = (n: number): number => (p.total ? Math.round((n / p.total) * 100) : 0);
+      const meter = p.sealed ? "" : p.total === null
+        ? `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${p.complete ? 100 : 0}%"></span><span class="m-pencil" style="width:${p.complete ? 0 : p.pencil ? 100 : 0}%"></span></span>`
+        : `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${w(p.ink)}%"></span><span class="m-pencil" style="width:${w(p.pencil)}%"></span></span>`;
+      return `<button type="button" role="tab" id="tab-${t.id}" class="tab${sel ? " sel" : ""}${p.sealed ? " sealed" : ""}${p.complete ? " done" : ""}"
+        aria-selected="${sel}" aria-controls="nb-panel" tabindex="${sel ? 0 : -1}" data-action="tab" data-id="${t.id}" data-key="tab-${t.id}"
+        aria-label="${t.id}, ${t.long}: ${sr}">
+        <span class="tab-letter" aria-hidden="true">${t.id}</span><span class="tab-word" aria-hidden="true">${t.word}</span>
+        <span class="tab-count" aria-hidden="true">${text}</span>${meter}
+      </button>`;
+    }).join("");
+  }
+
+  private renderPanel(): void {
+    const top = this.paper.scrollTop;
+    const body = { A: () => this.panelA(), B: () => this.panelB(), C: () => this.panelC(), D: () => this.panelD(), E: () => this.panelE() }[this.tab]();
+    this.paper.innerHTML = `<div role="tabpanel" id="nb-panel" class="panel panel-${this.tab}" aria-labelledby="tab-${this.tab}">${body}
+      <p class="void-line"><button type="button" class="void-btn" data-action="reset" data-key="reset">Void this file</button></p></div>`;
+    if (this.tab === "C") this.fillRing();
+    this.paper.scrollTop = top;
+  }
+
+  private formHead(ref: string, title: string, small: string): string {
+    return `<header class="form-head">
+      <p class="form-ref">PARADIDDLE PROPERTIES LTD &middot; MOVE-OUT FILE &middot; ${esc(ref)}</p>
+      <h2 class="form-title" id="panel-title" tabindex="-1">${title}</h2>
+      ${small ? `<p class="small-print">${small}</p>` : ""}
+    </header>`;
+  }
+
+  // ---------------------------------------------------------------- A. Lease
+
+  private panelA(): string {
+    const hf = this.face(this.state.hand);
+    const rows = this.game.people.map((p, i) => {
+      const f = this.face(this.state.lease[p.id]);
+      const locked = this.has(`lease:${p.id}`);
+      const label = `Likeness for line ${i + 1}, ${p.name}: ${f ? this.faceAlt(f) : "blank"}${locked ? ", verified" : f ? ", pencilled" : ""}.${locked ? "" : hf ? " Affix the sketch in hand." : " Choose a sketch."}`;
+      const inner = f ? this.photo(f, locked ? "inked" : "pencil") : `<span class="photo-box">${hf ? "Affix sketch in hand" : "Affix likeness"}</span>`;
+      return `<li class="lease-line${locked ? " locked" : f ? " pencilled" : ""}">
+        <span class="ln" aria-hidden="true">${i + 1}.</span>
+        <span class="party"><span class="typed party-name">${esc(p.name.toUpperCase())}</span><span class="moved">took possession ${esc(p.movedIn)}</span></span>
+        <button type="button" class="likeness${hf && !locked ? " ready" : ""}" data-action="lease-slot" data-id="${esc(p.id)}" data-key="lease-${esc(p.id)}" aria-label="${esc(label)}"${locked ? ` aria-disabled="true"` : ""}>${inner}</button>
+        ${locked ? stamp("Verified", "s-verified", this.fresh.has(`lease:${p.id}`)) : ""}
+      </li>`;
+    }).join("");
+    return this.formHead("SCHEDULE A", "Parties to the tenancy",
+      "Affix a likeness of each party in the box provided. Likenesses need not be flattering. Entries are verified in batches of three, for reasons of administrative efficiency.") +
+      `<ol class="lease" aria-label="Lease lines">${rows}</ol>
+      <footer class="lease-foot">
+        <span class="small-print">Countersigned for the lessor</span>
+        <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M4 28 C 20 4, 26 40, 40 20 S 60 6, 64 26 S 84 34, 92 14 C 98 4, 104 34, 116 22 S 140 18, 156 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="small-print">Paradiddle Properties Ltd</span>
+      </footer>`;
+  }
+
+  // ---------------------------------------------------------------- B. Damage
+
+  private panelB(): string {
+    const g = this.game;
+    const s = this.state;
+    const handOn = this.handTenant();
+    const jump = g.chapters.map((c, n) => {
+      const stamped = this.has(`damage:${c.items[0].id}`);
+      const open = chapterOpen(g, s, n);
+      const cur = c.items.some((i) => i.id === s.current);
+      const name = c.epilogue ? "Epilogue" : `Incident ${n + 1}`;
+      const sr = `${name}${stamped ? ", assessed" : !open ? ", sealed" : ""}${cur ? ", now viewing" : ""}`;
+      return `<button type="button" class="jump${stamped ? " stamped" : ""}${open ? "" : " sealed"}${cur ? " cur" : ""}" data-action="jump" data-id="${n}" data-key="jump-${n}" aria-label="Go to ${sr}"><span aria-hidden="true">${c.epilogue ? "Ep." : n + 1}</span></button>`;
+    }).join("");
+    const chapters = g.chapters.map((c, n) => {
+      const stamped = this.has(`damage:${c.items[0].id}`);
+      const open = chapterOpen(g, s, n);
+      const list = c.items.map((it, k) => this.itemRow(it, k, stamped, handOn)).join("");
+      const name = c.epilogue ? "Epilogue" : `Incident ${n + 1}`;
+      return `<section class="chapter${stamped ? " stamped" : ""}${open ? "" : " sealed"}" id="ch-${n}" aria-labelledby="chh-${n}">
+        <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
+        ${stamped ? stamp("Assessed", "s-assessed", this.fresh.has(`damage:${c.items[0].id}`)) : ""}
+        ${open ? "" : `<p class="sealed-note">Sealed pending inspection of ${n === 4 ? "incidents 1 to 4" : "the incident above"}.</p>`}
+        <ol class="items">${list}</ol>
+      </section>`;
+    }).join("");
+    return this.formHead("SCHEDULE B", "Condition report",
+      "Attribute each item to one party. An incident is assessed only when every item in it is attributed correctly.") +
+      `<nav class="chapter-jump" aria-label="Jump to incident">${jump}</nav>${chapters}`;
+  }
+
+  private itemRow(it: Item, k: number, stamped: boolean, handOn: Id | null): string {
+    const s = this.state;
+    const cur = it.id === s.current;
+    const acc = access(this.game, s, it.id);
+    const val = s.damage[it.id];
+    const fillable = causeOpen(this.game, s, it.id);
+    const no = itemNo(it.id);
+    const word = cur ? "Viewing" : acc === "open" ? "See it" : acc === "later" ? "Later" : "Sealed";
+    const why = acc === "later" ? `, after item ${itemNo(this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : acc === "sealed" ? ", sealed" : "";
+    const ready = fillable && handOn ? " ready" : "";
+    const blank = !fillable && !val ? `<span class="blank-hint">${stamped ? "" : "sealed"}</span>`
+      : val ? this.partyText(val) : `<span class="blank-hint">${handOn ? "enter sketch in hand" : "fill in"}</span>`;
+    return `<li class="item${cur ? " current" : ""}${stamped ? " locked inked" : ""}" id="item-${esc(it.id)}">
+      ${cur ? `<span class="here-flag" aria-hidden="true">Viewing</span>` : ""}
+      <div class="item-top">
+        <span class="no typed">No.&nbsp;${esc(no)}</span>
+        <span class="what typed">${esc(it.item)}.</span>
+        <button type="button" class="see${cur ? " on" : ""}" data-action="view" data-id="${esc(it.id)}" data-key="view-${esc(it.id)}"
+          aria-label="${cur ? "Now viewing" : "See the moment"}: item ${esc(no)}, ${esc(it.item)}${why}"${acc === "open" && !cur ? "" : ` aria-disabled="true"`}${cur ? ` aria-current="true"` : ""}>${eye}<span>${word}</span></button>
+      </div>
+      <div class="cause-row">
+        <span class="lbl typed">Caused by</span>
+        <button type="button" class="blank-line${val ? (stamped ? " inked" : " pencil") : ""}${ready}" data-action="cause-slot" data-id="${esc(it.id)}" data-key="cause-${esc(it.id)}"
+          aria-label="Item ${esc(no)}, caused by: ${esc(val ? this.causeLabel(val) : "blank")}${stamped ? ", assessed" : !fillable ? ", sealed" : handOn ? ". Enter the party for the sketch in hand." : ""}"${fillable ? "" : ` aria-disabled="true"`}>${blank}</button>
+      </div>
+    </li>`;
+  }
+
+  // ---------------------------------------------------------------- C. Schedule C
+
+  private panelC(): string {
+    const s = this.state;
+    const sheet = this.has(SHEET_C);
+    const reg = s.lines.map((l) => {
+      const locked = this.has(lineKey(l));
+      const [A, B] = [this.person(l.a)!, this.person(l.b)!];
+      const rest = this.lineSummary(l);
+      const key = `${l.a}|${l.b}`;
+      return `<li class="reg-row${locked ? " locked" : ""}">
+        <button type="button" class="reg-btn" data-action="line" data-id="${esc(key)}" data-key="reg-${esc(key)}"
+          aria-label="Line between ${esc(A.name)} and ${esc(B.name)}: ${esc(rest)}${locked ? ", filed" : ""}.">
+          <span class="reg-text" aria-hidden="true"><span class="typed">${esc(A.name.toUpperCase())} &mdash; ${esc(B.name.toUpperCase())}</span> <span class="${locked ? "inked-text" : "hand-write"}">${esc(rest)}</span></span>
+        </button>${locked ? stamp("Filed", "s-filed s-small", this.fresh.has(lineKey(l))) : ""}
+      </li>`;
+    }).join("");
+    const status = this.status.C ?? (sheet ? "" : "Draw a line from one party to another, or select each in turn. Select a line to describe it.");
+    return this.formHead("SCHEDULE C", "Relationship disclosure",
+      "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the tenancy. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
+      `<p class="web-status" aria-live="polite">${esc(status)}</p>
+      <div class="ring-wrap">
+        <div class="ring" data-ring></div>
+        ${sheet ? stamp("Filed in full", "s-sheet", this.fresh.has(SHEET_C)) : ""}
+      </div>
+      <div class="legend" aria-label="Key to line styles">
+        <span>${sample("married")} married</span><span>${sample("partners")} partners</span><span>${sample("undeclared")} undeclared</span>
+        <span><svg class="sample" viewBox="0 0 44 12" aria-hidden="true"><g class="strokes"><line x1="2" y1="6" x2="16" y2="6"/><line x1="28" y1="6" x2="42" y2="6"/></g><line class="snip" x1="16" y1="1" x2="16" y2="11"/><line class="snip" x1="28" y1="1" x2="28" y2="11"/></svg> ended; the numbered tag (Schedule C-2) is on the side of the party who ended it</span>
+      </div>
+      <h3 class="sub-head typed">Register of lines <span class="small-print">(${s.lines.length} entered)</span></h3>
+      ${reg ? `<ol class="register">${reg}</ol>` : `<p class="small-print">No lines entered.</p>`}
+      <details class="methods-ref">
+        <summary class="typed">Schedule C-2: Recognised methods of ending</summary>
+        <ol>${HOWS.map((m) => `<li>${esc(m[0].toUpperCase() + m.slice(1))}.</li>`).join("")}</ol>
+      </details>`;
+  }
+
+  private lineSummary(l: Line): string {
+    const kind = KINDS.find(([k]) => k === l.kind)?.[0] ?? "kind not entered";
+    const out = l.ended === false ? "continuing" : l.ended
+      ? `ended${l.by ? ` by ${this.person(l.by)!.name}` : ""}${l.how !== null ? `, method ${l.how + 1}` : ""}`
+      : "outcome not entered";
+    return `${kind} · ${out}`;
+  }
+
+  /** Lay the ring out for the sheet's current width and draw it. */
+  private fillRing(): void {
+    const el = this.paper.querySelector<HTMLElement>("[data-ring]");
+    if (!el) return;
+    const width = el.clientWidth;
+    if (!width) return;
+    const g = this.game;
+    this.ring = ringLayout(width, g.people.map((p) => p.name), TYPE_FONT);
+    const L = this.ring;
+    const s = this.state;
+    const sheet = this.has(SHEET_C);
+    const lines = s.lines.map((l) => this.lineSvg(l, L, this.lineNo(l.a) - 1, this.lineNo(l.b) - 1)).join("");
+    const labels = g.people.map((p, i) => {
+      const n = L.nodes[i];
+      return `<text class="node-label" x="${n.lx.toFixed(1)}" y="${n.ly.toFixed(1)}" text-anchor="${n.anchor}" style="font-size:${L.font}px">${esc(p.name)}</text>`;
+    }).join("");
+    const nodes = g.people.map((p, i) => {
+      const n = L.nodes[i];
+      const f = this.face(s.lease[p.id]);
+      const pend = this.pending === p.id;
+      const count = s.lines.filter((l) => l.a === p.id || l.b === p.id).length;
+      const hint = sheet ? "" : pend ? " Selected. Select again to cancel." : this.pending ? ` Select to draw a line from ${this.person(this.pending)!.name} to here.` : " Select to start a line.";
+      return `<button type="button" class="node${pend ? " pending" : ""}${f ? " has-face" : ""}" data-action="node" data-id="${esc(p.id)}" data-key="node-${esc(p.id)}"
+        style="left:${(n.x - L.r).toFixed(1)}px;top:${(n.y - L.r).toFixed(1)}px;width:${2 * L.r}px;height:${2 * L.r}px"
+        aria-label="${esc(p.name)}, line ${i + 1}${f ? `, ${esc(this.faceAlt(f))}` : ""}, ${count} line${count === 1 ? "" : "s"} drawn.${hint}"${pend ? ` aria-pressed="true"` : ""}${sheet ? ` aria-disabled="true"` : ""}>
+        ${f ? `<img src="${sketch(f)}" alt="" draggable="false">` : `<span class="node-no" aria-hidden="true">${i + 1}</span>`}
+      </button>`;
+    }).join("");
+    const active = document.activeElement as HTMLElement | null;
+    const key = active && el.contains(active) ? active.dataset.key : undefined;
+    el.style.height = `${L.h}px`;
+    el.innerHTML = `<svg class="web" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}" aria-hidden="true">
+        <g class="lines">${lines}</g>
+        <line class="temp" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/>
+        <g class="labels">${labels}</g>
+      </svg>${nodes}`;
+    if (key) el.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus({ preventScroll: true });
+  }
+
+  private lineSvg(l: Line, L: RingLayout, i: number, j: number): string {
+    const A = L.nodes[i];
+    const B = L.nodes[j];
+    const c = bow(L, i, j);
+    const at = (t: number): Pt => quad(A, c, B, t);
+    const slope = (t: number): Pt => {
+      const x = 2 * (1 - t) * (c.x - A.x) + 2 * t * (B.x - c.x);
+      const y = 2 * (1 - t) * (c.y - A.y) + 2 * t * (B.y - c.y);
+      const k = Math.hypot(x, y) || 1;
+      return { x: x / k, y: y / k };
+    };
+    // Trim the curve where it leaves each node, and measure it.
+    const samples = 64;
+    let t0 = 0;
+    let t1 = 1;
+    for (let k = 0; k <= samples; k++) {
+      const t = k / samples;
+      const p = at(t);
+      if (Math.hypot(p.x - A.x, p.y - A.y) <= L.r + 3) t0 = t;
+      if (t1 === 1 && Math.hypot(p.x - B.x, p.y - B.y) <= L.r + 3) t1 = t;
+    }
+    let length = 0;
+    for (let k = 1; k <= samples; k++) {
+      const p = at(t0 + ((t1 - t0) * (k - 1)) / samples);
+      const q = at(t0 + ((t1 - t0) * k) / samples);
+      length += Math.hypot(q.x - p.x, q.y - p.y);
+    }
+    const f = (v: number): string => v.toFixed(1);
+    const poly = (from: number, to: number, o: number): string => {
+      const pts: string[] = [];
+      for (let k = 0; k <= 24; k++) {
+        const t = from + ((to - from) * k) / 24;
+        const p = at(t);
+        const d = slope(t);
+        pts.push(`${f(p.x - d.y * o)},${f(p.y + d.x * o)}`);
+      }
+      return `<polyline points="${pts.join(" ")}"/>`;
+    };
+    const ended = l.ended === true;
+    const tm = (t0 + t1) / 2;
+    const gap = (8 / Math.max(length, 1)) * (t1 - t0);
+    let body = "";
+    for (const o of l.kind === "married" ? [-3.2, 3.2] : [0]) {
+      body += ended ? poly(t0, tm - gap, o) + poly(tm + gap, t1, o) : poly(t0, t1, o);
+    }
+    let marks = "";
+    if (ended) {
+      for (const t of [tm - gap, tm + gap]) {
+        const p = at(t);
+        const d = slope(t);
+        marks += `<line class="snip" x1="${f(p.x + d.y * 8)}" y1="${f(p.y - d.x * 8)}" x2="${f(p.x - d.y * 8)}" y2="${f(p.y + d.x * 8)}"/>`;
+      }
+      if (l.by) {
+        const b = at(l.by === l.a ? t0 + (t1 - t0) * 0.24 : t1 - (t1 - t0) * 0.24);
+        marks += `<g class="badge"><circle cx="${f(b.x)}" cy="${f(b.y)}" r="9.5"/><text x="${f(b.x)}" y="${f(b.y + 4)}" text-anchor="middle">${l.how === null ? "?" : l.how + 1}</text></g>`;
+      }
+    }
+    const locked = this.has(lineKey(l));
+    const sel = this.slip?.kind === "line" && this.slip.a === l.a && this.slip.b === l.b ? " selected" : "";
+    const s = at(t0);
+    const e = at(t1);
+    return `<g class="rel k-${l.kind ?? "unknown"}${locked ? " ink" : " pencil"}${sel}">
+      <path class="hit" data-line="${esc(`${l.a}|${l.b}`)}" d="M${f(s.x)} ${f(s.y)} Q${f(c.x)} ${f(c.y)} ${f(e.x)} ${f(e.y)}"/>
+      <g class="strokes">${body}</g>${marks}</g>`;
+  }
+
+  private nodeTap(id: Id): void {
+    if (this.has(SHEET_C)) return;
+    const name = this.person(id)!.name;
+    if (!this.pending) {
+      this.pending = id;
+      this.status.C = `From ${name}. Select the other party.`;
+    } else if (this.pending === id) {
+      this.pending = null;
+      this.status.C = "Cancelled.";
+    } else {
+      const a = this.pending;
+      this.pending = null;
+      this.connect(a, id);
+      return;
+    }
+    this.render();
+  }
+
+  private connect(a: Id, b: Id): void {
+    const existed = findLine(this.game, this.state, a, b);
+    const line = drawLine(this.game, this.state, a, b);
+    if (!line) return;
+    this.status.C = existed
+      ? `${this.person(a)!.name} and ${this.person(b)!.name} already have a line.`
+      : `Line entered: ${this.person(line.a)!.name} and ${this.person(line.b)!.name}.`;
+    this.openSlip({ kind: "line", a: line.a, b: line.b }, `node-${b}`);
+    if (!existed) this.changed();
+  }
+
+  private nodeAt(x: number, y: number): Id | null {
+    const L = this.ring;
+    if (!L) return null;
+    const i = L.nodes.findIndex((n) => Math.hypot(n.x - x, n.y - y) <= L.r + 8);
+    return i < 0 ? null : this.game.people[i].id;
+  }
+
+  private onPointerDown(e: PointerEvent): void {
+    const node = (e.target as Element).closest<HTMLElement>(".node");
+    if (!node || e.button > 0 || this.has(SHEET_C)) return;
+    this.drag = { from: node.dataset.id!, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+  }
+
+  private onPointerMove(e: PointerEvent): void {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    const ring = this.paper.querySelector<HTMLElement>("[data-ring]");
+    if (!ring || !this.ring) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) {
+      d.moved = true;
+      ring.setPointerCapture(e.pointerId);
+    }
+    if (!d.moved) return;
+    const box = ring.getBoundingClientRect();
+    const x = e.clientX - box.left;
+    const y = e.clientY - box.top;
+    const a = this.ring.nodes[this.lineNo(d.from) - 1];
+    const t = ring.querySelector("line.temp")!;
+    t.setAttribute("x1", String(a.x));
+    t.setAttribute("y1", String(a.y));
+    t.setAttribute("x2", String(x));
+    t.setAttribute("y2", String(y));
+    t.setAttribute("visibility", "visible");
+    const target = this.nodeAt(x, y);
+    ring.querySelectorAll<HTMLElement>(".node").forEach((n) => n.classList.toggle("target", n.dataset.id === target && target !== d.from));
+  }
+
+  private onPointerUp(e: PointerEvent): void {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.endDrag();
+    if (!d.moved) return; // a tap: the click handler takes it
+    this.suppressClick = performance.now() + 500;
+    const ring = this.paper.querySelector<HTMLElement>("[data-ring]");
+    if (!ring) return;
+    const box = ring.getBoundingClientRect();
+    const target = this.nodeAt(e.clientX - box.left, e.clientY - box.top);
+    if (target && target !== d.from) {
+      this.pending = null;
+      this.connect(d.from, target);
+    } else {
+      this.status.C = "No line drawn.";
+      this.render();
+    }
+  }
+
+  private endDrag(): void {
+    this.drag = null;
+    const ring = this.paper.querySelector<HTMLElement>("[data-ring]");
+    ring?.querySelector("line.temp")?.setAttribute("visibility", "hidden");
+    ring?.querySelectorAll(".node.target").forEach((n) => n.classList.remove("target"));
+  }
+
+  // ---------------------------------------------------------------- D. Forwarding
+
+  private panelD(): string {
+    const s = this.state;
+    const handOn = this.handTenant();
+    const picked = this.picked ?? (handOn && !this.has(`forward:${handOn}`) ? handOn : null);
+    const chip = (id: Id): string => {
+      const p = this.person(id)!;
+      const locked = this.has(`forward:${id}`);
+      const on = picked === id;
+      return `<button type="button" class="chip${on ? " picked" : ""}${locked ? " inked" : ""}" data-action="tenant" data-id="${esc(id)}" data-key="chip-${esc(id)}"
+        aria-pressed="${on}" aria-label="${esc(p.name)}${locked ? ", forwarded" : on ? ", picked up" : ""}"${locked ? ` aria-disabled="true"` : ""}>${this.photo(this.face(s.lease[id]), "mini")}<span class="typed">${esc(p.name)}</span></button>`;
+    };
+    const tray = this.game.people.filter((p) => !s.household[p.id]).map((p) => chip(p.id)).join("");
+    const used = LETTERS.filter((L) => this.game.people.some((p) => s.household[p.id] === L));
+    const fresh = freeLetters(this.game, s).find((L) => !used.includes(L));
+    const pp = this.person(picked);
+    const env = [...used, ...(fresh ? [fresh] : [])].map((L) => {
+      const members = this.game.people.filter((p) => s.household[p.id] === L);
+      const locked = members.length > 0 && members.every((p) => this.has(`forward:${p.id}`));
+      const canDrop = pp && !locked && s.household[pp.id] !== L;
+      return `<section class="envelope${locked ? " locked" : ""}${members.length ? "" : " fresh"}" aria-labelledby="env-${L}">
+        <h3 class="env-head typed" id="env-${L}">${members.length ? "Household" : "New household"} ${L}</h3>
+        <div class="env-body">${members.map((p) => chip(p.id)).join("") || `<span class="small-print">Empty envelope</span>`}</div>
+        ${canDrop ? `<button type="button" class="drop" data-action="place" data-id="${L}" data-key="place-${L}">Put ${esc(pp.name)} in ${L}</button>` : ""}
+        ${locked ? stamp("Forwarded", "s-forwarded", members.some((p) => this.fresh.has(`forward:${p.id}`))) : ""}
+      </section>`;
+    }).join("");
+    const back = pp && s.household[pp.id] ? `<button type="button" class="drop" data-action="place" data-id="" data-key="place-tray">Back to the tray</button>` : "";
+    const status = this.status.D ?? (pp ? `Holding ${pp.name}. Choose an envelope.` : "Select a tenant, then an envelope.");
+    return this.formHead("SCHEDULE D", "Forwarding addresses",
+      "Group the tenants by the household they left in. Post is forwarded to the household, not the person. A household is forwarded when its membership is complete and correct.") +
+      `<p class="web-status" aria-live="polite">${esc(status)}</p>
+      <section class="tray" aria-labelledby="tray-h"><h3 class="env-head typed" id="tray-h">Not yet forwarded</h3><div class="env-body">${tray || `<span class="small-print">Every tenant is in an envelope.</span>`}</div>${back}</section>
+      <div class="envelopes">${env}</div>`;
+  }
+
+  // ---------------------------------------------------------------- E. Closing
+
+  private panelE(): string {
+    const g = this.game;
+    if (!closingReadable(g, this.state)) {
+      const pr = progress(g, this.state);
+      const bars = (q: string): string => q.split(" ").map((w) => `<span class="bar" style="width:${(w.length * 0.6).toFixed(1)}em"></span>`).join("");
+      return this.formHead("SCHEDULE E", "Closing declarations",
+        `This page is released when Schedules A and B are complete. A: ${pr.A.ink} of ${pr.A.total} verified. B: ${pr.B.ink} of ${pr.B.total} assessed.`) +
+        `<ol class="closing redacted" aria-label="Three questions, sealed">${g.closing.map((q) => `<li><span class="bars" aria-hidden="true">${bars(q.question)}</span><span class="sr">Sealed.</span></li>`).join("")}</ol>`;
+    }
+    const locked = this.has(`closing:${g.closing[0].id}`);
+    const handOn = this.handTenant();
+    const qs = g.closing.map((q) => {
+      const slots = q.answer.map((_, k) => {
+        const v = this.state.closing[q.id][k] ?? null;
+        return `<button type="button" class="blank-line${v ? (locked ? " inked" : " pencil") : ""}${!locked && handOn ? " ready" : ""}" data-action="closing-slot" data-id="${esc(q.id)}" data-n="${k}" data-key="cl-${esc(q.id)}-${k}"
+          aria-label="${esc(q.question)}${q.answer.length > 1 ? `, ${k + 1} of ${q.answer.length}` : ""}: ${v ? esc(this.person(v)!.name) : "blank"}"${locked ? ` aria-disabled="true"` : ""}>${v ? this.partyText(v) : `<span class="blank-hint">${handOn ? "enter sketch in hand" : "fill in"}</span>`}</button>`;
+      }).join("");
+      return `<li class="q"><p class="typed">${esc(q.question)}:</p><div class="q-slots">${slots}</div></li>`;
+    }).join("");
+    return this.formHead("SCHEDULE E", "Closing declarations", "Answer all three. They are checked together.") +
+      `<ol class="closing">${qs}</ol>${locked ? stamp("So declared", "s-declared", this.fresh.has(`closing:${g.closing[0].id}`)) : ""}`;
+  }
+
+  // ---------------------------------------------------------------- slips
+
+  private openSlip(slip: Slip, returnKey: string | null): void {
+    this.slip = slip;
+    this.slipReturn = returnKey;
+    this.dialog.innerHTML = this.slipHtml();
+    if (!this.dialog.open) this.dialog.showModal();
+    const first = this.dialog.querySelector<HTMLElement>("[aria-pressed='true']:not(:disabled)") ??
+      this.dialog.querySelector<HTMLElement>("button:not(:disabled)");
+    first?.focus();
+    if (this.tab === "C") this.fillRing();
+  }
+
+  private refreshSlip(): void {
+    if (!this.slip || !this.dialog.open) return;
+    const key = (document.activeElement as HTMLElement | null)?.dataset.key;
+    const top = this.dialog.scrollTop;
+    this.dialog.innerHTML = this.slipHtml();
+    this.dialog.scrollTop = top;
+    const el = key ? this.dialog.querySelector<HTMLElement>(`[data-key="${key}"]`) : null;
+    (el ?? this.dialog.querySelector<HTMLElement>("button:not(:disabled)"))?.focus({ preventScroll: true });
+  }
+
+  private closeSlip(): void {
+    if (this.dialog.open) this.dialog.close();
+    else this.afterSlipClosed();
+  }
+
+  private afterSlipClosed(): void {
+    if (!this.slip) return;
+    this.slip = null;
+    const back = this.slipReturn;
+    this.slipReturn = null;
+    this.render();
+    if (back) this.host.querySelector<HTMLElement>(`.board [data-key="${back}"]`)?.focus({ preventScroll: true });
+  }
+
+  private slipHead(title: string, sub: string): string {
+    return `<div class="slip-clip" aria-hidden="true"></div><header class="slip-head"><h2 id="slip-title" class="typed">${title}</h2>${sub ? `<p class="small-print">${sub}</p>` : ""}</header>`;
+  }
+  private slipFoot(extra = ""): string {
+    return `<footer class="slip-foot">${extra}<button type="button" class="btn" data-action="close-slip" data-key="close-slip">Done</button></footer>`;
+  }
+
+  /** A grid of the twelve lease lines, each with its likeness if affixed. */
+  private tenantGrid(action: string, id: string, chosen: Id | null, extra = ""): string {
+    const hand = this.state.hand;
+    return `<div class="pick-grid tenants">${this.game.people.map((p) => {
+      const f = this.face(this.state.lease[p.id]);
+      const inHand = !!hand && this.state.lease[p.id] === hand;
+      return `<button type="button" class="pick${inHand ? " in-hand" : ""}" data-action="${action}" data-id="${esc(id)}" data-val="${esc(p.id)}" ${extra} data-key="pk-${esc(p.id)}" aria-pressed="${chosen === p.id}"
+        aria-label="${esc(p.name)}${f ? `, ${esc(this.faceAlt(f))}` : ", no likeness"}${inHand ? ", the sketch in hand" : ""}">${this.photo(f, "mini")}<span class="typed">${esc(p.name)}</span>${inHand ? `<span class="tag">in hand</span>` : ""}</button>`;
+    }).join("")}</div>`;
+  }
+
+  private slipHtml(): string {
+    const slip = this.slip;
+    if (!slip) return "";
+    const g = this.game;
+    const s = this.state;
+    switch (slip.kind) {
+      case "face": {
+        const p = this.person(slip.person)!;
+        const taken = new Set(g.people.filter((q) => this.has(`lease:${q.id}`)).map((q) => s.lease[q.id]));
+        const fs = s.seen.map((id) => this.face(id)!).filter((f) => !f.cat && !taken.has(f.id));
+        const grid = fs.map((f) => {
+          const on = s.lease[p.id] === f.id;
+          const other = g.people.find((q) => q.id !== p.id && s.lease[q.id] === f.id);
+          return `<button type="button" class="pick face-pick" data-action="pick-face" data-id="${esc(p.id)}" data-val="${esc(f.id)}" data-key="pf-${esc(f.id)}" aria-pressed="${on}"
+            aria-label="${esc(this.faceAlt(f))}${other ? `, pencilled on line ${this.lineNo(other.id)}; choosing it moves it here` : ""}${s.hand === f.id ? ", in hand" : ""}">
+            ${this.photo(f)}${other ? `<span class="tag">line ${this.lineNo(other.id)}</span>` : s.hand === f.id ? `<span class="tag">in hand</span>` : ""}</button>`;
+        }).join("");
+        return this.slipHead("Affix a likeness", `Line ${this.lineNo(p.id)}: ${esc(p.name.toUpperCase())}, took possession ${esc(p.movedIn)}.`) +
+          (grid ? `<div class="pick-grid faces">${grid}</div>` : `<p class="small-print slip-empty">No sketches on file.</p>`) +
+          this.slipFoot(s.lease[p.id] ? `<button type="button" class="btn-quiet" data-action="pick-face" data-id="${esc(p.id)}" data-val="" data-key="pf-none">Leave blank</button>` : "");
+      }
+      case "cause": {
+        const it = items(g).find((i) => i.id === slip.item)!;
+        const v = s.damage[it.id];
+        return this.slipHead("Caused by", `No. ${esc(itemNo(it.id))}: ${esc(it.item)}. One party only.`) +
+          `<h3 class="slip-sub typed">A tenant</h3>${this.tenantGrid("set-cause", it.id, v)}
+          <h3 class="slip-sub typed">Or</h3><div class="pick-grid others">${OTHER_CAUSES.map(([id, label]) =>
+            `<button type="button" class="pick other" data-action="set-cause" data-id="${esc(it.id)}" data-val="${id}" data-key="pk-${id}" aria-pressed="${v === id}"><span class="tickbox" aria-hidden="true"></span><span class="typed">${esc(label[0].toUpperCase() + label.slice(1))}</span></button>`).join("")}</div>` +
+          this.slipFoot(v ? `<button type="button" class="btn-quiet" data-action="set-cause" data-id="${esc(it.id)}" data-val="" data-key="pk-none">Leave blank</button>` : "");
+      }
+      case "closing": {
+        const q = g.closing.find((x) => x.id === slip.q)!;
+        return this.slipHead(esc(q.question), q.answer.length > 1 ? `Name ${slip.n + 1} of ${q.answer.length}.` : "") +
+          this.tenantGrid("set-closing", q.id, s.closing[q.id][slip.n] ?? null, `data-n="${slip.n}"`) +
+          this.slipFoot(s.closing[q.id][slip.n] ? `<button type="button" class="btn-quiet" data-action="set-closing" data-id="${esc(q.id)}" data-n="${slip.n}" data-val="" data-key="pk-none">Leave blank</button>` : "");
+      }
+      case "line": return this.lineSlip(slip.a, slip.b);
+      case "reset":
+        return this.slipHead("Void this file", "Every entry, sketch and stamp in this file will be struck out, and the file started again. This cannot be undone.") +
+          `<footer class="slip-foot"><button type="button" class="btn-quiet danger" data-action="reset-confirm" data-key="reset-confirm">Void file</button><button type="button" class="btn" data-action="close-slip" data-key="close-slip">Keep file</button></footer>`;
+    }
+  }
+
+  private lineSlip(a: Id, b: Id): string {
+    const l = findLine(this.game, this.state, a, b);
+    if (!l) return "";
+    const A = this.person(l.a)!;
+    const B = this.person(l.b)!;
+    const fa = this.face(this.state.lease[A.id]);
+    const fb = this.face(this.state.lease[B.id]);
+    const locked = this.has(lineKey(l));
+    const dis = locked ? " disabled" : "";
+    const id = `${l.a}|${l.b}`;
+    const choice = (action: string, val: string, on: boolean, inner: string, key: string): string =>
+      `<button type="button" class="choice" data-action="${action}" data-id="${esc(id)}" data-val="${esc(val)}" data-key="${key}" aria-pressed="${on}"${dis}>${inner}</button>`;
+    const kinds = KINDS.map(([k, label]) => choice("line-kind", k, l.kind === k, `${sample(k)}<span>${esc(label[0].toUpperCase() + label.slice(1))}</span>`, `lk-${k}`)).join("");
+    const outs = choice("line-out", "continuing", l.ended === false, "<span>Continuing</span>", "lo-c") +
+      choice("line-out", "ended", l.ended === true, "<span>Ended</span>", "lo-e");
+    const by = [A, B].map((p) => choice("line-by", p.id, l.by === p.id, `${this.photo(this.face(this.state.lease[p.id]), "mini")}<span>By ${esc(p.name)}</span>`, `lb-${p.id}`)).join("");
+    const hows = HOWS.map((m, i) => `<li>${choice("line-how", String(i), l.how === i, `<span class="m-no" aria-hidden="true">${i + 1}</span><span>${esc(m[0].toUpperCase() + m.slice(1))}</span>`, `lh-${i}`)}</li>`).join("");
+    return this.slipHead("Schedule C: line",
+      `${this.photo(fa, "mini")} ${esc(A.name.toUpperCase())} and ${this.photo(fb, "mini")} ${esc(B.name.toUpperCase())}`) +
+      (locked ? `<p class="on-file">${stamp("Filed", "s-filed", false)}<span>On file. No further alterations.</span></p>` : "") +
+      `<fieldset class="field"><legend class="typed">1. Kind</legend><div class="choices">${kinds}</div></fieldset>
+      <fieldset class="field"><legend class="typed">2. As at move-out</legend><div class="choices">${outs}</div></fieldset>
+      ${l.ended ? `<fieldset class="field"><legend class="typed">3. Ended by</legend><div class="choices">${by}</div></fieldset>
+      <fieldset class="field"><legend class="typed">4. How (Schedule C-2)</legend><ol class="choices methods">${hows}</ol></fieldset>` : ""}` +
+      this.slipFoot(locked || this.has(SHEET_C) ? "" : `<button type="button" class="btn-quiet danger" data-action="line-erase" data-id="${esc(id)}" data-key="line-erase">Erase line</button>`);
+  }
+
+  // ---------------------------------------------------------------- events
+
+  private setTab(id: Section): void {
+    this.scroll[this.tab] = this.paper.scrollTop;
+    const first = this.scroll[id] === undefined;
+    this.tab = id;
+    this.pending = null;
+    this.picked = null;
+    this.status = {};
+    this.render();
+    this.paper.scrollTop = this.scroll[id] ?? 0;
+    if (id === "B" && first) {
+      document.getElementById(`item-${this.state.current}`)?.scrollIntoView({ block: "center" });
+    }
+  }
+
+  private setOpen(v: boolean): void {
+    this.open = v;
+    this.render();
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    const t = e.target as HTMLElement;
+    if (t.getAttribute("role") === "tab") {
+      const order = TABS.map((x) => x.id);
+      let i = order.indexOf(this.tab);
+      if (["ArrowDown", "ArrowRight"].includes(e.key)) i = (i + 1) % order.length;
+      else if (["ArrowUp", "ArrowLeft"].includes(e.key)) i = (i + order.length - 1) % order.length;
+      else if (e.key === "Home") i = 0;
+      else if (e.key === "End") i = order.length - 1;
+      else return;
+      e.preventDefault();
+      this.setTab(order[i]);
+      this.tabs.querySelector<HTMLElement>(`#tab-${order[i]}`)?.focus();
+      return;
+    }
+    if (e.key === "Escape" && this.pending && !this.dialog.open) {
+      this.pending = null;
+      this.status.C = "Cancelled.";
+      this.render();
+    }
+  }
+
+  private onClick(e: MouseEvent): void {
+    const target = e.target as Element;
+    const hit = target.closest<SVGElement>("[data-line]");
+    if (hit) {
+      const [a, b] = hit.dataset.line!.split("|");
+      this.openSlip({ kind: "line", a, b }, `reg-${a}|${b}`);
+      return;
+    }
+    const el = target.closest<HTMLElement>("[data-action]");
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    const d = el.dataset;
+    const s = this.state;
+    const g = this.game;
+    const val = d.val || null;
+    switch (d.action) {
+      case "tab":
+        if (this.phone.matches && !this.open) this.open = true;
+        this.setTab(d.id as Section);
+        return;
+      case "toggle-sheet":
+        return this.setOpen(!this.open);
+      case "hand":
+        s.hand = s.hand === d.id ? null : d.id!;
+        this.picked = null;
+        return this.changed();
+      case "drop-hand":
+        s.hand = null;
+        this.picked = null;
+        return this.changed();
+      case "lease-slot": {
+        const pid = d.id!;
+        if (this.has(`lease:${pid}`)) return;
+        const hf = this.face(s.hand);
+        if (hf) {
+          affix(g, s, pid, hf.id);
+          s.hand = null;
+          this.announce(`Affixed to line ${this.lineNo(pid)}.`);
+          return this.changed();
+        }
+        return this.openSlip({ kind: "face", person: pid }, `lease-${pid}`);
+      }
+      case "pick-face":
+        affix(g, s, d.id!, val);
+        if (val && s.hand === val) s.hand = null;
+        this.closeSlip();
+        return this.changed();
+      case "view": {
+        const id = d.id!;
+        if (id === s.current || access(g, s, id) !== "open") return;
+        s.current = id;
+        s.viewed.add(id);
+        this.onView(this.moment());
+        this.announce(`Now viewing item ${itemNo(id)}.`);
+        if (this.phone.matches) this.open = false;
+        this.changed();
+        if (this.phone.matches) this.host.querySelector<HTMLElement>(`[data-key="toggle-sheet"]`)?.focus();
+        return;
+      }
+      case "jump": {
+        const h = document.getElementById(`chh-${d.id}`);
+        const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        h?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+        h?.focus({ preventScroll: true });
+        return;
+      }
+      case "cause-slot": {
+        const id = d.id!;
+        if (!causeOpen(g, s, id)) return;
+        const on = this.handTenant();
+        if (on) {
+          s.damage[id] = on;
+          return this.changed();
+        }
+        return this.openSlip({ kind: "cause", item: id }, `cause-${id}`);
+      }
+      case "set-cause":
+        if (causeOpen(g, s, d.id!)) s.damage[d.id!] = val;
+        this.closeSlip();
+        return this.changed();
+      case "closing-slot": {
+        const q = d.id!;
+        const n = Number(d.n);
+        if (this.has(`closing:${q}`) || !closingReadable(g, s)) return;
+        const on = this.handTenant();
+        if (on) {
+          s.closing[q][n] = on;
+          return this.changed();
+        }
+        return this.openSlip({ kind: "closing", q, n }, `cl-${q}-${n}`);
+      }
+      case "set-closing":
+        if (!this.has(`closing:${d.id}`)) s.closing[d.id!][Number(d.n)] = val;
+        this.closeSlip();
+        return this.changed();
+      case "node":
+        if (performance.now() < this.suppressClick) return;
+        return this.nodeTap(d.id!);
+      case "line": {
+        const [a, b] = d.id!.split("|");
+        return this.openSlip({ kind: "line", a, b }, `reg-${d.id}`);
+      }
+      case "line-kind":
+      case "line-out":
+      case "line-by":
+      case "line-how":
+        return this.editLine(d.action, d.id!, d.val!);
+      case "line-erase": {
+        const [a, b] = d.id!.split("|");
+        const l = findLine(g, s, a, b);
+        if (l && eraseLine(s, l)) {
+          this.status.C = `Line erased: ${this.person(a)!.name} and ${this.person(b)!.name}.`;
+          this.slipReturn = null;
+        }
+        this.closeSlip();
+        return this.changed();
+      }
+      case "close-slip":
+        return this.closeSlip();
+      case "tenant": {
+        const id = d.id!;
+        if (this.has(`forward:${id}`)) return;
+        const handOn = this.handTenant();
+        const current = this.picked ?? (handOn && !this.has(`forward:${handOn}`) ? handOn : null);
+        this.picked = current === id ? null : id;
+        if (current === id && handOn === id) s.hand = null;
+        this.status.D = undefined;
+        return this.render();
+      }
+      case "place": {
+        const handOn = this.handTenant();
+        const pid = this.picked ?? (handOn && !this.has(`forward:${handOn}`) ? handOn : null);
+        if (!pid || this.has(`forward:${pid}`)) return;
+        const letter = d.id || null;
+        if (letter && !freeLetters(g, s).includes(letter)) return;
+        s.household[pid] = letter;
+        this.status.D = letter ? `${this.person(pid)!.name} put in household ${letter}.` : `${this.person(pid)!.name} back in the tray.`;
+        this.picked = null;
+        if (handOn === pid) s.hand = null;
+        this.changed();
+        this.host.querySelector<HTMLElement>(`[data-key="chip-${pid}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+      case "reset":
+        return this.openSlip({ kind: "reset" }, "reset");
+      case "reset-confirm": {
+        const fresh = newState(g);
+        Object.assign(s, fresh);
+        s.current = moments(g)[0].id;
+        s.viewed.add(s.current);
+        this.slipReturn = null;
+        this.closeSlip();
+        this.tab = "A";
+        this.scroll = {};
+        this.status = {};
+        this.pending = null;
+        this.picked = null;
+        this.onView(this.moment());
+        this.announce("File voided.");
+        return this.changed();
+      }
+    }
+  }
+
+  private editLine(action: string, id: string, val: string): void {
+    const [a, b] = id.split("|");
+    const l = findLine(this.game, this.state, a, b);
+    if (!l || this.has(lineKey(l))) return;
+    const complete = (x: Line): boolean => !!x.kind && (x.ended === false || (x.ended === true && !!x.by && x.how !== null));
+    const before = complete(l);
+    if (action === "line-kind") l.kind = val;
+    if (action === "line-out") {
+      l.ended = val === "ended";
+      if (!l.ended) {
+        l.by = null;
+        l.how = null;
+      }
+    }
+    if (action === "line-by") l.by = val;
+    if (action === "line-how") l.how = Number(val);
+    this.changed();
+    // Fill the last blank and the slip is done.
+    if (!before && complete(l)) this.closeSlip();
+    else if (action === "line-out" && l.ended) this.dialog.querySelector<HTMLElement>(`[data-action="line-by"]`)?.focus();
   }
 }

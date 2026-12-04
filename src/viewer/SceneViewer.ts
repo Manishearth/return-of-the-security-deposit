@@ -12,25 +12,41 @@ import {
   type Vantage,
   type Vec3,
 } from "../game/types";
+import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
-const DOOR_HEIGHT = 2.1;
-const WALL_THICKNESS = 0.08;
 const CARD = 0.025; // cutout thickness, metres
-const TAP_SLOP = 6; // px of movement before a press counts as a drag
+const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
 const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
 const MIN_HORIZONTAL_FOV = 58; // keeps tall screens from feeling like a slot
 const MAX_FOV = 95;
 const DEG = Math.PI / 180;
-const KEY_TURN = 8 * DEG;
 const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6" };
 
+const CROUCH_EYE = 0.8;
+const WALK_SPEED = 1.4; // m/s
+const CROUCH_SPEED = 0.7;
+const TURN_SPEED = 100 * DEG; // per second, arrow keys
+const PITCH_SPEED = 60 * DEG;
+const PITCH_LIMIT = 1.2;
+const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
+const ARRIVED = 0.05;
+const MARKER_HIDE = 0.45; // a vantage marker this close to the player is hidden
+
+/** Physical keys (KeyboardEvent.code) the viewer holds down. */
+const HELD = new Set([
+  "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown",
+]);
+
+const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
- * Grey-box 3D view of one frozen moment. The player stands on fixed vantage
- * points, drags (or uses arrow keys) to look, taps a floor marker (or presses
- * its number) to move, and taps a figure to report it. Figures are flat cards
- * at fixed facings. Words exist only as lettering on props. Knows nothing
- * about the notebook.
+ * Grey-box 3D view of one frozen moment. The player walks (WASD or arrows,
+ * or tap the floor), drags to look, crouches (C, Ctrl or the on-screen
+ * button), can still jump to the authored vantage points (tap an orange spot
+ * or press its number), and taps a figure to report it. Figures are flat
+ * cards at fixed facings. Words exist only as lettering on props. Knows
+ * nothing about the notebook.
  */
 export class SceneViewer {
   /** A tap landed on a figure, or (null) on anything else. */
@@ -41,9 +57,19 @@ export class SceneViewer {
   private world = new THREE.Scene();
   private content = new THREE.Group();
   private markers = new THREE.Group();
+  private target = new THREE.Mesh(
+    new THREE.RingGeometry(0.12, 0.17, 32),
+    new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.7, depthTest: false }),
+  );
   private raycaster = new THREE.Raycaster();
   private moment: Moment | null = null;
-  private here: Vantage | null = null;
+  private ways: Walkways | null = null;
+  /** Where the player stands: plan position and the height of the floor under them. */
+  private at: Spot = { x: 0, z: 0, foot: 0 };
+  /** Floor height the camera is easing towards `at.foot` from (stairs, stepping off a landing). */
+  private shownFoot = 0;
+  private eye = EYE_HEIGHT;
+  private eyeGoal = EYE_HEIGHT;
   private yaw = 0;
   private pitch = 0;
   private move: {
@@ -52,15 +78,25 @@ export class SceneViewer {
     t: number;
     yaw: [number, number];
     pitch: [number, number];
+    arrive: Vantage;
   } | null = null;
-  private press: { x: number; y: number; dragged: boolean } | null = null;
+  /** Tap-to-walk destination, in plan. */
+  private walkTo: { x: number; z: number } | null = null;
+  private keys = new Set<string>();
+  /** Ctrl toggles crouch only when released without another key, so shortcuts like Ctrl+R do not crouch. */
+  private ctrlAlone = false;
+  private press: { id: number; x: number; y: number; dragged: boolean; slop: number } | null = null;
   private clock = new THREE.Clock();
+  private crouchButton: HTMLButtonElement;
 
   constructor(private host: HTMLElement) {
     this.world.add(new THREE.HemisphereLight("#fff7ea", "#b8ab99", 2.4));
     const sun = new THREE.DirectionalLight("#ffffff", 1.1);
     sun.position.set(3, 6, 2);
-    this.world.add(sun, this.content, this.markers);
+    this.target.rotation.x = -Math.PI / 2;
+    this.target.renderOrder = 11;
+    this.target.visible = false;
+    this.world.add(sun, this.content, this.markers, this.target);
     this.camera.rotation.order = "YXZ";
 
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -68,14 +104,29 @@ export class SceneViewer {
     canvas.style.touchAction = "none";
     canvas.style.display = "block";
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Scene. Arrow keys look around; number keys move to the marked spots.");
+    canvas.setAttribute(
+      "aria-label",
+      "Scene. W A S D or the arrow keys walk and turn; C crouches; number keys jump to the marked spots.",
+    );
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
     host.appendChild(canvas);
+    this.crouchButton = this.makeCrouchButton();
+    host.appendChild(this.crouchButton);
 
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointermove", this.onMove);
     canvas.addEventListener("pointerup", this.onUp);
-    canvas.addEventListener("pointercancel", () => (this.press = null));
-    canvas.addEventListener("keydown", this.onKey);
+    canvas.addEventListener("pointercancel", (e) => {
+      if (this.press?.id === e.pointerId) this.press = null;
+    });
+    // Keys are heard page-wide (so walking works before the scene is clicked) but never taken from a form control.
+    window.addEventListener("keydown", this.onKey);
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", () => this.keys.clear());
+    document.addEventListener("visibilitychange", () => {
+      this.keys.clear();
+      this.clock.getDelta(); // drop the time spent hidden
+    });
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
     this.renderer.setAnimationLoop(() => this.frame());
@@ -100,12 +151,12 @@ export class SceneViewer {
       if (!face) throw new Error(`Unknown face "${figure.face}"`);
       this.content.add(buildFigure(figure, face));
     }
+    this.ways = new Walkways(moment);
+    this.showMarkers();
     const start = this.vantage(moment.start);
-    this.camera.position.set(...start.position);
-    ({ yaw: this.yaw, pitch: this.pitch } = aim(this.camera.position, start.lookAt));
+    ({ yaw: this.yaw, pitch: this.pitch } = aim(new THREE.Vector3(...start.position), start.lookAt));
     this.move = null;
-    this.here = start;
-    this.showMarkers(start);
+    this.arrive(start);
   }
 
   private vantage(id: string): Vantage {
@@ -114,17 +165,21 @@ export class SceneViewer {
     return v;
   }
 
-  private showMarkers(from: Vantage): void {
+  /** Every vantage of the moment is a shortcut, numbered in authored order. */
+  private showMarkers(): void {
+    this.markers.traverse((o) => {
+      if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose();
+    });
     this.markers.clear();
-    for (const id of from.links) {
-      const to = this.vantage(id);
+    const geometry = new THREE.CircleGeometry(0.28, 32);
+    for (const to of this.moment?.vantages ?? []) {
       // Solid where in view, plus a faint ghost through walls so a spot in the next room can still be reached.
       const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.28, 32),
+        geometry,
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.85 }),
       );
       const ghost = new THREE.Mesh(
-        disc.geometry,
+        geometry,
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.2, depthTest: false }),
       );
       ghost.renderOrder = 10;
@@ -137,65 +192,159 @@ export class SceneViewer {
     }
   }
 
+  /** Stand exactly on a vantage, at its eye height (crouched if it is low). */
+  private arrive(v: Vantage): void {
+    const eye = v.eye ?? EYE_HEIGHT;
+    this.at = { x: v.position[0], z: v.position[2], foot: v.position[1] - eye };
+    this.shownFoot = this.at.foot;
+    this.eye = this.eyeGoal = eye;
+    this.walkTo = null;
+    this.syncCrouchButton();
+  }
+
   private goTo(id: string): void {
     const to = this.vantage(id);
     // Turn to the authored view on arrival, so nobody lands facing a wall.
     const end = new THREE.Vector3(...to.position);
     const look = aim(end, to.lookAt);
+    this.walkTo = null;
+    if (reducedMotion()) {
+      this.move = null;
+      this.yaw = look.yaw;
+      this.pitch = look.pitch;
+      this.arrive(to);
+      return;
+    }
     const turn = Math.atan2(Math.sin(look.yaw - this.yaw), Math.cos(look.yaw - this.yaw));
-    this.move = { from: this.camera.position.clone(), to: end, t: 0, yaw: [this.yaw, this.yaw + turn], pitch: [this.pitch, look.pitch] };
-    this.here = to;
-    this.showMarkers(to);
+    this.move = { from: this.camera.position.clone(), to: end, t: 0, yaw: [this.yaw, this.yaw + turn], pitch: [this.pitch, look.pitch], arrive: to };
+  }
+
+  get crouched(): boolean {
+    return this.eyeGoal < (CROUCH_EYE + EYE_HEIGHT) / 2;
+  }
+
+  private toggleCrouch(): void {
+    if (this.move) return;
+    if (this.crouched) {
+      // Stand up only where there is headroom.
+      if (this.ways && !this.ways.fits(this.at, EYE_HEIGHT + HEAD)) return;
+      this.eyeGoal = EYE_HEIGHT;
+    } else {
+      this.eyeGoal = CROUCH_EYE;
+    }
+    if (reducedMotion()) this.eye = this.eyeGoal;
+    this.syncCrouchButton();
+  }
+
+  private makeCrouchButton(): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Crouch";
+    b.setAttribute("aria-pressed", "false");
+    Object.assign(b.style, {
+      position: "absolute",
+      right: "max(12px, env(safe-area-inset-right))",
+      bottom: "max(12px, env(safe-area-inset-bottom))",
+      minWidth: "64px",
+      minHeight: "48px",
+      padding: "0 16px",
+      borderRadius: "24px",
+      border: "2px solid #1f1b16",
+      background: "rgba(251, 246, 236, 0.92)",
+      color: "#1f1b16",
+      font: "600 0.95rem system-ui, sans-serif",
+      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.25)",
+      touchAction: "manipulation",
+      userSelect: "none",
+      webkitUserSelect: "none",
+      // Shown once the device can touch: mouse and keyboard players have C.
+      display: matchMedia("(any-pointer: coarse)").matches ? "block" : "none",
+    } satisfies Partial<CSSStyleDeclaration>);
+    b.addEventListener("click", () => this.toggleCrouch());
+    return b;
+  }
+
+  private syncCrouchButton(): void {
+    const down = this.crouched;
+    this.crouchButton.setAttribute("aria-pressed", String(down));
+    this.crouchButton.textContent = down ? "Stand" : "Crouch";
+    this.crouchButton.style.background = down ? "#1f1b16" : "rgba(251, 246, 236, 0.92)";
+    this.crouchButton.style.color = down ? "#fbf6ec" : "#1f1b16";
+  }
+
+  /** Keys reach the scene unless a form control has focus (a plain button keeps only its arrow keys). */
+  private forScene(e: KeyboardEvent): boolean {
+    const t = e.target;
+    if (t === this.renderer.domElement || t === document.body || t === document.documentElement || t === window) return true;
+    return t instanceof HTMLButtonElement && !e.key.startsWith("Arrow");
   }
 
   private onKey = (e: KeyboardEvent): void => {
-    const turns: Record<string, [number, number]> = {
-      ArrowLeft: [KEY_TURN, 0], ArrowRight: [-KEY_TURN, 0], ArrowUp: [0, KEY_TURN], ArrowDown: [0, -KEY_TURN],
-    };
-    const link = /^[1-9]$/.test(e.key) ? this.here?.links[Number(e.key) - 1] : undefined;
-    if (turns[e.key]) {
-      this.yaw += turns[e.key][0];
-      this.pitch = THREE.MathUtils.clamp(this.pitch + turns[e.key][1], -1.2, 1.2);
-    } else if (link) {
-      this.goTo(link);
+    if (e.key === "Control") {
+      if (!e.repeat) this.ctrlAlone = true;
+      return;
+    }
+    this.ctrlAlone = false;
+    if (!this.forScene(e) || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (HELD.has(e.code)) {
+      this.keys.add(e.code);
+      if (!e.code.startsWith("Page")) this.walkTo = null;
+    } else if (e.code === "KeyC") {
+      if (!e.repeat) this.toggleCrouch();
+    } else if (/^[1-9]$/.test(e.key) && this.moment?.vantages[Number(e.key) - 1]) {
+      this.goTo(this.moment.vantages[Number(e.key) - 1].id);
     } else return;
     e.preventDefault();
   };
 
+  private onKeyUp = (e: KeyboardEvent): void => {
+    this.keys.delete(e.code);
+    if (e.key === "Control" && this.ctrlAlone && this.forScene(e)) this.toggleCrouch();
+    this.ctrlAlone = false;
+  };
+
   private onDown = (e: PointerEvent): void => {
-    this.press = { x: e.clientX, y: e.clientY, dragged: false };
+    if (e.pointerType === "touch") this.crouchButton.style.display = "block";
+    if (this.press) return; // one finger looks; others are ignored
+    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false, slop: e.pointerType === "touch" ? TAP_SLOP.touch : TAP_SLOP.mouse };
     this.renderer.domElement.setPointerCapture(e.pointerId);
   };
 
   private onMove = (e: PointerEvent): void => {
-    if (!this.press) return;
+    if (!this.press || this.press.id !== e.pointerId) return;
     const dx = e.clientX - this.press.x;
     const dy = e.clientY - this.press.y;
-    if (!this.press.dragged && Math.hypot(dx, dy) < TAP_SLOP) return;
+    if (!this.press.dragged && Math.hypot(dx, dy) < this.press.slop) return;
     this.press.dragged = true;
     // Dragging pulls the world with the finger, like panning a photo.
     const perPixel = THREE.MathUtils.degToRad(this.camera.fov) / this.host.clientHeight;
     this.yaw += dx * perPixel;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * perPixel, -1.2, 1.2);
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * perPixel, -PITCH_LIMIT, PITCH_LIMIT);
     this.press.x = e.clientX;
     this.press.y = e.clientY;
   };
 
   private onUp = (e: PointerEvent): void => {
     const press = this.press;
+    if (!press || press.id !== e.pointerId) return;
     this.press = null;
-    if (!press || press.dragged) return;
+    if (press.dragged) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
-    const marker = this.raycaster.intersectObject(this.markers, true)[0];
+    const marker = this.raycaster.intersectObject(this.markers, true).find((h) => h.object.visible && h.object.parent?.visible !== false);
     if (marker) return this.goTo(marker.object.userData.vantage as string);
     // Walls are in the hit list on purpose: what you cannot see, you cannot tap.
     const hit = this.raycaster.intersectObject(this.content, true)[0];
-    this.onTap((hit?.object.userData.figure as Figure | undefined) ?? null);
+    const figure = hit?.object.userData.figure as Figure | undefined;
+    if (!figure && hit && !this.move && isFloor(hit)) {
+      this.walkTo = { x: hit.point.x, z: hit.point.z };
+      this.target.position.set(hit.point.x, hit.point.y + 0.02, hit.point.z);
+    }
+    this.onTap(figure ?? null);
   };
 
   private resize(): void {
@@ -211,21 +360,90 @@ export class SceneViewer {
   }
 
   private frame(): void {
-    const dt = this.clock.getDelta();
-    if (this.move) {
-      this.move.t = Math.min(1, this.move.t + dt / MOVE_SECONDS);
-      const k = this.move.t * this.move.t * (3 - 2 * this.move.t);
-      this.camera.position.lerpVectors(this.move.from, this.move.to, k);
-      // A drag during the move takes over the view.
-      if (!this.press?.dragged) {
-        this.yaw = THREE.MathUtils.lerp(this.move.yaw[0], this.move.yaw[1], k);
-        this.pitch = THREE.MathUtils.lerp(this.move.pitch[0], this.move.pitch[1], k);
-      }
-      if (this.move.t >= 1) this.move = null;
-    }
+    const dt = Math.min(MAX_DT, this.clock.getDelta());
+    if (document.hidden) return;
+    if (this.move) this.tween(dt);
+    else this.walk(dt);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
+    this.target.visible = !!this.walkTo && !this.move;
+    for (const m of this.markers.children) {
+      const p = m.position;
+      m.visible = this.move !== null || Math.hypot(p.x - this.at.x, p.z - this.at.z) > MARKER_HIDE || Math.abs(p.y - this.at.foot) > 0.5;
+    }
     this.renderer.render(this.world, this.camera);
   }
+
+  /** A jump to a vantage, eased. */
+  private tween(dt: number): void {
+    const move = this.move!;
+    move.t = Math.min(1, move.t + dt / MOVE_SECONDS);
+    const k = move.t * move.t * (3 - 2 * move.t);
+    this.camera.position.lerpVectors(move.from, move.to, k);
+    // A drag during the move takes over the view.
+    if (!this.press?.dragged) {
+      this.yaw = THREE.MathUtils.lerp(move.yaw[0], move.yaw[1], k);
+      this.pitch = THREE.MathUtils.lerp(move.pitch[0], move.pitch[1], k);
+    }
+    if (move.t >= 1) {
+      this.move = null;
+      this.arrive(move.arrive);
+    }
+  }
+
+  /** Free movement: held keys first, else a tap-to-walk destination. */
+  private walk(dt: number): void {
+    const k = this.keys;
+    const held = (...codes: string[]): number => (codes.some((c) => k.has(c)) ? 1 : 0);
+    this.yaw += (held("ArrowLeft") - held("ArrowRight")) * TURN_SPEED * dt;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + (held("PageUp") - held("PageDown")) * PITCH_SPEED * dt, -PITCH_LIMIT, PITCH_LIMIT);
+
+    const ahead = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown");
+    const right = held("KeyD") - held("KeyA");
+    const speed = (this.crouched ? CROUCH_SPEED : WALK_SPEED) * dt;
+    const height = this.eyeGoal + HEAD;
+    if (this.ways && (ahead || right)) {
+      // Forward is where the camera looks, flattened; yaw 0 looks north (-z).
+      const s = Math.sin(this.yaw);
+      const c = Math.cos(this.yaw);
+      let dx = -s * ahead + c * right;
+      let dz = -c * ahead - s * right;
+      const n = Math.hypot(dx, dz);
+      dx = (dx / n) * speed;
+      dz = (dz / n) * speed;
+      this.ways.move(this.at, dx, dz, height);
+    } else if (this.ways && this.walkTo) {
+      const dx = this.walkTo.x - this.at.x;
+      const dz = this.walkTo.z - this.at.z;
+      const left = Math.hypot(dx, dz);
+      if (left <= ARRIVED) {
+        this.walkTo = null;
+      } else {
+        const step = Math.min(speed, left);
+        this.ways.move(this.at, (dx / left) * step, (dz / left) * step, height);
+        // Straight line only: stop when something is in the way (little progress towards the spot).
+        const now = Math.hypot(this.walkTo.x - this.at.x, this.walkTo.z - this.at.z);
+        if (left - now < step * 0.5) this.walkTo = null;
+      }
+    }
+
+    const ease = (rate: number): number => 1 - Math.exp(-rate * dt);
+    if (reducedMotion()) {
+      this.eye = this.eyeGoal;
+      // Stairs still ease; a drop off a ledge does not.
+      this.shownFoot = Math.abs(this.at.foot - this.shownFoot) > 0.5 ? this.at.foot : this.shownFoot + (this.at.foot - this.shownFoot) * ease(14);
+    } else {
+      this.eye += (this.eyeGoal - this.eye) * ease(10);
+      this.shownFoot += (this.at.foot - this.shownFoot) * ease(this.at.foot < this.shownFoot - 0.5 ? 6 : 14);
+    }
+    this.camera.position.set(this.at.x, this.shownFoot + this.eye, this.at.z);
+  }
+}
+
+/** A tap that lands on a floor, or on the top of something you can stand on. */
+function isFloor(hit: THREE.Intersection): boolean {
+  const o = hit.object;
+  if (o.userData.floor) return true;
+  return !!o.userData.walk && !!hit.face && hit.face.normal.y > 0.5;
 }
 
 /** Camera yaw and pitch that look from `from` towards `at`. */
@@ -249,6 +467,7 @@ function buildRoom(room: Room): THREE.Group {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ color }));
     mesh.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
     mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    mesh.userData.floor = up; // a tap here walks
     group.add(mesh);
   };
   plane(room.floor ?? "#c9b79c", 0, true);
@@ -306,6 +525,7 @@ function buildProp(prop: Prop, faces: Face[]): THREE.Mesh {
   }
   const mesh = box(prop.position, prop.size, material);
   mesh.rotation.y = -(prop.turn ?? 0) * DEG;
+  mesh.userData.walk = !!prop.walk; // a tap on its top walks
   return mesh;
 }
 

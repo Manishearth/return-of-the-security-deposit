@@ -129,10 +129,10 @@ export function post(id: string, x: number, y: number, z: number, names: string[
 /** Fixtures in the hall: stairs, the landing, and the casing round the pantry room door. */
 export function hallFixtures(): Prop[] {
   const steps = Array.from({ length: STEP.n }, (_, i) =>
-    b(`step-${i}`, [STEP.x0, 0, STEP.bottom - (i + 1) * STEP.run], [STEP.x1, (i + 1) * STEP.rise, STEP.bottom - i * STEP.run], WOOD));
+    b(`step-${i}`, [STEP.x0, 0, STEP.bottom - (i + 1) * STEP.run], [STEP.x1, (i + 1) * STEP.rise, STEP.bottom - i * STEP.run], WOOD, { walk: true }));
   return [
     ...steps,
-    b("landing", [3, S - 0.2, 3.4], [5.5, S, 5.2], WOOD),
+    b("landing", [3, S - 0.2, 3.4], [5.5, S, 5.2], WOOD, { walk: true }),
     b("jamb-n", [3.04, 0, 5.9], [3.1, 2.15, 6.0], "#b49a78"),
     b("jamb-s", [3.04, 0, 7.2], [3.1, 2.15, 7.3], "#b49a78"),
     b("jamb-top", [3.04, 2.1, 5.9], [3.1, 2.2, 7.3], "#b49a78"),

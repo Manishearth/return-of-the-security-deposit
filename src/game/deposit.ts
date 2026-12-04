@@ -512,13 +512,12 @@ export const deposit: Game = {
         { id: "m12", item: "Cracked pane, dining room door", cause: "kemi" },
       ],
     },
-    { id: "c6", date: "8 Jun 2024", items: [{ id: "m13", item: "Wardrobe abandoned, front lawn", cause: "jules" }] },
+    { id: "c6", date: "8 Jun 2024", items: [{ id: "m13", item: "Gatepost snapped, driveway", cause: "hanne" }] },
     { id: "ep", date: "10 Jun 2024", epilogue: true, items: [{ id: "m14", item: "Drill holes, basement wall", cause: "nacho" }] },
   ],
+  // Schedule C, completed (docs/design.md, draft 6): thirteen lines.
   scheduleC: {
-    rows: 14,
-    alleged: { pair: ["bart", "jules"], note: "alleged in tenant's notice to quit" },
-    // HOWS: 0 box, 1 mattress, 2 handed back, 3 bin bag, 4 kicked door, 5 ring, 6 gift.
+    // HOWS: 0 box, 1 mattress, 2 handed back, 3 bin bag, 4 sticker back, 5 ring, 6 gift; 7 to 10 are never right.
     truth: [
       { pair: ["margo", "bart"], kind: "married", endedBy: "margo", how: 1 },
       { pair: ["margo", "dev"], kind: "partners" },
