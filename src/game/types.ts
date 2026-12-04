@@ -219,8 +219,29 @@ export interface Item {
   cause: Id;
 }
 
+/** A box of the world, corner to corner. */
+export interface Area {
+  min: Vec3;
+  max: Vec3;
+}
+
+/**
+ * How far a memory reaches. A moment is not the whole house: it is the part
+ * of it somebody remembers. The player can stand only inside `walk` (feet
+ * inside a box). Everything inside `walk` or `seen` is painted in full;
+ * beyond them the picture thins to a bare line drawing and then to nothing.
+ * `seen` is for what is looked at from a distance and never reached: a wall
+ * through a doorway, a window across the garden, a roof.
+ */
+export interface Reach {
+  walk: Area[];
+  seen?: Area[];
+}
+
 /** Something the viewer can show and the player can walk round: a moment, or the empty house. */
 export interface Scene {
+  /** Where the memory reaches. Absent: everywhere (the present-day house). */
+  reach?: Reach;
   /** What shows through windows and doors to outside. Default: a neutral wash. "grey": the present day, flat daylight. */
   outside?: "day" | "night" | "grey";
   rooms: Room[];
