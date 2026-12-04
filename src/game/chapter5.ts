@@ -226,7 +226,7 @@ const margoAndWen = (): Prop[] => {
     ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.28, 1.25, 0.14]), TEAL, 5),
     at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
       turn: facingTurn(MARGO10_H), oneSide: true,
-      text: "NOTICE TO QUIT\nRECEIVED\nPARADIDDLE\nPROPERTIES LTD\nREASON FOR LEAVING:\nTUESDAYS",
+      text: "NOTICE TO QUIT\nRECEIVED\nBACKBEAT\nPROPERTIES LTD\nREASON FOR LEAVING:\nTUESDAYS",
     }),
   ];
 };
@@ -543,7 +543,7 @@ export const m11: Moment = {
     ...fireEngine(),
     // Nacho hands the firefighter a card.
     ...arm("nacho11-arm", near(NACHO11, NACHO11_H, [0.02, 1.38, 0.2]), near(NACHO11, NACHO11_H, [0.38, 1.22, 0.1]), NAVY, 5),
-    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "PARADIDDLE\nPROPERTIES LTD", oneSide: true, turn: facingTurn(NACHO11_H) }),
+    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LTD", oneSide: true, turn: facingTurn(NACHO11_H) }),
     ...arm("firefighter-arm", near(FIREFIGHTER, FIREFIGHTER_H, [0.02, 1.38, -0.24]), near(FIREFIGHTER, FIREFIGHTER_H, [0.42, 1.2, -0.06]), CHARCOAL, 5),
     ...roofRescue(),
     // Remi's knitting, as in 10.

@@ -1112,20 +1112,20 @@ Lettering by moment, verbatim from the Facts:
 | 9 | Hospital badge on the lanyard | S. QUINN RN |
 | 9 | Post on the floor inside the door | I. BELTRÁN |
 | 9 | Gig poster on the door | IGNACIO BELTRÁN TRIO |
-| 9 | Tutor book on the music stand | PARADIDDLES |
+| 9 | Tutor book on the music stand | BACKBEAT |
 | 9 | Carving, seen from behind the dust sheet only | & B / XX |
 | 10 | The arch, carved | M & B / XX YEARS |
-| 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, PARADIDDLE PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: TUESDAYS |
+| 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: TUESDAYS |
 | 10 | Card on the roof | LIGHT WHEN SHE SAYS YES |
 | 11 | Truck door | LINDQVIST JOINERY |
-| 11 | Card Nacho hands the firefighter | PARADIDDLE PROPERTIES LTD |
+| 11 | Card Nacho hands the firefighter | BACKBEAT PROPERTIES LTD |
 | 12 | Notice slip, face down | None visible |
 | 12 | Calendar, week 7 | Tuesday: OUT; LIFE DRAWING. Thursday: GAME PREP; KILN |
 | 13 | Truck door | LINDQVIST & ABERNATHY JOINERY (& ABERNATHY in fresh paint) |
 | 13 | Sketchbook on the truck's dashboard | Measurements on the staircase drawing (values not given) |
 | 13 | Hospital shift rota on the estate car's mirror | Today ringed (contents not given) |
 | 13 | Key ring in Nacho's hand | Eleven plain tags, numbered (numbers not given) |
-| 14 | Brass plate | PARADIDDLE PROPERTIES LTD, REGISTERED OFFICE |
+| 14 | Brass plate | BACKBEAT PROPERTIES LTD, REGISTERED OFFICE |
 | 14 | Deposit envelopes on the desk, twelve | Each an initial and surname, one per lease line, with a pencilled deduction; I. BELTRÁN's reads LESS FRONT HALL GOUGE |
 | 14 | Instruction letter | Signed in the same hand as the lessor's line on the lease |
 | 14 | House agreements poster | Rule 7 readable: 7. NOBODY DATES THE LANDLORD |

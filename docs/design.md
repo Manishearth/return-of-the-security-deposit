@@ -22,7 +22,7 @@ Conventions:
 
 ## Premise
 
-You are a property inspector sent by Paradiddle Properties Ltd to do the
+You are a property inspector sent by Backbeat Properties Ltd to do the
 move-out walkthrough of a shared house that emptied in one weekend. You
 have the lease, a damage checklist, and Schedule C. Touching a damage item
 shows the frozen moment it happened. Damage items come in chapters: one
@@ -431,7 +431,7 @@ Facts:
   on.
 - Post on the floor inside the door: I. BELTRÁN.
 - Gig poster on the door: IGNACIO BELTRÁN TRIO.
-- A tutor book on the music stand: PARADIDDLES.
+- A tutor book on the music stand: BACKBEAT.
 - Behind the kit, something tall under a dust sheet.
 - From behind the sheet only: carved wood, "& B" and "XX".
 Trap: it looks like a bed under the sheet.
@@ -446,7 +446,7 @@ Facts:
   front of it, ring box open, sawdust on his knees. Jules beside the arch,
   holding the sketchbook open at the same drawing.
 - Margo faces him. Her left hand holds Wen's. Her right holds a slip:
-  NOTICE TO QUIT, RECEIVED, PARADIDDLE PROPERTIES LTD. REASON FOR
+  NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR
   LEAVING, in handwriting: TUESDAYS.
 - A smoke trail from the roof ridge to the pergola, which is alight.
 - On the roof: Pip, a lighter, a card reading LIGHT WHEN SHE SAYS YES.
@@ -480,7 +480,7 @@ Facts:
   been dragged clear of the burning pergola. Bart holds the arch upright
   at the other end.
 - A fire engine's nose in the drive.
-- Nacho hands the firefighter a card: PARADIDDLE PROPERTIES LTD.
+- Nacho hands the firefighter a card: BACKBEAT PROPERTIES LTD.
 - Saoirse, in a climbing harness, roped to the chimney, is bringing Pip
   down the roof. The firefighter's ladder has not reached them yet.
 Trap: the name on the truck is not the driver.
@@ -555,7 +555,7 @@ a breakup, once.
 **14. Drill holes, basement wall.** Cause: Nacho.
 Facts:
 - Present: Nacho.
-- Nacho drills a brass plate to the wall: PARADIDDLE PROPERTIES LTD,
+- Nacho drills a brass plate to the wall: BACKBEAT PROPERTIES LTD,
   REGISTERED OFFICE.
 - On the desk: twelve deposit envelopes, each with an initial and
   surname and a pencilled deduction. I. BELTRÁN's reads LESS FRONT HALL
@@ -571,7 +571,7 @@ Facts:
 
 | Question on the form | Answer | Rests on |
 |---|---|---|
-| Lessor or lessor's agent resident at the property | I. Beltrán | 9 (PARADIDDLES), 11 (card), 14 |
+| Lessor or lessor's agent resident at the property | I. Beltrán | 9 (BACKBEAT), 11 (card), 14 |
 | Unauthorised occupant admitted by | J. Abernathy | 1, 2, 4 |
 | Tenants in breach of house agreement 7 (two) | T. Vale, S. Quinn | Schedule C lines 6 and 7, and the answer above |
 

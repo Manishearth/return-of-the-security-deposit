@@ -831,7 +831,7 @@ const kit = (): Prop[] => [
   b("cymbal", [0.9, B(1.3), 1.07], [1.34, B(1.32), 1.47], "#c8a038"),
   // The tutor book on the music stand, open towards the drummer.
   b("music-stand", [0.98, B(0), -0.72], [1.01, B(1.05), -0.69], STEEL),
-  at("tutor-book", [0.96, B(1.15), -0.7], [0.02, 0.28, 0.34], "#f0e6cc", { text: "PARADIDDLES", oneSide: true, turn: 180 }),
+  at("tutor-book", [0.96, B(1.15), -0.7], [0.02, 0.28, 0.34], "#f0e6cc", { text: "BACKBEAT", oneSide: true, turn: 180 }),
   // Sticks raised; headphones over his ears.
   b("stick-a", [0.5, B(1.45), 0.3], [0.53, B(1.85), 0.33], "#d8c098"),
   b("stick-b", [0.5, B(1.45), 0.67], [0.53, B(1.85), 0.7], "#d8c098"),

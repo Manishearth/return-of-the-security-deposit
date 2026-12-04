@@ -166,7 +166,7 @@ export type Obs = B & (
   | { k: 'handed'; who: string; obj: string; to: string }        // gives a made thing to someone
   | { k: 'together'; a: string; b: string; how: 'touching' | 'key' | 'photo' } // at move-out
   | { k: 'close'; a: string; b: string; why: string }            // standing close or sharing a vehicle
-  | { k: 'company'; obj: string; who: string }                   // a PARADIDDLE object, and the figure with it
+  | { k: 'company'; obj: string; who: string }                   // a BACKBEAT object, and the figure with it
   | { k: 'inVehicle'; vehicle: string; obj: string }
   | { k: 'aimHint'; act: string; to: string }                    // variant only: a literal target for an untargeted act
   | { k: 'poster'; room: string; name: string }                  // a name on a poster on the room's door
@@ -317,7 +317,7 @@ export const OBS: Obs[] = [
   { m: '9', id: 'poster-name', k: 'poster', room: 'basement', name: 'IGNACIO BELTRÁN' },
   { m: '9', id: 'bin-bag', k: 'act', who: 'face:buzzcut', to: 'face:lanky', aim: 'held-out', method: M.binbag },
   { m: '9', id: 'bin-bag-out', k: 'heldOut', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
-  { m: '9', id: 'tutor', k: 'company', obj: 'tutor book', who: 'face:lanky' }, // PARADIDDLES, on his music stand
+  { m: '9', id: 'tutor', k: 'company', obj: 'tutor book', who: 'face:lanky' }, // BACKBEAT, on his music stand
   { m: '9', id: 'post', k: 'postAt', lease: 'I. Beltrán', room: 'basement' },
   { m: '9', id: 'kit', k: 'kitIn', who: 'face:lanky', room: 'basement' },
   { m: '9', id: 'poster', k: 'scene', text: 'gig poster on the door: IGNACIO BELTRÁN TRIO' },

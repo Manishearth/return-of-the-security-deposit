@@ -315,19 +315,19 @@ export class Notebook {
 
   /** The instruction letter clipped on top of the schedules: letterhead, three printed lines, a signature. */
   private letterSheet(): string {
-    return `<article class="letter" aria-label="Letter from Paradiddle Properties Ltd">
-      <header class="letterhead"><p class="lh-name">PARADIDDLE PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
+    return `<article class="letter" aria-label="Letter from Backbeat Properties Ltd">
+      <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
       <div class="letter-body">${this.game.letter.map((l) => `<p class="typed">${esc(l)}</p>`).join("")}</div>
       <footer class="letter-foot">
         <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M6 26 C 18 8, 30 36, 44 18 S 66 10, 70 28 S 92 30, 100 12 C 106 4, 112 30, 124 22 S 146 16, 156 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <span class="small-print">Paradiddle Properties Ltd</span>
+        <span class="small-print">Backbeat Properties Ltd</span>
       </footer>
     </article>`;
   }
 
   private formHead(ref: string, title: string, small: string): string {
     return `<header class="form-head">
-      <p class="form-ref">PARADIDDLE PROPERTIES LTD &middot; MOVE-OUT FILE &middot; ${esc(ref)}</p>
+      <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE &middot; ${esc(ref)}</p>
       <h2 class="form-title" id="panel-title" tabindex="-1">${title}</h2>
       ${small ? `<p class="small-print">${small}</p>` : ""}
     </header>`;
@@ -355,7 +355,7 @@ export class Notebook {
       <footer class="lease-foot">
         <span class="small-print">Countersigned for the lessor</span>
         <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M4 28 C 20 4, 26 40, 40 20 S 60 6, 64 26 S 84 34, 92 14 C 98 4, 104 34, 116 22 S 140 18, 156 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <span class="small-print">Paradiddle Properties Ltd</span>
+        <span class="small-print">Backbeat Properties Ltd</span>
       </footer>`;
   }
 

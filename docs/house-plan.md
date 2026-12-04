@@ -43,7 +43,7 @@ found. They no longer open moments the player has not found on foot.
 No text beyond what is printed on paper the inspector would really hold.
 
 - Start on the pavement, facing the house. The clipboard's top sheet is
-  the instruction letter: three printed lines from Paradiddle Properties
+  the instruction letter: three printed lines from Backbeat Properties
   Ltd (address, "move-out inspection", "return of deposit subject to
   Schedules A to E"). This is the only framing the player gets, and it is
   a prop from moment 14.

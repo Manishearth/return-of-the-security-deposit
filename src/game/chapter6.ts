@@ -674,7 +674,7 @@ const READ = -90;
 
 /** The brass plate on the south wall, three screws in and the fourth being drilled. */
 const plate = (): Prop[] => [
-  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "PARADIDDLE PROPERTIES LTD\nREGISTERED OFFICE" }),
+  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "BACKBEAT PROPERTIES LTD\nREGISTERED OFFICE" }),
   ...[[1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h], i) => b(`plate-screw-${i}`, [x - 0.012, B(h) - 0.012, 1.432], [x + 0.012, B(h) + 0.012, 1.44], STEEL)),
 ];
 
@@ -718,7 +718,7 @@ const desk = (): Prop[] => {
   out.push(
     at("instruction-letter", [lx, top + 0.003, lz], [0.21, 0.004, 0.297], PAPER, { turn: READ }),
     at("instruction-letter-text", [lx - 0.03, top + 0.0055, lz], [0.2, 0.002, 0.2], PAPER, {
-      text: ["PARADIDDLE PROPERTIES LTD", "", ...LETTER].join("\n"), oneSide: true, turn: READ,
+      text: ["BACKBEAT PROPERTIES LTD", "", ...LETTER].join("\n"), oneSide: true, turn: READ,
     }),
     ...signature(lx + 0.09, top + 0.0065, lz),
   );
