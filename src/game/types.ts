@@ -218,6 +218,23 @@ export interface Prop {
    * drawn), and kept in the data as it was, solid or not.
    */
   standIn?: string;
+  /**
+   * Part of a figure's body, drawn as a box for the flat cutouts: a sleeve, a hand, a finger, a shoe, a drop falling
+   * from a wet hem. A figure drawn with a body of its own leaves it out. `true`, or which part of whose body: that
+   * figure's hand is put here, in the prop's colour if it is not bare (a worn glove). Never an object a figure holds
+   * (a bottle, a scarf, the knitting).
+   */
+  body?: true | BodyPart;
+}
+
+/**
+ * Which part of whose body a prop draws: the figure (by id), its own left or right, and the part. A hand or an elbow is
+ * put where the prop is; a foot keeps its place and wears the prop's colour (a boot, a trainer).
+ */
+export interface BodyPart {
+  figure: Id;
+  side: "left" | "right";
+  part: "hand" | "elbow" | "foot";
 }
 
 /** A painted damage mark, public/marks/<name>.webp, laid on a surface. */

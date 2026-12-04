@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { drawSticker } from "../art/stickers";
 import { deposit } from "../game/deposit";
+import { SKIN } from "../game/house";
 import { built, type Cue, type Face, type Figure, type Moment, type Prop, type Vec3 } from "../game/types";
 import type { CardMaterial } from "./figures";
 import { readSwitches } from "./looks";
 import { EARLY } from "./poses/early";
 import { LATE } from "./poses/late";
 import { MIDDLE } from "./poses/middle";
-import { HANG, LAP, type Arm, type Pose, type PoseTable } from "./poses/model";
+import { HANG, LAP, type Arm, type FloorLeg, type Pose, type PoseTable } from "./poses/model";
 
 // `?fig=3d`: each person as a jointed low-poly mannequin, a painted card or
 // folded-paper figure built in code, instead of the drawn cutouts. Postures
@@ -554,50 +555,46 @@ function ringsAlong(pts: THREE.Vector3[], rx: number[], rz: number[], side: (i: 
 /** Per-moment postures, by scene id and figure id. Everything else comes from the figure's flags. */
 const POSES: PoseTable = { ...EARLY, ...MIDDLE, ...LATE };
 
-/** Arms the data draws as a chain of sleeve cubes (`â€¦armâ€¦-0`, `-1`, â€¦, and a `-hand`): who they belong to, and where the hand is. */
-interface Reach {
-  start: Vec3;
-  hand: Vec3;
+/**
+ * The scene's own hands (Prop.body: a figure's hand drawn as a box for the cutouts): where each figure's hands are,
+ * an elbow's place where the data gives one, and a hand's colour when it is gloved.
+ */
+interface DataHands {
+  at: [Vec3 | null, Vec3 | null];
+  elbow: [Vec3 | null, Vec3 | null];
+  color: [string | null, string | null];
+  feet: [string | null, string | null];
 }
-const reachCache = new WeakMap<Moment, Reach[]>();
-function reachesIn(moment: Moment): Reach[] {
-  let out = reachCache.get(moment);
+const handCache = new WeakMap<Moment, Map<string, DataHands>>();
+function handsIn(moment: Moment): Map<string, DataHands> {
+  let out = handCache.get(moment);
   if (out) return out;
-  const chains = new Map<string, Map<number, Vec3>>();
-  const hands = new Map<string, Vec3>();
+  out = new Map();
   for (const p of moment.props) {
-    const hand = /^(.*(?:-arm|-hold)[a-z-]*)-hand$/.exec(p.id);
-    if (hand) {
-      hands.set(hand[1], p.position);
-      continue;
+    const h = p.body;
+    if (!h || h === true) continue;
+    let e = out.get(h.figure);
+    if (!e) out.set(h.figure, (e = { at: [null, null], elbow: [null, null], color: [null, null], feet: [null, null] }));
+    const i = h.side === "left" ? 0 : 1;
+    if (h.part === "elbow") e.elbow[i] = p.position;
+    else if (h.part === "foot") e.feet[i] = p.color ?? null;
+    else {
+      e.at[i] = p.position;
+      e.color[i] = p.color && p.color.toLowerCase() !== SKIN.toLowerCase() ? p.color : null;
     }
-    const m = /^(.*(?:-arm|-hold)[a-z-]*)-(\d+)$/.exec(p.id);
-    if (!m) continue;
-    if (!chains.has(m[1])) chains.set(m[1], new Map());
-    chains.get(m[1])!.set(Number(m[2]), p.position);
   }
-  out = [];
-  for (const [id, links] of chains) {
-    if (links.size < 2) continue;
-    const last = Math.max(...links.keys());
-    out.push({ start: links.get(0) ?? links.values().next().value!, hand: hands.get(id) ?? links.get(last)! });
-  }
-  reachCache.set(moment, out);
+  handCache.set(moment, out);
   return out;
 }
 
 /**
- * Props that stand in for part of a cutout's body, or for what a body wears or sheds: an arm reaching (a chain of
- * sleeve cubes and a hand), a cardigan's open fronts round a card, a foil blanket round a card, the drops falling
- * from a wet figure's hems. A mannequin draws these itself, so the scene builder leaves them out with `?fig=3d`
- * (figures.ts, replacedByFigure).
+ * Props that stand in for part of a cutout's body (Prop.body): sleeves, hands, fingers, a cardigan's open fronts or a
+ * foil blanket round a card, the drops falling from a wet figure's hems. A mannequin draws these itself (its hands
+ * where the data's are), so the scene builder leaves them out (figures.ts, replacedByFigure).
  */
-const STAND_IN = /(?:-arm|-hold)[a-z-]*-(?:\d+|hand)$|\d+-cardigan-(?:l|r|back)$|^foil-blanket(?:-fold)?$|^drop-\d+-[a-z]$/;
-
 export function standsInForBody(prop: Prop): boolean {
-  return STAND_IN.test(prop.id);
+  return prop.body !== undefined;
 }
-
 /** A world point in a figure's frame (front +z, feet at the origin). */
 function toLocal(figure: Figure, p: Vec3): THREE.Vector3 {
   const a = -(180 - figure.facing) * DEG;
@@ -615,7 +612,7 @@ function momentOf(figure: Figure): Moment | null {
   return owners.get(figure) ?? null;
 }
 
-/** The figure's posture: from its flags, then the per-moment postures, then any arm the data draws reaching. */
+/** The figure's posture: from its flags, then the per-moment postures, then the hands the scene data draws (Prop.body). */
 export function poseOf(figure: Figure): Pose {
   const pose: Pose = { kind: "stand", lean: 0, head: 0, yaw: 0, knees: 4, arms: [HANG, HANG], reach: [null, null] };
   const h = figure.height;
@@ -625,19 +622,14 @@ export function poseOf(figure: Figure): Pose {
   const moment = momentOf(figure);
   if (!moment) return pose;
   Object.assign(pose, POSES[moment.id]?.[figure.id] ?? {});
-  pose.reach = [...pose.reach];
-  for (const r of reachesIn(moment)) {
-    const s = toLocal(figure, r.start);
-    const d = Math.hypot(s.x, s.z);
-    if (d > 0.45 || s.y < 0.3 || s.y > 2.4) continue;
-    // Nearest figure only.
-    const nearer = moment.figures.some((f) => f !== figure && Math.hypot(...([0, 2].map((k) => r.start[k] - f.position[k]) as [number, number])) < d - 1e-6);
-    if (nearer) continue;
-    pose.reach[s.x >= 0 ? 0 : 1] = r.hand;
-  }
+  // A reach in the table wins over the data's hand on that side.
+  const data = handsIn(moment).get(figure.id);
+  if (data) {
+    pose.reach = [pose.reach[0] ?? data.at[0], pose.reach[1] ?? data.at[1]];
+    pose.hands = { elbow: data.elbow, color: [pose.reach[0] === data.at[0] ? data.color[0] : null, pose.reach[1] === data.at[1] ? data.color[1] : null], feet: data.feet };
+  } else pose.reach = [...pose.reach];
   return pose;
 }
-
 /** What the scene data draws round this figure that the mannequin wears instead: wet (drops from its hems), a foil blanket. */
 interface Around {
   wet: boolean;
@@ -650,6 +642,18 @@ function aroundOf(figure: Figure): Around {
   const wet = moment.props.some((p) => p.id === `drop-${i}-a` || p.id === `puddle-${i}`);
   const foil = moment.props.some((p) => p.id === "foil-blanket" && Math.hypot(p.position[0] - figure.position[0], p.position[2] - figure.position[2]) < 0.4);
   return { wet, foil };
+}
+
+/** An animal with a lid just over its head: shut in a box or carrier. */
+function pennedIn(figure: Figure, face: Face): boolean {
+  const moment = momentOf(figure);
+  if (!moment) return false;
+  const [x, y, z] = figure.position;
+  return moment.props.some((p) => {
+    const under = p.position[1] - p.size[1] / 2 - y;
+    return under > face.height * 0.6 && under < face.height * 1.3 &&
+      Math.abs(p.position[0] - x) < p.size[0] / 2 && Math.abs(p.position[2] - z) < p.size[2] / 2 && !p.turn;
+  });
 }
 
 // ---------------------------------------------------------------- bodies
@@ -762,23 +766,61 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   const ankle: THREE.Vector3[] = [];
   const toe: THREE.Vector3[] = [];
   const instep: THREE.Vector3[] = [];
+  const lie = pose.kind === "lie";
+  // The ground under a standing figure: its height at a point of the figure's frame, and which way is up from it.
+  const rise = Math.tan((pose.slope?.ahead ?? 0) * DEG);
+  const riseL = Math.tan((pose.slope?.left ?? 0) * DEG);
+  const ground = (x: number, z: number): number => z * rise + x * riseL;
+  const groundUp = v3(-riseL, 1, -rise).normalize();
+  const step = pose.step ?? [0, 0];
   const flatFoot = (s: number): void => {
-    toe.push(v3(s * 0.12, 0, 1).normalize());
-    instep.push(v3(0, 1, 0));
+    toe.push(orth(v3(s * 0.12, 0, 1), groundUp).normalize());
+    instep.push(groundUp.clone());
   };
   let pelvis: THREE.Vector3;
   let lean = pose.lean;
   const kneel = pose.kneel && (pose.kind === "stand" || pose.kind === "crouch") ? pose.kneel : null;
   if (pose.kind === "sit") {
     pelvis = v3(0, thighR * 0.9, -0.05);
-    for (const s of SIDES) {
+    SIDES.forEach((s, i) => {
       const hp = v3(s * b.hw * 0.75, pelvis.y, pelvis.z);
-      const kn = hp.clone().add(v3(s * 0.02, 0, thigh));
       hip.push(hp);
-      knee.push(kn);
-      ankle.push(kn.clone().add(v3(0, -shin, 0.04)));
-      flatFoot(s);
-    }
+      const how: FloorLeg | undefined = Array.isArray(pose.floor) ? pose.floor[i] : pose.floor;
+      if (how === "out") {
+        // Straight out along the floor, the knee a little up, resting on the heel, toes up and rolled out.
+        const [kn, an] = bend(hp, v3(s * b.hw * 1.05, ankleY, pelvis.z + leg * 0.97), thigh, shin, v3(s * 0.2, 1, 0));
+        knee.push(kn);
+        ankle.push(an);
+        const t = v3(s * 0.35, 1, 0.12).normalize();
+        toe.push(t);
+        instep.push(orth(v3(0, 0, -1), t).normalize());
+      } else if (how === "up") {
+        // The knee drawn up, the foot flat on the floor in front.
+        const [kn, an] = bend(hp, v3(s * b.hw * 0.9, ankleY, pelvis.z + leg * 0.6), thigh, shin, v3(s * 0.15, 1, 0.2));
+        knee.push(kn);
+        ankle.push(an);
+        flatFoot(s);
+      } else if (how === "tucked") {
+        // Folded down on the floor: the knee out in front, the foot back beside the hip, lying on its outer edge.
+        const [kn, an] = bend(hp, v3(s * (b.hw * 0.75 + 0.1), ankleY, pelvis.z + 0.02), thigh, shin, v3(s * 0.8, 0, 1));
+        knee.push(kn);
+        ankle.push(an);
+        const t = v3(s * 0.35, 0, -1).normalize();
+        toe.push(t);
+        instep.push(orth(v3(s, 0.4, 0), t).normalize());
+      } else if (pose.step) {
+        // Feet down on a stair (or the floor) below the seat.
+        const [kn, an] = bend(hp, v3(s * b.hw * 0.85, ankleY + step[i], pelvis.z + thigh * 1.1), thigh, shin, v3(0, 1, 1));
+        knee.push(kn);
+        ankle.push(an);
+        flatFoot(s);
+      } else {
+        const kn = hp.clone().add(v3(s * 0.02, 0, thigh));
+        knee.push(kn);
+        ankle.push(kn.clone().add(v3(0, -shin, 0.04)));
+        flatFoot(s);
+      }
+    });
   } else if (kneel) {
     // A knee on the ground (or both): that thigh near upright, the shin along the floor behind, toes tucked under;
     // the other foot planted ahead, thigh level, as in a proposal.
@@ -815,16 +857,22 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
     }
     lean = Math.max(lean, 25);
   } else {
-    const lie = pose.kind === "lie";
     // Lying down the knees fall a little apart and bend (towards the front, which is up), the feet roll outwards.
     const knees = lie ? Math.max(pose.knees, 14) : pose.knees;
     const drop = leg * (1 - Math.cos((knees / 2) * DEG));
     const st = lie ? 0 : ((pose.stride ?? 0) / 2) * DEG;
     const reach = leg - drop;
-    pelvis = v3(0, ankleY + reach * Math.cos(st), 0);
+    // Each foot where it stands (on a step, on the slope); the hips over the lower one, the other knee bending more.
+    const feet = SIDES.map((s, i) => {
+      const x = s * b.hw * (lie ? 1.25 : 0.85);
+      const z = (i === 0 ? 1 : -1) * reach * Math.sin(st);
+      return v3(x, ankleY + (lie ? 0 : step[i] + ground(x, z)), z);
+    });
+    const low = Math.min(feet[0].y, feet[1].y) - ankleY;
+    pelvis = v3(0, ankleY + reach * Math.cos(st) + low, 0);
     SIDES.forEach((s, i) => {
       const hp = v3(s * b.hw * 0.75, pelvis.y, 0);
-      const [kn, an] = bend(hp, v3(s * b.hw * (lie ? 1.25 : 0.85), ankleY, (i === 0 ? 1 : -1) * reach * Math.sin(st)), thigh, shin, v3(lie ? s * 0.25 : 0, 0, 1));
+      const [kn, an] = bend(hp, feet[i], thigh, shin, v3(lie ? s * 0.25 : 0, 0, 1));
       hip.push(hp);
       knee.push(kn);
       ankle.push(an);
@@ -834,11 +882,19 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
       } else flatFoot(s);
     });
   }
-  const up = v3(0, Math.cos(lean * DEG), Math.sin(lean * DEG));
-  const front = v3(0, -Math.sin(lean * DEG), Math.cos(lean * DEG));
+  // The whole body tilted from the ankles (the feet stay put): R turns, T turns about the ankles' height.
+  const R = new THREE.Matrix4();
+  if (!lie && pose.tilt) R.makeRotationZ(-(pose.tilt.side ?? 0) * DEG).multiply(new THREE.Matrix4().makeRotationX(-(pose.tilt.back ?? 0) * DEG));
+  const pivotY = Math.min(ankle[0].y, ankle[1].y);
+  const T = new THREE.Matrix4().makeTranslation(0, pivotY, 0).multiply(R).multiply(new THREE.Matrix4().makeTranslation(0, -pivotY, 0));
+  pelvis.applyMatrix4(T);
+  for (const p of [...hip, ...knee]) p.applyMatrix4(T);
+  const leanR = new THREE.Matrix4().makeRotationX(lean * DEG);
+  const up = v3(0, 1, 0).applyMatrix4(leanR).applyMatrix4(R);
+  const front = v3(0, 0, 1).applyMatrix4(leanR).applyMatrix4(R);
   const twist = (pose.twist ?? 0) * DEG;
   const turn = new THREE.Matrix4().makeRotationAxis(up, twist);
-  const side = v3(1, 0, 0).applyMatrix4(turn);
+  const side = v3(1, 0, 0).applyMatrix4(R).applyMatrix4(turn);
   const chestFront = front.clone().applyMatrix4(turn);
   const hs = headScale(b);
   const rx = 0.38 * u * hs;
@@ -846,38 +902,56 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   const rz = 0.43 * u * hs;
   const torsoLen = H - (0.13 * u + ry * 1.85) - standHip;
   const neck = pelvis.clone().addScaledVector(up, torsoLen);
-  const lie = pose.kind === "lie";
   const tip = (lean - (lie ? pose.head - 8 : pose.head)) * DEG;
-  const headUp = v3(0, Math.cos(tip), Math.sin(tip));
+  const headUp = v3(0, Math.cos(tip), Math.sin(tip)).applyMatrix4(R);
   const headC = neck.clone().addScaledVector(up, 0.13 * u).addScaledVector(headUp, ry * 0.85);
   const head = new THREE.Matrix4().makeTranslation(headC.x, headC.y, headC.z)
+    .multiply(R)
     .multiply(new THREE.Matrix4().makeRotationX(tip))
-    .multiply(new THREE.Matrix4().makeRotationY(pose.yaw * DEG + twist + (lie && pose.yaw === 0 ? 14 * DEG : 0)));
-  const body = new THREE.Matrix4().makeTranslation(pelvis.x, pelvis.y, pelvis.z).multiply(new THREE.Matrix4().makeRotationX(lean * DEG));
+    .multiply(new THREE.Matrix4().makeRotationY(pose.yaw * DEG + twist + (lie && pose.yaw === 0 ? 14 * DEG : 0)))
+    .multiply(new THREE.Matrix4().makeRotationZ(-(pose.roll ?? 0) * DEG));
+  const body = new THREE.Matrix4().makeTranslation(pelvis.x, pelvis.y, pelvis.z).multiply(R).multiply(leanR);
   const chest = body.clone().multiply(new THREE.Matrix4().makeRotationY(twist));
   const upper = 1.2 * u;
   const fore = 1.05 * u;
   const shoulder: THREE.Vector3[] = [];
   const elbow: THREE.Vector3[] = [];
   const wrist: THREE.Vector3[] = [];
+  // Posed arms hang from the world's down, or with `withBody` from the torso's.
+  const withBody = leanR.clone().premultiply(R);
   SIDES.forEach((s, i) => {
     const sh = neck.clone().addScaledVector(up, -0.3 * u).addScaledVector(side, s * b.sw);
     shoulder.push(sh);
     const target = pose.reach[i];
+    const elbowAt = pose.hands?.elbow[i];
     if (target && !lie) {
       const t = toLocal(figure, target);
       // The hand's middle on the target: the wrist a little short of it.
-      const d = t.clone().sub(sh);
-      const reach = d.length();
-      t.addScaledVector(d.divideScalar(Math.max(reach, 1e-6)), -0.18 * u);
-      const [el, wr] = bend(sh, t, upper, fore, v3(s * 0.6, -1, -0.5));
-      elbow.push(el);
-      wrist.push(wr);
+      if (elbowAt) {
+        // The data says where the elbow is too: the upper arm points there, the forearm at the hand.
+        const el = sh.clone().addScaledVector(toLocal(figure, elbowAt).sub(sh).normalize(), upper);
+        elbow.push(el);
+        wrist.push(el.clone().addScaledVector(t.sub(el).normalize(), fore));
+      } else {
+        const d = t.clone().sub(sh);
+        t.addScaledVector(d.divideScalar(Math.max(d.length(), 1e-6)), -0.18 * u);
+        const [el, wr] = bend(sh, t, upper, fore, v3(s * 0.6, -1, -0.5));
+        elbow.push(el);
+        wrist.push(wr);
+      }
     } else {
       const a = lie && isHang(pose.arms[i]) ? LIE_ARM : pose.arms[i];
-      const el = sh.clone().addScaledVector(armDir(a.fwd, a.out, s).applyMatrix4(turn), upper);
+      const upperDir = armDir(a.fwd, a.out, s);
+      const foreDir = armDir(a.fwd + a.elbow, a.out, s);
+      // The forearm swung in (or out) about the upper arm.
+      if (a.turn) foreDir.applyAxisAngle(upperDir, s * a.turn * DEG);
+      if (a.withBody) {
+        upperDir.applyMatrix4(withBody);
+        foreDir.applyMatrix4(withBody);
+      }
+      const el = sh.clone().addScaledVector(upperDir.applyMatrix4(turn), upper);
       elbow.push(el);
-      wrist.push(el.clone().addScaledVector(armDir(a.fwd + a.elbow, a.out, s).applyMatrix4(turn), fore));
+      wrist.push(el.clone().addScaledVector(foreDir.applyMatrix4(turn), fore));
     }
   });
   const pair = <T,>(l: T[]): [T, T] => [l[0], l[1]];
@@ -1353,7 +1427,8 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
     const fw = 0.33 * u * Math.min(b.bulk, 1.2);
     const c = an.clone().addScaledVector(f, footL * 0.28).addScaledVector(up, -0.045);
     const rot = new THREE.Matrix4().makeBasis(x, up, f);
-    m.ball(c, v3(fw / 2, 0.075, footL / 2), o.foot, {
+    const shoe = pose.hands?.feet[i];
+    m.ball(c, v3(fw / 2, 0.075, footL / 2), shoe ? flat(shoe) : o.foot, {
       rot,
       warp: (p) => {
         if (p.y < 0) p.y *= 0.3;
@@ -1556,7 +1631,10 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
       const thumb = along.clone().cross(n).multiplyScalar(s).normalize();
       const k = b.bulk > 1.1 ? 1.12 : 1;
       const rot = new THREE.Matrix4().makeBasis(thumb, along, n);
-      m.ball(wr.clone().addScaledVector(along, 0.18 * u * k), v3(0.125 * u * k, 0.2 * u * k, 0.075 * u * k), handPaint, {
+      // A gloved hand where the data draws the glove (Prop.body).
+      const glove = pose.hands?.color[i];
+      const hand = glove ? flat(glove) : handPaint;
+      m.ball(wr.clone().addScaledVector(along, 0.18 * u * k), v3(0.125 * u * k, 0.2 * u * k, 0.075 * u * k), hand, {
         rot,
         warp: (p) => {
           // Squarer across the knuckles, narrower at the wrist.
@@ -1564,7 +1642,7 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
         },
       });
       const tDir = along.clone().add(thumb.clone().multiplyScalar(0.9)).normalize();
-      m.ball(wr.clone().addScaledVector(along, 0.09 * u * k).addScaledVector(thumb, 0.09 * u * k), v3(0.042 * u * k, 0.085 * u * k, 0.042 * u * k), handPaint, {
+      m.ball(wr.clone().addScaledVector(along, 0.09 * u * k).addScaledVector(thumb, 0.09 * u * k), v3(0.042 * u * k, 0.085 * u * k, 0.042 * u * k), hand, {
         rot: new THREE.Matrix4().lookAt(v3(), tDir, n).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)),
       });
     }
@@ -1877,7 +1955,7 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
 
 // ---------------------------------------------------------------- the cat
 
-function cat(m: Mesher, face: Face): void {
+function cat(m: Mesher, face: Face, penned = false): void {
   const k = face.height / 0.44;
   const c = flat(face.color);
   const L = face.width * 0.55 * k;
@@ -1920,7 +1998,10 @@ function cat(m: Mesher, face: Face): void {
       m.seg(v3(s * 0.042 * k, 0.17 * k, z), v3(s * 0.04 * k, 0.015, z + 0.01), 0.02 * k, 0.014 * k, c);
       m.ball(v3(s * 0.04 * k, 0.012, z + 0.02), v3(0.016 * k, 0.012, 0.022 * k), c);
     }
-  const tail = [v3(0, 0.22 * k, -L / 2), v3(0, 0.14 * k, -L / 2 - 0.08 * k), v3(0, 0.16 * k, -L / 2 - 0.17 * k), v3(0, 0.27 * k, -L / 2 - 0.22 * k), v3(0, 0.38 * k, -L / 2 - 0.2 * k)];
+  // Shut in (a carrier), the tail is wrapped round the flank instead of raised behind.
+  const tail = penned
+    ? [v3(0, 0.2 * k, -L / 2), v3(0.05 * k, 0.09 * k, -L / 2 - 0.01 * k), v3(0.09 * k, 0.03 * k, -L / 2 + 0.07 * k), v3(0.1 * k, 0.025 * k, -L * 0.05), v3(0.08 * k, 0.025 * k, L * 0.3)]
+    : [v3(0, 0.22 * k, -L / 2), v3(0, 0.14 * k, -L / 2 - 0.08 * k), v3(0, 0.16 * k, -L / 2 - 0.17 * k), v3(0, 0.27 * k, -L / 2 - 0.22 * k), v3(0, 0.38 * k, -L / 2 - 0.2 * k)];
   for (let i = 0; i + 1 < tail.length; i++) m.seg(tail[i], tail[i + 1], 0.017 * k, 0.014 * k, c);
 }
 
@@ -2101,7 +2182,12 @@ export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, po
   group.rotation.y = (180 - figure.facing) * DEG;
   const m = new Mesher();
   const posed = face.cat ? null : pose ?? poseOf(figure);
-  if (!posed) cat(m, face);
+  if (!posed) {
+    const penned = pennedIn(figure, face);
+    // Back from the bars, so only the nose comes up to them.
+    if (penned) m.frame.makeTranslation(0, 0, -0.03);
+    cat(m, face, penned);
+  }
   else {
     const b = BUILDS[face.id] ?? FALLBACK;
     if (posed.kind === "lie") {

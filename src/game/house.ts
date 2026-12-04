@@ -1,4 +1,4 @@
-import { rectsMinus, type Figure, type Prop, type Rect, type Room, type Vantage, type Vec3 } from "./types";
+import { rectsMinus, type Figure, type BodyPart, type Prop, type Rect, type Room, type Vantage, type Vec3 } from "./types";
 
 // The house, built once and shared by every moment and by the present day.
 // Metres; see Vec3 (x east, z south). The front is to the south: pavement,
@@ -207,6 +207,17 @@ export function chain(id: string, a: Vec3, c: Vec3, n: number, size: number, col
     return { id: `${id}-${i}`, position: p, size: [size, size, size], color: colors[i % colors.length] };
   });
 }
+
+/**
+ * Props that draw part of a figure's body for the cutouts (Prop.body): all of them, and with `hand`, the last is that
+ * figure's hand.
+ */
+export function limb(props: Prop[], hand?: BodyPart): Prop[] {
+  return props.map((p, i) => ({ ...p, body: hand && i === props.length - 1 ? hand : true }));
+}
+
+/** A part of a figure's body, for Prop.body: the figure's id, its own left or right, the part (a hand unless given). */
+export const handOf = (figure: string, side: "left" | "right", part: BodyPart["part"] = "hand"): BodyPart => ({ figure, side, part });
 
 /** Degrees clockwise from north for something at `from` turned towards `to`. */
 export function toward(from: Vec3, to: Vec3): number {

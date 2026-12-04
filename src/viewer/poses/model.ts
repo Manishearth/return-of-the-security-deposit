@@ -8,7 +8,21 @@ export interface Arm {
   fwd: number;
   out: number;
   elbow: number;
+  /**
+   * Degrees the forearm swings in towards the body's middle about the upper arm, after the elbow bends (negative:
+   * outwards): with the elbow bent, hands meet in front (clapping, folded arms, over the mouth) or come back to the hips.
+   * Default 0.
+   */
+  turn?: number;
+  /** The angles are measured from the torso as leaned and tilted, not from hanging straight down. Default false. */
+  withBody?: boolean;
 }
+
+/**
+ * How a leg lies when sitting on the floor: straight out along it; the knee drawn up and the foot flat; or folded
+ * down on the floor, the knee out in front and the foot tucked back beside the hip.
+ */
+export type FloorLeg = "out" | "up" | "tucked";
 
 /** A frozen posture in the figure's own frame (front towards +z). Heading is the figure's own `facing`. */
 export interface Pose {
@@ -26,7 +40,7 @@ export interface Pose {
   knees: number;
   /** Left (+x) then right. */
   arms: [Arm, Arm];
-  /** Where a hand is, in the world, if it reaches for something: overrides that arm. */
+  /** Where a hand is, in the world, if it reaches for something: overrides that arm. The scene's own hands (Prop.body) fill in the rest. */
   reach: [Vec3 | null, Vec3 | null];
   /**
    * Degrees the chest turns relative to the hips, to the figure's left as `yaw` (negative: to its right). The
@@ -46,6 +60,34 @@ export interface Pose {
    * extra forward lean does not apply. Default: not kneeling.
    */
   kneel?: "left" | "right" | "both";
+  /**
+   * Sitting ("sit") on the floor at the figure's position rather than on a seat: each leg (one value for both, or left
+   * then right) straight out along the floor, or drawn up with the foot flat. Default: on a seat, shins hanging.
+   */
+  floor?: FloorLeg | [FloorLeg, FloorLeg];
+  /**
+   * Degrees the whole body leans from the ankles, the feet staying put: towards its left (negative: right), and back
+   * (negative: forward). Arms posed from hanging still hang; `withBody` arms lean with it. Default upright.
+   */
+  tilt?: { side?: number; back?: number };
+  /** Degrees the head tips towards the left shoulder (negative: the right). Default 0. */
+  roll?: number;
+  /**
+   * Metres each foot (left, right) is above the figure's position: a stair or a step. Standing, the lower foot takes
+   * the weight and the other knee bends; sitting, the feet are put there (a stair below the seat, or the floor).
+   */
+  step?: [number, number];
+  /** Degrees the ground under a standing figure rises ahead of it (negative: falls away) and to its left. The feet follow it. */
+  slope?: { ahead?: number; left?: number };
+  /** Filled in from the scene data, never set in the tables. */
+  hands?: HandData;
+}
+
+/** What the scene data says of a figure's hands and feet besides `reach` (Prop.body): an elbow's place, a glove's colour, a shoe's. */
+export interface HandData {
+  elbow: [Vec3 | null, Vec3 | null];
+  color: [string | null, string | null];
+  feet: [string | null, string | null];
 }
 
 /** Postures for one group of moments: scene id, then figure id. */
@@ -57,3 +99,11 @@ export const TABLE: Arm = { fwd: 45, out: 8, elbow: 35 };
 export const KNIT: Arm = { fwd: 22, out: -14, elbow: 95 };
 export const WHEEL: Arm = { fwd: 55, out: 6, elbow: 30 };
 export const FLUNG: Arm = { fwd: 20, out: 128, elbow: 18 };
+/** Hands meeting in front of the chest: clapping. */
+export const CLAP: Arm = { fwd: 35, out: 12, elbow: 85, turn: 62 };
+/** Arms folded across the body. */
+export const FOLD: Arm = { fwd: 18, out: 14, elbow: 100, turn: 80 };
+/** A hand flat over the mouth. */
+export const MOUTH: Arm = { fwd: 40, out: 6, elbow: 132, turn: 42 };
+/** Hand on the hip, elbow out to the side. */
+export const HIP: Arm = { fwd: -12, out: 42, elbow: 95, turn: 95 };

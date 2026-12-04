@@ -1,7 +1,7 @@
-import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type Moment, type Prop, type Vec3 } from "./types";
+import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
-  b, chain, chair, fig, houseFixtures, post, sticker, toward, tread, vantages,
+  b, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, toward, tread, vantages,
 } from "./house";
 import { BRIEFING, LETTER, present } from "./present";
 import {
@@ -59,11 +59,11 @@ const near = (p: Vec3, heading: number, [fwd, y, right]: Vec3): Vec3 => turned(p
 const at = (id: string, p: Vec3, size: Vec3, color?: string, more: Partial<Prop> = {}): Prop =>
   ({ id, position: p, size, color, ...more });
 
-/** An arm: sleeve cubes from shoulder to wrist, and a hand. */
-const arm = (id: string, from: Vec3, to: Vec3, color: string, n = 6): Prop[] => [
+/** An arm: sleeve cubes from shoulder to wrist, and a hand (whose: see Prop.body). */
+const arm = (id: string, from: Vec3, to: Vec3, color: string, n: number, hand: BodyPart): Prop[] => limb([
   ...chain(id, from, to, n, 0.07, [color]),
   b(`${id}-hand`, [to[0] - 0.04, to[1] - 0.04, to[2] - 0.04], [to[0] + 0.04, to[1] + 0.04, to[2] + 0.04], SKIN),
-];
+], hand);
 
 
 // ---- Chapter 1: move-in. Front hall and pantry room. ----
@@ -139,11 +139,11 @@ const m1: Moment = {
     // Nacho's foot caught under the rucked-up doormat.
     b("doormat", [3.4, 0, 8.95], [4.3, 0.02, 9.75], "#6b5a3a"),
     b("doormat-ruck", [3.4, 0, 9.05], [4.3, 0.1, 9.2], "#6b5a3a"),
-    b("nacho-foot", [3.8, 0, 9.0], [3.95, 0.08, 9.28], INK),
+    b("nacho-foot", [3.8, 0, 9.0], [3.95, 0.08, 9.28], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
-    ...chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW]),
-    b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN),
-    ...chain("dev-arm", [3.42, 1.32, 5.53], [3.95, 1.3, 5.53], 6, 0.07, ["#CC9416"]),
+    ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
+    b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN, { body: handOf("yellow", "right") }),
+    ...limb(chain("dev-arm", [3.42, 1.32, 5.53], [3.95, 1.3, 5.53], 6, 0.07, ["#CC9416"]), handOf("mustard", "left")),
     // A tote bag on Jules's other shoulder, a sketchbook sticking out of it.
     ...chain("tote-strap", [3.97, 1.36, 5.6], [4.05, 1.06, 5.6], 5, 0.03, ["#d8cdb0"]),
     b("tote", [3.98, 0.68, 5.49], [4.13, 1.06, 5.72], "#d8cdb0"),
@@ -215,7 +215,7 @@ const m2: Moment = {
   props: [
     ...houseFixtures(),
     ...wardrobeInDoorway(),
-    b("jules-hand", [3.45, 1.05, 6.85], [3.51, 1.13, 6.97], SKIN),
+    b("jules-hand", [3.45, 1.05, 6.85], [3.51, 1.13, 6.97], SKIN, { body: handOf("yellow", "right") }),
     b("saw-notch", [3.03, 0.66, 5.9], [3.11, 0.72, 6.0], "#3a2a1e"),
     b("saw-blade", [3.06, 0.62, 5.62], [3.08, 0.74, 6.0], STEEL),
     b("saw-handle", [3.04, 0.6, 5.48], [3.11, 0.78, 5.62], WOOD),
@@ -320,7 +320,7 @@ const g1: Moment = {
     ...chain("lamp-cord", [0.5, 2.72, 2.72], [0.5, 2.12, 2.42], 7, 0.025, [INK]),
     b("lamp", [0.36, 1.92, 2.28], [0.64, 2.12, 2.52], "#e6d7a8"),
     ...chain("fitz-hem", [0.62, 1.55, 2.1], [0.56, 1.95, 2.3], 5, 0.07, [OLIVE, OLIVE, CREAM]),
-    ...chain("fitz-arm", [0.75, 1.75, 2.06], [0.95, 2.15, 2.12], 4, 0.06, [OLIVE]),
+    ...limb(chain("fitz-arm", [0.75, 1.75, 2.06], [0.95, 2.15, 2.12], 4, 0.06, [OLIVE]), handOf("olive", "left")),
   ],
 };
 
@@ -350,12 +350,13 @@ const g2: Moment = {
   props: [
     ...gameRoom(),
     // Kemi's arms open towards Hanne.
-    ...arm("kemi-arm-l", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, -0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, -0.52]), INK),
-    ...arm("kemi-arm-r", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, 0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, 0.52]), INK),
-    b("knitting", [0.28, 1.1, 1.99], [0.74, 1.2, 2.02], OLIVE),
-    b("knitting-band", [0.5, 1.1, 1.985], [0.53, 1.2, 2.025], "#F0A3C0"),
-    b("needle-a", [0.74, 1.15, 1.98], [0.92, 1.17, 2.0], STEEL),
-    b("needle-b", [0.74, 1.12, 1.98], [0.92, 1.14, 2.0], STEEL),
+    ...arm("kemi-arm-l", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, -0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, -0.52]), INK, 6, handOf("stripes", "left")),
+    ...arm("kemi-arm-r", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, 0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, 0.52]), INK, 6, handOf("stripes", "right")),
+    // Held up just behind his shoulders (clear of his back).
+    b("knitting", [0.28, 1.1, 1.85], [0.74, 1.2, 1.88], OLIVE),
+    b("knitting-band", [0.5, 1.1, 1.845], [0.53, 1.2, 1.885], "#F0A3C0"),
+    b("needle-a", [0.74, 1.15, 1.84], [0.92, 1.17, 1.86], STEEL),
+    b("needle-b", [0.74, 1.12, 1.84], [0.92, 1.14, 1.86], STEEL),
     b("ceiling-hole", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26"),
     ...chain("lamp-cord", [0.5, 2.78, 2.75], [0.42, 0.98, 2.72], 12, 0.025, [INK]),
     b("lamp", [0.22, TABLE.top, 2.55], [0.54, TABLE.top + 0.2, 2.9], "#e6d7a8", { turn: 25 }),
@@ -436,11 +437,11 @@ const m3: Moment = {
     ...[0.1, 0.16, 0.22].map((x, i) => b(`jar-scrape-${i}`, [x, 0.47, -1.392], [x + 0.012, 0.66, -1.388], "#b4cad0")),
     b("jar-lid", [0.06, 0.68, -1.4], [0.26, 0.74, -1.2], STEEL),
     sticker("jar-sticker", [0.265, 0.71, -1.3], "mushroom", "x", 0.08),
-    b("dev-hand-a", [0.04, 0.92, -1.52], [0.14, 0.97, -1.4], SKIN),
-    b("dev-hand-b", [0.04, 0.92, -1.2], [0.14, 0.97, -1.08], SKIN),
-    // Margo, in cream rubber gloves, spraying bleach on the paw prints.
-    b("glove-a", [-1.17, 1.2, -1.8], [-1.11, 1.32, -1.7], CREAM),
-    b("glove-b", [-1.17, 0.95, -2.1], [-1.11, 1.07, -2.0], CREAM),
+    b("dev-hand-a", [0.04, 0.92, -1.52], [0.14, 0.97, -1.4], SKIN, { body: handOf("mustard", "left") }),
+    b("dev-hand-b", [0.04, 0.92, -1.2], [0.14, 0.97, -1.08], SKIN, { body: handOf("mustard", "right") }),
+    // Margo, in cream rubber gloves, spraying bleach on the paw prints. (Worn: a figure with hands of its own wears them.)
+    b("glove-a", [-1.17, 1.2, -1.8], [-1.11, 1.32, -1.7], CREAM, { body: handOf("teal", "left") }),
+    b("glove-b", [-1.17, 0.95, -2.1], [-1.11, 1.07, -2.0], CREAM, { body: handOf("teal", "right") }),
     b("spray-bottle", [-1.24, 1.26, -1.8], [-1.17, 1.5, -1.68], "#f2f2f2"),
     ...chain("spray", [-1.3, 1.42, -1.75], [-1.68, 0.95, -1.9], 5, 0.04, ["#e8f2f4"]),
     b("flour-sack", [1.95, 0, -2.2], [2.45, 0.55, -1.95], "#efe9dc"),
@@ -486,7 +487,8 @@ const m4: Moment = {
     b("spatula", [-1.78, 0.95, -1.72], [-1.75, 1.38, -1.69], WOOD),
     b("spatula-blade", [-1.8, 0.95, -1.74], [-1.73, 1.06, -1.67], "#a88a5a"),
     b("jar-lid", [-1.66, 0.9, -2.26], [-1.63, 1.12, -2.04], STEEL, { mark: "mushroom" }),
-    b("jules-hands", [2.96, 1.3, -0.09], [3.02, 1.42, 0.09], SKIN),
+    // Both hands over the mouth, one box (a figure with hands of its own puts them there: poses/early.ts).
+    b("jules-hands", [2.96, 1.3, -0.09], [3.02, 1.42, 0.09], SKIN, { body: true }),
   ],
 };
 
@@ -558,8 +560,8 @@ const m5: Moment = {
     b("umbrella", [0.0, 1.95, -5.9], [0.9, 2.02, -5.0], INK),
     ...chain("umbrella-shaft", [1.0, 1.15, -4.85], [0.48, 1.95, -5.45], 7, 0.03, [INK]),
     // Upstairs: Wen at the sunroom window, palms on the glass.
-    b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN),
-    b("wen-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN),
+    b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN, { body: handOf("green", "left") }),
+    b("wen-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN, { body: handOf("green", "right") }),
   ],
 };
 
@@ -604,8 +606,8 @@ const basementWork = (): Prop[] => [
   at("sketchbook-page", [1.08, -1.5, -2.0], [0.2, 0.24, 0.012], PAPER, { mark: "arch", oneSide: true, turn: 180 }),
   at("sketchbook-left", [0.88, -1.5, -2.0], [0.15, 0.24, 0.012], PAPER, { turn: 180 }),
   b("jules-crate", [1.0, B(0), -1.88], [1.36, B(0.18), -1.52], "#7e6248"),
-  ...arm("jules-hand-6a", near(JULES6, 270, [0, JULES6[1] + 1.12, 0.18]), [0.84, -1.5, -1.99], "#f3eab6", 4),
-  ...arm("jules-hand-6b", near(JULES6, 270, [0, JULES6[1] + 1.12, -0.18]), [1.19, -1.5, -1.99], "#f3eab6", 4),
+  ...arm("jules-hand-6a", near(JULES6, 270, [0, JULES6[1] + 1.12, 0.18]), [0.84, -1.5, -1.99], "#f3eab6", 4, handOf("yellow", "right")),
+  ...arm("jules-hand-6b", near(JULES6, 270, [0, JULES6[1] + 1.12, -0.18]), [1.19, -1.5, -1.99], "#f3eab6", 4, handOf("yellow", "left")),
   // A pencil behind Bart's ear: he faces east, so it sticks out behind his head to the west.
   b("pencil", [0.66, -0.975, -1.735], [0.8, -0.955, -1.715], "#e8b020"),
   b("pencil-tip", [0.64, -0.97, -1.732], [0.66, -0.96, -1.718], "#3a2a1e"),
@@ -682,10 +684,10 @@ const m6: Moment = {
     ...screenDoor(),
     // Margo's phone raised to the well; the binder dropped at her feet.
     at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.32, 1.45, 0.08]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING }),
-    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.02, 1.32, 0.18]), near(MARGO6, MARGO6_FACING, [0.3, 1.4, 0.1]), "#1B6B72", 4),
+    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.02, 1.32, 0.18]), near(MARGO6, MARGO6_FACING, [0.3, 1.4, 0.1]), "#1B6B72", 4, handOf("teal", "right")),
     at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.3, 0.025, -0.25]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20 }),
     // Nacho, half-risen on the steps, one hand out towards Margo.
-    ...arm("nacho6-arm", near(NACHO6, NACHO6_FACING, [0.03, NACHO6[1] + 1.12, -0.17]), near(NACHO6, NACHO6_FACING, [0.6, NACHO6[1] + 1.2, -0.2]), NAVY),
+    ...arm("nacho6-arm", near(NACHO6, NACHO6_FACING, [0.03, NACHO6[1] + 1.12, -0.17]), near(NACHO6, NACHO6_FACING, [0.6, NACHO6[1] + 1.2, -0.2]), NAVY, 6, handOf("navy", "left")),
   ],
 };
 
@@ -746,18 +748,18 @@ const m7: Moment = {
     // The screen turned to Wen and Dev (north-east), its back to the doorway.
     at("phone", [7.146, 1.325, 1.86], [0.012, 0.11, 0.15], INK, { turn: -50 }),
     at("phone-screen", turned([7.146, 1.325, 1.86], -50, [0.008, 1.325, 0]), [0.004, 0.105, 0.145], INK, { mark: "patio", turn: -50 }),
-    ...chain("margo7-arm", [6.85, 1.18, 1.9], turned([7.146, 1.325, 1.86], -50, [-0.07, 1.27, 0]), 4, 0.07, ["#1B6B72"]),
+    ...limb(chain("margo7-arm", [6.85, 1.18, 1.9], turned([7.146, 1.325, 1.86], -50, [-0.07, 1.27, 0]), 4, 0.07, ["#1B6B72"]), handOf("teal", "right")),
     // Margo's other hand on Wen's left wrist.
-    ...arm("margo7-hold", [6.85, 1.05, 1.82], [7.12, 0.82, 1.58], "#1B6B72", 4),
-    b("wen-wrist", [7.08, 0.78, 1.52], [7.16, 0.86, 1.62], SKIN),
+    ...arm("margo7-hold", [6.85, 1.05, 1.82], [7.12, 0.82, 1.58], "#1B6B72", 4, handOf("teal", "left")),
+    b("wen-wrist", [7.08, 0.78, 1.52], [7.16, 0.86, 1.62], SKIN, { body: handOf("green", "left") }),
     // Wen's right hand, and the tipping glass.
-    b("wen-hand-r", [7.52, 0.8, 1.5], [7.6, 0.88, 1.58], SKIN),
+    b("wen-hand-r", [7.52, 0.8, 1.5], [7.6, 0.88, 1.58], SKIN, { body: handOf("green", "right") }),
     b("wine-glass", [7.58, 0.84, 1.48], [7.66, 0.98, 1.56], GLASS, { turn: 30 }),
     ...chain("wine", [7.66, 0.9, 1.5], [7.8, 0.02, 1.25], 7, 0.035, ["#6a1028"]),
     b("wine-stain", [7.55, 0.01, 1.0], [8.1, 0.013, 1.4], "#5a1424"),
     // Dev's head in his hands.
-    b("dev-hand-a", [8.17, 1.2, 1.86], [8.26, 1.34, 1.92], SKIN),
-    b("dev-hand-b", [8.44, 1.2, 1.86], [8.53, 1.34, 1.92], SKIN),
+    b("dev-hand-a", [8.17, 1.2, 1.86], [8.26, 1.34, 1.92], SKIN, { body: handOf("mustard", "left") }),
+    b("dev-hand-b", [8.44, 1.2, 1.86], [8.53, 1.34, 1.92], SKIN, { body: handOf("mustard", "right") }),
     // The pizza box Bart and Jules share.
     b("pizza-box", [5.75, 0.98, -1.25], [6.15, 1.03, -0.7], "#d7b98a"),
   ],
@@ -797,8 +799,8 @@ const mattress = (): Prop[] => {
       b(`drag-${i}-a`, [2.2, S2(0), z - 0.03], [3.0, S2(0.004), z + 0.03], "#6a5238"),
       b(`drag-${i}-b`, [3.0, S2(0), z - 0.03], [3.5, S2(0.004), z - 0.2], "#6a5238"),
     ]),
-    ...arm("margo8-arm-a", near(MARGO8, 0, [0.0, 1.3, -0.2]), [3.3, S2(0.62), 0.85], "#1B6B72"),
-    ...arm("margo8-arm-b", near(MARGO8, 0, [0.0, 1.3, 0.2]), [3.85, S2(0.62), 0.85], "#1B6B72"),
+    ...arm("margo8-arm-a", near(MARGO8, 0, [0.0, S2(1.3), -0.2]), [3.3, S2(0.62), 0.85], "#1B6B72", 6, handOf("teal", "left")),
+    ...arm("margo8-arm-b", near(MARGO8, 0, [0.0, S2(1.3), 0.2]), [3.85, S2(0.62), 0.85], "#1B6B72", 6, handOf("teal", "right")),
     // Her phone, in her cardigan pocket.
     b("margo8-phone", [3.6, S2(0.82), 0.35], [3.64, S2(0.98), 0.43], INK),
   ];
@@ -846,19 +848,19 @@ const m8: Moment = {
     at("shelf", SHELF, [0.6, 0.04, 0.2], "#b08850", { turn: SHELF_H }),
     at("shelf-back", near(SHELF, SHELF_H, [-0.1, S2(0.95), 0]), [0.04, 0.2, 0.6], "#b08850", { turn: SHELF_H - 90 }),
     at("shelf-edge", near(SHELF, SHELF_H, [0.1, S2(0.85), 0]), [0.02, 0.05, 0.6], "#c09860", { mark: "acorn", turn: SHELF_H - 90 }),
-    ...arm("wen8-arm-a", near(WEN8, SHELF_H, [0.02, S2(0.95), -0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), -0.2]), "#3E9A4A", 4),
-    ...arm("wen8-arm-b", near(WEN8, SHELF_H, [0.02, S2(0.95), 0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), 0.2]), "#3E9A4A", 4),
+    ...arm("wen8-arm-a", near(WEN8, SHELF_H, [0.02, S2(0.95), -0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), -0.2]), "#3E9A4A", 4, handOf("green", "left")),
+    ...arm("wen8-arm-b", near(WEN8, SHELF_H, [0.02, S2(0.95), 0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), 0.2]), "#3E9A4A", 4, handOf("green", "right")),
     ...post("post-zhao", 3.3, S, -1.55, ["M. ZHAO"]),
     // Dev holds out the box to Jules: a yellow raincoat sleeve out of it, Jules's hand pushing down a grey sock.
     at("box", BOX, [0.42, 0.32, 0.36], "#b89466", { turn: BOX_H - 90 }),
     ...chain("box-sleeve", near(BOX, BOX_H, [0.0, S2(1.02), 0.2]), near(BOX, BOX_H, [0.05, S2(0.65), 0.2]), 6, 0.06, [YELLOW]),
     b("box-sock", [BOX[0] - 0.08, S2(1.06), BOX[2] - 0.05], [BOX[0] + 0.06, S2(1.1), BOX[2] + 0.05], PIP_GREY),
-    ...arm("dev8-arm-a", near(DEV8, BOX_H, [0.02, S2(1.2), -0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), -0.15]), "#CC9416", 5),
-    ...arm("dev8-arm-b", near(DEV8, BOX_H, [0.02, S2(1.2), 0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), 0.15]), "#CC9416", 5),
-    ...arm("jules8-arm", near(JULES8, 0, [0.02, JULES8[1] + 1.1, -0.18]), [BOX[0] + 0.02, S2(1.12), BOX[2] + 0.03], "#f3eab6", 6),
+    ...arm("dev8-arm-a", near(DEV8, BOX_H, [0.02, S2(1.2), -0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), -0.15]), "#CC9416", 5, handOf("mustard", "left")),
+    ...arm("dev8-arm-b", near(DEV8, BOX_H, [0.02, S2(1.2), 0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), 0.15]), "#CC9416", 5, handOf("mustard", "right")),
+    ...arm("jules8-arm", near(JULES8, 0, [0.02, JULES8[1] + 1.1, -0.18]), [BOX[0] + 0.02, S2(1.12), BOX[2] + 0.03], "#f3eab6", 6, handOf("yellow", "left")),
     // Bart: palms up, a ring box's corner in his bib pocket, the dropped tin of wood stain with its brush.
-    b("bart-palm-a", [4.62, S2(1.0), 4.62], [4.72, S2(1.03), 4.74], SKIN),
-    b("bart-palm-b", [5.38, S2(1.0), 4.62], [5.48, S2(1.03), 4.74], SKIN),
+    b("bart-palm-a", [4.62, S2(1.0), 4.62], [4.72, S2(1.03), 4.74], SKIN, { body: handOf("rust", "left") }),
+    b("bart-palm-b", [5.38, S2(1.0), 4.62], [5.48, S2(1.03), 4.74], SKIN, { body: handOf("rust", "right") }),
     b("ring-box", [5.08, S2(1.22), 4.68], [5.14, S2(1.27), 4.72], "#8a1c2a"),
     b("stain-tin", [4.7, S2(0), 4.32], [4.84, S2(0.14), 4.46], "#6a4a2a", { mark: "acorn" }),
     b("stain-spill", [4.55, S2(0), 4.1], [4.85, S2(0.004), 4.35], "#4a2e18"),
@@ -874,7 +876,7 @@ const m8: Moment = {
     // Nacho, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
     b("key-tag", [4.88, tread(7.85) + 1.2, 7.76], [4.9, tread(7.85) + 1.3, 7.94], PAPER, { text: "BASEMENT" }),
     b("key", [4.88, tread(7.85) + 1.3, 7.83], [4.9, tread(7.85) + 1.38, 7.87], STEEL),
-    ...arm("nacho8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3),
+    ...arm("nacho8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3, handOf("navy", "right")),
   ],
 };
 
@@ -979,16 +981,16 @@ const m9: Moment = {
     ...post("post-nacho", 2.55, BASEMENT, 0.95, ["I. BELTRÁN"]),
     b("wall-clock", [-0.75, B(1.85), 1.45], [-0.45, B(2.15), 1.48], "#f4f1e8", { text: "7:05" }),
     // Saoirse peels the flame sticker; her lanyard and hospital badge.
-    ...arm("saoirse-arm", [1.48, B(1.1), 0.12], [1.44, B(0.4), 0.4], "#D63B3B", 6),
+    ...arm("saoirse-arm", [1.48, B(1.1), 0.12], [1.44, B(0.4), 0.4], "#D63B3B", 6, handOf("red", "right")),
     ...chain("lanyard", [1.45, B(1.4), 0.12], [1.47, B(1.08), 0.14], 4, 0.02, ["#2a4a8a"]),
     at("badge", [1.47, B(1.02), 0.15], [0.1, 0.07, 0.006], "#ffffff", { text: "S. QUINN RN", mark: "flame", turn: 160 }),
     // Saoirse's boots; Tamsin's white trainers.
-    b("saoirse-boot-a", [1.36, B(0), -0.1], [1.48, B(0.18), 0.04], "#2a2420"),
-    b("saoirse-boot-b", [1.54, B(0), -0.06], [1.66, B(0.18), 0.08], "#2a2420"),
-    b("tamsin-shoe-a", [3.05, B(0), 0.56], [3.25, B(0.07), 0.64], "#f4f4f0"),
-    b("tamsin-shoe-b", [3.05, B(0), 0.72], [3.25, B(0.07), 0.8], "#f4f4f0"),
+    b("saoirse-boot-a", [1.36, B(0), -0.1], [1.48, B(0.18), 0.04], "#2a2420", { body: handOf("red", "right", "foot") }),
+    b("saoirse-boot-b", [1.54, B(0), -0.06], [1.66, B(0.18), 0.08], "#2a2420", { body: handOf("red", "left", "foot") }),
+    b("tamsin-shoe-a", [3.05, B(0), 0.56], [3.25, B(0.07), 0.64], "#f4f4f0", { body: handOf("violet", "right", "foot") }),
+    b("tamsin-shoe-b", [3.05, B(0), 0.72], [3.25, B(0.07), 0.8], "#f4f4f0", { body: handOf("violet", "left", "foot") }),
     // Tamsin holds out a bin bag to Nacho, a denim vest hanging out of it.
-    ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5),
+    ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5, handOf("violet", "right")),
     b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a", { solid: false }),
     ...chain("vest", [2.4, B(0.95), 0.82], [2.42, B(0.45), 0.9], 6, 0.08, [NAVY]),
   ],

@@ -1,5 +1,5 @@
-import type { Figure, Moment, Prop, Room, Vec3 } from "./types";
-import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, houseFixtures, pergola, sticker, vantages } from "./house";
+import type { BodyPart, Figure, Moment, Prop, Room, Vec3 } from "./types";
+import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, vantages } from "./house";
 import { LETTER, openPaddedDoor } from "./present";
 import { box, floorArea, seenIn, walkIn } from "./reach";
 
@@ -52,10 +52,10 @@ const at = (id: string, p: Vec3, size: Vec3, color?: string, more: Partial<Prop>
   ({ id, position: p, size, color, ...more });
 
 /** An arm: sleeve cubes from shoulder to wrist, and a hand. */
-const arm = (id: string, from: Vec3, to: Vec3, color: string, n = 5): Prop[] => [
+const arm = (id: string, from: Vec3, to: Vec3, color: string, n: number, hand: BodyPart): Prop[] => limb([
   ...chain(id, from, to, n, 0.07, [color]),
   b(`${id}-hand`, [to[0] - 0.04, to[1] - 0.04, to[2] - 0.04], [to[0] + 0.04, to[1] + 0.04, to[2] + 0.04], SKIN),
-];
+], hand);
 
 // ---------------------------------------------------------------- vehicles
 
@@ -220,8 +220,8 @@ const estateCab = (): Prop[] => {
   const wheel = P(L2 - 1.32, 1.02, 0.45);
   return [
     at("steering-wheel", wheel, [0.3, 0.28, 0.04], INK),
-    at("hanne-hand-a", [wheel[0] - 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN),
-    at("hanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN),
+    at("hanne-hand-a", [wheel[0] - 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "left") }),
+    at("hanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "right") }),
     // The visor on the passenger side, flipped down, the strip tucked in it.
     at("visor-l", P(L2 - 1.17, ESTATE.H - 0.14, -0.42), [0.3, 0.14, 0.03], "#8a8478"),
     ...photoStrip(P(L2 - 1.19, ESTATE.H - 0.36, -0.42)),
@@ -496,25 +496,25 @@ const KEY: Vec3 = [0.6, 1.02, 13.12];
 
 const lawn = (): Prop[] => [
   // Dev's arm out to Margo's palm; the key between them, its fob hanging.
-  ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.02, KEY[2]], MUSTARD, 6),
-  ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.06, KEY[1] - 0.05, KEY[2]], "#9ed0d4", 6),
-  b("margo13-palm", [KEY[0] - 0.12, KEY[1] - 0.075, KEY[2] - 0.05], [KEY[0] + 0.02, KEY[1] - 0.055, KEY[2] + 0.05], SKIN),
+  ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.02, KEY[2]], MUSTARD, 6, handOf("mustard", "right")),
+  ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.06, KEY[1] - 0.05, KEY[2]], "#9ed0d4", 6, handOf("teal", "left")),
+  b("margo13-palm", [KEY[0] - 0.12, KEY[1] - 0.075, KEY[2] - 0.05], [KEY[0] + 0.02, KEY[1] - 0.055, KEY[2] + 0.05], SKIN, { body: true }),
   b("door-key", [KEY[0] - 0.05, KEY[1] - 0.04, KEY[2] - 0.012], [KEY[0] + 0.03, KEY[1] - 0.02, KEY[2] + 0.012], BRASS),
   sticker("key-fob", [KEY[0] - 0.01, KEY[1] - 0.1, KEY[2]], "mushroom", "z", 0.08),
   // Margo's other hand holds Wen's, whose cardigan sleeve is teal.
-  ...arm("margo13-hold", near(MARGO13, 90, [0.02, 1.15, 0.2]), [0.05, 0.86, 13.55], "#9ed0d4", 4),
-  ...chain("wen13-arm", near(WEN13, WEN13_FACING, [0.02, 1.0, 0.2]), [0.02, 0.86, 13.6], 4, 0.08, [TEAL]),
+  ...arm("margo13-hold", near(MARGO13, 90, [0.02, 1.15, 0.2]), [0.05, 0.86, 13.55], "#9ed0d4", 4, handOf("teal", "right")),
+  ...limb(chain("wen13-arm", near(WEN13, WEN13_FACING, [0.02, 1.0, 0.2]), [0.02, 0.86, 13.6], 4, 0.08, [TEAL]), handOf("green", "right")),
   // Wen in Margo's teal cardigan: open fronts down to her ankles, the back the same.
-  at("wen13-cardigan-l", near(WEN13, WEN13_FACING, [0.016, 0.6, -0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90 }),
-  at("wen13-cardigan-r", near(WEN13, WEN13_FACING, [0.016, 0.6, 0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90 }),
-  at("wen13-cardigan-back", near(WEN13, WEN13_FACING, [-0.016, 0.6, 0]), [0.012, 1.02, 0.56], TEAL, { turn: WEN13_FACING - 90 }),
+  at("wen13-cardigan-l", near(WEN13, WEN13_FACING, [0.016, 0.6, -0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90, body: true }),
+  at("wen13-cardigan-r", near(WEN13, WEN13_FACING, [0.016, 0.6, 0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90, body: true }),
+  at("wen13-cardigan-back", near(WEN13, WEN13_FACING, [-0.016, 0.6, 0]), [0.012, 1.02, 0.56], TEAL, { turn: WEN13_FACING - 90, body: true }),
 ];
 
 /** Bart still wears his wedding ring: a brass band on the hand at his side, drawn larger than life. */
 const bartRing = (): Prop[] => {
   const h = near(BART13, 90, [0, 0.78, -0.36]);
   return [
-    at("bart13-hand", h, [0.08, 0.1, 0.08], SKIN),
+    at("bart13-hand", h, [0.08, 0.1, 0.08], SKIN, { body: handOf("rust", "left") }),
     at("bart13-ring", [h[0], h[1] + 0.01, h[2]], [0.1, 0.03, 0.1], BRASS),
   ];
 };
@@ -531,8 +531,8 @@ const remiKnitting = (): Prop[] => {
 
 /** Kemi and Fitz, in their own clothes, hand in hand by the camper van. */
 const kemiFitz = (): Prop[] => [
-  ...arm("kemi13-arm", near(KEMI13, 90, [0.02, 1.15, 0.2]), [-1.69, 0.84, 17.63], INK, 5),
-  ...chain("fitz13-arm", near(FITZ13, 270, [0.02, 1.0, -0.2]), [-1.66, 0.84, 17.63], 4, 0.07, ["#585A20"]),
+  ...arm("kemi13-arm", near(KEMI13, 90, [0.02, 1.15, 0.2]), [-1.69, 0.84, 17.63], INK, 5, handOf("stripes", "right")),
+  ...limb(chain("fitz13-arm", near(FITZ13, 270, [0.02, 1.0, -0.2]), [-1.66, 0.84, 17.63], 4, 0.07, ["#585A20"]), handOf("olive", "left")),
 ];
 
 /** Nacho in the front doorway: slippers, a mug in one hand, a ring of eleven keys on numbered tags in the other. */
@@ -543,10 +543,10 @@ const nachoDoorway = (): Prop[] => {
   const out: Prop[] = [
     // The front door, open into the hall.
     { id: "front-door", position: [4.176, 1.05, 9.576], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 45 },
-    ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5),
+    ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
     at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea"),
     at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea"),
-    ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + 0.04, ring[2]], NAVY, 5),
+    ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + 0.04, ring[2]], NAVY, 5, handOf("navy", "left")),
     at("key-ring", ring, [0.07, 0.07, 0.01], STEEL),
   ];
   // Eleven identical keys, each on a plain tag numbered 1 to 11: two rows facing out of the door.
@@ -592,8 +592,8 @@ const crushedWardrobe = (): Prop[] => [
 const julesPush = (): Prop[] => {
   const h = 90;
   return [
-    ...arm("jules13-arm-a", near(JULES13, h, [0.02, JULES13[1] + 1.15, -0.18]), near(JULES13, h, [0.55, JULES13[1] + 0.85, -0.2]), "#F6D93F", 5),
-    ...arm("jules13-arm-b", near(JULES13, h, [0.02, JULES13[1] + 1.15, 0.18]), near(JULES13, h, [0.55, JULES13[1] + 0.85, 0.2]), "#F6D93F", 5),
+    ...arm("jules13-arm-a", near(JULES13, h, [0.02, JULES13[1] + 1.15, -0.18]), near(JULES13, h, [0.55, JULES13[1] + 0.85, -0.2]), "#F6D93F", 5, handOf("yellow", "left")),
+    ...arm("jules13-arm-b", near(JULES13, h, [0.02, JULES13[1] + 1.15, 0.18]), near(JULES13, h, [0.55, JULES13[1] + 0.85, 0.2]), "#F6D93F", 5, handOf("yellow", "right")),
   ];
 };
 
@@ -707,8 +707,8 @@ const drilling = (): Prop[] => {
     ...chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]),
     b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK),
     ...chain("drill-bit", [BIT[0] - 0.03, BIT[1] - 0.01, BIT[2] - 0.09], BIT, 4, 0.012, [STEEL]),
-    ...arm("nacho14-arm-a", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5),
-    ...arm("nacho14-arm-b", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), 0.18]), [body[0] + 0.05, body[1] + 0.03, body[2] + 0.05], NAVY, 5),
+    ...arm("nacho14-arm-a", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5, handOf("navy", "left")),
+    ...arm("nacho14-arm-b", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), 0.18]), [body[0] + 0.05, body[1] + 0.03, body[2] + 0.05], NAVY, 5, handOf("navy", "right")),
     ...[[0.03, 0.02, -0.02], [-0.03, 0.04, -0.03], [0.05, -0.03, -0.04], [-0.02, -0.05, -0.02], [0.0, 0.06, -0.05]].map(([dx, dy, dz], i) =>
       at(`drill-dust-${i}`, [BIT[0] + dx, BIT[1] + dy, BIT[2] + dz], [0.015, 0.015, 0.015], "#e8e2d4")),
   ];

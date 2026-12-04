@@ -136,7 +136,7 @@ const damage: Prop[] = [
   dmg("m4", [-1.9, 0.9, -1.42], [-1.55, 0.907, -1.0], "#120e0a", standIn("scorch-counter")),
   // Its long side along the counter.
   decal("m4", "scorch-counter", 0, [-1.7, 0.9, -1.2], "+y", 0.55, 0.3, { turn: 90 }),
-  ...tag("m4", [-1.43, 0.9, -1.2], "x"),
+  ...tag("m4", [-1.38, 0.9, -1.2], "x"),
   hit("m4", [-1.7, 0.95, -1.2], [0.6, 0.2, 0.75]),
   // 5. The flowerbed dug up: a jar-sized hole, a plain lolly stick, a few dead seedlings.
   dmg("m5", [0.3, 0.1, -4.9], [0.6, 0.125, -4.6], "#1e140c", standIn("dug-bed")),

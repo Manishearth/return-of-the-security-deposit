@@ -44,6 +44,9 @@ const PITCH_LIMIT = 1.2;
 const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
 const ARRIVED = 0.05;
 const MARKER_HIDE = 0.45; // a vantage marker this close to the player is hidden
+// Draw order among opaque things: the house (0), then the markers' ghosts, then the figures over them.
+const GHOST_ORDER = 5;
+const FIGURE_ORDER = 6;
 
 /** Damage is within reach at this distance from the eye, in plan, and this far above or below it. */
 const REACH = 2.6;
@@ -404,6 +407,8 @@ export class SceneViewer {
       if (!face) throw new Error(`Unknown face "${figure.face}"`);
       const g = buildFigure(figure, face, figureMaterial);
       g.traverse((o) => o.layers.set(1));
+      // Drawn after the vantage markers' ghosts (FIGURE_ORDER), so a ghost shows through walls but not through people.
+      g.renderOrder = FIGURE_ORDER;
       card.figure(g);
       group.add(g);
     }
@@ -677,11 +682,16 @@ export class SceneViewer {
         geometry,
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.85 }),
       );
+      // The ghost is drawn with the opaque things, after the house and before the figures (blended by hand: an opaque
+      // material is never blended), so the figures, drawn after, cover it and it never shows through a person.
       const ghost = new THREE.Mesh(
         geometry,
-        new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.2, depthTest: false }),
+        new THREE.MeshBasicMaterial({
+          color: "#c2552d", opacity: 0.2, depthTest: false, depthWrite: false,
+          blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        }),
       );
-      ghost.renderOrder = 10;
+      ghost.renderOrder = GHOST_ORDER;
       if (this.kit) {
         disc.layers.set(1);
         ghost.layers.set(1);
