@@ -63,7 +63,7 @@ export type Model = {
   rels: P2[]; married: P2[]; declared: P2[]; notDecl: P2[]; kisses: P2[]; continuing: P2[]; noLine: P2[];
   endings: { id: string; who: number; to: number | null; method: string }[];
   aims: Map<string, number>;
-  lessor: number[]; admitter: number[];
+  lessor: number[]; admitter: number[]; shutter: number[]; hideOwner: number[]; notEnding: Set<string>;
   owns: Map<string, number[]>;
   inVehicle: { vehicle: string; obj: string }[];
   flags: Set<string>;
@@ -76,7 +76,7 @@ function refsOf(c: Con): string[] {
     case 'same': case 'rel': case 'married': case 'declared': case 'notDeclared': case 'kiss': case 'continuing':
     case 'noLine': case 'photo':
       return [c.a, c.b];
-    case 'notTenant': case 'lessor': case 'admitter': case 'activity': case 'owns': case 'livesIn': return [c.who];
+    case 'notTenant': case 'lessor': case 'admitter': case 'activity': case 'owns': case 'livesIn': case 'shutter': case 'hideOwner': return [c.who];
     case 'cause': return c.who === 'cat' ? [] : [c.who];
     case 'initials': return [c.who, c.to];
     case 'parcelFor': return ['lease:' + c.lease];
@@ -161,7 +161,7 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
   const m: Model = {
     unsat: null, cls, leaseCls: LEASE.map(l => C('lease:' + l)), stickerCls: [], notTenant: [], initials: [], parcels: [],
     causes: MOMENTS.map(() => null), rels: [], married: [], declared: [], notDecl: [], kisses: [], continuing: [], noLine: [],
-    endings: [], aims: new Map(), lessor: [], admitter: [], owns: new Map(), inVehicle: [],
+    endings: [], aims: new Map(), lessor: [], admitter: [], shutter: [], hideOwner: [], notEnding: new Set(), owns: new Map(), inVehicle: [],
     flags: new Set(), calendar: [], photos: [],
   };
   const pr = (a: string, b: string): P2 => [C(a), C(b)];
@@ -190,6 +190,9 @@ export function build(cfg: Config, restr: Restr[] = []): Model {
       }
       case 'lessor': m.lessor.push(C(c.who)); break;
       case 'admitter': m.admitter.push(C(c.who)); break;
+      case 'shutter': m.shutter.push(C(c.who)); break;
+      case 'hideOwner': m.hideOwner.push(C(c.who)); break;
+      case 'notEnding': m.notEnding.add(c.id); break;
       case 'owns': { const l = m.owns.get(c.obj) ?? []; l.push(C(c.who)); m.owns.set(c.obj, l); break; }
       case 'inVehicle': m.inVehicle.push({ vehicle: c.vehicle, obj: c.obj }); break;
       case 'flag': m.flags.add(c.name); break;
@@ -406,6 +409,7 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   const untargeted: End[] = [];
   if (endingAct) {
     for (const e of m.endings) {
+      if (m.notEnding.has(e.id)) continue;
       const w = F(e.who);
       if (!T(w)) return null; // an ending is done by a tenant to a tenant
       const aim = m.aims.get(e.id);
@@ -414,11 +418,14 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
       const t = F(toC);
       if (!T(t) || t === w) return null;
       const k = pk(w, t);
-      if (baseEnd.has(k) || contS.has(k)) return null;
+      if (baseEnd.has(k)) return null;
       baseEnd.set(k, { who: w, method: e.method }); Ev.add(k);
     }
   }
   for (const k of Ev) if (noLineS.has(k)) return null;
+  const evidOnly = fl.has('evidenceOnly'), everyShown = fl.has('everyShown'), contTouch = fl.has('contTouch');
+  const evid = new Set<number>([...onCal, ...kissS]);
+  if (evidOnly) for (const k of Ev) if (!evid.has(k)) return null;
 
   const kindsOf = (k: number) => {
     let ks = new Set(KINDS);
@@ -434,12 +441,13 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
     const ks = kindsOf(k);
     if (!ks.size) return null;
     if (end) {
-      if (contS.has(k)) return null;
       const enders = enderIsActor ? [end.who] : [k >> 4, k & 15];
       return { kinds: [...ks], outs: ['ended'], enders, methods: [end.method], n: BigInt(ks.size * enders.length) };
     }
-    const outs = endingAct || contS.has(k) ? ['continuing'] : ['continuing', 'ended'];
-    const n = BigInt(ks.size) * (outs.length === 1 ? 1n : 1n + 2n * NM);
+    let outs = everyShown ? ['continuing'] : ['continuing', 'ended'];
+    if (contTouch && !contS.has(k)) outs = outs.filter(o => o !== 'continuing');
+    if (!outs.length) return null;
+    const n = BigInt(ks.size) * ((outs.includes('continuing') ? 1n : 0n) + (outs.includes('ended') ? 2n * NM : 0n));
     return { kinds: [...ks], outs, enders: [k >> 4, k & 15], methods: METHODS, n };
   };
 
@@ -448,7 +456,7 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   const poolAll: number[] = [];
   for (let i = 0; i < tenants.length; i++) for (let j = i + 1; j < tenants.length; j++) {
     const k = pk(tenants[i], tenants[j]);
-    if (!Ev.has(k) && !noLineS.has(k)) poolAll.push(k);
+    if (!Ev.has(k) && !noLineS.has(k) && (!evidOnly || evid.has(k))) poolAll.push(k);
   }
   const poolF = new Map<number, bigint>();
   for (const k of poolAll) poolF.set(k, cw ? 0n : (rd(k, undefined)?.n ?? 0n));
@@ -462,7 +470,7 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
     const cands = [...evList, ...(cw ? [] : poolAll)];
     for (const k of cands) {
       if ((k >> 4) !== u.who && (k & 15) !== u.who) continue;
-      if (ends.has(k) || contS.has(k)) continue;
+      if (ends.has(k)) continue;
       const isPool = !Ev.has(k);
       if (isPool && !kindsOf(k).size) continue;
       ends.set(k, u); if (isPool) promoted.add(k);
@@ -473,7 +481,9 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   branch(0, baseEnd, new Set());
 
   const lessorC = (m.lessor.length ? [...new Set(m.lessor.map(F))].filter(T) : tenants);
-  const admitC = (m.admitter.length ? [...new Set(m.admitter.map(F))].filter(T) : tenants);
+  const both = [...new Set(m.shutter.map(F))].filter(f => m.hideOwner.some(h => F(h) === f));
+  const admitList = [...m.admitter.map(F), ...both];
+  const admitC = (admitList.length ? [...new Set(admitList)].filter(T) : tenants);
   if (!lessorC.length || !admitC.length) return null;
 
   const D = households(m, A, F, T, lineOf);

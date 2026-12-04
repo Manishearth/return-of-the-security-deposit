@@ -121,12 +121,10 @@ export const CLOSING: Record<string, string> = {
 
 // Variants: stricter/looser literal readings, each tested once by check.ts.
 export const VARIANTS: Record<string, string> = {
-  'neck-key-is-worn': 'the gold-star key "hangs on a cord round his neck" (13) counts as something the top-bun figure wears (held-sticker, literally)',
   'peeled-flame': 'the flame sticker Saoirse is peeling (9) is still on the kick drum the lanky figure plays',
   'strong-not-relationship': '"Standing close, sharing a vehicle ... is not a relationship" read as: such a pair has no line',
   'single-entries-no-line': '"Two single entries on one day are not a pair" read as: no line at all (not just not declared)',
-  'scarf-aimed-at-hanne': 'the scarf act (12) is aimed at the person it is wound round, as "done by one person and aimed at another" reads literally',
-  'kick-is-ending': 'the boot print on the swinging basement door (9) read as "kicked a door in", a visible act from the how list',
+  'scarf-aimed-at-hanne': 'the scarf act (12) is aimed at the person it is wound round (and the gift rule is not applied)',
 };
 
 // ---------------------------------------------------------------------------
@@ -171,6 +169,11 @@ export type Obs = B & (
   | { k: 'company'; obj: string; who: string }                   // a PARADIDDLE object, and the figure with it
   | { k: 'inVehicle'; vehicle: string; obj: string }
   | { k: 'aimHint'; act: string; to: string }                    // variant only: a literal target for an untargeted act
+  | { k: 'poster'; room: string; name: string }                  // a name on a poster on the room's door
+  | { k: 'carriedTowards'; obj: string; room: string }           // furniture carried towards a room
+  | { k: 'pointsAt'; who: string; room: string }
+  | { k: 'mattressFrom'; act: string; room: string }             // the room the mattress comes out of
+  | { k: 'roomPhoto'; room: string; a: string; b: string }       // a wedding photograph in or at a room
   | { k: 'scene'; text: string }                                 // recorded for completeness; yields nothing
 );
 
@@ -203,6 +206,9 @@ export const OBS: Obs[] = [
   { m: '1', id: 'banner', k: 'banner', name: 'JULES' },
   { m: '1', id: 'turned', k: 'turnedTo', who: 'face:curly' },
   { m: '1', id: 'photo', k: 'photo', a: 'face:tallest', b: 'face:widest' },
+  { m: '1', id: 'photo-room', k: 'roomPhoto', room: 'front hall', a: 'face:tallest', b: 'face:widest' }, // "On the wall" of the hall
+  { m: '1', id: 'towards', k: 'carriedTowards', obj: 'wardrobe', room: 'pantry room' },
+  { m: '1', id: 'points', k: 'pointsAt', who: 'face:curly', room: 'pantry room' },
   { m: '1', id: 'envelope', k: 'envelopeBadge', lease: 'J. Brandt', badge: 'winged' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
@@ -266,6 +272,8 @@ export const OBS: Obs[] = [
   // ---- 8. Drag marks ----
   cause('8', 'face:tallest'),
   { m: '8', id: 'mattress', k: 'act', who: 'face:tallest', to: null, aim: 'none', method: M.mattress }, // her back to Bart
+  { m: '8', id: 'mattress-room', k: 'mattressFrom', act: 'mattress', room: 'big bedroom' },
+  { m: '8', id: 'photo-room', k: 'roomPhoto', room: 'adeyemi door', a: 'face:afro', b: 'face:round' }, // "outside another door"
   { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: 'face:widest', aim: 'held-out', method: M.made },
   { m: '8', id: 'shelf-out', k: 'heldOut', who: 'face:shortest', obj: 'shelf', to: 'face:widest' },
   { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' },
@@ -292,7 +300,8 @@ export const OBS: Obs[] = [
   { m: '9', id: 'kick-lightning', k: 'mark', obj: 'kick drum', sticker: 'lightning' },
   { m: '9', id: 'kick-flame', k: 'mark', obj: 'kick drum', sticker: 'flame', variant: 'peeled-flame' },
   { m: '9', id: 'sticker-back', k: 'act', who: 'face:braid', to: 'face:lanky', aim: 'direct', method: M.sticker }, // off the drum he plays
-  { m: '9', id: 'kicked', k: 'act', who: 'face:braid', to: null, aim: 'none', method: M.kick, variant: 'kick-is-ending' },
+  { m: '9', id: 'kicked', k: 'act', who: 'face:braid', to: null, aim: 'none', method: M.kick }, // boot print, door still swinging
+  { m: '9', id: 'poster-name', k: 'poster', room: 'basement', name: 'IGNACIO BELTRÁN' },
   { m: '9', id: 'bin-bag', k: 'act', who: 'face:buzzcut', to: 'face:lanky', aim: 'held-out', method: M.binbag },
   { m: '9', id: 'bin-bag-out', k: 'heldOut', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
   { m: '9', id: 'tutor', k: 'company', obj: 'tutor book', who: 'face:lanky' }, // PARADIDDLES, on his music stand
@@ -310,6 +319,7 @@ export const OBS: Obs[] = [
 
   // ---- 10a. Shed door off its hinges ----
   cause('10a', 'face:round'),
+  { m: '10a', id: 'shed-door', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.kick }, // door held clear of its frame ("a kicked door, twice")
   close('10a', 'lowbun', 'round', 'her hand on his shoulder'),
   { m: '10a', id: 'clothes', k: 'scene', text: 'afro-puff figure in the olive gown; long-haired figure in the striped smock' },
 
@@ -344,9 +354,7 @@ export const OBS: Obs[] = [
   ...veh('camper', 'game screen', 'die'), ...veh('camper', "potter's wheel", 'chilli'),
   { m: '13', id: 'fob', k: 'heldOut', who: 'face:topbun', obj: 'key fob', to: 'face:tallest' }, // presses into her hand
   { m: '13', id: 'fob-mushroom', k: 'mark', obj: 'key fob', sticker: 'mushroom' },
-  { m: '13', id: 'neck', k: 'holds', who: 'face:topbun', obj: 'neck key', how: 'hangs round neck' },
-  { m: '13', id: 'neck-star', k: 'mark', obj: 'neck key', sticker: 'gold star' },
-  { m: '13', id: 'neck-worn', k: 'holds', who: 'face:topbun', obj: 'neck key', how: 'wears', variant: 'neck-key-is-worn' },
+  { m: '13', id: 'keyring', k: 'scene', text: 'the lanky figure holds a mug and a ring of eleven identical house keys on plain numbered tags; the mushroom key "is not a house key"' },
   { m: '13', id: 'truck', k: 'scene', text: 'truck door LINDQVIST & ABERNATHY JOINERY (last two words fresh); sketchbook on the dashboard' },
   { m: '13', id: 'ring', k: 'scene', text: 'the widest figure, by the truck, still wears his wedding ring' },
   { m: '13', id: 'shift', k: 'scene', text: 'hospital shift rota with today ringed, in the estate car' },
@@ -394,10 +402,13 @@ export type Con =
   | { c: 'noLine'; a: string; b: string }
   | { c: 'ending'; id: string; who: string; to: string | null; method: string }
   | { c: 'aim'; id: string; to: string }
+  | { c: 'notEnding'; id: string }
+  | { c: 'shutter'; who: string }                                  // holds the hiding place shut
+  | { c: 'hideOwner'; who: string }                                // owns the hiding place
   | { c: 'lessor'; who: string }
   | { c: 'admitter'; who: string }
   | { c: 'owns'; obj: string; who: string }
-  | { c: 'flag'; name: 'vehLeaves' | 'staysWithout' | 'noPhotoPartners' | 'enderIsActor' | 'endingAct' | 'cw' }
+  | { c: 'flag'; name: 'vehLeaves' | 'staysWithout' | 'noPhotoPartners' | 'enderIsActor' | 'endingAct' | 'cw' | 'evidenceOnly' | 'everyShown' | 'contTouch' }
   | { c: 'calendar'; week: number; pairs: [string, string][] }
   | { c: 'photo'; a: string; b: string }
   | { c: 'inVehicle'; vehicle: string; obj: string };
@@ -411,10 +422,6 @@ export type Soft = { id: string; ms: string[]; soft: string; needs?: string[]; c
 
 export const SOFT: Soft[] = [
   // ---- identity ----
-  { id: '9.name-badge', group: 'identity', ms: ['9'], c: [{ c: 'same', a: 'lease:S. Quinn', b: 'face:braid' }],
-    soft: 'hospital badge S. QUINN RN on the braid figure\'s lanyard read as naming her; no listed inference covers name badges (the badge rule is the winged one)' },
-  { id: '9.one-occupant', group: 'identity', ms: ['9'], needs: ['post-at-door', 'kit-room'], c: [{ c: 'oneOccupant', room: 'basement' }],
-    soft: 'the basement has one occupant; post-at-door gives "someone who lives in that room", kit-room gives one resident, and nothing says they are the same person' },
   { id: '8.sunroom-hers', group: 'identity', ms: ['8'], needs: ['post-at-door'],
     c: [{ c: 'livesIn', who: 'face:shortest', room: 'sunroom' }, { c: 'oneOccupant', room: 'sunroom' }],
     soft: 'the shortest figure standing at the sunroom door read as its only occupant (no kit of hers is shown in it)' },
@@ -432,16 +439,12 @@ export const SOFT: Soft[] = [
     soft: '"Rainbow sticker on the bike helmet" (2) read as the helmet the curly figure wears in 1; 2 does not say anyone wears it' },
 
   // ---- closing ----
-  { id: '1.brought-by-owner', group: 'closing', ms: ['1', '2'], needs: ['admitter'], c: [{ c: 'admitter', who: 'face:curly' }],
-    soft: 'the curly figure "brought the hiding place into the house": in 1 the widest and lanky figures carry it, the curly one only points; the admitter rule as written has no one who both brought it and holds it shut' },
+  { id: '1.pantry-is-newcomers', group: 'closing', ms: ['1', '2'], needs: ['newcomer-furniture'], c: [{ c: 'hideOwner', who: 'face:curly' }],
+    soft: 'the pantry room read as the newcomer\'s room: in 1 the curly figure only points at its door while the wardrobe is carried "towards" it; no Facts bullet says whose room it is' },
 
   // ---- Schedule C ----
-  { id: 'cw.only-evidenced-lines', group: 'C', ms: ['cast'], c: [{ c: 'flag', name: 'cw' }],
-    soft: 'closed world: a pair with no positive evidence has no line. No listed inference says so; without it every unevidenced pair (Bart-Jules included) may carry a line' },
   { id: '8.back-to-bart', group: 'C', ms: ['8'], c: [{ c: 'aim', id: 'mattress', to: 'face:widest' }],
-    soft: 'the mattress drag read as aimed at the widest figure, to whom her back is turned (the ending rule needs a target; nothing is held out)' },
-  { id: 'G2.scarf-meant-for', group: 'C', ms: ['G2', '12'], c: [{ c: 'aim', id: 'scarf', to: 'face:longhair' }],
-    soft: 'the scarf given to the low-bun figure read as meant for the long-haired figure (measured on him in G2; his hand out in 12)' },
+    soft: 'the mattress drag read as aimed at the widest figure, to whom her back is turned' },
   { id: '6.woodwork', group: 'C', ms: ['6'], c: [{ c: 'noLine', a: 'face:widest', b: 'face:curly' }],
     soft: 'plank, tape measure, sawdust and the arch drawing (6, low vantage) read as proving there is no relationship; no visible fact shows a negative' },
 ];
@@ -491,17 +494,11 @@ export const INTENDED = {
 
 // Contradictions and gaps found in design.md while encoding. Printed by check.ts.
 export const GAPS: string[] = [
-  '13: "a key on a gold-star fob already hangs on a cord round his neck" is something the top-bun figure wears; held-sticker then makes gold star his, contradicting the binder (1) and the rota (3). Literal reading is UNSAT (variant neck-key-is-worn).',
-  '9: S. Quinn rests on the hospital name badge (How identity works), which no listed inference covers. It is the single most load-bearing soft reading (32 answers: A, B, C lines 7, 8, 11, 12, D, E3).',
-  '9: post-at-door and kit-room each say someone lives in the basement; nothing says it is the same one person, so the rules are inert. I. Beltrán needs one of: one occupant, the gig poster, or the 14 deduction envelope.',
-  '1/2: the admitter rule needs someone who brought the wardrobe in AND holds it shut. In 1 the widest and lanky figures carry it; the curly figure only points. No one satisfies the rule; E2 is open without a soft reading.',
-  'Schedule C is a free web and no listed inference says an unevidenced pair has no line. Without a closed-world reading, Bart-Jules, Tamsin-Saoirse, Remi-Saoirse and any other extra line stay possible, and the mattress (8) and scarf (12) can end a new, unevidenced line instead of lines 1 and 11.',
-  '8: the mattress act has no target ("her back to Bart" is the opposite of aimed at). "Aimed at another" cannot be read off the Facts; line 1 follows only by elimination (closed world) or a reading.',
-  '12: the scarf is literally aimed at the low-bun figure (wound round her neck). Read that way, ending-act makes Remi-Hanne a line and not-relationship forbids it: no solution (variant scarf-aimed-at-hanne). "Aimed at" has to mean "meant for", which the Facts show only through G2\'s measuring.',
-  '"Two single entries on one day are not a pair": read as "no relationship", it deletes line 12 (die and chilli every Thursday) and the puzzle has no solution. It must mean "not a declared couple"; then it does no work anywhere (Bart-Jules is excluded only by closed world).',
-  '"Standing close, sharing a vehicle ... is not a relationship": read as "such pairs have no line", it deletes lines 4, 8, 12 and 13 (small car, estate, camper, hatchback; Saoirse behind Hanne in 12). It must mean "is not evidence of one".',
-  '9: the boot print on the swinging door is visibly "kicked a door in". Counted as an ending, it collides with the sticker act on the same pair (no solution with closed world) and the player has to pick which of two visible acts ended line 7; nothing listed says the kick is not an ending.',
-  'The rule "continuing" is redundant once "an ending is one frozen act" is read as "every ending is shown": any line with no act is continuing. If the rule was meant to carry the five continuing lines alone, say so.',
-  '"Where the trickiness is" promises three look-alike non-relationships; "The truth" names two (Bart-Jules, Remi-Hanne).',
-  '13: "Bart, by the truck, still wears his wedding ring" invites reading line 1 as continuing; no listed inference addresses it (harmless to the solver, risky for players).',
+  '1/2 (E2): "Furniture carried into the newcomer\'s room" needs the pantry room to be the newcomer\'s. Facts show the curly figure pointing at the pantry door while the wardrobe is carried "towards" it; no bullet says whose room it is. Without that reading E2 is any of the 12 tenants (the only answer not forced).',
+  '8: the mattress rule needs "that bedroom\'s wedding photograph", but no Facts bullet puts a wedding photograph in the big bedroom: the tallest/widest one is on the front-hall wall (1), the other is outside the Adeyemis\' door (8). The rule never fires; line 1 is forced instead by elimination (every ending shown + continuing couples touch at move-out).',
+  '12: the gift rule\'s "whose colour it is" is not encoded: after 10a the afro-puff figure wears the olive gown, so by colour the scarf is hers in 12; the measuring in G2 alone points to the long-haired figure. Harmless to the solver (line 10 is already ended by the ring), risky for players.',
+  '9: if the flame sticker being peeled still counts as on the drum the lanky figure plays, held-sticker makes flame his: contradiction (variant peeled-flame).',
+  '"Two single entries on one day are not a pair" must mean "not a declared couple"; read as "no relationship" it deletes line 12. "Standing close, sharing a vehicle ... is not a relationship" must mean "is not evidence"; read as "no line" it deletes lines 4, 8, 12, 13. Both rules do no work in the solver.',
+  'Partial scopes: "continuing couples touch at move-out" and "a line needs evidence" only make sense once 13 (and every calendar page) has been seen; applied earlier they contradict the form\'s E3 "(two)". The solver gates them.',
+  '13: "Bart, by the truck, still wears his wedding ring" invites reading line 1 as continuing; no listed inference addresses it.',
 ];

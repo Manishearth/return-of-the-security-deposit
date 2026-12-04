@@ -257,6 +257,7 @@ Facts:
 - Jules stands in the middle of the hall in helmet and raincoat, one arm
   pointing at the pantry door, a tote bag on the other shoulder with a
   sketchbook sticking out of it. A hand-painted banner reads WELCOME
+  JULES. A strip of the same painted paper on the pantry door reads
   JULES. Everyone not carrying is turned towards Jules. Dev's arm is round
   Jules.
 - Margo holds the house binder, open. Gold star sticker on its cover.
@@ -394,7 +395,8 @@ and nobody in the house has noticed.
 Facts:
 - Present: Margo, Wen, Bart, Dev, Jules, Remi, Tamsin, Saoirse, Nacho.
 - Margo drags a mattress out of the big bedroom, her back to Bart; the
-  marks follow it. Her phone is in her cardigan pocket.
+  marks follow it. Her phone is in her cardigan pocket. Post at that
+  bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST.
 - Wen, at the sunroom door, holds out a handmade shelf, empty, towards
   Bart. Acorn sticker on its front edge. Post at her feet: M. ZHAO.
 - Dev, at his door, holds out a cardboard box towards Jules; a yellow
@@ -606,7 +608,8 @@ Identity:
 
 Schedule C:
 - Two stickers side by side on a calendar day are a declared couple. Two
-  single entries on one day are not a pair.
+  single entries on one day are not a declared couple, whatever else
+  they may be.
 - A framed wedding photograph means married. A declared couple with no
   wedding photograph anywhere in the house are partners.
 - Two people kissing who are never side by side on the calendar are
@@ -617,15 +620,15 @@ Schedule C:
   a partner or to that partner's things. The one doing it ended it.
   Something held out towards a person is being handed to them.
 - Damage to the house is never how something ended.
-- A mattress dragged out of a shared bedroom ends it with the person in
-  that bedroom's wedding photograph.
-- A gift is "meant for" the person it was measured against and whose
-  colour it is, not the person who ends up with it.
+- A mattress dragged out of a shared bedroom ends it with the other
+  person whose post lies at that bedroom's door.
+- A gift is "meant for" the person it was measured against, not the
+  person who ends up with it.
 - Every ending is shown. A couple with no ending act is continuing; at
   move-out each such couple is touching, or passing a key, or keeping
   the other's photograph.
 - Standing close, sharing a vehicle, or being handed something that was
-  made for someone else is not a relationship.
+  made for someone else is not evidence of a relationship.
 
 Households and closing:
 - Stickered belongings in a vehicle mean that person is leaving in it.

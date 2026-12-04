@@ -6,7 +6,7 @@
 // `literal` is not a rule: it turns observations that need no inference into
 // constraints (see the header of clues.ts).
 
-import { SURNAME, LEASE, LEASE_DATE, CH1_DATE, type Obs, type Con } from './clues.ts';
+import { SURNAME, LEASE, LEASE_DATE, CH1_DATE, M, type Obs, type Con } from './clues.ts';
 
 export type Ctx = { on: (rule: string) => boolean; variant: (v: string) => boolean };
 type Rule = { name: string; group: 'identity' | 'C' | 'closing'; text: string; apply: (obs: Obs[], ctx: Ctx) => Con[] };
@@ -40,10 +40,25 @@ export const RULES: Rule[] = [
   { name: 'dm-screen', group: 'identity', text: 'The person behind the game screen is the one the roster calls DM.',
     apply: obs => of(obs, 'roster').some(r => r.character === 'DM')
       ? of(obs, 'screen').map(s => ({ c: 'same', a: 'character:DM', b: s.who })) : [] },
+  { name: 'name-badge', group: 'identity', text: 'A name badge names the person wearing it.',
+    apply: obs => of(obs, 'nameBadge').flatMap(b => LEASE.filter(l => b.text.startsWith(l.toUpperCase()))
+      .map(l => ({ c: 'same', a: 'lease:' + l, b: b.who }) as Con)) },
   { name: 'post-at-door', group: 'identity', text: 'Post lying at a room\'s door is addressed to someone who lives in that room.',
     apply: obs => of(obs, 'postAt').map(p => ({ c: 'livesIn', who: 'lease:' + p.lease, room: p.room })) },
-  { name: 'kit-room', group: 'identity', text: 'The person whose kit fills a room lives in it.',
-    apply: obs => of(obs, 'kitIn').map(p => ({ c: 'livesIn', who: p.who, room: p.room })) },
+  { name: 'one-person-room', group: 'identity', text: "A room with one person's kit set up in it, and one name on its post and its poster, is that one person's room.",
+    apply: obs => {
+      const out: Con[] = [];
+      for (const room of new Set(of(obs, 'kitIn').map(k => k.room))) {
+        const kit = [...new Set(of(obs, 'kitIn').filter(k => k.room === room).map(k => k.who))];
+        const post = [...new Set(of(obs, 'postAt').filter(p => p.room === room).map(p => p.lease))];
+        const posters = of(obs, 'poster').filter(p => p.room === room);
+        if (kit.length !== 1 || post.length !== 1 || !posters.length) continue;
+        const surname = post[0].slice(3).toUpperCase();
+        if (!posters.every(p => p.name.toUpperCase().endsWith(surname))) continue;
+        out.push({ c: 'same', a: 'lease:' + post[0], b: kit[0] });
+      }
+      return out;
+    } },
   { name: 'winged-badge', group: 'identity', text: 'A badge printed on an envelope and worn on a cap belongs to one person.',
     apply: obs => of(obs, 'envelopeBadge').flatMap(e => of(obs, 'capBadge').filter(c => c.badge === e.badge)
       .map(c => ({ c: 'same', a: 'lease:' + e.lease, b: c.who }) as Con)) },
@@ -86,15 +101,33 @@ export const RULES: Rule[] = [
     apply: () => [{ c: 'flag', name: 'noPhotoPartners' }] },
   { name: 'kiss-undeclared', group: 'C', text: 'Two people kissing who are never side by side on the calendar are undeclared.',
     apply: obs => of(obs, 'kiss').map(k => ({ c: 'kiss', a: k.a, b: k.b })) },
-  { name: 'ending-act', group: 'C', text: 'An ending is one frozen act from the "how" list, done by one person and aimed at another.',
+  { name: 'line-needs-evidence', group: 'C', text: 'A line needs evidence: a calendar pair or a kiss.',
+    apply: () => [{ c: 'flag', name: 'evidenceOnly' }] },
+  { name: 'no-evidence-no-line', group: 'C', text: 'With neither, there is no line, however it looks.',
+    apply: () => [{ c: 'flag', name: 'cw' }] },
+  { name: 'ending-act', group: 'C', text: 'An ending is one frozen act from the "how" list, done by one person to a partner or to that partner\'s things.',
     apply: obs => [{ c: 'flag', name: 'endingAct' } as Con,
       ...of(obs, 'act').map(a => ({ c: 'ending', id: a.id, who: a.who, to: a.aim === 'direct' ? a.to : null, method: a.method }) as Con)] },
   { name: 'ender-is-actor', group: 'C', text: 'The one doing it ended it.',
     apply: () => [{ c: 'flag', name: 'enderIsActor' }] },
   { name: 'held-out-handed', group: 'C', text: 'Something held out towards a person is being handed to them.',
     apply: obs => of(obs, 'act').filter(a => a.aim === 'held-out' && a.to).map(a => ({ c: 'aim', id: a.id, to: a.to! })) },
-  { name: 'continuing', group: 'C', text: "A couple still touching, or exchanging a key, or keeping each other's photograph, at move-out is continuing.",
-    apply: obs => of(obs, 'together').map(t => ({ c: 'continuing', a: t.a, b: t.b })) },
+  { name: 'damage-not-ending', group: 'C', text: 'Damage to the house is never how something ended.',
+    apply: obs => of(obs, 'act').filter(a => a.method === M.kick).map(a => ({ c: 'notEnding', id: a.id })) },
+  { name: 'mattress-photo', group: 'C', text: "A mattress dragged out of a shared bedroom ends it with the person in that bedroom's wedding photograph.",
+    apply: obs => of(obs, 'mattressFrom').flatMap(mf => {
+      const act = of(obs, 'act').find(a => a.id === mf.act);
+      return of(obs, 'roomPhoto').filter(p => p.room === mf.room && act && (p.a === act.who || p.b === act.who))
+        .map(p => ({ c: 'aim', id: mf.act, to: p.a === act!.who ? p.b : p.a }) as Con);
+    }) },
+  { name: 'gift-meant-for', group: 'C', text: 'A gift is "meant for" the person it was measured against and whose colour it is, not the person who ends up with it.',
+    apply: (obs, ctx) => ctx.variant('scarf-aimed-at-hanne') ? [] : of(obs, 'act').filter(a => a.method === M.gift).flatMap(a =>
+      of(obs, 'measure').filter(m => m.who === a.who).map(m => ({ c: 'aim', id: a.id, to: m.on }) as Con)) },
+  { name: 'every-ending-shown', group: 'C', text: 'Every ending is shown. A couple with no ending act is continuing.',
+    apply: () => [{ c: 'flag', name: 'everyShown' }] },
+  { name: 'continuing-at-move-out', group: 'C', text: "At move-out each such couple is touching, or passing a key, or keeping the other's photograph.",
+    // Only applies once move-out (13) is in view.
+    apply: obs => !of(obs, 'together').length ? [] : [{ c: 'flag', name: 'contTouch' } as Con, ...of(obs, 'together').map(t => ({ c: 'continuing', a: t.a, b: t.b }) as Con)] },
   { name: 'not-relationship', group: 'C', text: 'Standing close, sharing a vehicle, or being handed something that was made for someone else is not a relationship.',
     apply: (obs, ctx) => {
       // Positive evidence never comes from closeness in this encoding; the rule's bite is the
@@ -110,11 +143,15 @@ export const RULES: Rule[] = [
     apply: obs => of(obs, 'inVehicle').length ? [{ c: 'flag', name: 'vehLeaves' }] : [] },
   { name: 'no-belongings-stays', group: 'closing', text: 'The person with nothing in any vehicle is not leaving.',
     apply: obs => of(obs, 'inVehicle').length ? [{ c: 'flag', name: 'staysWithout' }] : [] },
-  { name: 'admitter', group: 'closing', text: 'Whoever brought the hiding place into the house, and holds it shut, admitted the person inside it.',
+  { name: 'newcomer-furniture', group: 'closing', text: "Furniture carried into the newcomer's room on the day they move in is the newcomer's.",
+    // Needs to know which room is the newcomer's. Facts show only the newcomer pointing at the
+    // pantry door while the wardrobe is carried "towards" it; that link is the soft reading
+    // 1.pantry-is-newcomers. Pointing is not taken as ownership here.
+    apply: () => [] },
+  { name: 'admitter', group: 'closing', text: 'Whoever owns the hiding place, and holds it shut, admitted the person inside it.',
     apply: obs => {
       const hid = of(obs, 'hides').map(h => h.place);
-      return of(obs, 'holdsShut').filter(s => hid.includes(s.obj) && of(obs, 'carries').some(c => c.who === s.who && c.obj === s.obj))
-        .map(s => ({ c: 'admitter', who: s.who }));
+      return of(obs, 'holdsShut').filter(s => hid.includes(s.obj)).map(s => ({ c: 'shutter', who: s.who }));
     } },
   { name: 'company', group: 'closing', text: 'The company on the instruction letter, the card, the plate and the tutor book is one company, and the person with all four runs it.',
     apply: obs => {

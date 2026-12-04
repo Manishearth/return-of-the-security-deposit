@@ -174,7 +174,6 @@ if (hard.leaves) {
   const cSoft = SOFT.filter(s => s.group === 'C').map(s => s.id);
   for (const [title, offIds] of [
     ['every Schedule C soft reading removed', cSoft],
-    ['only the closed-world reading kept', cSoft.filter(id => id !== 'cw.only-evidenced-lines')],
   ] as [string, string[]][]) {
     const a = analyse({ ...base, softOff: new Set(offIds) }, { samples: 6 });
     const f = forcedOf(a);
@@ -199,7 +198,7 @@ for (const [v, text] of Object.entries(VARIANTS)) {
 
 // ---- trace ----
 console.log('\nOrder of deduction (chapters added in order; "*" = forced only with soft readings; "?" = not proven, capped;');
-console.log('the closed-world soft reading is applied only at the last step):');
+console.log('the two line-needs-evidence rules are applied only at the last step):');
 {
   const ms = new Set<string>();
   let prev = new Map<string, string>();
@@ -207,7 +206,7 @@ console.log('the closed-world soft reading is applied only at the last step):');
     ids.forEach(x => ms.add(x));
     // The closed-world reading only makes sense once every moment has been seen.
     const last = ch === CHAPTERS[CHAPTERS.length - 1][0];
-    const cfg: Config = { moments: new Set(ms), off: new Set(), softOff: new Set(last ? [] : ['cw.only-evidenced-lines']) };
+    const cfg: Config = { moments: new Set(ms), off: new Set(last ? [] : ['line-needs-evidence', 'no-evidence-no-line']), softOff: new Set() };
     const o = { leafCap: 3000, samples: 10, sampleLeaves: 80 };
     const fa = analyse(cfg, o), fh = analyse({ ...cfg, noSoft: true }, o);
     const fm = forcedOf(fa), fhm = forcedOf(fh);
