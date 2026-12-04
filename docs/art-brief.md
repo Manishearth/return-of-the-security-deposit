@@ -35,38 +35,138 @@ paper-theatre cutout (a "card") standing in that space. The assets are:
 All lettering is added afterwards, in an editor or in code (see "Readable
 props").
 
+## What the first experiments showed
+
+An image agent ran three small tests from `handoff/` (Margo's reference
+sheet, the sticker sheet, two Margo poses and one Wen pose). Its full
+report, with exact prompts and colour samples, is `handoff/out/NOTES.md`;
+the images are under `handoff/out/`.
+
+- The style holds. Margo's sheet took four attempts, the stickers one, each
+  pose one or two. Wen, drawn with no reference image, matched Margo's edge
+  quality and grain. No image was repainted by hand.
+- Colour drift was small: Margo's teal in two poses stayed within 3 and 6
+  RGB units of her sheet. All samples came out somewhat muted (about 20 to
+  27 units from the target hex).
+- Stickers: 12 of 12 named cold at 24 px. Weakest were the ball of yarn
+  (wound lines blur), the die (fine facet lines) and the rainbow (reads as
+  an arch without colour). The 16 px solid-fill and foreshortened steps of
+  the sticker test have not been run yet.
+- Transparency: asking for it gets a painted checkerboard. A flat grey
+  background cut out by script worked every time.
+- "No outlines" and "minimal face" were ignored until spelled out (the
+  wording now in the style block). Wen still got a small eyebrow.
+- A hex code needs a descriptive colour name beside it, or it drifts.
+- A four-view sheet attached to a pose prompt flipped the pose's facing.
+- Poses inherit the sheet's upright stance.
+- The word "hands" beat "sleeves covering her hands" on both tries.
+- Proportions: the image agent reported about 7 heads on the 16:9 sheet
+  against about 5.5 in the 2:3 poses. Measured at the same height, Margo's
+  sheet profile and her phone pose match (chin at 22% from the top, same
+  head width at 1024 px); the sheet probably looks smaller-headed because
+  the wide sheet is viewed shrunk. Neither is seven heads: the rule is now about six (see
+  "Technical requirements").
+- Margo's sheet has two flaws to live with: the back view's cardigan ribs
+  are dark teal, not cream, and the headwrap shows two zigzag bands on the
+  sheet but three in the poses. Neither is worth a regeneration; repaint
+  the back's ribs when her back cards are made.
+
 ## Style, to paste at the top of every prompt
 
-> Cut-paper gouache illustration. Flat shapes with slightly uneven hand-cut
-> edges, visible paper grain, no outlines, no gradients, no shading beyond
-> one darker flat tone per colour. Limited palette: warm cream paper
-> (#FBF6EC), ink brown (#1F1B16), and one signature colour per character,
-> with that character's garment pattern. Faces are minimal: two dots and a
-> simple mouth, expression carried by posture. Adult proportions, about
-> seven heads tall. Full figure, feet included, standing on nothing. Plain
-> transparent background, no ground shadow, no text, no border.
-> Orthographic view, eye level, no perspective distortion.
+This is the wording that worked in the first experiments (see "What the
+first experiments showed"). Fill in the two bracketed parts and change
+nothing else.
+
+> Cut-paper gouache illustration. Completely lineless flat paper cutouts
+> with slightly uneven hand-cut edges, visible matte paper grain, strictly
+> NO outlines or dark strokes anywhere, no gradients, no shading beyond one
+> darker flat tone per colour. Every shape is defined purely by flat colour
+> blocks meeting edge-to-edge with zero linework. Limited palette: warm
+> cream paper (#FBF6EC), ink brown (#1F1B16), and [COLOUR NAME] ([HEX])
+> with one darker flat tone of it for folds. Faces are ultra-minimal
+> geometric shapes: ONLY two tiny ink-brown dots for eyes and one tiny
+> simple mouth line — NO nose, NO eyebrows, NO wrinkles, NO facial contour
+> lines. Adult proportions, about seven heads tall. Full figure, feet
+> included, standing on nothing. Solid flat uniform [BACKGROUND] background,
+> completely plain, no checkerboard, no texture on the background, no
+> ground shadow, no text, no border. Orthographic view, eye level, no
+> perspective distortion.
+> Strictly forbidden: checkerboard background, outlines, ink lines around
+> edges, detailed noses or eyebrows, gradients, soft shadows, pixel art,
+> anime, 3D render, text.
+
+- [COLOUR NAME] ([HEX]): always a descriptive name and the hex together,
+  as in the cast table ("medium-dark petrol teal (#1B6B72)"). A hex code
+  with only "teal" beside it drifted light; "deep dark petrol teal"
+  drifted dark.
+- [BACKGROUND]: "medium grey (#969696)" for everyone except figures with a
+  grey or greyish colour of their own (Pip's grey, Bart's grey-blond
+  beard, Kemi's clay-grey forearms), which use "cobalt blue (#2F6FD0)".
+  See "Technical requirements".
+- For a profile, replace the face sentence with: "in profile ONLY one tiny
+  ink-brown dot for the eye and one tiny simple mouth — NO nose lines, NO
+  eyebrows, NO wrinkles, NO facial contour lines." The profile outline
+  itself still shows a nose and lips; that is fine.
+- "About seven heads" stays as written, although the figures come out at
+  about six (see the proportion rule below). The model draws heads larger
+  than asked, and this is the wording that produced the accepted look.
+  Check the measurement, not the words.
 
 Deliberately not: pixel art, 1-bit dithering, monochrome, photorealism,
 anime, 3D render.
 
-For props, drop the sentences about faces, proportions and feet.
+For props, drop the sentences about faces, proportions and feet, and use
+the plainer outline clause from the sticker test ("no outlines, no
+gradients, no shading"); the stickers passed with it.
 
 ## Technical requirements
 
-- Transparent PNG, figure tightly cropped, about 1024 px tall for a
-  standing adult. If the model returns a background, remove it in an editor.
+- Never ask the model for a transparent background: it paints a
+  grey-and-white checkerboard. Generate on a flat background (medium grey
+  #969696; cobalt blue #2F6FD0 for figures with grey in them) and cut it
+  out by script: flood-fill from the border, remove enclosed background
+  pockets, feather the edge by 1 px. No hand repainting. The background
+  must be at least 60 RGB units from every colour in the figure; Pip's
+  hoodie (#8E8C88) is 19 units from #969696 and would be cut away. The
+  cobalt choice is reasoned, not yet tested.
+- Deliver transparent PNG, figure tightly cropped, about 1024 px tall for a
+  standing adult (Margo's full outline is 1024 px).
 - Same scale for everyone: generate each person on a sheet with a height
-  bar, then crop. Relative heights are in the cast table. Feet sit on the
-  bottom edge of the crop, so every card can be placed on the floor at the
-  same baseline.
+  bar, then crop. Relative heights are in the cast table, measured to the
+  top of the outline as drawn on the sheet (hair, headwrap, cap or helmet
+  included); where two numbers are given, the larger one is the outline.
+  Feet sit on the bottom edge of the crop, so every card can be placed on
+  the floor at the same baseline.
+- Proportions: about six heads tall, the head measured from chin to crown
+  of the skull (not counting a headwrap, bun, puff, cap or helmet above
+  it). This is what the model draws for a single figure in a 2:3 image
+  (Wen's pose measures 6.2), and there are about a hundred pose images
+  against fifteen sheets, so the sheets follow the poses rather than every
+  pose fighting the model. Margo's accepted sheet already matches: scaled
+  to the same height, her right profile on the sheet and her phone pose
+  have the chin at the same row (22% down from the top of the headwrap)
+  and the same head width, so her sheet stands. Check every new sheet and
+  pose by measurement against Margo's: chin to crown is 15 to 18% of crown
+  to sole.
+- Colour: name every colour in words beside its hex (cast table). Sample
+  the signature colour on every accepted image and record it. Accept
+  within about 30 RGB units of the target, and within about 10 of that
+  character's own sheet (Margo's poses held at 3 to 6). Light and dark
+  order inside each confusable group (see below) must survive sampling.
 - Seated poses sit on nothing at a standard seat height: hips at 26% of
   the person's standing height from the floor. The chair is a box in code.
 - Every character must be recognisable as a black silhouette alone, from
   the front, the back and in profile. Check this before accepting a sheet.
 - The signature colour is on the largest garment in every pose, including
   pyjamas and work clothes, and always carries that person's pattern (see
-  below). It is how players track a person across scenes.
+  below). It is how players track a person across scenes. The pattern
+  keeps its colours in every view: on Margo's sheet the back view's ribs
+  came out dark teal instead of cream, so say "cream ribs in every view,
+  including the back" (or the equivalent) in the prompt and check it.
+- Describe what is visible, not what is hidden. Naming a body part draws
+  it: "both sleeve-covered hands cradling a pot" gave Wen fingers on both
+  attempts. Write "the pot rests in the crook of her folded green
+  sleeves", without the word "hands".
 - Draw every "never without" item where it can be seen from the side the
   card is drawn on, so it survives mirroring (see "Facing").
 - Nothing that carries lettering or a sticker (badge, tag, sheets, rota,
@@ -77,7 +177,11 @@ For props, drop the sentences about faces, proportions and feet.
 ## Cast
 
 Generate a reference sheet for each person first, approve it, then attach
-it to every later pose prompt for that person.
+the matching view cropped from it (not the whole sheet) to every later pose
+prompt for that person; see "Facing".
+
+The colour names beside each hex are part of the prompt: use them as
+written.
 
 Heights are relative to Margo (100). Ages and skin tones are inventions and
 can be changed, but keep them fixed once a sheet is approved.
@@ -86,26 +190,26 @@ can be changed, but keep them fixed once a sheet is approved.
 
 | Name | Pronoun | Height, build | Colour (hex) | Fixed features | Never without |
 |---|---|---|---|---|---|
-| Margo | she | 100, tallest | Teal #1B6B72 | Dark brown skin, fifties. Teal-and-cream zigzag headwrap, knee-length open cardigan, reading glasses on a neck chain | The glasses chain |
-| Bart | he | 96, widest | Rust #8C3B1B | Pale, fifties, full grey-blond beard, bib overalls, rolled shirtsleeves | Pencil behind the visible ear |
-| Dev | he | 88 (95 to the top of the bun), medium | Mustard #CC9416 | Brown skin, thirties, hair in a top bun, round wire glasses, apron over a cream tee | Flour on the apron |
-| Kemi | she | 94 (102 to the top of the puff), tall, straight-backed | Black-and-cream stripes, ink #1F1B16 and cream #EFE3C8 | Dark brown skin, thirties, tall afro puff, loose striped smock to mid-thigh | Clay to the elbows: both forearms dull terracotta-grey |
-| Remi | he | 85, round | Pink #F0A3C0 | Dark brown skin, thirties, cycling cap, buttoned cardigan | Knitting needles and the scarf (see "Remi's scarf") |
-| Tamsin | she | 84, compact | Violet #7B57B8 | Pale, thirties, bleached buzzcut, full tattoo sleeves in flat ink-brown (abstract shapes only), loose band tee | The sleeves, even in pyjamas |
-| Nacho | he | 98, lanky | Navy #1D2A50 | Tan skin, late twenties, shaggy black hair, sleeveless denim vest | Headphones round the neck; drumsticks in the back pocket |
-| Fitz | he | 87, slight | Olive #585A20 | Light olive skin, thirties, long dark hair past the shoulders, floor-length dressing gown worn open like a cloak | Dice bag on a cord at the hip |
-| Saoirse | she | 90, athletic | Red #D63B3B | Freckled, pale, thirties, auburn braid to the waist; scrubs or climbing trousers and top | The braid |
-| Hanne | she | 92, upright | Sky blue #93C6EE | Pale, forties, blonde hair in a low bun, airline uniform jacket and skirt, small cap, neck scarf | Roller bag |
-| Wen | she | 76, shortest | Green #3E9A4A | East Asian, twenties, chin-length bob, jumper three sizes too big, sleeves over the hands | A plant when her hands are free |
-| Jules | they | 84, slight | Yellow #F6D93F | Light brown skin, twenties, curly hair, raincoat to mid-thigh with a hood, tote bag | Bike helmet (cream), on the head or clipped to the tote |
+| Margo | she | 100, tallest | Teal: medium-dark petrol teal #1B6B72 | Dark brown skin, fifties. Teal-and-cream zigzag headwrap, knee-length open cardigan, reading glasses on a neck chain | The glasses chain |
+| Bart | he | 96, widest | Rust: dark rust orange-brown #8C3B1B | Pale, fifties, full grey-blond beard, bib overalls, rolled shirtsleeves | Pencil behind the visible ear |
+| Dev | he | 88 (95 to the top of the bun), medium | Mustard: deep golden mustard yellow #CC9416 | Brown skin, thirties, hair in a top bun, round wire glasses, apron over a cream tee | Flour on the apron |
+| Kemi | she | 94 (102 to the top of the puff), tall, straight-backed | Black-and-cream stripes: near-black ink brown #1F1B16 and pale oatmeal cream #EFE3C8 | Dark brown skin, thirties, tall afro puff, loose striped smock to mid-thigh | Clay to the elbows: both forearms dull terracotta-grey |
+| Remi | he | 85, round | Pink: soft candy pink #F0A3C0 | Dark brown skin, thirties, cycling cap, buttoned cardigan | Knitting needles and the scarf (see "Remi's scarf") |
+| Tamsin | she | 84, compact | Violet: medium blue-violet purple #7B57B8 | Pale, thirties, bleached buzzcut, full tattoo sleeves in flat ink-brown (abstract shapes only), loose band tee | The sleeves, even in pyjamas |
+| Nacho | he | 98, lanky | Navy: very dark midnight navy blue #1D2A50 | Tan skin, late twenties, shaggy black hair, sleeveless denim vest | Headphones round the neck; drumsticks in the back pocket |
+| Fitz | he | 87, slight | Olive: dark khaki olive green #585A20 | Light olive skin, thirties, long dark hair past the shoulders, floor-length dressing gown worn open like a cloak | Dice bag on a cord at the hip |
+| Saoirse | she | 90, athletic | Red: bright warm tomato red #D63B3B | Freckled, pale, thirties, auburn braid to the waist; scrubs or climbing trousers and top | The braid |
+| Hanne | she | 92, upright | Sky blue: light pale sky blue #93C6EE | Pale, forties, blonde hair in a low bun, airline uniform jacket and skirt, small cap, neck scarf | Roller bag |
+| Wen | she | 76, shortest | Green: medium leaf green #3E9A4A | East Asian, twenties, chin-length bob, jumper three sizes too big, sleeves over the hands | A plant when her hands are free |
+| Jules | they | 84, slight | Yellow: bright sunny lemon yellow #F6D93F | Light brown skin, twenties, curly hair, raincoat to mid-thigh with a hood, tote bag | Bike helmet (cream), on the head or clipped to the tote |
 
 ### Not on the lease
 
 | Name | Pronoun | Height, build | Colour (hex) | Fixed features | Never without |
 |---|---|---|---|---|---|
-| Pip | he | 82, skinny teenager | Grey #8E8C88 | Jules's younger brother, late teens, same skin and curls as Jules, grey hoodie, grey socks, no shoes indoors | Grey socks; something to eat in one hand |
-| Veto | he | 24 at the shoulder (knee-high) | Ink brown #1F1B16 | Lean black cat, permanently unimpressed | One torn ear (a notch out of the left ear; draw it on the visible side) |
-| Firefighter | she | 94, broad in turnout gear | Charcoal #3B3833 | Turnout coat and trousers with two cream reflective bands, white helmet, boots | The white helmet |
+| Pip | he | 82, skinny teenager | Grey: warm mid grey #8E8C88 | Jules's younger brother, late teens, same skin and curls as Jules, grey hoodie, grey socks, no shoes indoors | Grey socks; something to eat in one hand |
+| Veto | he | 24 at the shoulder (knee-high) | Ink brown: near-black ink brown #1F1B16 | Lean black cat, permanently unimpressed | One torn ear (a notch out of the left ear; draw it on the visible side) |
+| Firefighter | she | 94, broad in turnout gear | Charcoal: dark warm charcoal grey #3B3833 | Turnout coat and trousers with two cream reflective bands, white helmet, boots | The white helmet |
 
 Pip's grey and the firefighter's charcoal are deliberately not signature
 colours: neither is on the lease.
@@ -123,7 +227,7 @@ every pose.
 | Bart | Rust | 35 | None: the only plain garment. Two large brass buttons on the bib | Widest; beard; square bib |
 | Dev | Mustard | 65 | Gingham check in the darker tone on the apron | Top bun |
 | Kemi | Ink and cream | stripes | Wide horizontal stripes, ink and cream, equal width | Afro puff, tallest head shape in the house |
-| Remi | Pink | 75 | Polka dots in the darker tone (#B5577B) on the cardigan | Round body; cycling cap; scarf |
+| Remi | Pink | 75 | Polka dots in the darker tone (dusky raspberry pink #B5577B) on the cardigan | Round body; cycling cap; scarf |
 | Tamsin | Violet | 45 | One large cream chest print on the tee: a circle crossed by three wavy lines (an invented band logo, no lettering) | Buzzcut: the smallest head outline |
 | Nacho | Navy | 17 | Cream double topstitching along the vest's seams and pockets | Lanky; headphones; sleeveless arms |
 | Fitz | Olive | 37 | Wide cream border on the gown's lapels, cuffs and hem | Gown to the floor; long hair |
@@ -172,15 +276,35 @@ Two rules to keep the puzzle intact:
 
 ### Reference sheet prompt template
 
-> [STYLE BLOCK]
-> Character reference sheet for one person, three full-length views side by
-> side: front, back, and right profile (exactly side-on, facing right).
-> Neutral standing pose, arms relaxed. [FIXED FEATURES]. Largest garment
-> in [COLOUR NAME, HEX] with [PATTERN]. Always has [NEVER WITHOUT]. A thin
-> height bar on the left edge.
+16:9 landscape, four views. Margo's accepted prompt (in
+`handoff/out/NOTES.md`, experiment 1, attempt 4) is the worked example.
 
-For Veto: front, back and right profile, standing on four legs, the torn
-ear on the left ear (visible in the right profile once mirrored, see below).
+> [STYLE BLOCK]
+> Character reference sheet for one person, four full-length views side by
+> side at the exact same height and scale: front view, back view, and two
+> mirror-image side profiles facing each other (one facing right, one
+> facing left). Neutral standing pose, arms relaxed at the sides.
+> [FIXED FEATURES, each colour as "name (hex)"]. [LARGEST GARMENT] in
+> [COLOUR NAME] ([HEX]) with [PATTERN] in every view, including the back.
+> Always has [NEVER WITHOUT], visible in every view. A thin solid ink-brown
+> vertical height bar down the far left edge of the sheet.
+
+Notes on the wording:
+
+- "Front, back, left profile, right profile" in a list gave two
+  left-facing profiles. "Two mirror-image side profiles facing each other"
+  fixed it; the result puts the right profile third and the left profile
+  fourth. Numbering the views made it worse.
+- Repeat in words anything the model drops between views: Margo's sleeve
+  ribs, the back-view pattern colours, "completely flat shoes with no
+  heels", "bold sharp zigzags, not straight stripes".
+- Sheets stay neutral and upright. That is right for a reference, but the
+  model copies the stance into poses (see "Pose prompt templates").
+
+For Veto: the same four views, standing on four legs, with a notch out of
+his left ear. In the right profile (facing right) the viewer sees his left
+side, so the notch is on the near ear and shows as drawn; mirrored, it
+still shows.
 
 ## Facing
 
@@ -215,16 +339,36 @@ The rules that follow from this:
 - A card is unreadable edge-on. Choose each card's view by the vantage that
   carries its clue, not by the vantage the player starts at.
 
+Reference sheets have four views (front, back, right profile, left
+profile) so each can be checked and cropped, but poses are only ever drawn
+in right profile or front. The first experiments showed how facing goes
+wrong and how to hold it:
+
+- **Attach one view, not the whole sheet.** With Margo's four-view sheet
+  attached, her first right-profile pose came back facing left, copying
+  the last figure on the sheet. Crop the right profile (for profile poses)
+  or the front (for front poses) from the sheet and attach only that.
+- **Say which edge the nose points to.** "Right profile: her body and nose
+  point toward the right-hand edge of the image" held where "right
+  profile" alone did not.
+- **A profile that comes back facing left is not a failure.** Profiles are
+  mirrored in the engine anyway, and handed items are on the visible side,
+  so flip it in code and accept it. Only fronts must be redone.
+
 How to make a matched back view:
 
 1. Generate and approve the front.
 2. In an editor, flip it horizontally and fill the whole shape with flat
-   mid-grey. This is the back's outline.
-3. Give ChatGPT the grey silhouette and the reference sheet: "Paint the back
-   view of this character inside this exact silhouette. Do not change the
-   outline. Hair covers the head; no face."
-4. Clip the result to the grey silhouette in the editor so the outline is
-   exact, and overlay it on the flipped front to check.
+   white, on the flat background colour used for that character. This is
+   the back's outline. (Not mid-grey: it would vanish into the #969696
+   background.)
+3. Give the image model the white silhouette and the back view cropped
+   from the reference sheet: "Paint the back view of this character inside
+   this exact silhouette. Do not change the outline. Hair covers the head;
+   no face." Name the pattern and its colours again ("thin cream vertical
+   ribs"): the back is where Margo's sheet lost them.
+4. Clip the result to the silhouette by script so the outline is exact,
+   and overlay it on the flipped front to check.
 
 Mirroring a profile reverses handed details. Draw handed items (Bart's
 pencil, Veto's torn ear, the dice bag, the crew tag) on the side facing the
@@ -232,24 +376,51 @@ viewer, so they stay visible on both sides; nobody will notice which ear.
 
 ### Pose prompt templates
 
-Profile:
+2:3 portrait, one figure. Use the profile form of the face sentence in the
+style block for profiles.
+
+Profile (attach the right profile cropped from the sheet):
 
 > [STYLE BLOCK]
-> Same character as the attached reference sheet, same clothes, colours and
-> pattern. Seen exactly side-on, facing right. Pose: [POSE]. Frozen
-> mid-action, like a single film frame.
+> Same character as the attached reference image, exact same clothes and
+> exact same colours: [the two or three core anchors, each colour as
+> "name (hex)": e.g. headwrap, largest garment with pattern, never-without
+> item]. Use the reference for identity only; the pose comes from this
+> description. Strict right profile: body and nose pointing toward the
+> RIGHT-HAND edge of the image. Full length. Pose: [POSE]. Frozen
+> mid-action, like a single film frame, no motion blur or speed lines.
+> Strictly forbidden: facing left, checkerboard background, outlines, ink
+> lines around edges, detailed facial features, gradients, soft shadows,
+> motion lines, text, lettering, extra views.
 
-Front (the back is made afterwards from it):
+Front (attach the front cropped from the sheet; the back is made
+afterwards from it):
 
 > [STYLE BLOCK]
-> Same character as the attached reference sheet, same clothes, colours and
-> pattern. Seen from directly in front. Pose: [POSE]. Frozen mid-action,
-> like a single film frame.
+> Same character as the attached reference image, exact same clothes and
+> exact same colours: [core anchors]. Use the reference for identity only;
+> the pose comes from this description. Seen from directly in front, full
+> length. Pose: [POSE]. Frozen mid-action, like a single film frame, no
+> motion blur or speed lines.
+> Strictly forbidden: checkerboard background, outlines, ink lines around
+> edges, detailed facial features, gradients, soft shadows, motion lines,
+> text, lettering, extra views.
 
 Write poses as body positions, not as story: "leaning back, right arm fully
 extended after throwing, weight on the front foot", not "furious at her
 husband". The model draws posture better than motive, and it keeps the
 prompts free of spoilers.
+
+Two more things the poses showed:
+
+- Upright reference sheets make stiff poses. "Weight on the back foot" and
+  "head tilted down" came back as straight overlapped legs and a level
+  head. Exaggerate: "feet a full stride apart, back knee bent, front leg
+  straight", "chin down on her chest". If a pose still will not move,
+  accept the stiffer version or try a rough pose sketch as a second
+  attachment.
+- Name only what should be seen (see "Technical requirements"): describe
+  the sleeve, the cuff or the object, not the hand inside it.
 
 ## Identity props
 
