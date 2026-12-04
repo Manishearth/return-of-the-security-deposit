@@ -1,184 +1,247 @@
-// Observable evidence from docs/design.md, encoded as data for the solver.
+// Observable evidence from docs/design.md (draft 3), encoded as data for the solver.
 //
-// Rule of thumb: one entry per thing a player can SEE (the scene's "Shows"
-// bullet), never the "Gives" conclusion. Entries with `soft` are a reading of
-// a vague bullet; the text says what was assumed.
+// RULE: one fact per thing the moment's "Shows" bullet says is physically there.
+// Never the "Gives", "Trap", "Also" or "Present" lines, the cast table, or the
+// "Intended routes" table. A fact that is a reading of the text rather than
+// something it states outright carries `soft: '<why>'`. If a route needs a
+// visible fact the text does not give, it is NOT added here: see MISSING below.
 //
-// Faces are identified by signature colour, which is how the player tells the
-// unnamed sketches apart:
-//   teal    tall, headwrap, long cardigan, glasses on a chain
-//   rust    broad, beard, overalls, pencil behind ear
-//   mustard bun, round glasses, floury apron
-//   violet  bleached buzzcut, tattoo sleeves, band tee
-//   navy    denim vest, headphones on neck, drumsticks
-//   red     long red braid, scrubs or climbing gear
-//   green   small, bob, huge jumper, carrying a plant
-//   yellow  yellow raincoat, bike helmet, tote bag
+// ---------------------------------------------------------------------------
+// PEOPLE ("faces"). The player sees uncaptioned sketches and can tell them
+// apart by hair and height, so each sketch is a token. Names in the design's
+// Shows text ("Bart", "Kemi") are just the designer's shorthand for a sketch;
+// the solver does NOT know which lease line any sketch is.
+//   headwrap  tallest, headwrap, long cardigan          (design: Margo)
+//   beard     widest, beard, overalls, pencil           (Bart)
+//   topbun    top bun, round glasses, apron             (Dev)
+//   afro      tall afro puff, smock, clay               (Kemi)
+//   cap       round, cycling cap, knitting              (Remi)
+//   buzzcut   buzzcut, tattoo sleeves                   (Tamsin)
+//   lanky     lanky, denim vest, headphones             (Nacho)
+//   longhair  long hair, dressing gown, dice bag        (Fitz)
+//   braid     waist-length braid                        (Saoirse)
+//   crew      airline uniform, roller bag               (Hanne)
+//   bob       shortest, bob, huge jumper, plant         (Wen)
+//   raincoat  raincoat, bike helmet, tote               (Jules)
+//   hoodie    grey hoodie, grey socks                   (Pip)
+// plus 'cat' (Veto), 'firefighter' and the pseudo-person 'wear' (fair wear and tear),
+// which can only be damage causes.
 //
-// Fact kinds (what the solver does with each):
-//   faceBird      the face uses an object that is theirs and bears this bird
-//   nameBird      a written name sits on/with something bearing this bird
-//   nameFace      a written name is tied directly to this face
-//   sameBird      two lease names share a bird (room)
-//   calendar      a snapshot of the date-night calendar: pairs of birds
-//   couple        two faces are shown as a couple; their birds must be a pair
-//                 on the referenced calendar (inert if that calendar is removed)
-//   caused        the face (or the cat) is visibly doing the damaging act
-//   owns          an object visibly belongs to a face
-//   causedByOwner the damage was caused by whoever owns the object
-//                 (inert if no `owns` fact for that object is active)
-//   household     these faces leave together, and nobody else is with them
+// TOKEN SPACES. A reference is "space:token".
+//   face:<sketch>        a sketch above (a constant)
+//   lease:<line>         a line on the lease, e.g. lease:W. Zhao          (one person each)
+//   nick:<NICKNAME>      a nickname as written on an object (food label style)
+//   initial:<letter>     a lone initial (chore wheel style; also carvings)
+//   sticker:<name>       a calendar / personal-item sticker
+//   character:<name>     a game-night character name (none are given yet)
+//   role:<name>          a description that picks out one person
+//                        ("the woodworker", "whoever owns the wardrobe")
+//   cause:<moment>       whoever caused that moment's damage (filled in by `cause` facts)
+// lease/nick/initial/sticker/character are one-token-per-person (two different
+// tokens of the same space are never the same person). Rooms are not people:
+// they are attached with `room` facts.
+//
+// FACT KINDS
+//   same      a and b are the same person (e.g. a name tag on a sketch)
+//   cause     this moment's damage was caused by `who`
+//   room      `who` lives in this room
+//   roomOnly  nobody lives in this room except the listed people
+//   notTenant `who` is not on the lease
+//   vehicle   `who` leaves in this vehicle (13). Solver rule: same vehicle =
+//             same household, different vehicles = different households;
+//             people seen in no vehicle can belong to any household.
+//
+// Damage answers: a lease line, 'pet' (the cat), 'guest' (any person not on
+// the lease) or 'wear'. Closing answers: a lease line.
+// ---------------------------------------------------------------------------
 
-export const FACES = ['teal', 'rust', 'mustard', 'violet', 'navy', 'red', 'green', 'yellow'];
-export const CAT = 'Veto (cat)';
-export const NAMES = [
-  'Margo Okafor', 'Bart Lindqvist', 'Dev Raghunathan', 'Tamsin Vale',
-  'Nacho Beltrán', 'Saoirse Quinn', 'Wen Zhao', 'Jules Abernathy',
+export const LEASE = [
+  'M. Okafor', 'B. Lindqvist', 'D. Raghunathan', 'K. Adeyemi', 'R. Adeyemi', 'T. Vale',
+  'I. Beltrán', 'F. Marchetti', 'S. Quinn', 'H. Brandt', 'W. Zhao', 'J. Abernathy',
 ];
-// How many people carry each bird. Exactly one bird is shared.
-export const BIRD_COUNT: Record<string, number> = {
-  Heron: 2, Magpie: 1, Owl: 1, Nightjar: 1, Kestrel: 1, Wren: 1, Cuckoo: 1,
-};
-export const DAMAGE: Record<string, string> = {
-  gouge: '1 Gouge, stairwell wall',
-  marker: '2 Permanent marker, kitchen whiteboard and wall',
-  wine: '3 Wine stain, living room carpet',
-  screen: '4 Torn window screen, back door',
-  door: '5 Basement door off its hinges',
-  soil: '6 Soil trodden into upstairs hall carpet',
-  dentDining: '7 Dent, dining room north wall',
-  scorch: '8 Scorch mark, kitchen counter',
-  dentCymbal: '9 Dent, upstairs hall (cymbal)',
-  wardrobe: '10 Wardrobe abandoned on front lawn',
+
+export const RESIDENTS = [
+  'headwrap', 'beard', 'topbun', 'afro', 'cap', 'buzzcut', 'lanky',
+  'longhair', 'braid', 'crew', 'bob', 'raincoat', 'hoodie',
+];
+
+// Designer-facing labels for output only. The solver never reads this.
+export const FACE_LABEL: Record<string, string> = {
+  headwrap: 'Margo', beard: 'Bart', topbun: 'Dev', afro: 'Kemi', cap: 'Remi', buzzcut: 'Tamsin',
+  lanky: 'Nacho', longhair: 'Fitz', braid: 'Saoirse', crew: 'Hanne', bob: 'Wen', raincoat: 'Jules',
+  hoodie: 'Pip', cat: 'Veto', firefighter: 'firefighter', wear: 'wear and tear',
 };
 
-export type Clue = { id: string; scene: number; soft?: string } & (
-  | { kind: 'faceBird'; face: string; bird: string }
-  | { kind: 'nameBird'; name: string; bird: string }
-  | { kind: 'nameFace'; name: string; face: string }
-  | { kind: 'sameBird'; names: [string, string] }
-  | { kind: 'calendar'; pairs: [string, string][] }
-  | { kind: 'couple'; faces: [string, string]; calendar: string }
-  | { kind: 'caused'; item: string; by: string }
-  | { kind: 'owns'; object: string; face: string }
-  | { kind: 'causedByOwner'; item: string; object: string }
-  | { kind: 'household'; faces: string[] }
+export const MOMENTS = ['1', '2', 'G1', 'G2', '3', '4', '5', '6', '7', '8', '9', '10', '10a', '11', '12', '13', '14'];
+
+export const DAMAGE: Record<string, string> = {
+  '1': 'Gouge, front hall wall', '2': 'Door frame sawn, pantry room', 'G1': 'Ceiling light pulled down',
+  'G2': 'Burn, dining table', '3': 'Scorched counter', '4': 'Cracked floor tile', '5': 'Flowerbed dug up',
+  '6': 'Torn screen, back door', '7': 'Wine stain, living room carpet', '8': 'Drag marks, upstairs hall floor',
+  '9': 'Basement door off its hinges', '10': 'Pergola burnt', '10a': 'Shed door off its hinges',
+  '11': 'Side fence flattened', '12': 'Gouges, dining room parquet', '13': 'Wardrobe abandoned, front lawn',
+  '14': 'Drill holes, basement wall',
+};
+
+export const CLOSING: Record<string, string> = {
+  lessor: "Lessor or lessor's agent resident at the property",
+  admitter: 'Unauthorised occupant admitted by',
+};
+
+type Base = { m: string; id: string; soft?: string };
+export type Fact = Base & (
+  | { kind: 'same'; a: string; b: string }
+  | { kind: 'cause'; who: string }
+  | { kind: 'room'; who: string; room: string }
+  | { kind: 'roomOnly'; room: string; who: string[] }
+  | { kind: 'notTenant'; who: string }
+  | { kind: 'vehicle'; who: string; vehicle: string }
 );
 
-// scene 0 = the lease itself
-export const CLUES: Clue[] = [
-  // Lease
-  { id: 'lease.sameday', scene: 0, kind: 'sameBird', names: ['Margo Okafor', 'Bart Lindqvist'],
-    soft: 'two names with the same move-in date are read as sharing a room' },
-  { id: 'lease.last', scene: 0, kind: 'nameFace', name: 'Jules Abernathy', face: 'yellow',
-    soft: 'latest move-in date + yellow is the one arriving in scene 1 (helmet, wardrobe, attention)' },
+const VEH = 'sharing a vehicle read as one household, separate vehicles as separate households';
 
-  // 1. Gouge, stairwell wall (week 0)
-  { id: 's1.gouge', scene: 1, kind: 'caused', item: 'gouge', by: 'navy' },
-  { id: 's1.banner', scene: 1, kind: 'nameFace', name: 'Jules Abernathy', face: 'yellow',
-    soft: 'WELCOME JULES banner is read as naming the face being welcomed' },
-  { id: 's1.wardrobe', scene: 1, kind: 'owns', object: 'wardrobe', face: 'yellow',
-    soft: 'yellow directing the carry is read as owning the wardrobe' },
-  { id: 's1.arm', scene: 1, kind: 'couple', faces: ['mustard', 'yellow'], calendar: 's2.calendar',
-    soft: 'arm round = couple; checked against the week-1 calendar' },
-  { id: 's1.plaque', scene: 1, kind: 'faceBird', face: 'yellow', bird: 'Cuckoo',
-    soft: 'new plaque fixed on move-in day belongs to the newcomer (green is only fixing it)' },
-  { id: 's1.post.okafor', scene: 1, kind: 'nameBird', name: 'Margo Okafor', bird: 'Heron',
-    soft: 'surnames on the Heron-slot post appear only in "Gives", not "Shows"' },
-  { id: 's1.post.lindqvist', scene: 1, kind: 'nameBird', name: 'Bart Lindqvist', bird: 'Heron',
-    soft: 'as above' },
+export const FACTS: Fact[] = [
+  // ---- 1. Gouge, front hall wall ----
+  { m: '1', id: 'corner', kind: 'cause', who: 'face:lanky' },
+  { m: '1', id: 'banner-lease', kind: 'same', a: 'nick:JULES', b: 'lease:J. Abernathy', soft: 'WELCOME JULES read as the newest tenant = last lease line (and J matches)' },
+  { m: '1', id: 'banner-face', kind: 'same', a: 'nick:JULES', b: 'face:raincoat', soft: 'banner points at nobody; read as the one directing their own wardrobe in' },
+  { m: '1', id: 'directing', kind: 'same', a: 'role:wardrobeOwner', b: 'face:raincoat', soft: 'directing the carry read as owning the wardrobe' },
+  { m: '1', id: 'sock', kind: 'same', a: 'role:wardrobeOccupant', b: 'face:hoodie', soft: 'grey sock in the wardrobe door read as the grey-socked figure inside' },
+  // Not encoded: H. BRANDT post pile (at the stairs, not a door; no face), Margo holding the lease.
 
-  // 2. Permanent marker (week 1)
-  { id: 's2.marker', scene: 2, kind: 'caused', item: 'marker', by: 'yellow' },
-  { id: 's2.mug.teal', scene: 2, kind: 'faceBird', face: 'teal', bird: 'Heron',
-    soft: '"Everyone has their own bird mug" read literally (Gives says only "most faces")' },
-  { id: 's2.mug.rust', scene: 2, kind: 'faceBird', face: 'rust', bird: 'Heron', soft: 'as above' },
-  { id: 's2.mug.mustard', scene: 2, kind: 'faceBird', face: 'mustard', bird: 'Magpie', soft: 'as above' },
-  { id: 's2.mug.violet', scene: 2, kind: 'faceBird', face: 'violet', bird: 'Owl', soft: 'as above' },
-  { id: 's2.mug.navy', scene: 2, kind: 'faceBird', face: 'navy', bird: 'Nightjar', soft: 'as above' },
-  { id: 's2.mug.red', scene: 2, kind: 'faceBird', face: 'red', bird: 'Kestrel', soft: 'as above' },
-  { id: 's2.mug.green', scene: 2, kind: 'faceBird', face: 'green', bird: 'Wren', soft: 'as above' },
-  { id: 's2.mug.yellow', scene: 2, kind: 'faceBird', face: 'yellow', bird: 'Cuckoo', soft: 'as above' },
-  { id: 's2.badge', scene: 2, kind: 'nameFace', name: 'Saoirse Quinn', face: 'red' },
-  { id: 's2.calendar', scene: 2, kind: 'calendar', pairs: [
-    ['Heron', 'Heron'], ['Heron', 'Wren'], ['Wren', 'Kestrel'], ['Kestrel', 'Nightjar'],
-    ['Nightjar', 'Owl'], ['Owl', 'Magpie'], ['Magpie', 'Heron'], ['Magpie', 'Cuckoo'],
-  ] },
+  // ---- 2. Door frame sawn, pantry room ----
+  { m: '2', id: 'saw', kind: 'cause', who: 'face:beard' },
+  { m: '2', id: 'saw-trade', kind: 'same', a: 'role:woodworker', b: 'face:beard', soft: 'sawing a door frame read as being the house woodworker' },
+  { m: '2', id: 'hoodie', kind: 'same', a: 'role:wardrobeOccupant', b: 'face:hoodie', soft: 'grey hoodie with the sleeping bag read as the grey-hooded figure living there' },
+  { m: '2', id: 'camping', kind: 'notTenant', who: 'role:wardrobeOccupant', soft: 'someone camping in a wardrobe read as not on the lease' },
+  { m: '2', id: 'door-shut', kind: 'same', a: 'role:admitter', b: 'face:raincoat', soft: 'holding the door shut on the occupant read as having let him in (Bart is sawing for it too)' },
 
-  // 3. Wine stain (week 2)
-  { id: 's3.glass', scene: 3, kind: 'caused', item: 'wine', by: 'rust',
-    soft: 'glass mid-air "by Bart\'s elbow" read as Bart knocking it' },
-  { id: 's3.blanket.1', scene: 3, kind: 'couple', faces: ['teal', 'rust'], calendar: 's2.calendar' },
-  { id: 's3.blanket.2', scene: 3, kind: 'couple', faces: ['mustard', 'yellow'], calendar: 's2.calendar' },
-  { id: 's3.blanket.3', scene: 3, kind: 'couple', faces: ['violet', 'navy'], calendar: 's2.calendar' },
-  { id: 's3.knees', scene: 3, kind: 'couple', faces: ['green', 'rust'], calendar: 's2.calendar',
-    soft: 'against his knees = couple' },
-  // Bart and Jules holding hands is the secret, deliberately NOT on the calendar: not encoded.
-  { id: 's3.nights', scene: 3, kind: 'faceBird', face: 'red', bird: 'Kestrel',
-    soft: 'Kestrel marked NIGHTS + red is the only one absent (and wears scrubs elsewhere)' },
+  // ---- G1. Ceiling light pulled down ----
+  { m: 'G1', id: 'lamp', kind: 'cause', who: 'face:longhair' },
+  { m: 'G1', id: 'screen', kind: 'same', a: 'role:DM', b: 'face:longhair', soft: 'the one behind the game screen read as the DM' },
+  { m: 'G1', id: 'roster-sig', kind: 'same', a: 'role:DM', b: 'nick:FITZ' },
+  { m: 'G1', id: 'fitz-initial', kind: 'same', a: 'nick:FITZ', b: 'lease:F. Marchetti', soft: 'FITZ matched to the only F on the lease' },
+  // Character names at the seats and the roster's lines are not given: see MISSING.
 
-  // 4. Torn window screen (week 4)
-  { id: 's4.leap', scene: 4, kind: 'caused', item: 'screen', by: CAT },
+  // ---- G2. Burn, dining table ----
+  { m: 'G2', id: 'candle', kind: 'cause', who: 'face:cat' },
+  { m: 'G2', id: 'crew-tag', kind: 'same', a: 'lease:H. Brandt', b: 'face:crew' },
 
-  // 5. Basement door (week 5)
-  { id: 's5.boot', scene: 5, kind: 'caused', item: 'door', by: 'red' },
-  { id: 's5.poster', scene: 5, kind: 'nameFace', name: 'Nacho Beltrán', face: 'navy',
-    soft: 'gig poster (from "Gives") names the drummer; navy is the one at the kit' },
-  // Heron and Cuckoo mugs on the amp: no owner shown, not encoded.
+  // ---- 3. Scorched counter ----
+  { m: '3', id: 'griddle', kind: 'cause', who: 'face:hoodie', soft: 'the one at the griddle read as having set it on the counter' },
+  { m: '3', id: 'jar-sticker', kind: 'same', a: 'sticker:mushroom', b: 'role:starterOwner', soft: 'sticker on a jar read as its owner\'s' },
 
-  // 6. Soil in upstairs hall (week 5)
-  { id: 's6.plants', scene: 6, kind: 'caused', item: 'soil', by: 'green',
-    soft: 'green carrying every plant out is read as treading the soil' },
-  { id: 's6.thesis', scene: 6, kind: 'nameBird', name: 'Wen Zhao', bird: 'Wren' },
-  { id: 's6.bed', scene: 6, kind: 'faceBird', face: 'rust', bird: 'Heron',
-    soft: 'on the bed in the Heron room = his room' },
-  { id: 's6.opens', scene: 6, kind: 'faceBird', face: 'teal', bird: 'Heron',
-    soft: 'opening the Heron door = her room' },
-  { id: 's6.magpieDoor', scene: 6, kind: 'faceBird', face: 'mustard', bird: 'Magpie',
-    soft: 'standing at the Magpie door = his room' },
+  // ---- 4. Cracked floor tile ----
+  { m: '4', id: 'jar', kind: 'cause', who: 'face:topbun', soft: 'jar in pieces at his feet read as him dropping it' },
+  { m: '4', id: 'sack-label', kind: 'same', a: 'role:flourOwner', b: 'lease:D. Raghunathan' },
+  { m: '4', id: 'sack-baker', kind: 'same', a: 'role:flourOwner', b: 'face:topbun', soft: 'sack is only "on the counter"; read as the aproned baker\'s' },
 
-  // 7. Dent, dining room (week 6)
-  { id: 's7.loaf', scene: 7, kind: 'caused', item: 'dentDining', by: 'teal' },
-  // Napkin rings: "two people are not in their own seats" but nobody/which ring is specified.
+  // ---- 5. Flowerbed dug up ----
+  { m: '5', id: 'spade', kind: 'cause', who: 'face:buzzcut', soft: 'holding a spade by a fresh hole read as having dug it' },
+  { m: '5', id: 'window', kind: 'room', who: 'face:bob', room: 'sunroom', soft: 'at the sunroom window read as her room' },
 
-  // 8. Scorch (week 7)
-  { id: 's8.pot', scene: 8, kind: 'caused', item: 'scorch', by: 'mustard',
-    soft: 'oven gloves on, pot just set down' },
-  { id: 's8.parcel', scene: 8, kind: 'nameBird', name: 'Dev Raghunathan', bird: 'Magpie',
-    soft: 'parcel and magpie jar side by side are read as belonging to one person' },
+  // ---- 6. Torn screen, back door ----
+  { m: '6', id: 'leap', kind: 'cause', who: 'face:cat' },
+  // Not encoded: two figures at a plank (does not single out one woodworker); the pencil
+  // ticks are in the "Also" line, not "Shows".
 
-  // 9. Cymbal dent (week 7)
-  { id: 's9.throw', scene: 9, kind: 'caused', item: 'dentCymbal', by: 'violet' },
-  { id: 's9.owlDoor', scene: 9, kind: 'faceBird', face: 'violet', bird: 'Owl',
-    soft: 'throwing from the Owl doorway = her room' },
-  { id: 's9.kestrelDoor', scene: 9, kind: 'faceBird', face: 'red', bird: 'Kestrel',
-    soft: 'eating cereal in the Kestrel doorway = her room (green beside her is not)' },
-  { id: 's9.vet', scene: 9, kind: 'nameBird', name: 'Tamsin Vale', bird: 'Owl' },
+  // ---- 7. Wine stain ----
+  { m: '7', id: 'glass', kind: 'cause', who: 'face:bob' },
+  { m: '7', id: 'offcut', kind: 'same', a: 'role:woodworker', b: 'face:beard', soft: 'carrying a timber offcut read as being the woodworker' },
+  { m: '7', id: 'cal-acorn', kind: 'same', a: 'sticker:acorn', b: 'role:woodworker', soft: 'acorn marked TIMBER YARD read as the woodworker\'s sticker' },
+  { m: '7', id: 'cal-die', kind: 'same', a: 'sticker:die', b: 'role:DM', soft: 'die marked GAME PREP read as the DM\'s sticker' },
+  // Rainbow LIFE DRAWING and chilli KILN: nothing visible ties either to a person here.
 
-  // 10. Driveway (week 9)
-  { id: 's10.truck', scene: 10, kind: 'household', faces: ['rust', 'yellow'] },
-  { id: 's10.hatchback', scene: 10, kind: 'household', faces: ['teal', 'green', 'red'] },
-  { id: 's10.smallCar', scene: 10, kind: 'household', faces: ['mustard', 'violet'] },
-  { id: 's10.kerb', scene: 10, kind: 'household', faces: ['navy'] },
-  { id: 's10.truckDoor', scene: 10, kind: 'nameFace', name: 'Bart Lindqvist', face: 'rust',
-    soft: 'LINDQVIST JOINERY + rust in the truck (driver not stated; Jules is passenger)' },
-  { id: 's10.lawn', scene: 10, kind: 'causedByOwner', item: 'wardrobe', object: 'wardrobe' },
+  // ---- 8. Drag marks, upstairs hall ----
+  { m: '8', id: 'mattress', kind: 'cause', who: 'face:headwrap' },
+  { m: '8', id: 'big-bedroom', kind: 'room', who: 'face:headwrap', room: 'big bedroom', soft: 'dragging her mattress out of it read as her room' },
+  { m: '8', id: 'shelf', kind: 'room', who: 'face:bob', room: 'sunroom', soft: 'at the sunroom door moving her shelf out read as her room' },
+  { m: '8', id: 'dev-door', kind: 'room', who: 'face:topbun', room: "Dev's door", soft: '"at his door" read as his room' },
+  { m: '8', id: 'rainbow-box', kind: 'same', a: 'sticker:rainbow', b: 'face:raincoat', soft: 'reaching for the rainbow-stickered box read as it being theirs' },
+  { m: '8', id: 'stain', kind: 'same', a: 'role:woodworker', b: 'face:beard', soft: 'holding wood stain read as being the woodworker' },
+  { m: '8', id: 'post-zhao', kind: 'room', who: 'lease:W. Zhao', room: 'sunroom' },
+  { m: '8', id: 'post-zhao-only', kind: 'roomOnly', room: 'sunroom', who: ['lease:W. Zhao'], soft: 'a pile with one name read as the room having one occupant' },
+  { m: '8', id: 'post-k', kind: 'room', who: 'lease:K. Adeyemi', room: 'Adeyemi door' },
+  { m: '8', id: 'post-r', kind: 'room', who: 'lease:R. Adeyemi', room: 'Adeyemi door' },
+  { m: '8', id: 'post-kr-only', kind: 'roomOnly', room: 'Adeyemi door', who: ['lease:K. Adeyemi', 'lease:R. Adeyemi'], soft: 'the pile read as listing everyone in that room' },
+  // Nobody is shown at the Adeyemi door: see MISSING.
+
+  // ---- 9. Basement door off its hinges ----
+  { m: '9', id: 'boot', kind: 'cause', who: 'face:braid' },
+  { m: '9', id: 'badge', kind: 'same', a: 'lease:S. Quinn', b: 'face:braid' },
+  { m: '9', id: 'poster', kind: 'room', who: 'lease:I. Beltrán', room: 'basement', soft: 'IGNACIO BELTRÁN TRIO gig poster on the door read like post (names the occupant)' },
+  { m: '9', id: 'poster-only', kind: 'roomOnly', room: 'basement', who: ['lease:I. Beltrán'], soft: 'one name on the door read as one occupant' },
+  { m: '9', id: 'guarding', kind: 'room', who: 'face:lanky', room: 'basement', soft: 'guarding the basement, arms spread, read as his room' },
+
+  // ---- 10. Pergola burnt ----
+  { m: '10', id: 'firework', kind: 'cause', who: 'face:hoodie', soft: 'on the roof with a lighter at the smoke trail\'s end read as having lit it' },
+  { m: '10', id: 'arch-B', kind: 'same', a: 'initial:B', b: 'face:beard', soft: 'kneeling with a ring before "M & B" read as being B' },
+  { m: '10', id: 'arch-M', kind: 'same', a: 'initial:M', b: 'face:headwrap', soft: 'the one he kneels to read as M' },
+  { m: '10', id: 'M-lease', kind: 'same', a: 'initial:M', b: 'lease:M. Okafor', soft: 'M matched to the only M on the lease' },
+  { m: '10', id: 'B-lease', kind: 'same', a: 'initial:B', b: 'lease:B. Lindqvist', soft: 'B matched to the only B on the lease' },
+
+  // ---- 10a. Shed door off its hinges ----
+  { m: '10a', id: 'shed-door', kind: 'cause', who: 'face:cap' },
+
+  // ---- 11. Side fence flattened ----
+  { m: '11', id: 'wheel', kind: 'cause', who: 'face:raincoat' },
+  { m: '11', id: 'joinery', kind: 'same', a: 'lease:B. Lindqvist', b: 'role:woodworker', soft: 'LINDQVIST JOINERY on the truck read as: the woodworker is the lease\'s Lindqvist' },
+
+  // ---- 12. Gouges, dining room parquet ----
+  { m: '12', id: 'arch', kind: 'cause', who: 'face:beard' },
+  { m: '12', id: 'haul', kind: 'same', a: 'role:woodworker', b: 'face:beard', soft: 'hauling the arch read as being the one who built it' },
+  { m: '12', id: 'lid', kind: 'same', a: 'role:starterOwner', b: 'face:topbun', soft: 'holding up the empty starter lid read as its owner' },
+
+  // ---- 13. Wardrobe abandoned, front lawn ----
+  { m: '13', id: 'lawn', kind: 'cause', who: 'role:wardrobeOwner', soft: 'nobody is shown leaving it; charged to its owner' },
+  { m: '13', id: 'hatch-headwrap', kind: 'vehicle', who: 'face:headwrap', vehicle: 'hatchback', soft: VEH },
+  { m: '13', id: 'hatch-bob', kind: 'vehicle', who: 'face:bob', vehicle: 'hatchback', soft: VEH },
+  { m: '13', id: 'truck-beard', kind: 'vehicle', who: 'face:beard', vehicle: 'truck', soft: VEH },
+  { m: '13', id: 'truck-raincoat', kind: 'vehicle', who: 'face:raincoat', vehicle: 'truck', soft: VEH },
+  { m: '13', id: 'truck-hoodie', kind: 'vehicle', who: 'face:hoodie', vehicle: 'truck', soft: VEH },
+  { m: '13', id: 'small-topbun', kind: 'vehicle', who: 'face:topbun', vehicle: 'small car', soft: VEH },
+  { m: '13', id: 'small-buzzcut', kind: 'vehicle', who: 'face:buzzcut', vehicle: 'small car', soft: VEH },
+  { m: '13', id: 'estate-crew', kind: 'vehicle', who: 'face:crew', vehicle: 'estate', soft: VEH },
+  { m: '13', id: 'estate-cap', kind: 'vehicle', who: 'face:cap', vehicle: 'estate', soft: VEH },
+  { m: '13', id: 'estate-flame', kind: 'vehicle', who: 'sticker:flame', vehicle: 'estate', soft: 'flame-stickered boxes in the boot read as their owner leaving in that car' },
+  { m: '13', id: 'camper-longhair', kind: 'vehicle', who: 'face:longhair', vehicle: 'camper', soft: VEH },
+  { m: '13', id: 'camper-afro', kind: 'vehicle', who: 'face:afro', vehicle: 'camper', soft: VEH },
+  { m: '13', id: 'stays-lanky', kind: 'vehicle', who: 'face:lanky', vehicle: '(staying)', soft: 'in slippers, nothing packed, read as staying (a household of its own vehicle)' },
+
+  // ---- 14. Drill holes, basement wall ----
+  { m: '14', id: 'drill', kind: 'cause', who: 'face:lanky' },
+  { m: '14', id: 'plate', kind: 'same', a: 'role:lessor', b: 'face:lanky', soft: 'fixing the landlord company\'s REGISTERED OFFICE plate read as the resident lessor' },
+  { m: '14', id: 'kit', kind: 'room', who: 'face:lanky', room: 'basement', soft: 'drilling his wall with his kit set up read as his room' },
+];
+
+// Visible facts the intended routes need but the Shows text does not give.
+// Listed for the designer; deliberately NOT encoded above.
+export const MISSING = [
+  'G1: which character name is on the sheet at each seat (needed for T. Vale, K./R. Adeyemi)',
+  'G1: the roster\'s lines, character name -> nickname (only the "DM: FITZ" signature is given)',
+  'Anywhere: a nickname -> lease link. Chore wheel and food labels appear in no Shows bullet',
+  'Food labels (the alternative K./R. Adeyemi route): no label is shown on or near anyone',
+  '8: who is at the door with the K./R. ADEYEMI pile (pile gives a room, no face)',
+  '13: anything tying the flame sticker to Saoirse / S. Quinn (flame appears only on the boxes)',
+  '7: anything tying the chilli (KILN) or rainbow (LIFE DRAWING) sticker to a person',
 ];
 
 // The intended solution, from design.md.
 export const INTENDED = {
-  nameFace: {
-    'Margo Okafor': 'teal', 'Bart Lindqvist': 'rust', 'Dev Raghunathan': 'mustard',
-    'Tamsin Vale': 'violet', 'Nacho Beltrán': 'navy', 'Saoirse Quinn': 'red',
-    'Wen Zhao': 'green', 'Jules Abernathy': 'yellow',
+  lease: {
+    'M. Okafor': 'headwrap', 'B. Lindqvist': 'beard', 'D. Raghunathan': 'topbun', 'K. Adeyemi': 'afro',
+    'R. Adeyemi': 'cap', 'T. Vale': 'buzzcut', 'I. Beltrán': 'lanky', 'F. Marchetti': 'longhair',
+    'S. Quinn': 'braid', 'H. Brandt': 'crew', 'W. Zhao': 'bob', 'J. Abernathy': 'raincoat',
   } as Record<string, string>,
-  faceBird: {
-    teal: 'Heron', rust: 'Heron', mustard: 'Magpie', violet: 'Owl',
-    navy: 'Nightjar', red: 'Kestrel', green: 'Wren', yellow: 'Cuckoo',
+  cause: {
+    '1': 'I. Beltrán', '2': 'B. Lindqvist', 'G1': 'F. Marchetti', 'G2': 'pet', '3': 'guest',
+    '4': 'D. Raghunathan', '5': 'T. Vale', '6': 'pet', '7': 'W. Zhao', '8': 'M. Okafor', '9': 'S. Quinn',
+    '10': 'guest', '10a': 'R. Adeyemi', '11': 'J. Abernathy', '12': 'B. Lindqvist', '13': 'J. Abernathy',
+    '14': 'I. Beltrán',
   } as Record<string, string>,
-  damage: {
-    gouge: 'navy', marker: 'yellow', wine: 'rust', screen: CAT, door: 'red',
-    soil: 'green', dentDining: 'teal', scorch: 'mustard', dentCymbal: 'violet', wardrobe: 'yellow',
-  } as Record<string, string>,
-  households: [['rust', 'yellow'], ['teal', 'green', 'red'], ['mustard', 'violet'], ['navy']],
+  households: [
+    ['M. Okafor', 'W. Zhao'], ['B. Lindqvist', 'J. Abernathy'], ['D. Raghunathan', 'T. Vale'],
+    ['H. Brandt', 'R. Adeyemi', 'S. Quinn'], ['K. Adeyemi', 'F. Marchetti'], ['I. Beltrán'],
+  ],
+  closing: { lessor: 'I. Beltrán', admitter: 'J. Abernathy' } as Record<string, string>,
 };
