@@ -2,11 +2,25 @@
 
 SPOILERS: refers to the solution in `design.md`.
 
-Status: plan, not built. Today the game opens straight into moment 1 and
-moves between moments from the notebook's Damage tab. Each moment builds
-its own box rooms. This plan replaces that with one house that the player
-inspects in the present day, where touching a piece of damage opens the
-moment it happened, in the same place.
+Status: built, except sound (step 6 of the build order). The game is one
+house that the player inspects in the present day, where touching a piece
+of damage opens the moment it happened, in the same place. All seventeen
+moments are staged in it. How it looks is in `look.md`.
+
+Where the house as built differs from this plan:
+
+- The living room is at the back, east of the back hall, not at the
+  front. The front of the house is the stairwell, with the pantry room
+  beside it.
+- The main stair is one straight flight with no half-landing.
+- The basement is under the kitchen only.
+- The back door is in the hall, not the kitchen.
+- The garden is gated by see-through fencing beyond the patio and by
+  shut glazed doors, not by the back door, because chapters 3 and 4 need
+  the patio.
+- The roof exists and can be walked on, but it is reached only in
+  moment 10, by a loft ladder and hatch.
+- Leaving a moment is a door button on the scene, or Escape.
 
 ## 1. The shape of the game
 
