@@ -4,11 +4,15 @@ import {
   b, chain, chair, fig, houseFixtures, post, sticker, toward, tread, vantages,
 } from "./house";
 import { LETTER, present } from "./present";
+import { m10, m11, m12 } from "./chapter5";
+import { m13, m14 } from "./chapter6";
 
-// Playable slice of docs/design.md (draft 6): chapters 1 to 4, moments 1, 2,
-// G1, G2, 3, 4, 5, 6, 7, 8 and 9, grey-boxed. Each moment shows its "Facts"
-// list and nothing else beyond walls and plain furniture. Heights, colours
-// and cues follow docs/art-brief.md (Margo = 1.82 m).
+// docs/design.md (draft 6), grey-boxed. Chapters 1 to 4 (moments 1, 2, G1,
+// G2, 3, 4, 5, 6, 7, 8 and 9) are staged here; chapter 5 in chapter5.ts
+// (10, 11 and 12; 10a is not staged yet, so it stays a bare checklist line);
+// chapter 6 and the epilogue (13, 14) in chapter6.ts. Each moment shows its
+// "Facts" list and nothing else beyond walls and plain furniture. Heights,
+// colours and cues follow docs/art-brief.md (Margo = 1.82 m).
 
 const PIP_GREY = "#8E8C88";
 const OLIVE = "#585A20";
@@ -942,16 +946,11 @@ export const deposit: Game = {
     { id: "c2", date: "26 Apr 2024", items: [g1, g2] },
     { id: "c3", date: "1 May 2024", items: [m3, m4, m5] },
     { id: "c4", date: "7 to 21 May 2024", items: [m6, m7, m8, m9] },
-    {
-      id: "c5", date: "28 May 2024", items: [
-        { id: "m10", item: "Pergola burnt", cause: GUEST },
-        { id: "m10a", item: "Shed door off its hinges", cause: "remi" },
-        { id: "m11", item: "Side fence flattened", cause: "jules" },
-        { id: "m12", item: "Cracked pane, dining room door", cause: "kemi" },
-      ],
-    },
-    { id: "c6", date: "15 Jun 2024", items: [{ id: "m13", item: "Gatepost snapped, driveway", cause: "hanne" }] },
-    { id: "ep", date: "17 Jun 2024", epilogue: true, items: [{ id: "m14", item: "Drill holes, basement wall", cause: "nacho" }] },
+    // PLACEHOLDER: 10a has no moment yet (chapter5.ts does not stage it). Until it does, it is listed but
+    // sealed, chapter 5 cannot be assessed on the form, and the file cannot be completed.
+    { id: "c5", date: "28 May 2024", items: [m10, { id: "m10a", item: "Shed door off its hinges", cause: "remi" }, m11, m12] },
+    { id: "c6", date: "15 Jun 2024", items: [m13] },
+    { id: "ep", date: "17 Jun 2024", epilogue: true, items: [m14] },
   ],
   // Schedule C, completed (docs/design.md, draft 6): thirteen lines.
   scheduleC: {

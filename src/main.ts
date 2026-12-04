@@ -1,6 +1,6 @@
 import "./style.css";
 import { deposit } from "./game/deposit";
-import { access, chapterOf, enter, find, items, newState, restore, serialize } from "./game/state";
+import { access, chapterOf, enter, find, houseScene, items, newState, restore, serialize } from "./game/state";
 import { built, type Id, type Moment } from "./game/types";
 import { Beat } from "./ui/beat";
 import { Notebook } from "./ui/notebook";
@@ -10,8 +10,6 @@ const SAVE = "deposit.file.v7";
 const OLD_SAVE = "deposit.file.v6";
 /** Where the player stands in the house, so a reload puts them back there. */
 const WHERE = "deposit.where.v1";
-/** Damage in these chapters and later never responds in the house. */
-const LIVE_CHAPTERS = 4;
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `<main id="scene" aria-label="Scene"></main><aside id="notebook" aria-label="Inspection file"></aside>`;
@@ -45,10 +43,6 @@ const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game
 
 const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());
 const momentOf = (id: Id): Moment | undefined => items(game).find((i): i is Moment => i.id === id && built(i));
-const live = (id: Id): boolean => {
-  const c = chapterOf(game, id);
-  return c >= 0 && c < LIVE_CHAPTERS;
-};
 
 /** Where to stand on going back to the house. */
 let back: Pose | null = null;
@@ -65,15 +59,15 @@ function savedPose(): Pose | null {
 
 const asPlace = (p: Pose): Place => ({ x: p.x, z: p.z, foot: p.foot, yaw: p.yaw, pitch: p.pitch, eye: p.eye, exact: true });
 
+/** The house as the gating stands now: a different Scene object per stage, so stuck doors come and go. */
 function showHouse(at: Pose | null): void {
-  viewer.load(house.scene, game.faces, at ? asPlace(at) : undefined, true);
+  viewer.load(houseScene(game, state), game.faces, at ? asPlace(at) : undefined, true);
   beat.inside(false);
 }
 
 /** Go into an item's moment (from the house, or from the file). */
 function go(id: Id, via: "touch" | "file"): void {
   if (beat.running) return;
-  if (!live(id)) return;
   const moment = momentOf(id);
   if (!moment || access(game, state, id) !== "open") {
     if (via === "touch") viewer.rattle(id);
@@ -127,11 +121,10 @@ function leave(): void {
     });
 }
 
-viewer.inert = new Set(items(game).map((i) => i.id).filter((id) => !live(id)));
 viewer.onTap = (figure) => notebook.select(figure);
 viewer.onDamage = (id) => go(id, "touch");
 viewer.onNear = (id) => {
-  if (!live(id) || state.found.has(id) || state.current !== null) return;
+  if (state.found.has(id) || state.current !== null) return;
   find(state, id);
   notebook.refresh();
 };

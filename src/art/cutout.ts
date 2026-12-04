@@ -19,7 +19,7 @@ const OLIVE = "#585A20";
 /** Seated or crouched figures are drawn at this fraction of standing height. */
 export const SITTING = 0.6;
 
-export type Pose = Pick<Figure, "sitting" | "scarf" | "dress" | "height">;
+export type Pose = Pick<Figure, "sitting" | "scarf" | "dress" | "height" | "color" | "accent">;
 
 /** Card size in metres. */
 export function cardSize(face: Face, pose: Pose = {}): [w: number, h: number] {
@@ -62,7 +62,10 @@ function canvas(w: number, h: number, mirror = false): [HTMLCanvasElement, Canva
 }
 
 /** The face as dressed for this moment. */
-const dressed = (face: Face, pose: Pose): Face => (pose.dress ? { ...face, cues: pose.dress } : face);
+const dressed = (face: Face, pose: Pose): Face =>
+  pose.dress || pose.color
+    ? { ...face, cues: pose.dress ?? face.cues, color: pose.color ?? face.color, accent: pose.color ? pose.accent : face.accent }
+    : face;
 
 /**
  * One side of a figure's card. The back is the same outline mirrored, with

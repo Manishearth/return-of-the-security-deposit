@@ -1,4 +1,4 @@
-import type { DamageSpot, House, Prop, Vec3 } from "./types";
+import type { DamageSpot, House, Id, Prop, Scene, Vec3 } from "./types";
 import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, WOOD, b, houseFixtures, pergola } from "./house";
 
 // The house as the inspector finds it, a week after everyone left (docs/
@@ -9,6 +9,20 @@ import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, WOOD, b, houseF
 // pergola, sawdust in the basement, the hole in the flowerbed with its lolly
 // stick, one mug in the drying rack. Never shown: a sticker, a name, the
 // calendar (four drawing-pin holes where it hung).
+//
+// Gating (docs/house-plan.md, "Gating, in the house"). The present-day scene
+// comes in three stages, one Scene object each (the viewer caches built
+// scenes per object):
+// - Until chapter 5 opens, the garden proper (pergola, shed, side fence) is
+//   behind a line of temporary mesh fencing across the garden and the drive,
+//   just beyond the patio and the flowerbed (chapters 3 and 4 happen there,
+//   so they stay reachable through the back door); the French windows and
+//   the glazed door from the living room to the patio are shut. The garden
+//   is seen through the mesh and the glazing.
+// - Once chapter 5 opens the fencing is gone and those doors stand open.
+// - The basement's padded door is shut until the epilogue opens; then it
+//   stands open into the basement.
+// The lawn item (13) is always in view; it only rattles until it opens.
 
 /** The instruction letter: three printed lines, and nothing else. */
 export const LETTER = [
@@ -114,12 +128,7 @@ const damage: Prop[] = [
   ]),
   flatTag("m8", [3.9, S, 1.6], 10),
   hit("m8", [3.4, S + 0.1, 1.6], [1.3, 0.2, 1.4]),
-  // 9. The basement door, rehung and shut, with a boot print on it and the jamb splintered.
-  dmg("m9", [3.076, y(0.95), 0.5], [3.081, y(1.2), 0.72], "#5a3a3a", { mark: "boot" }),
-  dmg("m9", [3.06, y(0.2), 1.1], [3.12, y(0.5), 1.16], "#e0c898"),
-  dmg("m9", [3.06, y(1.75), 0.14], [3.1, y(1.95), 0.2], "#6a6a6a"),
-  ...tag("m9", [3.13, y(1.08), 0.99], "x"),
-  hit("m9", [3.12, y(1.0), 0.65], [0.25, 1.8, 0.95]),
+  // 9. The basement door: see basementDoor(), it is shut or open with the gating.
   // 10. The pergola, burnt; a fallen slat in the grass.
   ...pergola(true, "m10"),
   dmg("m10", [3.9, 0, -7.6], [4.0, 0.06, -6.0], "#1e1814", { turn: 25 }),
@@ -138,14 +147,18 @@ const damage: Prop[] = [
   // 12. The glazed door to the dining room, swung back against the wall; one pane cracked.
   ...glazedDoor(),
   ...tag("m12", [2.32, 1.35, 0.6], "z"),
-  // 13. On the lawn: the crushed wardrobe; at the drive, the snapped gatepost and its top in the road.
+  // 13. Where the lawn meets the drive: the crushed wardrobe, its door off beside it, tyre marks
+  // across it; at the mouth of the drive the snapped gatepost, its top and cap on the pavement.
   dmg("m13", [9.35, 0, 15.85], [9.65, 0.45, 16.15], BRICK, { solid: true }),
   { id: "m13-top", position: [9.9, 0.15, 16.6], size: [0.3, 0.3, 0.75], color: BRICK, turn: 70, damage: "m13" },
   { id: "m13-cap", position: [10.4, 0.05, 16.9], size: [0.4, 0.1, 0.4], color: "#9d978c", turn: 20, damage: "m13" },
-  { id: "m13-wardrobe", position: [6.6, 0.16, 13.6], size: [1.9, 0.32, 1.0], color: "#9b7b55", turn: 15, damage: "m13", solid: true },
-  { id: "m13-wardrobe-door", position: [5.8, 0.36, 12.95], size: [0.9, 0.04, 0.5], color: "#8b6b45", turn: 40, damage: "m13" },
-  { id: "m13-splinters", position: [7.5, 0.33, 14.0], size: [0.5, 0.06, 0.2], color: "#e0c898", turn: -20, damage: "m13" },
-  flatTag("m13", [6.4, 0.32, 13.7], 25),
+  { id: "m13-wardrobe", position: [9.3, 0.16, 13.9], size: [1.9, 0.32, 1.0], color: "#9b7b55", turn: 8, damage: "m13", solid: true },
+  { id: "m13-wardrobe-split", position: [9.35, 0.321, 13.9], size: [1.7, 0.004, 0.05], color: "#3a2a1e", turn: 14, damage: "m13" },
+  { id: "m13-wardrobe-door", position: [8.75, 0.03, 15.05], size: [0.9, 0.04, 0.5], color: "#8b6b45", turn: -25, damage: "m13" },
+  { id: "m13-splinters", position: [8.6, 0.33, 13.7], size: [0.4, 0.05, 0.12], color: "#e0c898", turn: -20, damage: "m13" },
+  { id: "m13-tyre-a", position: [9.75, 0.004, 12.9], size: [0.2, 0.004, 1.4], color: "#3a3026", damage: "m13" },
+  { id: "m13-tyre-b", position: [9.75, 0.004, 15.3], size: [0.2, 0.004, 1.0], color: "#3a3026", damage: "m13" },
+  flatTag("m13", [8.9, 0.32, 14.0], 25),
   // 14. Drill holes in the basement wall, behind the padded door.
   ...[[0.6, 1.4], [1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h]) => dmg("m14", [x - 0.008, y(h) - 0.008, 1.455], [x + 0.008, y(h) + 0.008, 1.46], "#1a1612")),
   ...tag("m14", [0.9, y(1.75), 1.44], "z"),
@@ -240,22 +253,177 @@ const spots: DamageSpot[] = [
   { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [-2.0, 0, -6.8] },
   { item: "m11", focus: [8.6, 0.05, -8.0], stand: [7.0, 0, -8.0] },
   { item: "m12", focus: [2.07, 1.3, 0.56], stand: [2.1, 0, 1.8] },
-  { item: "m13", focus: [6.6, 0.3, 13.6], stand: [6.0, 0, 15.2] },
+  { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },
   { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [0.9, BASEMENT, 0.2] },
 ];
 
-export const present: House = {
-  scene: {
+// ---- gating ----
+
+const PADDED = "#5a3a3a";
+const PADDED_BUTTON = "#3e2626";
+
+/**
+ * The padded door standing open into the basement, swung on its north hinge
+ * to lie along the room's east end; its outer face (the buttons, the handle)
+ * now faces south. Shared with moment 14.
+ */
+export function openPaddedDoor(more: Partial<Prop> = {}): Prop[] {
+  // Hinge at (3.0, 0.2). A point `d` along the shut door from the hinge, `o` out from its middle, lands at (3.0 - d, 0.2 + o).
+  const p = (d0: number, d1: number, o0: number, o1: number, h0: number, h1: number): [Vec3, Vec3] =>
+    [[3.0 - d1, y(h0), 0.2 + o0], [3.0 - d0, y(h1), 0.2 + o1]];
+  return [
+    b("padded-door-open", ...p(0, 0.9, -0.05, 0.05, 0, 2.05), PADDED, more),
+    ...[0.45, 0.85, 1.25, 1.65].map((h, i) => b(`padded-button-open-${i}`, ...p(0.1, 0.8, 0.05, 0.065, h, h + 0.03), PADDED_BUTTON, more)),
+    b("padded-handle-open", ...p(0.75, 0.84, 0.05, 0.1, 1.0, 1.06), STEEL, more),
+  ];
+}
+
+/** Damage 9 on the padded door: shut (until the epilogue), or standing open with the door. */
+function basementDoor(open: boolean): Prop[] {
+  const jamb = [
+    dmg("m9", [3.06, y(0.2), 1.1], [3.12, y(0.5), 1.16], "#e0c898"),
+    dmg("m9", [3.06, y(1.75), 0.14], [3.1, y(1.95), 0.2], "#6a6a6a"),
+  ];
+  if (!open) {
+    return [
+      ...jamb,
+      dmg("m9", [3.076, y(0.95), 0.5], [3.081, y(1.2), 0.72], "#5a3a3a", { mark: "boot" }),
+      ...tag("m9", [3.13, y(1.08), 0.99], "x"),
+      hit("m9", [3.12, y(1.0), 0.65], [0.25, 1.8, 0.95]),
+    ];
+  }
+  // The boot print moves with the door: 0.3 to 0.52 from the hinge, on what is now its south face.
+  return [
+    ...jamb,
+    ...openPaddedDoor({ damage: "m9" }),
+    dmg("m9", [2.48, y(0.95), 0.255], [2.7, y(1.2), 0.26], "#5a3a3a", { mark: "boot" }),
+    ...tag("m9", [2.2, y(1.08), 0.27], "z"),
+  ];
+}
+
+const FENCE = "#a9adb0";
+const FENCE_Z = -6.35;
+
+/**
+ * Temporary mesh fencing on concrete feet, right across the garden and the
+ * drive beyond the patio: the garden proper is shut off but seen through it.
+ */
+function siteFence(): Prop[] {
+  const out: Prop[] = [];
+  const [x0, x1] = [-4.5, 12.5];
+  const n = Math.ceil((x1 - x0) / 3.4);
+  const w = (x1 - x0) / n;
+  const z = FENCE_Z;
+  for (let i = 0; i < n; i++) {
+    const a = x0 + i * w;
+    const c = a + w;
+    const f = (id: string, p: Vec3, q: Vec3, more: Partial<Prop> = {}): Prop => b(`site-fence-${i}-${id}`, p, q, FENCE, more);
+    out.push(
+      f("post-a", [a + 0.02, 0.1, z - 0.02], [a + 0.06, 2.0, z + 0.02], { solid: true }),
+      f("post-b", [c - 0.06, 0.1, z - 0.02], [c - 0.02, 2.0, z + 0.02], { solid: true }),
+      f("top", [a + 0.02, 1.96, z - 0.02], [c - 0.02, 2.0, z + 0.02]),
+      f("mid", [a + 0.02, 0.98, z - 0.015], [c - 0.02, 1.02, z + 0.015], { solid: true }),
+      f("low", [a + 0.02, 0.1, z - 0.015], [c - 0.02, 0.14, z + 0.015], { solid: true }),
+      b(`site-fence-${i}-foot`, [a - 0.12, 0, z - 0.16], [a + 0.12, 0.12, z + 0.16], "#8f8a80"),
+    );
+    for (let x = a + 0.2; x < c - 0.1; x += 0.2) out.push(f(`bar-${Math.round(x * 100)}`, [x - 0.006, 0.14, z - 0.006], [x + 0.006, 1.96, z + 0.006]));
+    for (const h of [0.55, 1.5]) out.push(f(`wire-${h}`, [a + 0.06, h - 0.006, z - 0.006], [c - 0.06, h + 0.006, z + 0.006]));
+  }
+  out.push(b("site-fence-foot-end", [x1 - 0.12, 0, z - 0.16], [x1 + 0.0, 0.12, z + 0.16], "#8f8a80"));
+  return out;
+}
+
+const DOOR = "#c9b08a";
+
+/**
+ * A glazed door, shut, across a doorway in the plane `fixed` (x for a
+ * west/east wall, z for a north/south wall): a solid lower panel and an
+ * upper part of glazing bars with no panes, so what is beyond can be seen.
+ */
+function glazedLeaf(id: string, wall: "x" | "z", fixed: number, from: number, to: number): Prop[] {
+  const box = (part: string, a: number, c: number, y0: number, y1: number, t = 0.025): Prop =>
+    wall === "x"
+      ? b(`${id}-${part}`, [fixed - t, y0, a], [fixed + t, y1, c], DOOR, { solid: true })
+      : b(`${id}-${part}`, [a, y0, fixed - t], [c, y1, fixed + t], DOOR, { solid: true });
+  const mid = (from + to) / 2;
+  return [
+    box("panel", from, to, 0, 0.9),
+    box("stile-a", from, from + 0.06, 0.9, 2.08),
+    box("stile-b", to - 0.06, to, 0.9, 2.08),
+    box("top", from, to, 2.02, 2.08),
+    box("bar-v", mid - 0.015, mid + 0.015, 0.9, 2.02, 0.012),
+    box("bar-h1", from, to, 1.27, 1.3, 0.012),
+    box("bar-h2", from, to, 1.65, 1.68, 0.012),
+    wall === "x"
+      ? b(`${id}-handle`, [fixed - 0.06, 1.0, to - 0.1], [fixed + 0.06, 1.04, to - 0.06], STEEL)
+      : b(`${id}-handle`, [to - 0.1, 1.0, fixed - 0.06], [to - 0.06, 1.04, fixed + 0.06], STEEL),
+  ];
+}
+
+/** A glazed leaf standing open at right angles to its wall: `out` is +1 or -1 along the wall's normal. */
+function openLeaf(id: string, wall: "x" | "z", fixed: number, hinge: number, out: number, len: number): Prop[] {
+  const [a, c] = out > 0 ? [fixed, fixed + len] : [fixed - len, fixed];
+  return wall === "x"
+    ? [b(`${id}-open`, [a, 0, hinge - 0.025], [c, 2.08, hinge + 0.025], DOOR)]
+    : [b(`${id}-open`, [hinge - 0.025, 0, a], [hinge + 0.025, 2.08, c], DOOR)];
+}
+
+/** The French windows (dining room, west wall) and the glazed door from the living room to the patio. */
+function backDoors(open: boolean): Prop[] {
+  if (open) {
+    return [
+      ...openLeaf("french-a", "x", -2, 3.62, -1, 0.5),
+      ...openLeaf("french-b", "x", -2, 4.58, -1, 0.5),
+      ...openLeaf("patio-door", "z", -3, 7.42, -1, 1.0),
+    ];
+  }
+  return [
+    ...glazedLeaf("french-a", "x", -2, 3.6, 4.1),
+    ...glazedLeaf("french-b", "x", -2, 4.1, 4.6),
+    ...glazedLeaf("patio-door", "z", -3, 7.4, 8.4),
+  ];
+}
+
+/** What the gating has opened: the garden (chapter 5) and the basement (the epilogue). */
+export interface Gates {
+  garden: boolean;
+  basement: boolean;
+}
+
+const stages = new Map<string, Scene>();
+
+/** The present-day house at a stage of the gating: one Scene object per stage, so the viewer can cache each. */
+export function presentScene(gates: Gates): Scene {
+  const key = `${gates.garden ? "G" : "g"}${gates.basement ? "B" : "b"}`;
+  const old = stages.get(key);
+  if (old) return old;
+  const focus = (s: DamageSpot): Vec3 => (s.item === "m9" && gates.basement ? [2.55, y(1.0), 0.26] : s.focus);
+  const scene: Scene = {
     outside: "grey",
     rooms: HOUSE,
-    vantages: [{ id: "pavement", position: [6.2, 1.6, 17.3], lookAt: [3.7, 1.2, 9], links: [] }],
+    // The open front door and the wardrobe on the lawn are both in view from the first second.
+    vantages: [{ id: "pavement", position: [6.8, 1.6, 17.3], lookAt: [7.84, 1.1, 9.37], links: [] }],
     start: "pavement",
     markers: false,
     figures: [],
-    props: [...houseFixtures({ now: true }), ...dressing, ...damage],
-    damage: spots.map((s) => ({ item: s.item, focus: s.focus })),
+    props: [
+      ...houseFixtures({ now: true, basementDoor: gates.basement ? "none" : "shut" }),
+      ...dressing,
+      ...damage,
+      ...basementDoor(gates.basement),
+      ...backDoors(gates.garden),
+      ...(gates.garden ? [] : siteFence()),
+    ],
+    damage: spots.map((s) => ({ item: s.item, focus: focus(s) })),
     // Daylight through the open front door, on the gouge.
     lamps: [[3.75, 1.5, 9.5]],
-  },
+  };
+  stages.set(key, scene);
+  return scene;
+}
+
+export const present: House = {
+  scene: presentScene({ garden: false, basement: false }),
   spots,
+  staged: (open: (chapter: Id) => boolean) => presentScene({ garden: open("c5"), basement: open("ep") }),
 };

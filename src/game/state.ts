@@ -1,4 +1,4 @@
-import { built, type Game, type Id, type Item, type Moment, type Relationship } from "./types";
+import { built, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
 
 /**
  * A line the player has drawn on Schedule C between two lease lines (person
@@ -122,10 +122,28 @@ export function affix(game: Game, state: State, person: Id, face: Id | null): vo
 
 // ---- Section B ----
 
-/** Chapters 1 to 4 are open; each later one opens once every item before it has been viewed. */
+/**
+ * Chapters 1 to 4 are open; each later one opens once every moment before it
+ * has been viewed. An item with no moment built yet cannot be viewed, so it
+ * does not hold anything shut.
+ */
 export function chapterOpen(game: Game, state: State, index: number): boolean {
-  return index < OPEN_CHAPTERS || game.chapters.slice(0, index).every((c) => c.items.every((i) => state.viewed.has(i.id)));
+  return index < OPEN_CHAPTERS ||
+    game.chapters.slice(0, index).every((c) => c.items.every((i) => !built(i) || state.viewed.has(i.id)));
 }
+
+/** Whether the chapter with this id is open (false for an id the game does not have). */
+export function chapterIdOpen(game: Game, state: State, id: Id): boolean {
+  const i = game.chapters.findIndex((c) => c.id === id);
+  return i >= 0 && chapterOpen(game, state, i);
+}
+
+/**
+ * The present-day house as the gating stands. The stuck doors follow the
+ * same rule as `access`: a door opens exactly when the chapter behind it does.
+ */
+export const houseScene = (game: Game, state: State): Scene =>
+  game.house.staged?.((id) => chapterIdOpen(game, state, id)) ?? game.house.scene;
 
 /**
  * Whether an item's moment can be opened: "open", "later" (the item above it
@@ -137,7 +155,8 @@ export function access(game: Game, state: State, id: Id): "open" | "later" | "se
   const list = game.chapters[ci].items;
   const i = list.findIndex((m) => m.id === id);
   if (!built(list[i]) || !chapterOpen(game, state, ci)) return "sealed";
-  return i === 0 || state.viewed.has(list[i - 1].id) ? "open" : "later";
+  // In checklist order: every moment above it in the chapter has been viewed.
+  return list.slice(0, i).every((m) => !built(m) || state.viewed.has(m.id)) ? "open" : "later";
 }
 
 export const canView = (game: Game, state: State, id: Id): boolean => access(game, state, id) === "open";

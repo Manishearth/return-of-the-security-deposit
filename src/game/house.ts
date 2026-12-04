@@ -1,4 +1,4 @@
-import type { Figure, Prop, Room, Vantage, Vec3 } from "./types";
+import { rectsMinus, type Figure, type Prop, type Rect, type Room, type Vantage, type Vec3 } from "./types";
 
 // The house, built once and shared by every moment and by the present day.
 // Metres; see Vec3 (x east, z south). The front is to the south: pavement,
@@ -185,6 +185,12 @@ export const ROOMS = {
 
 /** Every room of the house, inside and out. Every scene uses all of them. */
 export const HOUSE: Room[] = Object.values(ROOMS);
+
+/** The loft hatch in the upstairs hall ceiling, over the ladder to the roof: x0, z0, x1, z1. */
+export const HATCH: Rect = [4.6, 1.85, 5.2, 3.25];
+
+/** The house with the loft hatch open (see `houseFixtures({ hatch: true })`): the upstairs hall's ceiling has a hole in it. */
+export const HOUSE_HATCH: Room[] = HOUSE.map((r) => (r.id === "upHall" ? { ...r, ceilingHoles: [...(r.ceilingHoles ?? []), HATCH] } : r));
 
 /** A box prop from two opposite corners, in any order. */
 export function b(id: string, a: Vec3, c: Vec3, color?: string, more: Partial<Prop> = {}): Prop {
@@ -454,6 +460,99 @@ function upstairsFixtures(): Prop[] {
   return [b("sunroom-sill", [-1.6, S2(0.75), -2.98], [2.4, S2(0.8), -2.75], WOOD)];
 }
 
+// ---- the roof ----
+//
+// Three pitched roofs over the upper storey, all with their eaves at the top
+// of the upstairs walls: the main roof over the back of the house (sunroom,
+// big bedroom, upstairs hall), its ridge running north to south so its gable
+// end faces the garden; a lower roof over Dev's room and the stairwell at the
+// front, the same way; and the east wing's roof over the two east bedrooms,
+// its ridge running east to west into the main roof, with the chimney on it.
+// Each is built of stepped courses (props turn only about the vertical), so
+// figures can stand on it and, with the loft hatch open, so can the player.
+
+/** The roof's underside: a hair above the upstairs ceilings, so the two never fight for the same plane. */
+const EAVES = S + UP + 0.02;
+const COURSE = 0.1;
+const ROOF = "#5e4d45";
+
+interface Pitch { id: string; x0: number; z0: number; x1: number; z1: number; ridge: "x" | "z"; courses: number }
+
+const PITCHES: Pitch[] = [
+  { id: "roof-main", x0: -2.1, z0: -3.15, x1: 5.6, z1: 3.65, ridge: "z", courses: 16 },
+  { id: "roof-front", x0: -0.1, z0: 3.6, x1: 5.6, z1: 10.15, ridge: "z", courses: 12 },
+  { id: "roof-east", x0: 2.7, z0: -3.15, x1: 9.6, z1: 2.65, ridge: "x", courses: 12 },
+];
+
+/** Course `k` of a roof in plan: the slope steps in across the ridge. */
+function course(p: Pitch, k: number): Rect {
+  const run = ((p.ridge === "z" ? p.x1 - p.x0 : p.z1 - p.z0) / 2) / p.courses;
+  return p.ridge === "z" ? [p.x0 + k * run, p.z0, p.x1 - k * run, p.z1] : [p.x0, p.z0 + k * run, p.x1, p.z1 - k * run];
+}
+
+/** The main roof's ridge line: x, and its height; its north gable end is at z ROOF_NORTH. */
+export const RIDGE = { x: 1.75, y: EAVES + 16 * COURSE };
+export const ROOF_NORTH = -3.15;
+/** The east wing roof's ridge: z, and its height. The chimney stands on it at CHIMNEY. */
+export const EAST_RIDGE = { z: -0.25, y: EAVES + 12 * COURSE };
+export const CHIMNEY: Vec3 = [8.4, EAVES, -0.25];
+
+/** Height of the roof's surface at (x, z), or null if there is no roof there. */
+export function roofAt(x: number, z: number): number | null {
+  let best: number | null = null;
+  for (const p of PITCHES) {
+    for (let k = 0; k < p.courses; k++) {
+      const [x0, z0, x1, z1] = course(p, k);
+      if (x >= x0 && x <= x1 && z >= z0 && z <= z1) best = Math.max(best ?? 0, EAVES + (k + 1) * COURSE);
+    }
+  }
+  return best;
+}
+
+/** The roofs, course by course, with a hole through them over the loft hatch if it is open; and the chimney. */
+function roofs(hatch: boolean): Prop[] {
+  const out: Prop[] = [];
+  for (const p of PITCHES) {
+    for (let k = 0; k < p.courses; k++) {
+      const y0 = EAVES + k * COURSE;
+      rectsMinus(course(p, k), hatch ? [HATCH] : []).forEach(([x0, z0, x1, z1], i) =>
+        out.push(b(`${p.id}-${k}-${i}`, [x0, y0, z0], [x1, y0 + COURSE, z1], ROOF, { walk: true })));
+    }
+  }
+  const [cx, , cz] = CHIMNEY;
+  out.push(
+    b("chimney", [cx - 0.25, EAVES, cz - 0.25], [cx + 0.25, EAST_RIDGE.y + 0.75, cz + 0.25], BRICK, { solid: true }),
+    b("chimney-cap", [cx - 0.3, EAST_RIDGE.y + 0.75, cz - 0.3], [cx + 0.3, EAST_RIDGE.y + 0.83, cz + 0.3], CONCRETE),
+    ...[-0.1, 0.1].map((dx, i) => b(`chimney-pot-${i}`, [cx + dx - 0.06, EAST_RIDGE.y + 0.83, cz - 0.06], [cx + dx + 0.06, EAST_RIDGE.y + 1.03, cz + 0.06], "#a8583a")),
+  );
+  return out;
+}
+
+/**
+ * A steep loft ladder in the upstairs hall, climbing south from the floor to
+ * the roof through the open hatch: fifteen treads, each a stair's rise.
+ */
+function loftLadder(): Prop[] {
+  const [hx0, , hx1, hz1] = HATCH;
+  const n = 15;
+  const top = roofAt((hx0 + hx1) / 2, hz1 + 0.01) ?? EAVES;
+  const rise = (top - S) / n;
+  const run = 0.1;
+  const z0 = hz1 - n * run;
+  const [x0, x1] = [hx0 + 0.1, hx1 - 0.1];
+  const out: Prop[] = [];
+  for (let k = 0; k < n; k++) {
+    const y = S + (k + 1) * rise;
+    out.push(b(`loft-tread-${k}`, [x0, y - 0.04, z0 + k * run], [x1, y, z0 + (k + 1) * run], WOOD, { walk: true }));
+  }
+  for (const [i, x] of [x0 - 0.04, x1].entries()) {
+    out.push(...chain(`loft-stile-${i}`, [x + 0.02, S + 0.3, z0 + 0.1], [x + 0.02, top + 0.6, hz1 - 0.05], 18, 0.04, [WOOD]).map((p) => ({ ...p, solid: false })));
+  }
+  // The hatch lid, swung up and resting open on the roof.
+  out.push(b("hatch-lid", [hx0, top, HATCH[1] - 0.06], [hx1, top + 0.9, HATCH[1] - 0.02], WOOD, { solid: false }));
+  return out;
+}
+
 const panel = (id: string, a: Vec3, c: Vec3, color = FENCE): Prop => b(id, a, c, color, { solid: true });
 
 /** The garden in moments: pergola standing, shed door open, the side fence whole, the gatepost whole. */
@@ -523,6 +622,10 @@ export interface FixtureOptions {
   basementDoor?: "shut" | "none";
   /** The present day: the garden items are left to the damage props. */
   now?: boolean;
+  /** Leave out the garden as it was (pergola, shed door, side fence, gatepost) so the moment can set it itself. */
+  garden?: boolean;
+  /** The loft hatch open, the ladder up to it, and a hole through the roof: use with HOUSE_HATCH. */
+  hatch?: boolean;
 }
 
 /** Everything built into the house: the same in every moment and in the present day. */
@@ -538,6 +641,8 @@ export function houseFixtures(o: FixtureOptions = {}): Prop[] {
     ...(o.basementDoor === "none" ? [] : paddedDoor()),
     ...upstairsFixtures(),
     ...grounds(),
-    ...(o.now ? [] : groundsThen()),
+    ...roofs(!!o.hatch),
+    ...(o.hatch ? loftLadder() : []),
+    ...(o.now || o.garden === false ? [] : groundsThen()),
   ];
 }

@@ -166,6 +166,9 @@ export interface Figure {
   scarf?: number;
   /** Replaces the face's cues for this moment: other clothes, a clay handprint. The body cues must be repeated. */
   dress?: Cue[];
+  /** Wearing someone else's clothes: the garment colour (and second colour) to draw instead of the face's own. */
+  color?: string;
+  accent?: string;
 }
 
 /**
@@ -254,8 +257,15 @@ export interface DamageSpot {
 
 /** The house as the inspector finds it: empty, a week after everyone left. */
 export interface House {
+  /** The house before any gating has opened. */
   scene: Scene;
   spots: DamageSpot[];
+  /**
+   * The house as the gating stands: stuck doors present or gone, given which
+   * chapters (by id) are open. Returns the same Scene object for the same
+   * stage, so a viewer can cache it. Default: `scene` always.
+   */
+  staged?: (open: (chapter: Id) => boolean) => Scene;
 }
 
 /** Items in checklist order. Chapters have no titles, only a number (or "Epilogue") and a date. */

@@ -1,0 +1,224 @@
+// CLI: node solver/walkthrough.ts
+//
+// Plays the inspector's file through every chapter with the right answers and
+// checks the gating: the order moments open in (state.ts `access`), the
+// present-day house at each stage (stuck doors and fencing present or gone,
+// checked by walking into them with the viewer's own collision), that the file
+// completes, and that saves (this version's and an older v7 one) load.
+// Exits non-zero on any failure.
+
+import { register } from "node:module";
+
+// The game's modules import each other without extensions (Vite style); let Node find the .ts files.
+const HOOK = `
+export async function resolve(specifier, context, next) {
+  try {
+    return await next(specifier, context);
+  } catch (e) {
+    if (/^\\.{1,2}\\//.test(specifier) && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + ".ts", context);
+    throw e;
+  }
+}`;
+register("data:text/javascript," + encodeURIComponent(HOOK));
+
+const { deposit: game } = await import("../src/game/deposit.ts");
+const S = await import("../src/game/state.ts");
+const T = await import("../src/game/types.ts");
+const { Walkways } = await import("../src/viewer/walk.ts");
+const { BASEMENT } = await import("../src/game/house.ts");
+
+type Vec = [number, number, number];
+
+let failures = 0;
+function ok(cond: boolean, msg: string): void {
+  if (cond) console.log(`ok    ${msg}`);
+  else {
+    failures++;
+    console.log(`FAIL  ${msg}`);
+  }
+}
+
+const state = S.newState(game);
+const ids = (c: number): string[] => game.chapters[c].items.map((i) => i.id);
+const acc = (id: string): string => S.access(game, state, id);
+const unbuilt = S.items(game).filter((i) => !T.built(i)).map((i) => i.id);
+if (unbuilt.length) console.log(`note  items with no moment yet: ${unbuilt.join(", ")}`);
+
+// ---- walking in the present-day house ----
+
+const BODY = 1.7;
+/** Walk from `from` by (dx, dz) and return where the player ends up. */
+function walk(from: Vec, dx: number, dz: number): Vec {
+  const ways = new Walkways(S.houseScene(game, state));
+  const at = { x: from[0], z: from[2], foot: from[1] };
+  ways.move(at, dx, dz, BODY);
+  return [at.x, at.foot, at.z];
+}
+
+interface Door {
+  name: string;
+  from: Vec;
+  dx: number;
+  dz: number;
+  /** Got through: true when the walk ended past this line. */
+  through: (p: Vec) => boolean;
+  /** Which gate holds it shut. */
+  gate: "always" | "garden" | "basement";
+}
+
+const DOORS: Door[] = [
+  // Chapters 1 to 4: the patio, the well and the flowerbed are open from the start.
+  { name: "back door to the patio", from: [4.9, 0, -2.0], dx: 0, dz: -3.0, through: (p) => p[2] < -4.5, gate: "always" },
+  { name: "walk round the west side to the flowerbed", from: [-3.3, 0, 8.0], dx: 0, dz: -13.0, through: (p) => p[2] < -4.5, gate: "always" },
+  { name: "pavement up the drive to the lawn item", from: [10.8, 0, 17.3], dx: 0, dz: -2.5, through: (p) => p[2] < 15.5, gate: "always" },
+  // (Here "through" is "held": the low front wall stops the player, so the lawn item is reached by the drive or the path.)
+  { name: "the front wall holds", from: [7.9, 0, 17.3], dx: 0, dz: -2.0, through: (p) => p[2] > 16.0, gate: "always" },
+  // Chapter 5: the garden proper.
+  { name: "patio into the garden", from: [4.5, 0, -5.5], dx: 0, dz: -3.0, through: (p) => p[2] < -7.5, gate: "garden" },
+  { name: "flowerbed into the garden", from: [-1.0, 0, -5.6], dx: 0, dz: -3.0, through: (p) => p[2] < -7.5, gate: "garden" },
+  { name: "west side into the garden", from: [-3.3, 0, -5.0], dx: 0, dz: -3.0, through: (p) => p[2] < -7.5, gate: "garden" },
+  { name: "up the drive to the side fence", from: [11.0, 0, -4.0], dx: 0, dz: -4.0, through: (p) => p[2] < -7.5, gate: "garden" },
+  { name: "French windows", from: [-1.6, 0, 4.1], dx: -1.6, dz: 0, through: (p) => p[0] < -2.5, gate: "garden" },
+  { name: "living room glazed door to the patio", from: [7.9, 0, -2.4], dx: 0, dz: -1.4, through: (p) => p[2] < -3.3, gate: "garden" },
+  // The epilogue: the padded door.
+  { name: "padded basement door", from: [3.65, BASEMENT, 0.65], dx: -1.6, dz: 0, through: (p) => p[0] < 2.6, gate: "basement" },
+];
+
+function checkDoors(stage: string): void {
+  const garden = S.chapterIdOpen(game, state, "c5");
+  const basement = S.chapterIdOpen(game, state, "ep");
+  for (const d of DOORS) {
+    const end = walk(d.from, d.dx, d.dz);
+    const shouldPass = d.gate === "always" || (d.gate === "garden" ? garden : basement);
+    const where = `ended at (${end[0].toFixed(2)}, ${end[2].toFixed(2)})`;
+    ok(d.through(end) === shouldPass, `${stage}: ${d.name} ${shouldPass ? "open" : "shut"} (${where})`);
+  }
+}
+
+/** The stuck doors in the scene agree with `access` for the items behind them. */
+function checkAgreement(stage: string): void {
+  const scene = S.houseScene(game, state);
+  const has = (id: string): boolean => scene.props.some((p) => p.id === id);
+  const garden = S.chapterIdOpen(game, state, "c5");
+  const basement = S.chapterIdOpen(game, state, "ep");
+  ok(has("site-fence-0-mid") === !garden, `${stage}: garden fencing ${garden ? "gone" : "up"}`);
+  ok(has("padded-door") === !basement && has("padded-door-open") === basement, `${stage}: padded door ${basement ? "open" : "shut"}`);
+  ok((acc("m10") !== "sealed") === garden, `${stage}: m10 is ${acc("m10")}, garden ${garden ? "open" : "shut"}`);
+  ok((acc("m14") !== "sealed") === basement, `${stage}: m14 is ${acc("m14")}, basement ${basement ? "open" : "shut"}`);
+  ok(scene === S.houseScene(game, state), `${stage}: the same Scene object for the same stage`);
+}
+
+/** View a moment the way the house does: only if it is open. */
+function view(id: string): void {
+  const a = acc(id);
+  ok(a === "open", `${id} is open when its turn comes (${a})`);
+  if (a === "open") {
+    S.enter(state, id);
+    state.current = null;
+  }
+}
+
+// ---- the start ----
+
+const scenes = new Set<unknown>();
+scenes.add(S.houseScene(game, state));
+for (let c = 0; c < 4; c++) {
+  const list = ids(c);
+  ok(acc(list[0]) === "open", `chapter ${c + 1}: ${list[0]} open from the start`);
+  for (const id of list.slice(1)) ok(acc(id) === "later", `chapter ${c + 1}: ${id} waits for the item above it`);
+}
+for (let c = 4; c < game.chapters.length; c++) for (const id of ids(c)) ok(acc(id) === "sealed", `${id} sealed at the start`);
+checkAgreement("start");
+checkDoors("start");
+
+// ---- chapters 1 to 4, in checklist order ----
+
+for (let c = 0; c < 4; c++) {
+  ok(!S.chapterIdOpen(game, state, "c5"), `garden still shut before chapter ${c + 1} is done`);
+  for (const id of ids(c)) view(id);
+}
+ok(S.chapterIdOpen(game, state, "c5"), "chapter 5 opens once every moment in 1 to 4 has been viewed");
+ok(acc("m13") === "sealed", "m13 still only rattles");
+scenes.add(S.houseScene(game, state));
+checkAgreement("after 1 to 4");
+checkDoors("after 1 to 4");
+
+// ---- chapter 5 ----
+
+for (const id of ids(4)) {
+  if (!unbuilt.includes(id)) {
+    ok(acc("m13") === "sealed", `m13 sealed before ${id} is viewed`);
+    view(id);
+  }
+}
+ok(acc("m13") === "open", "m13 opens once chapter 5 has been viewed");
+ok(acc("m14") === "sealed", "m14 sealed until 13 is viewed");
+checkDoors("after 5");
+
+// ---- chapter 6 and the epilogue ----
+
+view("m13");
+ok(S.chapterIdOpen(game, state, "ep"), "the epilogue opens once chapter 6 has been viewed");
+scenes.add(S.houseScene(game, state));
+checkAgreement("after 6");
+checkDoors("after 6");
+view("m14");
+ok(scenes.size === 3, `three present-day stages, three Scene objects (${scenes.size})`);
+
+// ---- the right answers ----
+
+for (const p of game.people) S.affix(game, state, p.id, game.faces.find((f) => f.person === p.id)!.id);
+for (const i of S.items(game)) state.damage[i.id] = i.cause;
+for (const t of game.scheduleC.truth) {
+  const l = S.drawLine(game, state, t.pair[0], t.pair[1])!;
+  l.kind = t.kind;
+  l.ended = t.endedBy !== undefined;
+  l.by = t.endedBy ?? null;
+  l.how = t.how ?? null;
+}
+game.households.forEach((members, k) => members.forEach((id) => (state.household[id] = S.LETTERS[k])));
+S.check(game, state);
+for (const q of game.closing) state.closing[q.id] = [...q.answer];
+S.check(game, state);
+
+const prog = S.progress(game, state);
+for (const k of ["A", "B", "C", "D", "E"] as const) {
+  ok(prog[k].complete, `section ${k} complete (${prog[k].ink}/${prog[k].total ?? "?"})`);
+}
+if (!prog.B.complete && unbuilt.length) {
+  console.log(`note  section B cannot complete while ${unbuilt.join(", ")} has no moment (B confirms a chapter only when it can all be viewed),`);
+  console.log(`note  and section E opens only once A and B are confirmed`);
+}
+
+// ---- saves ----
+
+const back = S.restore(game, S.serialize(state));
+ok(!!back && back.confirmed.size === state.confirmed.size && back.viewed.size === state.viewed.size, "this version's save loads unchanged");
+
+// A v7 save from before chapters 5 and 6 were built: chapters 1 to 4 viewed, a few answers in pencil and ink.
+const v7 = JSON.stringify({
+  v: 7,
+  seen: ["teal", "rust", "navy"],
+  hand: "navy",
+  current: "m9",
+  lease: { margo: "teal", bart: "rust", nacho: "navy" },
+  damage: { m1: "nacho", m2: "bart" },
+  lines: [{ a: "margo", b: "bart", kind: "married", ended: true, by: "margo", how: 1 }],
+  household: { margo: "A", wen: "A" },
+  closing: { lessor: ["nacho"] },
+  viewed: ["m1", "m2", "g1", "g2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"],
+  found: ["m1", "m2", "g1", "g2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m13"],
+  flipped: true,
+  confirmed: ["lease:margo", "lease:bart", "lease:nacho", "damage:m1", "damage:m2"],
+});
+const old = S.restore(game, v7);
+ok(!!old, "a v7 save loads");
+if (old) {
+  ok(old.viewed.size === 11 && old.found.has("m13") && old.current === null && old.hand === "navy", "a v7 save keeps what was viewed, found and in hand, and starts in the house");
+  ok(["lease:margo", "lease:bart", "lease:nacho", "damage:m1", "damage:m2"].every((k) => old.confirmed.has(k)), "a v7 save keeps its confirmations");
+  ok(S.chapterIdOpen(game, old, "c5") && S.access(game, old, "m10") === "open", "a v7 save that had seen chapters 1 to 4 finds the garden open");
+  ok(S.houseScene(game, old) === S.houseScene(game, state) || !S.houseScene(game, old).props.some((p) => p.id === "site-fence-0-mid"), "and its house has no fencing");
+}
+
+console.log(failures ? `\n${failures} failed` : "\nall passed");
+process.exit(failures ? 1 : 0);
