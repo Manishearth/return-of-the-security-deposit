@@ -402,7 +402,7 @@ export function presentScene(gates: Gates): Scene {
     outside: "grey",
     rooms: HOUSE,
     // The open front door and the wardrobe on the lawn are both in view from the first second.
-    vantages: [{ id: "pavement", position: [6.8, 1.6, 17.3], lookAt: [7.84, 1.1, 9.37], links: [] }],
+    vantages: [{ id: "pavement", position: [5.6, 1.6, 17.6], lookAt: [5.3, 1.2, 10], links: [] }],
     start: "pavement",
     markers: false,
     figures: [],
