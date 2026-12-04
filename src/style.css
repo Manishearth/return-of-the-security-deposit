@@ -38,11 +38,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
   min-height: 96px;
+  flex-shrink: 0;
 }
 .strip-text { flex: 1; min-width: 0; }
 .strip button { display: none; }
 
-.body { overflow-y: auto; padding: 4px 16px 24px; }
+.body { overflow-y: auto; min-height: 0; padding: 4px 16px 24px; }
 
 h1 { font-size: 1.2rem; margin: 14px 0 4px; }
 h2 {
@@ -69,28 +70,30 @@ legend { padding: 0; }
 .locked::before { content: "\2713\00a0"; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 
+/* A face: its uncaptioned sketch, all at one scale. */
 .swatch {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 50%;
-  margin-right: 0.45em;
-}
-.swatch.big {
-  width: 40px; height: 40px; margin: 0; border-radius: 10px;
+  width: 44px; height: 56px; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
-  border: 3px solid transparent; background-clip: padding-box;
+  background: #fff; border: 1px solid var(--line);
 }
-.swatch.none { background: #fff; border-color: var(--line); color: var(--muted); font-weight: 600; }
+.swatch img { width: 44px; height: 56px; display: block; }
+.swatch.none { color: var(--muted); font-weight: 600; }
 
-/* Face pickers: a radio per face, shown only as its colour. */
+/* Face pickers: a radio per face, shown only as its sketch. */
 .pick { position: relative; display: inline-flex; cursor: pointer; }
 .pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .pick input:checked + .swatch { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
 .pick input:focus-visible + .swatch { outline: 2px solid var(--accent); outline-offset: 5px; }
-.locked .swatch.big { vertical-align: middle; }
+.locked .swatch { vertical-align: middle; }
 button.view { background: #fff; color: var(--accent); min-width: 56px; }
 button.view[aria-current] { background: var(--accent); color: #fff; }
+button.view:disabled { color: var(--line); border-color: var(--line); cursor: not-allowed; }
+h3 { font-size: 0.85rem; color: var(--muted); margin: 12px 0 0; font-weight: 600; }
+
+/* Closing questions: blocked out, nothing to answer with. */
+.redacted .bars { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.redacted .bar { display: inline-block; height: 1em; background: var(--ink); opacity: 0.8; border-radius: 2px; }
+#scene canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 
 select, button {
   font: inherit;

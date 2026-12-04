@@ -1,29 +1,34 @@
 import * as THREE from "three";
+import { cardSize, drawCutout } from "../art/cutout";
 import {
   EYE_HEIGHT,
   type Face,
   type Figure,
+  type Moment,
   type Opening,
   type Prop,
   type Room,
-  type Scene as GameScene,
   type Vantage,
   type Vec3,
 } from "../game/types";
 
 const DOOR_HEIGHT = 2.1;
 const WALL_THICKNESS = 0.08;
+const CARD = 0.025; // cutout thickness, metres
 const TAP_SLOP = 6; // px of movement before a press counts as a drag
 const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
 const MIN_HORIZONTAL_FOV = 58; // keeps tall screens from feeling like a slot
 const MAX_FOV = 95;
+const DEG = Math.PI / 180;
+const KEY_TURN = 8 * DEG;
 
 /**
- * Grey-box 3D view of one frozen scene. The player stands on fixed vantage
- * points, drags to look, taps a floor marker to move and taps a figure or
- * to report it. Words exist only as lettering on props. Knows nothing about
- * the notebook.
+ * Grey-box 3D view of one frozen moment. The player stands on fixed vantage
+ * points, drags (or uses arrow keys) to look, taps a floor marker (or presses
+ * its number) to move, and taps a figure to report it. Figures are flat cards
+ * at fixed facings. Words exist only as lettering on props. Knows nothing
+ * about the notebook.
  */
 export class SceneViewer {
   /** A tap landed on a figure, or (null) on anything else. */
@@ -34,9 +39,9 @@ export class SceneViewer {
   private world = new THREE.Scene();
   private content = new THREE.Group();
   private markers = new THREE.Group();
-  private billboards: THREE.Object3D[] = [];
   private raycaster = new THREE.Raycaster();
-  private scene: GameScene | null = null;
+  private moment: Moment | null = null;
+  private here: Vantage | null = null;
   private yaw = 0;
   private pitch = 0;
   private move: {
@@ -61,19 +66,22 @@ export class SceneViewer {
     const canvas = this.renderer.domElement;
     canvas.style.touchAction = "none";
     canvas.style.display = "block";
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "Scene. Arrow keys look around; number keys move to the marked spots.");
     host.appendChild(canvas);
 
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointermove", this.onMove);
     canvas.addEventListener("pointerup", this.onUp);
     canvas.addEventListener("pointercancel", () => (this.press = null));
+    canvas.addEventListener("keydown", this.onKey);
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
-  load(scene: GameScene, faces: Face[]): void {
-    this.scene = scene;
+  load(moment: Moment, faces: Face[]): void {
+    this.moment = moment;
     this.content.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.geometry.dispose();
@@ -83,25 +91,23 @@ export class SceneViewer {
       }
     });
     this.content.clear();
-    this.billboards = [];
-    for (const room of scene.rooms) this.content.add(buildRoom(room));
-    for (const prop of scene.props) this.content.add(buildProp(prop));
-    for (const figure of scene.figures) {
+    for (const room of moment.rooms) this.content.add(buildRoom(room));
+    for (const prop of moment.props) this.content.add(buildProp(prop));
+    for (const figure of moment.figures) {
       const face = faces.find((f) => f.id === figure.face);
       if (!face) throw new Error(`Unknown face "${figure.face}"`);
-      const mesh = buildFigure(figure, face);
-      this.billboards.push(mesh);
-      this.content.add(mesh);
+      this.content.add(buildFigure(figure, face));
     }
-    const start = this.vantage(scene.start);
+    const start = this.vantage(moment.start);
     this.camera.position.set(...start.position);
     ({ yaw: this.yaw, pitch: this.pitch } = aim(this.camera.position, start.lookAt));
     this.move = null;
+    this.here = start;
     this.showMarkers(start);
   }
 
   private vantage(id: string): Vantage {
-    const v = this.scene?.vantages.find((v) => v.id === id);
+    const v = this.moment?.vantages.find((v) => v.id === id);
     if (!v) throw new Error(`Unknown vantage "${id}"`);
     return v;
   }
@@ -110,16 +116,49 @@ export class SceneViewer {
     this.markers.clear();
     for (const id of from.links) {
       const to = this.vantage(id);
+      // Solid where in view, plus a faint ghost through walls so a spot in the next room can still be reached.
       const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.32, 32),
+        new THREE.CircleGeometry(0.28, 32),
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.85 }),
       );
+      const ghost = new THREE.Mesh(
+        disc.geometry,
+        new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.2, depthTest: false }),
+      );
+      ghost.renderOrder = 10;
+      ghost.userData.vantage = to.id;
+      disc.add(ghost);
       disc.rotation.x = -Math.PI / 2;
-      disc.position.set(to.position[0], to.position[1] - EYE_HEIGHT + 0.02, to.position[2]);
+      disc.position.set(to.position[0], to.position[1] - (to.eye ?? EYE_HEIGHT) + 0.02, to.position[2]);
       disc.userData.vantage = to.id;
       this.markers.add(disc);
     }
   }
+
+  private goTo(id: string): void {
+    const to = this.vantage(id);
+    // Turn to the authored view on arrival, so nobody lands facing a wall.
+    const end = new THREE.Vector3(...to.position);
+    const look = aim(end, to.lookAt);
+    const turn = Math.atan2(Math.sin(look.yaw - this.yaw), Math.cos(look.yaw - this.yaw));
+    this.move = { from: this.camera.position.clone(), to: end, t: 0, yaw: [this.yaw, this.yaw + turn], pitch: [this.pitch, look.pitch] };
+    this.here = to;
+    this.showMarkers(to);
+  }
+
+  private onKey = (e: KeyboardEvent): void => {
+    const turns: Record<string, [number, number]> = {
+      ArrowLeft: [KEY_TURN, 0], ArrowRight: [-KEY_TURN, 0], ArrowUp: [0, KEY_TURN], ArrowDown: [0, -KEY_TURN],
+    };
+    const link = /^[1-9]$/.test(e.key) ? this.here?.links[Number(e.key) - 1] : undefined;
+    if (turns[e.key]) {
+      this.yaw += turns[e.key][0];
+      this.pitch = THREE.MathUtils.clamp(this.pitch + turns[e.key][1], -1.2, 1.2);
+    } else if (link) {
+      this.goTo(link);
+    } else return;
+    e.preventDefault();
+  };
 
   private onDown = (e: PointerEvent): void => {
     this.press = { x: e.clientX, y: e.clientY, dragged: false };
@@ -150,26 +189,11 @@ export class SceneViewer {
       -((e.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
+    const marker = this.raycaster.intersectObject(this.markers, true)[0];
+    if (marker) return this.goTo(marker.object.userData.vantage as string);
     // Walls are in the hit list on purpose: what you cannot see, you cannot tap.
-    const hit = this.raycaster.intersectObjects([this.content, this.markers], true)[0];
-    const data = hit?.object.userData ?? {};
-    if (data.vantage) {
-      const to = this.vantage(data.vantage);
-      // Turn to the authored view on arrival, so nobody lands facing a wall.
-      const end = new THREE.Vector3(...to.position);
-      const look = aim(end, to.lookAt);
-      const turn = Math.atan2(Math.sin(look.yaw - this.yaw), Math.cos(look.yaw - this.yaw));
-      this.move = {
-        from: this.camera.position.clone(),
-        to: end,
-        t: 0,
-        yaw: [this.yaw, this.yaw + turn],
-        pitch: [this.pitch, look.pitch],
-      };
-      this.showMarkers(to);
-    } else {
-      this.onTap((data.figure as Figure | undefined) ?? null);
-    }
+    const hit = this.raycaster.intersectObject(this.content, true)[0];
+    this.onTap((hit?.object.userData.figure as Figure | undefined) ?? null);
   };
 
   private resize(): void {
@@ -198,9 +222,6 @@ export class SceneViewer {
       if (this.move.t >= 1) this.move = null;
     }
     this.camera.rotation.set(this.pitch, this.yaw, 0);
-    for (const b of this.billboards) {
-      b.rotation.y = Math.atan2(this.camera.position.x - b.position.x, this.camera.position.z - b.position.z);
-    }
     this.renderer.render(this.world, this.camera);
   }
 }
@@ -211,7 +232,7 @@ function aim(from: THREE.Vector3, at: Vec3): { yaw: number; pitch: number } {
   return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) };
 }
 
-function box(center: Vec3, size: Vec3, material: THREE.Material): THREE.Mesh {
+function box(center: Vec3, size: Vec3, material: THREE.Material | THREE.Material[]): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
   mesh.position.set(...center);
   return mesh;
@@ -219,15 +240,17 @@ function box(center: Vec3, size: Vec3, material: THREE.Material): THREE.Mesh {
 
 function buildRoom(room: Room): THREE.Group {
   const group = new THREE.Group();
+  group.position.y = room.y ?? 0;
   const [x0, z0] = room.min;
   const [x1, z1] = room.max;
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(x1 - x0, z1 - z0),
-    new THREE.MeshLambertMaterial({ color: "#c9b79c" }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  group.add(floor);
+  const plane = (color: string, y: number, up: boolean): void => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ color }));
+    mesh.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
+    mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    group.add(mesh);
+  };
+  plane(room.floor ?? "#c9b79c", 0, true);
+  if (!room.sky) plane("#efe8dc", room.height, false);
 
   const wallMat = new THREE.MeshLambertMaterial({ color: "#f6f0e4" });
   const sides: [Opening["wall"], number, number, number][] = [
@@ -237,15 +260,15 @@ function buildRoom(room: Room): THREE.Group {
     ["e", x1, z0, z1],
   ];
   for (const [wall, fixed, a, b] of sides) {
+    if (!(room.walls ?? "nsew").includes(wall)) continue;
     const alongX = wall === "n" || wall === "s";
     const piece = (from: number, to: number, y0: number, y1: number): void => {
       if (to - from < 1e-3 || y1 - y0 < 1e-3) return;
-      const len = to - from;
       const mid = (from + to) / 2;
       group.add(
         box(
           alongX ? [mid, (y0 + y1) / 2, fixed] : [fixed, (y0 + y1) / 2, mid],
-          alongX ? [len, y1 - y0, WALL_THICKNESS] : [WALL_THICKNESS, y1 - y0, len],
+          alongX ? [to - from, y1 - y0, WALL_THICKNESS] : [WALL_THICKNESS, y1 - y0, to - from],
           wallMat,
         ),
       );
@@ -254,7 +277,8 @@ function buildRoom(room: Room): THREE.Group {
     let cursor = a;
     for (const gap of gaps) {
       piece(cursor, gap.from, 0, room.height);
-      piece(gap.from, gap.to, DOOR_HEIGHT, room.height);
+      piece(gap.from, gap.to, 0, gap.bottom ?? 0);
+      piece(gap.from, gap.to, gap.top ?? DOOR_HEIGHT, room.height);
       cursor = gap.to;
     }
     piece(cursor, b, 0, room.height);
@@ -265,27 +289,27 @@ function buildRoom(room: Room): THREE.Group {
 const INK = "#1f1b16";
 const FONT = "system-ui, sans-serif";
 
-/** Lettering and bird marks go on the two largest opposite faces, so a sign reads from either side. */
+/** Lettering and marks go on the two largest opposite faces, so a sign reads from either side. */
 function buildProp(prop: Prop): THREE.Mesh {
   const color = prop.color ?? "#a89a87";
   const plain = new THREE.MeshLambertMaterial({ color });
-  if (!prop.text && !prop.bird) return box(prop.position, prop.size, plain);
-  const [sx, sy, sz] = prop.size;
-  const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
-  const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
-  const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h) });
-  // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(...prop.size),
-    [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin ? painted : plain)),
-  );
-  mesh.position.set(...prop.position);
+  let material: THREE.Material | THREE.Material[] = plain;
+  if (prop.text || prop.mark) {
+    const [sx, sy, sz] = prop.size;
+    const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
+    const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
+    const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h) });
+    // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
+    material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin ? painted : plain));
+  }
+  const mesh = box(prop.position, prop.size, material);
+  mesh.rotation.y = -(prop.turn ?? 0) * DEG;
   return mesh;
 }
 
-/** Texture for a w x h metre face: an optional bird mark (name in small caps in a circle), then the text. */
+/** Texture for a w x h metre face: an optional mark (its word in small caps in a circle), then the text. */
 function lettering(prop: Prop, background: string, w: number, h: number): THREE.CanvasTexture {
-  const scale = Math.min(600, 1024 / Math.max(w, h));
+  const scale = Math.min(1200, 1024 / Math.max(w, h));
   const canvas = document.createElement("canvas");
   const W = (canvas.width = Math.max(32, Math.round(w * scale)));
   const H = (canvas.height = Math.max(32, Math.round(h * scale)));
@@ -297,7 +321,7 @@ function lettering(prop: Prop, background: string, w: number, h: number): THREE.
   g.textBaseline = "middle";
   // Text area, shrunk to make room for the mark beside (wide face) or above (tall face) it.
   let area = { x: 0, y: 0, w: W, h: H };
-  if (prop.bird) {
+  if (prop.mark) {
     const wide = W >= H;
     const d = (prop.text ? (wide ? Math.min(H, W / 3) : Math.min(W, H / 2)) : Math.min(W, H)) * 0.9;
     const cx = prop.text && wide ? d / 2 + W * 0.03 : W / 2;
@@ -306,7 +330,7 @@ function lettering(prop: Prop, background: string, w: number, h: number): THREE.
     g.beginPath();
     g.arc(cx, cy, d / 2 - g.lineWidth, 0, Math.PI * 2);
     g.stroke();
-    smallCaps(g, prop.bird, cx, cy, d * 0.75);
+    smallCaps(g, prop.mark, cx, cy, d * 0.75);
     if (prop.text) {
       area = wide
         ? { x: cx + d / 2, y: 0, w: W - cx - d / 2, h: H }
@@ -354,47 +378,26 @@ function smallCaps(g: CanvasRenderingContext2D, word: string, x: number, y: numb
   g.restore();
 }
 
-/** Seated or crouched figures are drawn at this fraction of standing height. */
-const SITTING = 0.6;
-
-/** A flat cardboard stand-in in the face's colour and proportions. No text. */
+/**
+ * A thin standing card at the figure's fixed facing: the front drawn on the
+ * side it faces, the mirrored back on the other, a darker edge between. The
+ * cat is drawn side-on, so its card runs along its facing.
+ */
 function buildFigure(figure: Figure, face: Face): THREE.Mesh {
-  const W = face.width;
-  const H = face.height * (figure.sitting ? SITTING : 1);
-  const canvas = document.createElement("canvas");
-  const cw = (canvas.width = 256);
-  const ch = (canvas.height = Math.round((cw * H) / W));
-  const g = canvas.getContext("2d")!;
-  g.fillStyle = face.color;
-  g.beginPath();
-  if (face.cat) {
-    // Side-on: body, head, ears, tail.
-    g.ellipse(cw * 0.45, ch * 0.68, cw * 0.32, ch * 0.24, 0, 0, Math.PI * 2);
-    g.moveTo(cw * 0.8 + ch * 0.18, ch * 0.4);
-    g.arc(cw * 0.8, ch * 0.4, ch * 0.18, 0, Math.PI * 2);
-    g.moveTo(cw * 0.68, ch * 0.32);
-    g.lineTo(cw * 0.7, ch * 0.06);
-    g.lineTo(cw * 0.8, ch * 0.25);
-    g.moveTo(cw * 0.84, ch * 0.24);
-    g.lineTo(cw * 0.94, ch * 0.1);
-    g.lineTo(cw * 0.95, ch * 0.34);
-    g.fill();
-    g.fillRect(cw * 0.04, ch * 0.3, cw * 0.06, ch * 0.45);
-  } else {
-    const r = Math.min(cw * 0.3, ch * 0.1);
-    g.arc(cw / 2, r + 4, r, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.roundRect(8, 2 * r + 14, cw - 16, ch - 2 * r - 18, cw * 0.22);
-    g.fill();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(W, H),
-    new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }),
-  );
-  mesh.position.set(figure.position[0], figure.position[1] + H / 2, figure.position[2]);
+  const [W, H] = cardSize(face, figure);
+  const side = (s: "front" | "back"): THREE.Material => {
+    const texture = new THREE.CanvasTexture(drawCutout(face, s, figure));
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5 });
+  };
+  const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(face.color).multiplyScalar(0.6) });
+  const none = new THREE.MeshBasicMaterial({ visible: false });
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The front is +z.
+  const mesh = box([figure.position[0], figure.position[1] + H / 2, figure.position[2]], [W, H, CARD],
+    [edge, edge, none, none, side("front"), side("back")]);
+  // Facing is clockwise from north (-z); rotation.y turns +z anticlockwise seen from above.
+  mesh.rotation.y = (face.cat ? 90 - figure.facing : 180 - figure.facing) * DEG;
   mesh.userData.figure = figure;
   return mesh;
 }

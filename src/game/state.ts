@@ -1,7 +1,7 @@
-import type { Game, Id } from "./types";
+import type { Game, Id, Moment } from "./types";
 
 /**
- * The inspector's form. Answer keys are "lease:<person>", "damage:<scene>"
+ * The inspector's form. Answer keys are "lease:<person>", "damage:<moment>"
  * and "forward:<person>"; `confirmed` holds the keys that are locked in.
  */
 export interface State {
@@ -9,17 +9,21 @@ export interface State {
   seen: Id[];
   /** Person id -> face id. */
   lease: Record<Id, Id | null>;
-  /** Scene id -> person id or CAT. */
+  /** Moment id -> cause (person id, PET, GUEST or WEAR). */
   damage: Record<Id, Id | null>;
   /** Person id -> household letter. Letters are arbitrary labels. */
   household: Record<Id, string | null>;
+  /** Moments the player has opened. */
+  viewed: Set<Id>;
   confirmed: Set<string>;
 }
 
 /** How many correct, unconfirmed answers it takes to lock a batch in. */
 export const BATCH = 3;
 
-export const LETTERS = "ABCDEFGH".split("");
+export const LETTERS = "ABCDEFGHIJKL".split("");
+
+export const moments = (game: Game): Moment[] => game.chapters.flatMap((c) => c.moments);
 
 export function newState(game: Game): State {
   const lease: State["lease"] = {};
@@ -29,26 +33,31 @@ export function newState(game: Game): State {
     household[p.id] = null;
   }
   const damage: State["damage"] = {};
-  for (const s of game.scenes) damage[s.id] = null;
-  return { seen: [], lease, damage, household, confirmed: new Set() };
+  for (const m of moments(game)) damage[m.id] = null;
+  return { seen: [], lease, damage, household, viewed: new Set(), confirmed: new Set() };
 }
 
 export function see(state: State, face: Id): void {
   if (!state.seen.includes(face)) state.seen.push(face);
 }
 
-export function total(game: Game): number {
-  return game.people.length * 2 + game.scenes.length;
+/** Chapters are all open; inside one, a moment opens once the one before it has been viewed. */
+export function canView(game: Game, state: State, id: Id): boolean {
+  for (const c of game.chapters) {
+    const i = c.moments.findIndex((m) => m.id === id);
+    if (i >= 0) return i === 0 || state.viewed.has(c.moments[i - 1].id);
+  }
+  return false;
 }
 
-/** Every answer key with whether it is currently right. */
+/** Every answerable key with whether it is currently right. Closing questions are not answerable yet. */
 function answers(game: Game, state: State): [string, boolean][] {
   const out: [string, boolean][] = [];
   for (const p of game.people) {
     const face = game.faces.find((f) => f.id === state.lease[p.id]);
     out.push([`lease:${p.id}`, face?.person === p.id]);
   }
-  for (const s of game.scenes) out.push([`damage:${s.id}`, state.damage[s.id] === s.cause]);
+  for (const m of moments(game)) out.push([`damage:${m.id}`, state.damage[m.id] === m.cause]);
   for (const p of game.people) {
     const letter = state.household[p.id];
     const truth = game.households.find((h) => h.includes(p.id)) ?? [];
@@ -56,6 +65,10 @@ function answers(game: Game, state: State): [string, boolean][] {
     out.push([`forward:${p.id}`, mine.length === truth.length && truth.every((id) => mine.includes(id))]);
   }
   return out;
+}
+
+export function total(game: Game): number {
+  return game.people.length * 2 + moments(game).length;
 }
 
 /**
