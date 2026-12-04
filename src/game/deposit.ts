@@ -1,9 +1,13 @@
-import { GUEST, PET, type Face, type Figure, type Game, type Moment, type Prop, type Vec3 } from "./types";
+import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type Moment, type Prop, type Vec3 } from "./types";
 import {
-  BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
+  BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
   b, chain, chair, fig, houseFixtures, post, sticker, toward, tread, vantages,
 } from "./house";
 import { LETTER, present } from "./present";
+import {
+  MAIN_STAIR, UP_FLIGHT, box, calendarWall, flight, floorArea, frontHall, hallAtDining, hallAtKitchen,
+  kitchenFromDining, kitchenFromHall, opening, rect, seenIn, walkIn,
+} from "./reach";
 import { m10, m10a, m11, m12 } from "./chapter5";
 import { m13, m14 } from "./chapter6";
 
@@ -107,6 +111,10 @@ const m1: Moment = {
     ["pantry", [1.3, 1.6, 6.6], [3.6, 1.1, 7.2]],
   ]),
   start: "porch",
+  // The front hall: the stairwell, its stair and gallery, the porch, and the back hall as far as the dining room door
+  // (where the last of the welcome party stands). The pantry room is only seen through its doorway.
+  // Seen: the stairwell up to its roof, for the paper strip over the pantry door and the banner below the gallery.
+  reach: { walk: [...frontHall(), ...walkIn(ROOMS.porch), ...hallAtDining()], seen: [seenIn(ROOMS.stairwell)] },
   figures: [
     fig("rust", [3.75, 0, 6.45], [3.0, 0, 5.7]),
     fig("navy", [3.75, 0, 9.2], PANTRY_DOOR, { sitting: true }),
@@ -187,6 +195,17 @@ const m2: Moment = {
     ["pantry", [1.3, 1.6, 6.6], [2.55, 1.0, 6.6]],
   ]),
   start: "hall",
+  // The stairwell (not its stair) and the pantry room, joined the only way open with the wardrobe in the door:
+  // the back hall to the dining room door, and the east end of the dining room to the pantry room's back door.
+  // The inside of the wardrobe is seen only from the pantry room.
+  reach: {
+    walk: [
+      ...rectsMinus(rect(ROOMS.stairwell), [MAIN_STAIR]).map((r) => floorArea(r, 0)),
+      ...hallAtDining(),
+      ...walkIn(ROOMS.dining, [opening(ROOMS.pantry, "n").from, opening(ROOMS.hall, "w", 1).from, ROOMS.dining.max[0], ROOMS.dining.max[1]]),
+      ...walkIn(ROOMS.pantry),
+    ],
+  },
   figures: [
     fig("rust", [3.6, 0, 5.45], [3.05, 0, 5.95], { sitting: true }),
     fig("yellow", [4.1, 0, 7.0], 270, { dress: ["helmet", "toggles", "curls", "rainbow"] }),
@@ -239,6 +258,9 @@ const gameRoom = (): Prop[] => [
   ...chair("chair-jules", WEST, 2.75, 3),
 ];
 
+/** The dining room over the game-night table, floor to ceiling (the lamp's rose is in the ceiling there). */
+const overTable = () => seenIn(ROOMS.dining, [TABLE.x0, TABLE.z0, TABLE.x1, TABLE.z1]);
+
 /** A character sheet standing on the table in front of a seat, one name in large letters. */
 const sheet = (id: string, x: number, z: number, name: string, alongZ = false): Prop =>
   at(`sheet-${id}`, [x, TABLE.top + 0.13, z], alongZ ? [0.01, 0.26, 0.4] : [0.4, 0.26, 0.01], PAPER, { text: name });
@@ -268,6 +290,9 @@ const g1: Moment = {
   rooms: HOUSE,
   vantages: gameVantages,
   start: "door",
+  // The dining room and the hall outside its door. Seen: the ceiling over the table, where the lamp is coming away, and
+  // the kitchen in line with the glazed doorway, for the roster on the fridge.
+  reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable(), kitchenFromDining()] },
   figures: [
     // Standing on his chair; a clay handprint between the shoulders of his gown.
     fig("olive", [0.5, 0.46, 2.05], 180, { dress: ["long", "cloak", "handprint"] }),
@@ -310,6 +335,9 @@ const g2: Moment = {
   rooms: HOUSE,
   vantages: gameVantages,
   start: "door",
+  // The dining room and the hall outside its door, where the latecomer stands with her bag. Seen: the ceiling over the
+  // table, where the lamp cord still hangs from the hole.
+  reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable()] },
   figures: [
     fig("olive", [0.5, 0.46, NORTH], 180, { sitting: true }),
     // Remi stands behind Fitz holding the knitting up across his shoulders.
@@ -393,6 +421,8 @@ const m3: Moment = {
   rooms: HOUSE,
   vantages: kitchenVantages,
   start: "door",
+  // The kitchen. Seen: the hall just outside its door, where the floury sock prints go.
+  reach: { walk: walkIn(ROOMS.kitchen), seen: [hallAtKitchen()] },
   figures: [
     fig("mustard", [-0.2, 0, -1.3], 90),
     fig("teal", [-1.0, 0, -1.9], 270),
@@ -439,6 +469,8 @@ const m4: Moment = {
   rooms: HOUSE,
   vantages: kitchenVantages,
   start: "door",
+  // The kitchen. Seen: the hall just outside its door, where the one who walked in on it stands.
+  reach: { walk: walkIn(ROOMS.kitchen), seen: [hallAtKitchen()] },
   figures: [
     fig("grey", [-1.05, 0, -1.2], 270, { dress: ["hood", "curls", "flour"] }),
     fig("yellow", [3.15, 0, 0.0], [-1.05, 0, -1.2]),
@@ -498,6 +530,15 @@ const m5: Moment = {
     ["window", [-0.85, 1.6, -4.3], [-1.0, 1.05, 0.4]],
   ]),
   start: "lawn",
+  // The lawn under the back of the house, round the flowerbed and out past the spot the whole scene is taken in from.
+  // Seen: the sunroom's window bay (who is at the window above) and the kitchen through its window to the oven clock.
+  reach: {
+    walk: walkIn(ROOMS.garden, [ROOMS.kitchen.min[0] - 0.5, -8.8, ROOMS.kitchen.max[0] + 0.5, ROOMS.garden.max[1]]),
+    seen: [
+      seenIn(ROOMS.sunroom, [ROOMS.sunroom.min[0], ROOMS.sunroom.min[1], ROOMS.sunroom.max[0], ROOMS.sunroom.min[1] + 1]),
+      box(opening(ROOMS.kitchen, "n").from, 0, ROOMS.garden.max[1], opening(ROOMS.kitchen, "n").to, S, ROOMS.kitchen.max[1]),
+    ],
+  },
   figures: [
     fig("violet", [1.2, 0.12, -4.72], 270),
     fig("mustard", [0.45, 0, -5.45], 180),
@@ -617,6 +658,16 @@ const m6: Moment = {
     ["lawn", [-0.5, 1.6, -8.5], [1.5, 0.2, -3.0]],
   ]),
   start: "patio",
+  // Outside the back door: the patio and the paving out to a pace past its edge, the window well and the steps down
+  // into it. The basement is seen, never entered: its upper pane from the paving, its broken corner from the well.
+  reach: {
+    walk: [
+      floorArea([ROOMS.sideWest.max[0] - 0.5, -7.0, ROOMS.patio.max[0], ROOMS.patio.max[1]], 0),
+      ...walkIn(ROOMS.well),
+      flight(rect(ROOMS.trench), WELL, 0),
+    ],
+    seen: [seenIn(ROOMS.basement, [-0.2, ROOMS.basement.min[1], 2.0, -1.3])],
+  },
   figures: [
     fig("teal", MARGO6, MARGO6_FACING),
     fig("navy", NACHO6, NACHO6_FACING, { height: 0.82 }),
@@ -667,6 +718,15 @@ const m7: Moment = {
     ["calendar", [0.6, 1.6, -0.6], [-2.0, 1.85, -0.8]],
   ]),
   start: "sofa",
+  // The living room and the hall across from its doors, up to the kitchen door. Seen: the kitchen in line with that door,
+  // and the calendar's wall at the far end of it.
+  reach: {
+    walk: [
+      ...walkIn(ROOMS.living),
+      ...walkIn(ROOMS.hall, [ROOMS.hall.min[0], opening(ROOMS.hall, "e").from, ROOMS.hall.max[0], opening(ROOMS.hall, "e").to]),
+    ],
+    seen: [kitchenFromHall(), calendarWall()],
+  },
   figures: [
     // Margo on the end of the sofa nearest the door, turned away from it to Wen and Dev.
     fig("teal", MARGO7, 90, { sitting: true }),
@@ -758,6 +818,16 @@ const m8: Moment = {
     ["sunroom", [2.2, S2(1.6), -2.0], [4.5, S2(0.9), 3.0]],
   ]),
   start: "landing",
+  // The upstairs hall and everything that looks onto it: the gallery, the main stair and the front hall at its foot,
+  // and the back stair's up flight. Seen: the big bedroom, where the drag marks start.
+  reach: {
+    walk: [
+      floorArea(rect(ROOMS.upHall), S),
+      ...frontHall(),
+      flight(UP_FLIGHT, 0, S),
+    ],
+    seen: [seenIn(ROOMS.bigBedroom)],
+  },
   figures: [
     fig("teal", MARGO8, 0),
     fig("green", WEN8, SHELF_H),
@@ -894,6 +964,8 @@ const m9: Moment = {
     ["behind", [-1.8, B(1.6), 0.3], [-1.0, B(1.55), 0.3]],
   ]),
   start: "room",
+  // The basement and the cellarway outside its door, where the second visitor stands. Not the stair down to it.
+  reach: { walk: [...walkIn(ROOMS.basement), ...walkIn(ROOMS.cellarway)] },
   figures: [
     fig("red", [1.5, BASEMENT, 0.0], 160, { dress: ["braid", "piping", "scrubs"] }),
     fig("violet", TAMSIN9, 270),

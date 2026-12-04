@@ -1,0 +1,443 @@
+// CLI: node --experimental-strip-types solver/reach.ts
+//
+// Checks how far each memory reaches (Moment.reach, built in src/game/reach.ts
+// and next to each moment): every moment has a reach; its walk boxes make one
+// connected set; the player arrives inside it (the damage spot's `stand`, with
+// a metre of walk round it, and the moment's start vantage); every figure,
+// feet and head, is inside walk or seen; every prop that carries lettering or
+// a sticker, or whose id names a fact, is inside walk or seen or on the
+// commented allow-list below. Then, for the facts that are seen indirectly
+// (through a doorway, a window, from the well, from the roof), that the
+// standing position is inside walk, that it can be walked to from the
+// arrival point, and that the line from the eye to the fact passes the
+// house's walls, floors and ceilings only through openings (props, figures,
+// the frosted pane and the roof are not modelled: see the report).
+// Prints a table and what each moment leaves outside. Exits non-zero on any failure.
+
+import { register } from "node:module";
+
+const HOOK = `
+export async function resolve(specifier, context, next) {
+  try {
+    return await next(specifier, context);
+  } catch (e) {
+    if (/^\\.{1,2}\\//.test(specifier) && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + ".ts", context);
+    throw e;
+  }
+}`;
+register("data:text/javascript," + encodeURIComponent(HOOK));
+
+const { deposit: game } = await import("../src/game/deposit.ts");
+const T = await import("../src/game/types.ts");
+const H = await import("../src/game/house.ts");
+const { Walkways } = await import("../src/viewer/walk.ts");
+
+type Vec = [number, number, number];
+type Area = import("../src/game/types.ts").Area;
+type Moment = import("../src/game/types.ts").Moment;
+type Room = import("../src/game/types.ts").Room;
+type Prop = import("../src/game/types.ts").Prop;
+
+let failures = 0;
+function ok(cond: boolean, msg: string): void {
+  if (cond) console.log(`ok    ${msg}`);
+  else {
+    failures++;
+    console.log(`FAIL  ${msg}`);
+  }
+}
+const note = (msg: string): void => console.log(`note  ${msg}`);
+
+/** The viewer draws at most this many reach boxes (post.ts REACH_MAX). */
+const REACH_MAX = 16;
+const BODY = 1.7;
+const EPS = 1e-6;
+const f2 = (v: number): string => v.toFixed(2);
+const at = (p: Vec): string => `(${f2(p[0])}, ${f2(p[1])}, ${f2(p[2])})`;
+
+const inside = (a: Area, p: Vec): boolean =>
+  p[0] >= a.min[0] - EPS && p[0] <= a.max[0] + EPS && p[1] >= a.min[1] - EPS && p[1] <= a.max[1] + EPS && p[2] >= a.min[2] - EPS && p[2] <= a.max[2] + EPS;
+const inAny = (list: Area[], p: Vec): boolean => list.some((a) => inside(a, p));
+const touch = (a: Area, b: Area): boolean => [0, 1, 2].every((i) => a.min[i] <= b.max[i] + EPS && b.min[i] <= a.max[i] + EPS);
+
+// ---------------------------------------------------------------- what counts as a fact
+
+/** Props built into every scene by houseFixtures (stairs, hooks, the fridge): furniture, unless lettered. */
+const FIXTURES = new Set<string>(
+  [{}, { hatch: true }, { garden: false }, { now: true }, { basementDoor: "none" as const }, { clock: "0:00" }]
+    .flatMap((o) => H.houseFixtures(o).map((p) => p.id)),
+);
+const lettered = (p: Prop): boolean => !!(p.text || p.mark || p.cells || p.wedding);
+/** Words in prop ids that name a fact in docs/design.md (an object the Facts list, or part of one). */
+const FACT_ID = /sticker|badge|^post-|parcel|photo|calendar|roster|rota|^sheet-|banner|poster|card|slip|notice|envelope|letter|plate|key|ring|sketchbook|jar|binder|phone|shelf|^box|tin$|-tin|bag|helmet|knitting|scarf|necklace|bead|arch|wardrobe|sock|torch|sleeping|toolbox|lolly|marker|umbrella|clock|door|tag|screen|truck|kiln|wheel|^die-|lighter|tray|vest|wine|mattress|pizza|overalls|raincoat|pencil|tape|plank|saw|drill|agreements|strip|visor|carrier|pancake|foil|spatula|griddle|kiss|ladder|rope|engine|smoke|gouge|lamp|hem|map|candle|paw|flour|spray|glove|hook$|pane|glazed|handprint|mug|keys|rota/;
+const isFact = (p: Prop): boolean => lettered(p) || (!FIXTURES.has(p.id) && FACT_ID.test(p.id));
+
+/**
+ * Props that match the test above but are furniture of the wider house or
+ * carried-over set dressing, not facts of this moment (checked by hand
+ * against docs/design.md). Keyed by moment; an entry is an id or an id prefix
+ * ending in "*".
+ */
+const ALLOW: Record<string, Record<string, string>> = {
+  m10a: {
+    "arch-*": "the arch standing on the lawn by the pergola, carried over from 10; 10a's Facts are the shed and the four people at its door",
+    sawdust: "sawdust on the grass where the arch was put up, carried over from 10; not a fact of 10a (nor of 10)",
+  },
+  m11: {
+    "engine-*": "the fire engine behind its nose (bumper, lights, windscreen), which is inside; the Fact is only the nose in the drive",
+  },
+  m12: {
+    "shed-door": "the shed door lying on the far lawn after 10a, set dressing for the garden; not a fact of 12",
+    "shed-hinge": "its hinge, as above",
+  },
+  m13: {
+    "fence-down": "the side fence lying flat behind the house after 11, seen only by walking up the drive; not a fact of 13",
+  },
+};
+const allowed = (m: string, id: string): string | undefined => {
+  for (const [k, why] of Object.entries(ALLOW[m] ?? {})) if (k.endsWith("*") ? id.startsWith(k.slice(0, -1)) : id === k) return why;
+  return undefined;
+};
+
+// ---------------------------------------------------------------- indirect facts and where they are seen from
+
+interface Witness {
+  /** What is seen. */
+  fact: string;
+  /** Feet of the one looking. */
+  feet: Vec;
+  /** Eye above the feet (default the standing eye). */
+  eye?: number;
+  /** A prop id (its centre), a figure's face (its position plus `up`), or a point. */
+  target: string | { face: string; up: number } | Vec;
+}
+
+const B = (h: number): number => H.BASEMENT + h;
+const WITNESSES: Record<string, Witness[]> = {
+  m1: [
+    { fact: "wedding photograph, from the foot of the stairs", feet: [4.3, 0, 9.55], target: "wedding-photo" },
+    { fact: "J. BRANDT post with the winged badge", feet: [3.7, 0, 9.7], target: "post-brandt" },
+    { fact: "the gold star on the binder's cover, from the newcomer's side", feet: [3.9, 0, 5.0], target: "binder-front" },
+    { fact: "the gold star on the binder's cover, from the gallery", feet: [4.0, H.S, 4.95], target: "binder-front" },
+    { fact: "the cat on the stairs", feet: [4.3, 0, 9.55], target: { face: "cat", up: 0.3 } },
+  ],
+  m2: [
+    { fact: "inside the wardrobe through its back: the face in the hood", feet: [1.3, 0, 6.6], target: { face: "grey", up: 0.6 } },
+    { fact: "inside the wardrobe: the torch", feet: [1.3, 0, 6.6], target: "wardrobe-torch" },
+  ],
+  g1: [
+    { fact: "the roster on the fridge, through the glazed doorway", feet: [1.05, 0, 0.95], target: "roster" },
+    { fact: "the handprint on the back of the gown, from behind the screen", feet: [1.05, 0, 0.95], target: { face: "olive", up: 1.2 } },
+  ],
+  g2: [
+    { fact: "the winged badge on the cap in the hall doorway", feet: [2.4, 0, 2.4], target: { face: "sky", up: 1.6 } },
+    { fact: "the aeroplane sticker on the roller bag", feet: [1.9, 0, 3.6], target: "roller-bag" },
+  ],
+  m3: [
+    { fact: "sock prints leading out to the hall", feet: [0.9, 0, -0.4], target: "sock-print-9" },
+    { fact: "the calendar, week 3", feet: [0.2, 0, -0.8], target: "calendar" },
+    { fact: "the bin rota on the fridge", feet: [0.9, 0, -1.2], target: "bin-rota" },
+  ],
+  m4: [{ fact: "the one in the doorway, hands over mouth", feet: [-0.45, 0, -0.75], target: { face: "yellow", up: 1.4 } }],
+  m5: [
+    { fact: "the figure at the sunroom window above", feet: [0.5, 0, -6.1], target: { face: "green", up: 1.15 } },
+    { fact: "the oven clock, through the kitchen window", feet: [-0.85, 0, -4.3], target: "oven-clock" },
+  ],
+  m6: [
+    { fact: "rust overalls on the hook, from the paving", feet: [0.9, 0, -6.6], target: "overalls" },
+    { fact: "yellow raincoat on the hook, from the paving", feet: [0.9, 0, -6.6], target: "raincoat" },
+    { fact: "the bearded head, from the paving", feet: [0.9, 0, -6.6], target: { face: "rust", up: 1.6 } },
+    { fact: "the curly head, from the paving", feet: [0.9, 0, -6.6], target: { face: "yellow", up: 1.45 } },
+    { fact: "the arch drawing in the sketchbook, crouched in the well", feet: [1.4, H.WELL, -3.3], eye: 0.8, target: "sketchbook-page" },
+    { fact: "the tape measure on the plank, crouched in the well", feet: [1.4, H.WELL, -3.3], eye: 0.8, target: "tape-case" },
+    { fact: "the pencil behind the bearded one's ear, crouched in the well", feet: [1.4, H.WELL, -3.3], eye: 0.8, target: "pencil" },
+  ],
+  m7: [
+    { fact: "the calendar, week 4, from the hall at the kitchen door", feet: [3.6, 0, -0.05], target: "calendar" },
+    { fact: "the calendar's lower rows, from the far side of the living room", feet: [8.6, 0, -0.1], target: [-1.94, 1.6, -0.4] },
+    { fact: "the patio view on the phone", feet: [7.75, 0, 1.15], target: "phone-screen" },
+  ],
+  m8: [
+    { fact: "the BASEMENT key tag, from the front hall", feet: [3.45, 0, 8.0], target: "key-tag" },
+    { fact: "the BASEMENT key tag, from the gallery", feet: [3.6, H.S, 5.0], target: "key-tag" },
+    { fact: "the drag marks starting inside the big bedroom", feet: [3.9, H.S, 2.4], target: "drag-0-a" },
+    { fact: "post at the big bedroom door", feet: [4.3, H.S, 3.0], target: "post-bigbed-1" },
+    { fact: "M. ZHAO post at the sunroom door", feet: [4.3, H.S, -1.0], target: "post-zhao-0" },
+    { fact: "the Adeyemis' wedding photograph", feet: [3.6, H.S, 2.6], target: "adeyemi-photo" },
+    { fact: "the two parcels", feet: [4.2, H.S, 1.6], target: "parcel-remi" },
+  ],
+  m9: [
+    { fact: "'& B' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-head-s" },
+    { fact: "'XX' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
+    { fact: "the hospital badge", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
+    { fact: "I. BELTRÁN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-nacho-0" },
+    { fact: "the wall clock", feet: [0.5, H.BASEMENT, -0.8], target: "wall-clock" },
+  ],
+  m10: [
+    { fact: "the card in the hand on the ridge, from the roof", feet: [1.62, H.RIDGE.y, -1.85], target: "roof-card" },
+    { fact: "the kiss, through the shed window", feet: [-1.1, 0, -8.3], target: "kiss-a-head" },
+    { fact: "the figure on the ridge, from the back of the garden", feet: [2.1, 0, -10.6], target: { face: "grey", up: 0.6 } },
+    { fact: "the notice slip", feet: [4.35, 0, -7.1], target: "notice-slip" },
+    { fact: "the arch drawing in the sketchbook", feet: [4.7, 0, -6.2], target: "sketchbook-page" },
+  ],
+  m10a: [
+    { fact: "the potter's wheel's chilli sticker, through the doorway", feet: [-2.8, 0, -7.0], target: "wheel-sticker" },
+    { fact: "the kiln, through the doorway", feet: [-2.8, 0, -7.0], target: "kiln-body" },
+    { fact: "the shelf of dice, through the doorway", feet: [-2.8, 0, -7.0], target: "die-1-3" },
+  ],
+  m11: [
+    { fact: "the card handed to the firefighter", feet: [11.2, 0, -3.25], target: "company-card" },
+    { fact: "LINDQVIST JOINERY on the truck door, from the drive", feet: [11.6, 0, -6.0], target: "truck-door-1" },
+    { fact: "the climber on the east wing roof, from the garden", feet: [6.7, 0, -5.4], target: { face: "red", up: 1.2 } },
+    { fact: "the boy on the roof, from the garden", feet: [6.7, 0, -5.4], target: { face: "grey", up: 0.6 } },
+  ],
+  m12: [
+    { fact: "the calendar, week 7, from the kitchen side of the glazed doorway", feet: [0.9, 0, -0.25], target: "calendar" },
+    { fact: "the elbow through the pane, from the east", feet: [2.88, 0, 1.3], target: "glazed-crack-0" },
+    { fact: "the ring in mid-air", feet: [1.1, 0, 0.95], target: "wedding-ring" },
+    { fact: "the arch tilted through the French windows", feet: [-0.7, 0, 4.1], target: { face: "rust", up: 1.4 } },
+  ],
+  m13: [
+    { fact: "the photo strip in the estate's visor", feet: [9.05, 0, 13.0], target: "photo-strip" },
+    { fact: "the eleven numbered key tags, from the porch", feet: [4.0, 0, 11.45], target: "key-tag-6" },
+    { fact: "the die sticker on the game screen in the camper's back window, from the pavement", feet: [1.4, 0, 17.9], target: "game-screen-sticker" },
+    { fact: "& ABERNATHY on the truck door", feet: [4.35, 0, 12.05], target: "truck-cab-door-r-paint" },
+    { fact: "the jar belted into the small car, through its open kerb-side door", feet: [7.9, 0, 17.8], target: "new-jar-lid" },
+  ],
+  m14: [
+    { fact: "the HOLD notice", feet: [-0.7, H.BASEMENT, 0.95], target: "hold-notice" },
+    { fact: "I. BELTRÁN's envelope", feet: [-0.55, H.BASEMENT, -0.6], target: "envelope-6" },
+    { fact: "the brass plate", feet: [1.7, H.BASEMENT, 0.15], target: "brass-plate" },
+    { fact: "rule 7 on the basement poster", feet: [-1.25, H.BASEMENT, -1.3], target: "agreements-basement" },
+  ],
+};
+
+// ---------------------------------------------------------------- sightlines through the house
+
+/** Why the segment from `a` to `b` is blocked by a wall, floor or ceiling of the house (openings let it through), or null. */
+function blocked(rooms: Room[], a: Vec, b: Vec): string | null {
+  const lerp = (t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  for (const r of rooms) {
+    const y = r.y ?? 0;
+    const [x0, z0] = r.min;
+    const [x1, z1] = r.max;
+    for (const w of (r.walls ?? "nsew").split("") as ("n" | "s" | "e" | "w")[]) {
+      const alongX = w === "n" || w === "s";
+      const fixed = w === "n" ? z0 : w === "s" ? z1 : w === "w" ? x0 : x1;
+      const i = alongX ? 2 : 0;
+      if ((a[i] - fixed) * (b[i] - fixed) >= 0) continue;
+      const p = lerp((fixed - a[i]) / (b[i] - a[i]));
+      const along = alongX ? p[0] : p[2];
+      if (along <= (alongX ? x0 : z0) || along >= (alongX ? x1 : z1)) continue;
+      const h = p[1] - y;
+      if (h <= 0 || h >= r.height) continue;
+      const gap = (r.openings ?? []).some((o) => o.wall === w && along > o.from && along < o.to && h > (o.bottom ?? 0) && h < (o.top ?? 2.1));
+      if (!gap) return `${r.id}'s ${w} wall at ${at(p)}`;
+    }
+    const planes: [string, number, ReturnType<typeof T.floorRects>][] = [["floor", y, T.floorRects(r)]];
+    if (!r.sky) planes.push(["ceiling", y + r.height, T.ceilingRects(r)]);
+    for (const [name, py, rects] of planes) {
+      if ((a[1] - py) * (b[1] - py) >= 0) continue;
+      const p = lerp((py - a[1]) / (b[1] - a[1]));
+      if (rects.some(([rx0, rz0, rx1, rz1]) => p[0] > rx0 && p[0] < rx1 && p[2] > rz0 && p[2] < rz1)) return `${r.id}'s ${name} at ${at(p)}`;
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- walking
+
+/** Where the player can get to on foot from `from`, inside the reach: a flood over a 0.25 m grid. */
+function walkable(m: Moment, from: Vec): Vec[] {
+  const ways = new Walkways(m);
+  const STEP = 0.25;
+  const seen = new Set<string>();
+  const out: Vec[] = [];
+  const key = (p: Vec): string => `${Math.round(p[0] / STEP)},${Math.round(p[2] / STEP)},${Math.round(p[1] * 4)}`;
+  const queue: Vec[] = [from];
+  seen.add(key(from));
+  while (queue.length && out.length < 40000) {
+    const p = queue.shift()!;
+    out.push(p);
+    for (const [dx, dz] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) {
+      const s = { x: p[0], z: p[2], foot: p[1] };
+      const moved = ways.move(s, dx, dz, BODY);
+      if (moved < STEP * 0.5) continue;
+      const q: Vec = [s.x, s.foot, s.z];
+      const k = key(q);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      queue.push(q);
+    }
+  }
+  return out;
+}
+const reached = (nodes: Vec[], p: Vec): boolean => nodes.some((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) < 0.4 && Math.abs(q[1] - p[1]) < 0.35);
+
+/** Which room's floor a spot is on (all of outdoors counts as one place, there being no walls between). */
+function roomOf(rooms: Room[], p: Vec): string | null {
+  const r = rooms.find((q) => Math.abs((q.y ?? 0) - p[1]) < 0.45 && T.floorRects(q).some(([x0, z0, x1, z1]) => p[0] >= x0 && p[0] <= x1 && p[2] >= z0 && p[2] <= z1));
+  return r ? (r.sky ? "outdoors" : r.id) : null;
+}
+
+/**
+ * Walking out from `stand` a metre in each of 16 directions, ignoring the
+ * reach: the first spot outside the walk that is still in the stand's own room
+ * (a failure), and the nearest one through a doorway into another room (the
+ * memory's edge at that doorway, which is allowed).
+ */
+function margin(m: Moment, stand: Vec): { fail?: string; edge?: string } {
+  const free = new Walkways({ ...m, reach: undefined });
+  const walk = m.reach!.walk;
+  const home = roomOf(m.rooms, stand);
+  let edge: [number, string] | null = null;
+  for (let k = 0; k < 16; k++) {
+    const t = (k / 16) * Math.PI * 2;
+    const s = { x: stand[0], z: stand[2], foot: stand[1] };
+    for (let d = 0; d < 20; d++) {
+      const moved = free.move(s, Math.cos(t) * 0.05, Math.sin(t) * 0.05, BODY);
+      if (moved < 0.01) break;
+      const p: Vec = [s.x, s.foot, s.z];
+      if (inAny(walk, p)) continue;
+      const dist = Math.hypot(s.x - stand[0], s.z - stand[2]);
+      const where = `${f2(dist)} m out towards ${Math.round((t * 180) / Math.PI)} degrees, at ${at(p)} in ${roomOf(m.rooms, p)}`;
+      if (roomOf(m.rooms, p) === home) return { fail: where };
+      if (!edge || dist < edge[0]) edge = [dist, where];
+      break;
+    }
+  }
+  if (!moves(free, stand)) {
+    // Something solid stands on the stand in this moment, so nobody walks out of it: check the floor round it instead.
+    for (let dx = -1; dx <= 1 + EPS; dx += 0.1) {
+      for (let dz = -1; dz <= 1 + EPS; dz += 0.1) {
+        const p: Vec = [stand[0] + dx, stand[1], stand[2] + dz];
+        if (Math.hypot(dx, dz) <= 1 + EPS && roomOf(m.rooms, p) === home && !inAny(walk, p)) return { fail: `the floor at ${at(p)}` };
+      }
+    }
+  }
+  return edge ? { edge: edge[1] } : {};
+}
+
+/** Whether a player at `p` can take a step in any direction. */
+function moves(ways: InstanceType<typeof Walkways>, p: Vec): boolean {
+  return [[0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]].some(([dx, dz]) => ways.move({ x: p[0], z: p[2], foot: p[1] }, dx, dz, BODY) > 0.05);
+}
+
+// ---------------------------------------------------------------- the checks
+
+const spots = new Map(game.house.spots.map((s) => [s.item, s]));
+const moments = game.chapters.flatMap((c) => c.items).filter(T.built) as Moment[];
+
+interface Row { id: string; area: number; boxes: number; figures: number; letteredIn: number; letteredAll: number }
+const rows: Row[] = [];
+const outside: Record<string, string[]> = {};
+
+for (const m of moments) {
+  console.log(`\n---- ${m.id}: ${m.item}`);
+  const left: string[] = (outside[m.id] = []);
+  const r = m.reach;
+  ok(!!r && r.walk.length > 0, `${m.id} has a reach with walk boxes`);
+  if (!r) continue;
+  const walk = r.walk;
+  const all = [...walk, ...(r.seen ?? [])];
+  ok(all.length <= REACH_MAX, `${m.id}: ${walk.length} walk and ${(r.seen ?? []).length} seen boxes, at most ${REACH_MAX}`);
+  ok(all.every((a) => [0, 1, 2].every((i) => a.min[i] < a.max[i])), `${m.id}: every box has min below max`);
+
+  // One connected set of walk boxes.
+  const group = walk.map((_, i) => i);
+  const find = (i: number): number => (group[i] === i ? i : (group[i] = find(group[i])));
+  for (let i = 0; i < walk.length; i++) for (let j = i + 1; j < walk.length; j++) if (touch(walk[i], walk[j])) group[find(i)] = find(j);
+  ok(new Set(walk.map((_, i) => find(i))).size === 1, `${m.id}: walk boxes overlap into one connected set`);
+
+  // Arriving.
+  const spot = spots.get(m.id);
+  ok(!!spot, `${m.id} has a damage spot`);
+  if (spot) {
+    ok(inAny(walk, spot.stand), `${m.id}: the damage spot's stand ${at(spot.stand)} is inside walk`);
+    const short = margin(m, spot.stand);
+    ok(!short.fail, `${m.id}: a metre of walk round the stand in its own room${short.fail ? ` (not ${short.fail})` : ""}`);
+    if (short.edge) note(`${m.id}: the memory's edge is at a doorway within a metre of the stand: ${short.edge}`);
+  }
+  const start = m.vantages.find((v) => v.id === m.start)!;
+  const startFeet: Vec = [start.position[0], start.position[1] - (start.eye ?? T.EYE_HEIGHT), start.position[2]];
+  ok(inAny(walk, startFeet), `${m.id}: the start vantage "${m.start}" ${at(startFeet)} is inside walk`);
+
+  // Figures, feet and head.
+  for (const f of m.figures) {
+    const head: Vec = [f.position[0], f.position[1] + 1.5, f.position[2]];
+    ok(inAny(all, f.position) && inAny(all, head), `${m.id}: figure ${f.face} at ${at(f.position)} is inside, feet and head`);
+  }
+
+  // Facts on props.
+  const facts = m.props.filter(isFact);
+  let lin = 0;
+  for (const p of facts) {
+    const within = inAny(all, p.position);
+    if (within) {
+      if (lettered(p)) lin++;
+      continue;
+    }
+    const why = allowed(m.id, p.id);
+    left.push(`${p.id}${lettered(p) ? " (lettered)" : ""}${why ? `: allowed, ${why}` : ""}`);
+    ok(!!why, `${m.id}: ${p.id} at ${at(p.position)} is inside walk or seen${why ? " (allow-listed)" : ""}`);
+  }
+
+  // Vantages: offered only inside the memory, and how each is reached.
+  // Walk from the stand, or from the start vantage if the moment has something solid standing on the stand.
+  let nodes = spot ? walkable(m, spot.stand) : [];
+  if (nodes.length < 5) {
+    if (spot) note(`${m.id}: the stand ${at(spot.stand)} is inside something solid in this moment; walking is checked from the start vantage instead`);
+    nodes = walkable(m, startFeet);
+  }
+  for (const v of m.vantages) {
+    const feet: Vec = [v.position[0], v.position[1] - (v.eye ?? T.EYE_HEIGHT), v.position[2]];
+    if (!inAny(walk, feet)) left.push(`vantage "${v.id}" ${at(feet)}: outside walk, the viewer will not offer it`);
+    else if (!reached(nodes, feet)) left.push(`vantage "${v.id}" ${at(feet)}: inside walk but not reachable on foot (only by its marker)`);
+  }
+  if (!reached(nodes, startFeet)) note(`${m.id}: the start vantage is not reachable on foot from where walking was checked`);
+
+  // Indirect facts.
+  for (const w of WITNESSES[m.id] ?? []) {
+    const eye: Vec = [w.feet[0], w.feet[1] + (w.eye ?? T.EYE_HEIGHT), w.feet[2]];
+    let target: Vec | null = null;
+    if (typeof w.target === "string") target = m.props.find((p) => p.id === w.target)?.position ?? null;
+    else if (Array.isArray(w.target)) target = w.target;
+    else {
+      const t = w.target;
+      const f = m.figures.find((g) => g.face === t.face);
+      target = f ? [f.position[0], f.position[1] + t.up, f.position[2]] : null;
+    }
+    ok(!!target, `${m.id}: witness target for "${w.fact}" exists`);
+    if (!target) continue;
+    const why = blocked(m.rooms, eye, target);
+    const on = reached(nodes, w.feet) ? "walkable to" : "NOT walkable to: marker or nothing";
+    ok(inAny(walk, w.feet) && inAny(all, target) && !why,
+      `${m.id}: ${w.fact}: from ${at(w.feet)} [${on}]${why ? `, blocked by ${why}` : ""}${inAny(walk, w.feet) ? "" : ", standing outside walk"}${inAny(all, target) ? "" : ", target outside reach"}`);
+  }
+
+  // The table.
+  const cells = new Set<string>();
+  for (const a of walk) {
+    const level = Math.round((a.min[1] + 0.25) * 10);
+    for (let x = Math.ceil(a.min[0] * 10 - EPS); x < a.max[0] * 10 - EPS; x++) {
+      for (let z = Math.ceil(a.min[2] * 10 - EPS); z < a.max[2] * 10 - EPS; z++) cells.add(`${x},${z},${level}`);
+    }
+  }
+  rows.push({
+    id: m.id, area: cells.size / 100, boxes: all.length, figures: m.figures.length,
+    letteredIn: lin, letteredAll: facts.filter(lettered).length,
+  });
+}
+
+console.log("\nmoment  walk m2  boxes  figures  lettered props inside");
+for (const r of rows) {
+  console.log(`${r.id.padEnd(6)}  ${r.area.toFixed(1).padStart(7)}  ${String(r.boxes).padStart(5)}  ${String(r.figures).padStart(7)}  ${r.letteredIn} of ${r.letteredAll}`);
+}
+console.log("\nLeft outside each memory:");
+for (const [id, list] of Object.entries(outside)) {
+  console.log(`  ${id}: ${list.length ? "" : "nothing"}`);
+  for (const s of list) console.log(`    ${s}`);
+}
+
+console.log(failures ? `\n${failures} failed` : "\nall passed");
+process.exit(failures ? 1 : 0);

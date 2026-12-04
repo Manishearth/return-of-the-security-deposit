@@ -1,6 +1,7 @@
 import type { Figure, Moment, Prop, Room, Vec3 } from "./types";
-import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, SKIN, STEEL, WOOD, b, chain, fig, houseFixtures, pergola, sticker, vantages } from "./house";
+import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, houseFixtures, pergola, sticker, vantages } from "./house";
 import { LETTER, openPaddedDoor } from "./present";
+import { box, floorArea, seenIn, walkIn } from "./reach";
 
 // Chapter 6 (moment 13, move-out, the front lawn, the drive and the street)
 // and the epilogue (moment 14, the basement), from docs/design.md draft 6.
@@ -487,6 +488,8 @@ const KEMI13: Vec3 = [-2.0, 0, 17.45];
 const FITZ13: Vec3 = [-1.38, 0, 17.45];
 const NACHO13: Vec3 = [4.0, 0, 9.82];
 const PIP13: Vec3 = [11.0, 0, 8.6];
+/** How far back up the side of the house the memory of 13 reaches: a little behind the boy in the hood, in the drive. */
+const SIDE = PIP13[2] - 1.6;
 
 /** The key Dev presses into Margo's hand, on a fob with a mushroom sticker. */
 const KEY: Vec3 = [0.6, 1.02, 13.12];
@@ -635,6 +638,25 @@ export const m13: Moment = {
     ["door", [4.0, 1.6, 11.45], [4.0, 1.0, 9.9]],
   ]),
   start: "gate",
+  // The front of the house: the front lawn and porch, the pavement and the street with the cars at the kerb, and the
+  // drive and the strip of lawn beside it as far back as where the boy in the hood stands. Seen: just inside the front
+  // door (who stands in it, and the numbered keys), and the truck with the one standing on its tailgate.
+  reach: {
+    walk: [
+      ...walkIn(ROOMS.frontLawn),
+      ...walkIn(ROOMS.lawnWest),
+      ...walkIn(ROOMS.porch),
+      ...walkIn(ROOMS.lawnEast, [ROOMS.lawnEast.min[0], SIDE, ROOMS.lawnEast.max[0], ROOMS.lawnEast.max[1]]),
+      ...walkIn(ROOMS.drive, [ROOMS.drive.min[0], SIDE, ROOMS.drive.max[0], ROOMS.pavement.min[1]]),
+      // The pavement, out over the kerb to the street.
+      floorArea([ROOMS.pavement.min[0], ROOMS.pavement.min[1], ROOMS.pavement.max[0], street.min[1]], 0),
+      ...walkIn(street),
+    ],
+    seen: [
+      seenIn(ROOMS.stairwell, [ROOMS.stairwell.min[0], NACHO13[2] - 0.8, ROOMS.stairwell.max[0], ROOMS.stairwell.max[1]], 2.8),
+      box(TRUCK.c[0] - TRUCK.L / 2, 0, TRUCK.c[2] - TRUCK.W / 2, TRUCK.c[0] + TRUCK.L / 2 + 0.6, 2.6, TRUCK.c[2] + TRUCK.W / 2),
+    ],
+  },
   figures: figures13,
   props: [
     ...houseFixtures({ now: true }),
@@ -764,6 +786,8 @@ export const m14: Moment = {
     ["door", [3.7, B(1.6), 0.65], [0.6, B(1.3), 1.2]],
   ]),
   start: "wall",
+  // The basement, and only the basement: the padded door stands open into it.
+  reach: { walk: walkIn(ROOMS.basement) },
   figures: [fig("navy", NACHO14, NACHO14_FACING)],
   props: [
     ...houseFixtures({ now: true, basementDoor: "none" }),

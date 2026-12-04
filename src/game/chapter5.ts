@@ -1,8 +1,12 @@
 import { GUEST, type Figure, type Moment, type Prop, type Vec3 } from "./types";
 import {
-  CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, S2, SAWDUST, SKIN, STEEL, WOOD,
+  CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, ROOMS, S, S2, SAWDUST, SKIN, STEEL, WOOD,
   b, chain, chair, fig, houseFixtures, pergola, roofAt, sticker, toward, vantages,
 } from "./house";
+import {
+  BACK_SHAFT, PERGOLA, STOREY, UP_FLIGHT, box, floorArea, flight, gardenBack, gardenFront, loftLadder, mainRoof, rect, seenIn,
+  shedSeen, walkIn,
+} from "./reach";
 
 // Chapter 5 of docs/design.md (draft 6), the big night, week 7: moments 10,
 // 10a, 11 and 12, grey-boxed in the shared house. Each shows its "Facts" list
@@ -292,6 +296,28 @@ export const m10: Moment = {
     ["loft", [4.9, S2(1.6), 0.6], [4.9, 5.7, 2.6]],
   ]),
   start: "lawn",
+  // The garden, all of it but the strip behind the shed, and the patio; then the one way up to the card on the ridge:
+  // in at the back door, along the back hall, up the back stair, along the upstairs hall, up the loft ladder and onto
+  // the main roof. Seen: the shed (the kiss, through its window), and the air from the ridge to the pergola (the smoke
+  // trail and the fire).
+  reach: {
+    walk: [
+      ...gardenFront(),
+      ...gardenBack(),
+      ...walkIn(ROOMS.patio),
+      // The back hall from the back door to a pace past the foot of the up flight.
+      ...walkIn(ROOMS.hall, [ROOMS.hall.min[0], ROOMS.hall.min[1], ROOMS.hall.max[0], BACK_SHAFT[3] + 0.6]),
+      flight(UP_FLIGHT, 0, S),
+      floorArea(rect(ROOMS.upHall), S),
+      loftLadder(),
+      mainRoof(),
+    ],
+    seen: [
+      shedSeen(),
+      // From the north end of the ridge down to the pergola, which is alight.
+      box(RIDGE.x - 0.25, 0, PERGOLA[1], PERGOLA[2], RIDGE.y + STOREY, ROOF_NORTH),
+    ],
+  },
   figures: [
     fig("rust", BART10, BART10_H, { height: 0.68, dress: ["beard", "bib", "knees"] }),
     fig("teal", MARGO10, MARGO10_H),
@@ -386,6 +412,12 @@ export const m10a: Moment = {
     ["lawn", [-1.0, 1.6, -6.6], [-2.2, 1.2, -8.8]],
   ]),
   start: "yard",
+  // The west corner of the garden in front of the shed, from the garden wall to a little east of the shed. Seen: the
+  // shed, through its empty doorway (the kiln, the wheel, the dice).
+  reach: {
+    walk: walkIn(ROOMS.garden, [ROOMS.garden.min[0], ROOMS.shed.max[1], ROOMS.shed.max[0] + 1, -5.6]),
+    seen: [shedSeen()],
+  },
   figures: [
     fig("pink", REMI10A, REMI10A_H),
     fig("sky", HANNE10A, HANNE10A_H),
@@ -515,6 +547,26 @@ export const m11: Moment = {
     ["loft", [4.9, S2(1.6), 0.6], [4.9, 5.7, 2.6]],
   ]),
   start: "garden",
+  // The garden east of the shed and the drive north of the fire engine, the truck straddling the two. Seen: the corner
+  // by the shed (the two in each other's clothes), the truck with its driver, the burning pergola, and the corner of
+  // the east wing from the ladder's foot to the chimney (the rescue on the roof).
+  reach: {
+    walk: [
+      ...walkIn(ROOMS.garden, [ROOMS.shed.max[0], ROOMS.garden.min[1], ROOMS.garden.max[0], ROOMS.garden.max[1]]),
+      // The fire engine's nose is at z -2.3 (fireEngine below).
+      ...walkIn(ROOMS.drive, [ROOMS.drive.min[0], ROOMS.drive.min[1], ROOMS.drive.max[0], -2.3]),
+    ],
+    seen: [
+      // The two by the shed, and the far end of the knitting trailing behind the one turned to the fire.
+      seenIn(ROOMS.garden, [ROOMS.shed.min[0] + 0.5, ROOMS.shed.max[1], ROOMS.shed.max[0], -5.3], 2.6),
+      // Jules at the wheel, the door lettering.
+      box(TRUCK.x0, 0, TRUCK.z0, TRUCK.x1, 2.6, TRUCK.z1),
+      // The pergola ablaze.
+      box(PERGOLA[0], 0, PERGOLA[1], PERGOLA[2], 3.6, PERGOLA[3]),
+      // The ladder short of the eaves, Saoirse roped to the chimney, Pip.
+      box(7.5, 0, ROOF_NORTH, 10.6, EAST_RIDGE.y + 1.1, CHIMNEY[2] + 0.45),
+    ],
+  },
   figures: [
     fig("yellow", JULES11, 90, { sitting: true }),
     fig("rust", BART11, 90),
@@ -769,6 +821,12 @@ export const m12: Moment = {
     ["windows", [-0.7, 1.6, 4.1], [-2.6, 1.2, 4.1]],
   ]),
   start: "door",
+  // The dining room and the kitchen, the glazed door between them (the calendar is read from the kitchen side of it).
+  // Seen: the side path outside the French windows, where the arch is being tilted in.
+  reach: {
+    walk: [...walkIn(ROOMS.dining), ...walkIn(ROOMS.kitchen)],
+    seen: [seenIn(ROOMS.sideWest, [ROOMS.sideWest.min[0], 3.2, ROOMS.sideWest.max[0], 5.0], 2.6)],
+  },
   figures: figures12,
   props: [
     ...houseFixtures({ garden: false }),
