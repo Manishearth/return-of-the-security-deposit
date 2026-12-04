@@ -1,4 +1,4 @@
-import type { DamageSpot, House, Id, Prop, Scene, Vec3 } from "./types";
+import type { DamageSpot, Decal, House, Id, Prop, Scene, Vec3 } from "./types";
 import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, WOOD, b, houseFixtures, pergola } from "./house";
 
 // The house as the inspector finds it, a week after everyone left (docs/
@@ -71,23 +71,41 @@ const dmg = (item: string, a: Vec3, c: Vec3, color: string, more: Partial<Prop> 
 
 const y = (h: number): number => BASEMENT + h;
 
+/**
+ * A painted damage mark (public/marks/<name>.webp) lying on a surface: centred at `at`, `w` by `h` metres as the
+ * painting is seen, facing `face`. Never solid. The boxes it replaces stay as its stand-ins (`standIn: name`).
+ */
+const decal = (item: string, name: string, k: number, at: Vec3, face: Decal["face"], w: number, h: number, more: Partial<Prop & Decal> = {}): Prop => {
+  const { spin, crop, tint, ...rest } = more;
+  const size: Vec3 = face[1] === "x" ? [0, h, w] : face[1] === "y" ? [w, 0, h] : [w, h, 0];
+  return {
+    id: `mark-${name}-${k}`, position: at, size, damage: item, solid: false,
+    decal: { name, face, ...(spin ? { spin } : {}), ...(crop ? { crop } : {}), ...(tint ? { tint } : {}) }, ...rest,
+  };
+};
+const standIn = (name: string): Partial<Prop> => ({ standIn: name });
+
 // ---- the damage, item by item ----
 
 const damage: Prop[] = [
   // 1. The gouge in the hall wall, just inside the front door; plaster dust under it.
-  dmg("m1", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
-  dmg("m1", [3.05, 0.78, 8.6], [3.075, 0.92, 8.9], "#3e3026"),
+  dmg("m1", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636", standIn("gouge-hall")),
+  dmg("m1", [3.05, 0.78, 8.6], [3.075, 0.92, 8.9], "#3e3026", standIn("gouge-hall")),
   dmg("m1", [3.05, 0, 8.55], [3.25, 0.008, 8.95], "#e8e0d0"),
+  // Through the wallpaper just above the dado rail (the rail stands proud of the wall below it).
+  decal("m1", "gouge-hall", 0, [3.04, 1.0, 8.75], "+x", 0.9, 0.207),
   ...tag("m1", [3.08, 1.12, 8.75], "x"),
   hit("m1", [3.15, 0.85, 8.75], [0.3, 0.7, 0.75]),
   // 2. The pantry room's door frame, sawn through near the bottom.
+  // (No painted mark: sawn-wood on the jamb's face read as a pale smudge, not a cut; the dark kerf reads as one.)
   dmg("m2", [3.03, 0.66, 5.9], [3.11, 0.72, 6.0], "#3a2a1e"),
   dmg("m2", [3.1, 0, 5.75], [3.35, 0.006, 6.05], SAWDUST),
   ...tag("m2", [3.12, 0.95, 5.95], "x"),
   hit("m2", [3.12, 0.6, 5.95], [0.3, 1.2, 0.4]),
   // G1. The dining room ceiling: the rose torn out, wires hanging.
-  dmg("g1", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26"),
-  dmg("g1", [0.3, 2.792, 2.58], [0.7, 2.796, 2.92], "#7a6a5a"),
+  dmg("g1", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26", standIn("plaster-ceiling")),
+  dmg("g1", [0.3, 2.792, 2.58], [0.7, 2.796, 2.92], "#7a6a5a", standIn("plaster-ceiling")),
+  decal("g1", "plaster-ceiling", 0, [0.5, 2.8, 2.75], "-y", 0.3, 0.26),
   dmg("g1", [0.49, 2.45, 2.74], [0.51, 2.79, 2.76], "#2a2420"),
   dmg("g1", [0.52, 2.55, 2.71], [0.54, 2.79, 2.73], "#8a3020"),
   ...tag("g1", [0.5, 2.45, 2.75], "z"),
@@ -100,24 +118,29 @@ const damage: Prop[] = [
     b(`trestle-b-${i}`, [x - 0.03, 0, 3.14], [x + 0.03, 0.72, 3.2], WOOD),
     b(`trestle-top-${i}`, [x - 0.05, 0.68, 2.3], [x + 0.05, 0.72, 3.2], WOOD, { solid: true }),
   ]),
-  dmg("g2", [0.85, 0.761, 2.72], [1.2, 0.764, 3.05], "#2a2018"),
-  dmg("g2", [0.92, 0.762, 2.78], [1.12, 0.766, 2.98], "#14100c"),
+  dmg("g2", [0.85, 0.761, 2.72], [1.2, 0.764, 3.05], "#2a2018", standIn("burn-table")),
+  dmg("g2", [0.92, 0.762, 2.78], [1.12, 0.766, 2.98], "#14100c", standIn("burn-table")),
+  decal("g2", "burn-table", 0, [1.02, 0.76, 2.88], "+y", 0.25, 0.25),
   ...tag("g2", [1.25, 0.76, 3.27], "z"),
   hit("g2", [1.02, 0.82, 2.9], [0.55, 0.15, 0.55]),
   // 3. A cracked floor tile in the kitchen.
-  dmg("m3", [-0.14, 0, -1.6], [0.46, 0.003, -1.0], "#d8d2c4"),
-  dmg("m3", [-0.1, 0.003, -1.32], [0.42, 0.006, -1.29], "#2a2420"),
-  { id: "m3-crack-b", position: [0.12, 0.0045, -1.22], size: [0.28, 0.003, 0.025], color: "#2a2420", turn: 40, damage: "m3" },
-  { id: "m3-crack-c", position: [0.26, 0.0045, -1.42], size: [0.2, 0.003, 0.025], color: "#2a2420", turn: -35, damage: "m3" },
+  dmg("m3", [-0.14, 0, -1.6], [0.46, 0.003, -1.0], "#d8d2c4", standIn("crack-tile")),
+  dmg("m3", [-0.1, 0.003, -1.32], [0.42, 0.006, -1.29], "#2a2420", standIn("crack-tile")),
+  { id: "m3-crack-b", position: [0.12, 0.0045, -1.22], size: [0.28, 0.003, 0.025], color: "#2a2420", turn: 40, damage: "m3", standIn: "crack-tile" },
+  { id: "m3-crack-c", position: [0.26, 0.0045, -1.42], size: [0.2, 0.003, 0.025], color: "#2a2420", turn: -35, damage: "m3", standIn: "crack-tile" },
+  decal("m3", "crack-tile", 0, [0.16, 0, -1.3], "+y", 0.6, 0.44),
   flatTag("m3", [0.55, 0, -1.05], 20),
   hit("m3", [0.16, 0.1, -1.3], [0.75, 0.2, 0.75]),
   // 4. The scorched counter.
-  dmg("m4", [-1.98, 0.9, -1.5], [-1.45, 0.904, -0.9], "#2a2018"),
-  dmg("m4", [-1.9, 0.9, -1.42], [-1.55, 0.907, -1.0], "#120e0a"),
+  dmg("m4", [-1.98, 0.9, -1.5], [-1.45, 0.904, -0.9], "#2a2018", standIn("scorch-counter")),
+  dmg("m4", [-1.9, 0.9, -1.42], [-1.55, 0.907, -1.0], "#120e0a", standIn("scorch-counter")),
+  // Its long side along the counter.
+  decal("m4", "scorch-counter", 0, [-1.7, 0.9, -1.2], "+y", 0.55, 0.3, { turn: 90 }),
   ...tag("m4", [-1.43, 0.9, -1.2], "x"),
   hit("m4", [-1.7, 0.95, -1.2], [0.6, 0.2, 0.75]),
   // 5. The flowerbed dug up: a jar-sized hole, a plain lolly stick, a few dead seedlings.
-  dmg("m5", [0.3, 0.1, -4.9], [0.6, 0.125, -4.6], "#1e140c"),
+  dmg("m5", [0.3, 0.1, -4.9], [0.6, 0.125, -4.6], "#1e140c", standIn("dug-bed")),
+  decal("m5", "dug-bed", 0, [0.45, 0.12, -4.7], "+y", 0.8, 0.8),
   dmg("m5", [0.62, 0.12, -4.6], [0.92, 0.2, -4.35], SOIL),
   dmg("m5", [0.41, 0.1, -4.57], [0.49, 0.38, -4.56], "#e8d3a0"),
   ...[[-1.3, -4.4], [-0.7, -4.9], [-0.1, -4.65], [1.3, -4.4], [1.6, -4.9]].map(([x, z], i) =>
@@ -129,16 +152,29 @@ const damage: Prop[] = [
   ...tag("m6", [5.95, 1.0, -3.17], "z"),
   hit("m6", [5.95, 0.85, -3.25], [0.7, 0.8, 0.3]),
   // 7. The wine stain in the living room carpet.
-  dmg("m7", [7.55, 0, 1.0], [8.1, 0.004, 1.4], "#5a1424"),
-  dmg("m7", [7.7, 0, 0.9], [7.85, 0.005, 1.05], "#5a1424"),
+  dmg("m7", [7.55, 0, 1.0], [8.1, 0.004, 1.4], "#5a1424", standIn("stain-carpet")),
+  dmg("m7", [7.7, 0, 0.9], [7.85, 0.005, 1.05], "#5a1424", standIn("stain-carpet")),
+  // The pool to the south, the splash trailing north as the boxes had it.
+  decal("m7", "stain-carpet", 0, [7.82, 0, 1.04], "+y", 0.7, 0.45, { turn: -90 }),
   flatTag("m7", [7.45, 0, 0.85], -15),
   hit("m7", [7.8, 0.1, 1.15], [0.8, 0.2, 0.7]),
   // 8. Drag marks from the big bedroom out along the upstairs hall.
   ...[1.85, 2.2].flatMap((z, i) => [
-    dmg("m8", [2.4, S, z - 0.03], [3.3, S + 0.004, z + 0.03], "#6a5238"),
-    dmg("m8", [3.3, S, z - 0.03 - 0.35], [3.36 + i * 0.3, S + 0.004, z + 0.03], "#6a5238"),
-    dmg("m8", [3.3 + i * 0.3, S, 0.9], [3.36 + i * 0.3, S + 0.004, z - 0.35], "#6a5238"),
+    dmg("m8", [2.4, S, z - 0.03], [3.3, S + 0.004, z + 0.03], "#6a5238", standIn("drag-boards")),
+    dmg("m8", [3.3, S, z - 0.03 - 0.35], [3.36 + i * 0.3, S + 0.004, z + 0.03], "#6a5238", standIn("drag-boards")),
+    dmg("m8", [3.3 + i * 0.3, S, 0.9], [3.36 + i * 0.3, S + 0.004, z - 0.35], "#6a5238", standIn("drag-boards")),
   ]),
+  // The same two lines, each leg one of the painting's scratches (590 x 1024 px, 2 m long) squeezed to its length,
+  // east out of the bedroom door, then north up the hall; cut short at the corner, so the legs meet full width there
+  // instead of in two points.
+  ...([[1.85, 3.33, 0, 115], [2.2, 3.63, 486, 590]] as const).flatMap(([z, x, left, right], i) => {
+    const w = (right - left) / 512;
+    const [l, r] = [left / 590, right / 590];
+    return [
+      decal("m8", "drag-boards", i * 2, [(2.4 + x) / 2, S, z], "+y", w, x - 2.4, { turn: 90, crop: [l, 0.2, r, 1] }),
+      decal("m8", "drag-boards", i * 2 + 1, [x, S, (0.9 + z) / 2], "+y", w, z - 0.9, { crop: [l, 0, r, 0.8] }),
+    ];
+  }),
   flatTag("m8", [3.9, S, 1.6], 10),
   hit("m8", [3.4, S + 0.1, 1.6], [1.3, 0.2, 1.4]),
   // 9. The basement door: see basementDoor(), it is shut or open with the gating.
@@ -149,6 +185,10 @@ const damage: Prop[] = [
   // 10a. The shed door, off its hinges, flat on the grass.
   dmg("m10a", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e"),
   dmg("m10a", [-3.24, 1.6, -9.62], [-3.18, 1.72, -9.56], "#6a6a6a"),
+  // The hinge seats torn out of the doorway's west jamb (hinge-frame: 341 x 1024 px, 0.2 x 0.6 m, one seat to each
+  // half), narrowed to the jamb's 8 cm: the lower one bare, the upper one round the hinge leaf still screwed on.
+  decal("m10a", "hinge-frame", 0, [-3.2, 0.34, -9.6], "+x", 0.07, 0.253, { crop: [80 / 341, 5 / 1024, 259 / 341, 437 / 1024] }),
+  decal("m10a", "hinge-frame", 1, [-3.2, 1.66, -9.6], "+x", 0.07, 0.23, { crop: [96 / 341, 627 / 1024, 258 / 341, 1020 / 1024] }),
   flatTag("m10a", [-2.4, 0.05, -7.6], 30),
   hit("m10a", [-2.95, 0.15, -8.3], [1.0, 0.3, 2.1]),
   // 11. The side fence, flattened into the garden.
@@ -166,14 +206,23 @@ const damage: Prop[] = [
   { id: "m13-top", position: [9.9, 0.15, 16.6], size: [0.3, 0.3, 0.75], color: BRICK, turn: 70, damage: "m13" },
   { id: "m13-cap", position: [10.4, 0.05, 16.9], size: [0.4, 0.1, 0.4], color: "#9d978c", turn: 20, damage: "m13" },
   { id: "m13-wardrobe", position: [9.3, 0.16, 13.9], size: [1.9, 0.32, 1.0], color: "#9b7b55", turn: 8, damage: "m13", solid: true },
-  { id: "m13-wardrobe-split", position: [9.35, 0.321, 13.9], size: [1.7, 0.004, 0.05], color: "#3a2a1e", turn: 14, damage: "m13" },
+  { id: "m13-wardrobe-split", position: [9.35, 0.321, 13.9], size: [1.7, 0.004, 0.05], color: "#3a2a1e", turn: 14, damage: "m13", standIn: "split-wood" },
+  decal("m13", "split-wood", 0, [9.35, 0.32, 13.9], "+y", 1.7, 0.12, { turn: 14 }),
+  // (No brick-break on the gatepost's stump: its bricks are a third the size of the house's, and the plain stump
+  // left a flat band above the painted break.)
   { id: "m13-wardrobe-door", position: [8.75, 0.03, 15.05], size: [0.9, 0.04, 0.5], color: "#8b6b45", turn: -25, damage: "m13" },
   { id: "m13-splinters", position: [8.6, 0.33, 13.7], size: [0.4, 0.05, 0.12], color: "#e0c898", turn: -20, damage: "m13" },
+  // (No tyre-lawn: these tracks are on the gravel of the drive, where one painted track read as a faint dotted line.)
   { id: "m13-tyre-a", position: [9.75, 0.004, 12.9], size: [0.2, 0.004, 1.4], color: "#3a3026", damage: "m13" },
   { id: "m13-tyre-b", position: [9.75, 0.004, 15.3], size: [0.2, 0.004, 1.0], color: "#3a3026", damage: "m13" },
   flatTag("m13", [8.9, 0.32, 14.0], 25),
   // 14. Drill holes in the basement wall, behind the padded door.
-  ...[[0.6, 1.4], [1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h]) => dmg("m14", [x - 0.008, y(h) - 0.008, 1.455], [x + 0.008, y(h) + 0.008, 1.46], "#1a1612")),
+  ...[[0.6, 1.4], [1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h]) => dmg("m14", [x - 0.008, y(h) - 0.008, 1.455], [x + 0.008, y(h) + 0.008, 1.46], "#1a1612", standIn("drill-wall"))),
+  // Each hole and its dust streak cut from the painting (1024 x 848 px, 0.746 m across), set where the boxes were.
+  ...([[1.2, 1.62, 99.7, 108.5], [0.6, 1.62, 924, 108], [1.2, 1.4, 99.8, 657.8], [0.6, 1.4, 923.7, 657.7]] as const).map(([x, h, px, py], k) =>
+    decal("m14", "drill-wall", k, [x, y(h) - 0.0495, 1.46], "-z", 0.035, 0.1311, {
+      crop: [(px - 24) / 1024, (py - 22) / 848, (px + 24) / 1024, (py + 158) / 848],
+    })),
   ...tag("m14", [0.9, y(1.75), 1.44], "z"),
   hit("m14", [0.9, y(1.5), 1.35], [0.9, 0.5, 0.2]),
 ];
@@ -193,6 +242,7 @@ function screenNow(): Prop[] {
     f("mesh-w", x + 0.06, 0.13, x + 0.3, 0.83, MESH), f("mesh-e", x + 0.72, 0.13, x + 0.94, 0.83, MESH),
     f("mesh-top", x + 0.3, 0.67, x + 0.72, 0.83, MESH), f("mesh-bottom", x + 0.3, 0.13, x + 0.72, 0.23, MESH),
     b("screen-flap", [x + 0.32, 0.27, -3.24], [x + 0.4, 0.63, -3.14], MESH, { damage: "m6" }),
+    // (No painted mark: tear-mesh's half-transparent weave vanished over these flat mesh panels and only fogged the hole.)
   ];
 }
 
@@ -210,7 +260,9 @@ function glazedDoor(): Prop[] {
   const rows = [[0.9, 1.25], [1.31, 1.62], [1.68, 1.97]];
   panes.forEach(([a, c], i) => rows.forEach(([ya, yc], j) => out.push(f(`pane-${i}-${j}`, a, ya, c, yc, GLASS))));
   // The crack, on the near face of the lower east pane: a star of dark lines.
-  const crack = (k: number, a: Vec3, c: Vec3): Prop => b(`glazed-crack-${k}`, a, c, "#2e3a3e", { damage: "m12" });
+  const crack = (k: number, a: Vec3, c: Vec3): Prop => b(`glazed-crack-${k}`, a, c, "#2e3a3e", { damage: "m12", standIn: "crack-pane" });
+  // Its pale lines (painted for dark glass) darkened for this pale pane, and squeezed to the pane (35 x 50 cm painted).
+  out.push(decal("m12", "crack-pane", 0, [2.275, 1.075, z1], "+z", 0.33, 0.35, { tint: "#3e484c" }));
   const zc = z1 + 0.004;
   out.push(
     crack(0, [2.13, 1.06, z1], [2.42, 1.075, zc]),

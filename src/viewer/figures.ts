@@ -22,7 +22,7 @@ export const plainCard: CardMaterial = (canvas) => {
  * How a figure's four sides stand (`?fig=` in the address, comma-separated):
  * - `turn`: one card, the side nearest the viewer (front, back or a
  *   profile), turned toward the viewer by at most TURN from its fixed plane;
- * - `pick` (default): nothing turns. The two fixed crossed planes, but only the one facing the viewer
+ * - `pick` (the default among cards): nothing turns. The two fixed crossed planes, but only the one facing the viewer
  *   more is drawn;
  * - `cross`: both crossed planes drawn, as the grey-box prototype had them.
  * `code` draws the procedural cutouts instead of the drawn cast.
@@ -31,8 +31,8 @@ export type Arrangement = "cross" | "pick" | "turn";
 const switches = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("fig")?.split(",") ?? [];
 export const ARRANGEMENT: Arrangement = (["cross", "pick", "turn"] as const).find((m) => switches.includes(m)) ?? "pick";
 const CODE = switches.includes("code");
-/** `3d`: a posed low-poly mannequin instead of the cards (a trial; see mannequin.ts). */
-const MANNEQUIN = switches.includes("3d");
+/** The default: each person as a posed low-poly figure (see mannequin.ts). `card`, or any of the card switches above, draws the cutouts instead. */
+const MANNEQUIN = !CODE && !["card", "cross", "pick", "turn"].some((m) => switches.includes(m));
 /** The most a `turn` card turns off its fixed plane toward the viewer. */
 const TURN = 30 * DEG;
 

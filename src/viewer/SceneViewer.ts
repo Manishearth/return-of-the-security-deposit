@@ -16,6 +16,7 @@ import {
   type Vec3,
 } from "../game/types";
 import { CardBuilder, Kit } from "./card";
+import { decalMesh, markReady, marksOn, whenMarkReady } from "./decals";
 import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
@@ -332,7 +333,8 @@ export class SceneViewer {
     const tags = new Map<Id, THREE.Mesh>();
     for (const room of scene.rooms) group.add(this.buildRoom(room));
     for (const prop of scene.props) {
-      if (replacedByFigure(prop)) continue;
+      // Painted marks are the card look's; the plain look keeps the boxes that stand in for them.
+      if (prop.decal || replacedByFigure(prop)) continue;
       const mesh = this.buildProp(prop, faces);
       group.add(mesh);
       if (prop.damage) {
@@ -371,13 +373,7 @@ export class SceneViewer {
     const damage = new Map<Id, THREE.Mesh[]>();
     const tags = new Map<Id, THREE.Mesh>();
     for (const room of scene.rooms) card.room(room);
-    for (const prop of scene.props) {
-      if (card.skip(prop)) continue;
-      if (replacedByFigure(prop)) continue;
-      const mesh = this.buildProp(prop, faces, card);
-      card.under(prop);
-      if (card.absorb(mesh, prop)) continue;
-      mesh.receiveShadow = true;
+    const keep = (prop: Prop, mesh: THREE.Mesh): void => {
       group.add(mesh);
       if (prop.damage) {
         if (!damage.has(prop.damage)) damage.set(prop.damage, []);
@@ -385,6 +381,22 @@ export class SceneViewer {
         mesh.userData.base = mesh.position.clone();
         if (prop.tag) tags.set(prop.damage, mesh);
       }
+    };
+    for (const prop of scene.props) {
+      if (prop.decal) {
+        if (marksOn()) keep(prop, decalMesh(prop, kit, !card.indoor(...prop.position)));
+        continue;
+      }
+      // A painted mark in hand: its stand-in is not built. Otherwise it is drawn until the mark arrives.
+      if (prop.standIn && markReady(prop.standIn)) continue;
+      if (card.skip(prop)) continue;
+      if (replacedByFigure(prop)) continue;
+      const mesh = this.buildProp(prop, faces, card);
+      card.under(prop);
+      if (card.absorb(mesh, prop)) continue;
+      mesh.receiveShadow = true;
+      keep(prop, mesh);
+      if (prop.standIn && marksOn()) whenMarkReady(prop.standIn, () => (mesh.visible = false));
     }
     const figureMaterial = kit.figure(this.switches.rim);
     for (const figure of scene.figures) {

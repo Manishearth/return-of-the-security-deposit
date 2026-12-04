@@ -208,6 +208,32 @@ export interface Prop {
   tag?: boolean;
   /** Not drawn and never in the way: a generous touch area round a small piece of damage. */
   hit?: boolean;
+  /**
+   * A painted mark lying flat on a surface instead of a box: `size` is its extent, about nothing across the face it
+   * lies on. Never solid. Drawn only when painted surfaces are (the card look, any quality but "none").
+   */
+  decal?: Decal;
+  /**
+   * The stand-in for a painted mark of this name: drawn until that mark is in place (and wherever marks are not
+   * drawn), and kept in the data as it was, solid or not.
+   */
+  standIn?: string;
+}
+
+/** A painted damage mark, public/marks/<name>.webp, laid on a surface. */
+export interface Decal {
+  name: string;
+  /**
+   * The way the surface faces; the painting is seen from that side. On a wall its top is up; on a floor (+y) its
+   * top is towards -z and on a ceiling (-y) towards +z; then `turn` and `spin` apply.
+   */
+  face: "+x" | "-x" | "+y" | "-y" | "+z" | "-z";
+  /** Degrees anticlockwise as seen, in the surface's plane. */
+  spin?: number;
+  /** Part of the painting only, as fractions of its width and height from its top left: left, top, right, bottom. */
+  crop?: [number, number, number, number];
+  /** A colour the painting is multiplied by (pale lines painted for dark glass, shown on pale glass). */
+  tint?: string;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */
