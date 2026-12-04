@@ -1,22 +1,22 @@
-// Search over every answer sheet consistent with the facts in clues.ts.
+// Search over every answer sheet consistent with the facts in clues.ts (draft 4).
 //
-// Model: every reference ("lease:W. Zhao", "role:DM", "face:bob", "cause:7"...)
-// names a person. `same` facts merge references into classes (union-find), so
-// chains such as FITZ -> DM -> face behind the screen collapse into one variable
-// whose value is a person. Constraints: one person per token in the lease, nick,
-// initial, sticker and character spaces; rooms and vehicles are per-person
-// attributes; `notTenant` keeps a person off the lease.
+// Model: every reference ("lease:M. Zhao", "sticker:leaf", "face:shortest",
+// "cause:7"...) names a person. `same` facts merge references into classes
+// (union-find), so chains such as leaf -> MOSS -> shortest collapse into one
+// variable whose value is a person. Constraints: one person per token in the
+// lease, sticker, character and nick spaces; `notTenant` keeps a person off the
+// lease; vehicles are per-person attributes.
 //
-// Answers: lease line -> person (12), damage cause per moment (17), household
-// per tenant (12), two closing questions. Search order: lease lines first, then
-// classes that feed answers (causes, closing, vehicles), then everything else
-// only checked for existence (one completion is enough), so auxiliary tokens
-// never multiply the count. Households are not searched at all: from the
-// vehicle facts we get fixed blocks plus "free" tenants, and the number of
-// partitions is counted (or enumerated when small). A cause or closing answer
-// that no fact mentions is a free factor (15 or 12 values).
+// Answers (45): lease line -> face (12), damage cause per moment (17),
+// household per tenant (12), four closing questions. Search order: lease lines
+// first, then classes that feed answers (causes, closing roles, vehicle
+// stickers, shed), then everything else only checked for existence, so
+// auxiliary tokens never multiply the count. Households are not searched: the
+// vehicle facts give fixed blocks, "stayers" (no boxes anywhere) and "free"
+// tenants, and partitions are counted (or enumerated when small). An answer no
+// fact touches is a free factor.
 
-import { LEASE, RESIDENTS, MOMENTS, type Fact } from './clues.ts';
+import { LEASE, RESIDENTS, MOMENTS, CLOSING_KEYS, type Fact } from './clues.ts';
 
 export const PERSONS = [...RESIDENTS, 'cat', 'firefighter', 'wear'];
 const NR = RESIDENTS.length;
@@ -28,19 +28,22 @@ const ALL = (1 << NP) - 1;
 const CAT = PI.get('cat')!, FIRE = PI.get('firefighter')!, WEAR = PI.get('wear')!;
 const NL = LEASE.length;
 export const CAUSE_VALUES = [...LEASE, 'guest', 'pet', 'wear'];
+export const NOT_TENANT = '(not a tenant)';
+const NO_VEHICLE = '(no vehicle)';
+const ROLE_CLOSING = ['lessor', 'admitter'];
+const VERDICTS = ['Yes', 'No'];
+const PAIRS = BigInt((NL * (NL - 1)) / 2);
 
 const SPACE: Record<string, { mask: number; inj: boolean }> = {
   face: { mask: ALL, inj: false },
   lease: { mask: RES, inj: true },
-  nick: { mask: RES, inj: true },
-  initial: { mask: RES, inj: true },
   sticker: { mask: RES, inj: true },
   character: { mask: RES, inj: true },
+  nick: { mask: RES, inj: true },
   role: { mask: RES, inj: false },
   cause: { mask: ALL, inj: false },
 };
 const INJ = Object.keys(SPACE).filter(s => SPACE[s].inj);
-const CLOSING_KEYS = ['lessor', 'admitter'];
 
 export type Restriction = { key: string; op: 'eq' | 'ne'; value: string };
 
@@ -48,20 +51,18 @@ export type Restriction = { key: string; op: 'eq' | 'ne'; value: string };
 
 type Cls = {
   refs: string[]; dom: number; inj: string[]; leaseIdx: number;
-  notTenant: boolean; mustTenant: boolean;
-  rooms: string[]; roomOnlyIn: number[]; vehicles: string[];
+  notTenant: boolean; mustTenant: boolean; vehicles: string[];
   eq: number[]; ne: number[];
   phase: number; free: boolean; relevant: boolean;
 };
 
 type Model = {
   cls: Cls[]; active: number[];
-  leaseCls: number[]; causeCls: number[]; closingCls: number[];
-  roomFacts: { c: number; room: string }[];
-  roomOnly: { room: string; cs: number[] }[]; roomOnlyByRoom: Map<string, number>;
+  leaseCls: number[]; causeCls: number[]; roleCls: number[];
+  shedCls: number[]; verdict: string | null;
   veh: { c: number; v: string }[]; hasVeh: boolean;
   notTenant: number[]; mustTenant: number[];
-  freeCauses: number; freeClosing: number;
+  freeCauses: number; freeRoles: number;
   unsat: string | null;
 };
 
@@ -74,6 +75,7 @@ function refSpace(r: string): [string, string] {
   if (!(s in SPACE)) throw new Error(`unknown space in reference "${r}"`);
   if (s === 'face' && !PI.has(t)) throw new Error(`unknown face "${t}"`);
   if (s === 'lease' && !LEASE.includes(t)) throw new Error(`unknown lease line "${t}"`);
+  if (s === 'cause' && !MOMENTS.includes(t)) throw new Error(`unknown moment "${t}"`);
   return [s, t];
 }
 
@@ -81,10 +83,16 @@ function refsOf(f: Fact): string[] {
   switch (f.kind) {
     case 'same': return [f.a, f.b];
     case 'cause': return ['cause:' + f.m, f.who];
-    case 'room': case 'notTenant': case 'vehicle': return [f.who];
-    case 'roomOnly': return f.who;
+    case 'notTenant': case 'vehicle': case 'noBox': case 'shed': return [f.who];
+    case 'verdict': return [];
   }
 }
+
+const splitKey = (k: string): [string, string] => {
+  const i = k.indexOf(':');
+  if (i < 0) throw new Error(`answer key "${k}" needs a "kind:name" form`);
+  return [k.slice(0, i), k.slice(i + 1)];
+};
 
 export function build(facts: Fact[], restr: Restriction[] = []): Model {
   const parent = new Map<string, string>();
@@ -93,7 +101,7 @@ export function build(facts: Fact[], restr: Restriction[] = []): Model {
   const union = (a: string, b: string) => { add(a); add(b); const x = find(a), y = find(b); if (x !== y) parent.set(x, y); };
   for (const l of LEASE) add('lease:' + l);
   for (const m of MOMENTS) add('cause:' + m);
-  for (const k of CLOSING_KEYS) add('role:' + k);
+  for (const k of ROLE_CLOSING) add('role:' + k);
   for (const f of facts) {
     refsOf(f).forEach(add);
     if (f.kind === 'same') union(f.a, f.b);
@@ -106,16 +114,16 @@ export function build(facts: Fact[], restr: Restriction[] = []): Model {
     let i = rootIdx.get(root);
     if (i === undefined) {
       i = cls.length; rootIdx.set(root, i);
-      cls.push({ refs: [], dom: ALL, inj: [], leaseIdx: -1, notTenant: false, mustTenant: false, rooms: [],
-        roomOnlyIn: [], vehicles: [], eq: [], ne: [], phase: 3, free: false, relevant: false });
+      cls.push({ refs: [], dom: ALL, inj: [], leaseIdx: -1, notTenant: false, mustTenant: false, vehicles: [],
+        eq: [], ne: [], phase: 3, free: false, relevant: false });
     }
     cls[i].refs.push(r);
   }
   const C = (r: string) => rootIdx.get(find(r))!;
   const m: Model = {
     cls, active: [], leaseCls: LEASE.map(l => C('lease:' + l)), causeCls: MOMENTS.map(x => C('cause:' + x)),
-    closingCls: CLOSING_KEYS.map(k => C('role:' + k)), roomFacts: [], roomOnly: [], roomOnlyByRoom: new Map(),
-    veh: [], hasVeh: false, notTenant: [], mustTenant: [], freeCauses: 0, freeClosing: 0, unsat: null,
+    roleCls: ROLE_CLOSING.map(k => C('role:' + k)), shedCls: [], verdict: null,
+    veh: [], hasVeh: false, notTenant: [], mustTenant: [], freeCauses: 0, freeRoles: 0, unsat: null,
   };
   const fail = (why: string) => { if (!m.unsat) m.unsat = why; };
 
@@ -134,41 +142,32 @@ export function build(facts: Fact[], restr: Restriction[] = []): Model {
     }
     if (!c.dom) fail(`no person fits ${c.refs.join(' = ')}`);
   }
-  for (const i of m.closingCls) { cls[i].mustTenant = true; cls[i].relevant = true; }
+  for (const i of m.roleCls) cls[i].relevant = true;
   for (const i of m.causeCls) cls[i].relevant = true;
 
   for (const f of facts) {
-    if (f.kind === 'notTenant') { cls[C(f.who)].notTenant = true; }
-    if (f.kind === 'room') {
+    if (f.kind === 'notTenant') cls[C(f.who)].notTenant = true;
+    if (f.kind === 'vehicle' || f.kind === 'noBox') {
+      const v = f.kind === 'vehicle' ? f.vehicle : NO_VEHICLE;
       const c = cls[C(f.who)];
-      if (c.rooms.length && !c.rooms.includes(f.room)) fail(`${f.who} given two rooms`);
-      if (!c.rooms.includes(f.room)) c.rooms.push(f.room);
-      m.roomFacts.push({ c: C(f.who), room: f.room });
-    }
-    if (f.kind === 'roomOnly') {
-      if (m.roomOnlyByRoom.has(f.room)) fail(`two roomOnly facts for ${f.room}`);
-      const k = m.roomOnly.length;
-      const cs = f.who.map(C);
-      m.roomOnly.push({ room: f.room, cs }); m.roomOnlyByRoom.set(f.room, k);
-      for (const x of new Set(cs)) cls[x].roomOnlyIn.push(k);
-    }
-    if (f.kind === 'vehicle') {
-      const c = cls[C(f.who)];
-      if (c.vehicles.length && !c.vehicles.includes(f.vehicle)) fail(`${f.who} in two vehicles`);
-      if (!c.vehicles.includes(f.vehicle)) c.vehicles.push(f.vehicle);
+      if (c.vehicles.length && !c.vehicles.includes(v)) fail(`${f.who} in two vehicles`);
+      if (!c.vehicles.includes(v)) c.vehicles.push(v);
       c.relevant = true;
-      m.veh.push({ c: C(f.who), v: f.vehicle }); m.hasVeh = true;
+      m.veh.push({ c: C(f.who), v }); m.hasVeh = true;
+    }
+    if (f.kind === 'shed') { const i = C(f.who); cls[i].relevant = true; if (!m.shedCls.includes(i)) m.shedCls.push(i); }
+    if (f.kind === 'verdict') {
+      if (m.verdict !== null && m.verdict !== f.value) fail('two verdicts disagree');
+      m.verdict = f.value;
     }
   }
 
   // Free = an answer class no fact touches.
-  const touched = (i: number) => cls[i].refs.length > 1 || cls[i].notTenant || cls[i].rooms.length > 0 ||
-    cls[i].vehicles.length > 0 || cls[i].roomOnlyIn.length > 0;
+  const touched = (i: number) => cls[i].refs.length > 1 || cls[i].notTenant || cls[i].vehicles.length > 0 || m.shedCls.includes(i);
   for (const i of m.causeCls) if (!touched(i)) { cls[i].free = true; m.freeCauses++; }
-  for (const i of m.closingCls) if (!touched(i)) { cls[i].free = true; m.freeClosing++; }
+  for (const i of m.roleCls) if (!touched(i)) { cls[i].free = true; m.freeRoles++; }
 
-  // Restrictions (queries). Free classes are checked here directly.
-  const freeAllowed = new Map<number, Set<string>>();
+  // Restrictions (queries). Lease and cause restrictions prune; the rest are leaf checks.
   for (const r of restr) {
     const [kind, name] = splitKey(r.key);
     if (kind === 'lease') {
@@ -178,17 +177,17 @@ export function build(facts: Fact[], restr: Restriction[] = []): Model {
       if (!c.dom) fail('restriction empties a lease line');
       continue;
     }
-    if (kind !== 'cause' && kind !== 'closing') continue; // households: leaf predicate only
-    const ci = kind === 'cause' ? m.causeCls[MOMENTS.indexOf(name)] : m.closingCls[CLOSING_KEYS.indexOf(name)];
-    const c = cls[ci];
-    if (c.free) {
-      if (!freeAllowed.has(ci)) freeAllowed.set(ci, new Set(kind === 'cause' ? CAUSE_VALUES : LEASE));
-      const s = freeAllowed.get(ci)!;
-      if (r.op === 'eq') { const keep = s.has(r.value); s.clear(); if (keep) s.add(r.value); } else s.delete(r.value);
-      if (!s.size) fail('restriction on an unconstrained answer has no value left');
+    if (kind === 'closing' && name === 'notice' && m.verdict !== null) {
+      if ((m.verdict === r.value) !== (r.op === 'eq')) fail('restriction contradicts the verdict');
       continue;
     }
-    c.relevant = true;
+    if (kind !== 'cause') continue;
+    const ci = m.causeCls[MOMENTS.indexOf(name)];
+    const c = cls[ci];
+    if (c.free) {
+      if (r.op === 'eq' && !CAUSE_VALUES.includes(r.value)) fail('bad cause value');
+      continue; // a free cause can take any value; with one restriction it is always satisfiable
+    }
     if (r.value === 'pet' || r.value === 'wear') {
       const b = bit(r.value === 'pet' ? CAT : WEAR);
       c.dom = r.op === 'eq' ? c.dom & b : c.dom & ~b;
@@ -214,17 +213,11 @@ export function build(facts: Fact[], restr: Restriction[] = []): Model {
   return m;
 }
 
-function splitKey(k: string): [string, string] {
-  const i = k.indexOf(':');
-  if (i < 0) throw new Error(`answer key "${k}" needs a "kind:name" form`);
-  return [k.slice(0, i), k.slice(i + 1)];
-}
-
 // ---------------- search ----------------
 
 const BUDGET = Symbol('budget');
 
-type Sol = { lease: number[]; line: Int32Array; cause: (string | null)[]; closing: (string | null)[]; hh: Structure };
+export type Sol = { lease: number[]; line: Int32Array; cause: (string | null)[]; closing: Record<string, string | null>; hh: Structure };
 
 function run(m: Model, onLeaf: (s: Sol) => boolean, budget: number): void {
   const cls = m.cls;
@@ -241,25 +234,6 @@ function run(m: Model, onLeaf: (s: Sol) => boolean, budget: number): void {
     for (const s of c.inj) { const u = used[s][f]; if (u >= 0 && u !== ci) return false; }
     if (c.leaseIdx >= 0) for (const t of m.notTenant) if (t !== ci && A[t] === f) return false;
     if (c.notTenant && f < NR && usedLease[f] >= 0 && usedLease[f] !== ci) return false;
-    for (const r of c.rooms) {
-      for (const rf of m.roomFacts) if (rf.c !== ci && A[rf.c] === f && rf.room !== r) return false;
-      const k = m.roomOnlyByRoom.get(r);
-      if (k !== undefined) {
-        let all = true, hit = false;
-        for (const x of m.roomOnly[k].cs) { const a = x === ci ? f : A[x]; if (a < 0) all = false; else if (a === f) hit = true; }
-        if (all && !hit) return false;
-      }
-    }
-    for (const k of c.roomOnlyIn) {
-      const ro = m.roomOnly[k];
-      let all = true, faces = 0;
-      for (const x of ro.cs) { const a = x === ci ? f : A[x]; if (a < 0) { all = false; break; } faces |= bit(a); }
-      if (all) for (const rf of m.roomFacts) {
-        if (rf.room !== ro.room) continue;
-        const a = rf.c === ci ? f : A[rf.c];
-        if (a >= 0 && !(faces & bit(a))) return false;
-      }
-    }
     for (const v of c.vehicles) for (const vf of m.veh) if (vf.c !== ci && A[vf.c] === f && vf.v !== v) return false;
     for (const x of c.eq) if (A[x] >= 0 && A[x] !== f) return false;
     for (const x of c.ne) if (A[x] === f) return false;
@@ -323,35 +297,42 @@ function extract(m: Model, A: Int32Array): Sol {
   const line = new Int32Array(NP).fill(-1);
   lease.forEach((f, i) => { line[f] = i; });
   const personValue = (f: number) => f === CAT ? 'pet' : f === WEAR ? 'wear' : f === FIRE ? 'guest' : line[f] >= 0 ? LEASE[line[f]] : 'guest';
+  const tenantValue = (f: number) => (f >= 0 && line[f] >= 0 ? LEASE[line[f]] : NOT_TENANT);
   const cause = m.causeCls.map(c => m.cls[c].free ? null : personValue(A[c]));
-  const closing = m.closingCls.map(c => m.cls[c].free ? null : (line[A[c]] >= 0 ? LEASE[line[A[c]]] : '(not a tenant)'));
-  let hh: Structure;
-  if (!m.hasVeh) hh = { groups: [], free: LEASE.map((_, i) => i) };
+  const closing: Record<string, string | null> = {};
+  ROLE_CLOSING.forEach((k, i) => { const c = m.roleCls[i]; closing[k] = m.cls[c].free ? null : tenantValue(A[c]); });
+  closing.notice = m.verdict;
+  if (!m.shedCls.length) closing.shed = null;
   else {
-    const g = new Map<string, Set<number>>();
-    for (const vf of m.veh) {
-      const li = line[A[vf.c]];
-      if (li < 0) continue;
-      if (!g.has(vf.v)) g.set(vf.v, new Set());
-      g.get(vf.v)!.add(li);
-    }
-    const groups = [...g.values()].map(s => [...s].sort((a, b) => a - b));
-    const placed = new Set(groups.flat());
-    hh = { groups, free: LEASE.map((_, i) => i).filter(i => !placed.has(i)) };
+    const ls = new Set<number>(); let outsider = false;
+    for (const c of m.shedCls) { const l = line[A[c]]; if (l >= 0) ls.add(l); else outsider = true; }
+    closing.shed = [...[...ls].sort((a, b) => a - b).map(i => LEASE[i]), ...(outsider ? [NOT_TENANT] : [])].join(' + ');
   }
-  return { lease, line, cause, closing, hh };
+  const vehOf = new Map<number, string>();
+  for (const vf of m.veh) if (A[vf.c] >= 0) vehOf.set(A[vf.c], vf.v);
+  const g = new Map<string, number[]>();
+  const stay: number[] = [], free: number[] = [];
+  lease.forEach((f, i) => {
+    const v = vehOf.get(f);
+    if (v === undefined) free.push(i);
+    else if (v === NO_VEHICLE) stay.push(i);
+    else { if (!g.has(v)) g.set(v, []); g.get(v)!.push(i); }
+  });
+  return { lease, line, cause, closing, hh: { groups: [...g.values()], stay, free } };
 }
 
 // ---------------- households ----------------
+// groups: tenants leaving in one vehicle (fixed blocks, all different).
+// stay:   tenants whose sticker is on no box: in no vehicle block.
+// free:   tenants with no known vehicle: may join a vehicle block or not.
 
-export type Structure = { groups: number[][]; free: number[] };
+export type Structure = { groups: number[][]; stay: number[]; free: number[] };
 
 export const groupStr = (lines: number[]) => [...lines].sort((a, b) => a - b).map(i => LEASE[i]).join(' + ');
 const parseGroup = (s: string) => s.split(' + ').map(x => LEASE.indexOf(x));
 
 const BELL: bigint[] = [1n];
 {
-  // Bell triangle
   let row = [1n];
   for (let n = 1; n <= 14; n++) {
     const nr = [row[row.length - 1]];
@@ -362,42 +343,55 @@ const BELL: bigint[] = [1n];
 function binom(n: number, k: number): bigint { let r = 1n; for (let i = 0; i < k; i++) r = r * BigInt(n - i) / BigInt(i + 1); return r; }
 
 export function countPartitions(st: Structure): bigint {
-  const u = st.free.length, V = BigInt(st.groups.length);
-  let s = 0n;
-  for (let k = 0; k <= u; k++) s += binom(u, k) * V ** BigInt(u - k) * BELL[k];
-  return s;
+  const u = st.free.length, g = BigInt(st.groups.length), s = st.stay.length;
+  let r = 0n;
+  for (let k = 0; k <= u; k++) r += binom(u, k) * g ** BigInt(u - k) * BELL[s + k];
+  return r;
 }
 
 function enumPartitions(st: Structure, cb: (blocks: number[][]) => void): void {
   const blocks = st.groups.map(g => [...g]);
-  const rec = (i: number) => {
-    if (i === st.free.length) { cb(blocks); return; }
-    const x = st.free[i];
-    for (const b of blocks) { b.push(x); rec(i + 1); b.pop(); }
-    blocks.push([x]); rec(i + 1); blocks.pop();
+  const pool: number[] = [...st.stay];
+  const partitionPool = () => {
+    const pb: number[][] = [];
+    const rec = (j: number) => {
+      if (j === pool.length) { cb([...blocks, ...pb]); return; }
+      for (const b of pb) { b.push(pool[j]); rec(j + 1); b.pop(); }
+      pb.push([pool[j]]); rec(j + 1); pb.pop();
+    };
+    rec(0);
   };
-  rec(0);
+  const placeFree = (i: number) => {
+    if (i === st.free.length) { partitionPool(); return; }
+    const x = st.free[i];
+    for (const b of blocks) { b.push(x); placeFree(i + 1); b.pop(); }
+    pool.push(x); placeFree(i + 1); pool.pop();
+  };
+  placeFree(0);
 }
 const partitionStr = (blocks: number[][]) => blocks.map(groupStr).sort().join(' | ');
 
 function canBe(st: Structure, L: number, S: number[]): boolean {
   if (!S.includes(L)) return false;
-  const free = new Set(st.free);
+  const free = new Set(st.free), stay = new Set(st.stay);
   const g = st.groups.find(x => x.includes(L));
   if (g) return g.every(x => S.includes(x)) && S.every(x => g.includes(x) || free.has(x));
-  const rest = S.filter(x => x !== L);
-  if (rest.every(x => free.has(x))) return true;
-  return st.groups.some(G => G.every(x => rest.includes(x)) && rest.every(x => G.includes(x) || free.has(x)));
+  if (S.every(x => free.has(x) || stay.has(x))) return true; // a block of its own
+  if (free.has(L)) return st.groups.some(G => G.every(x => S.includes(x)) && S.every(x => G.includes(x) || free.has(x)));
+  return false;
 }
 
 export function examples(st: Structure, L: number, k: number): string[] {
   const out: string[] = [];
+  const push = (b: number[]) => { const s = groupStr(b); if (!out.includes(s)) out.push(s); };
+  const free = st.free.filter(x => x !== L), stay = st.stay.filter(x => x !== L);
   const g = st.groups.find(x => x.includes(L));
-  const others = st.free.filter(x => x !== L);
-  const base = g ? [g] : [[L], ...st.groups.map(G => [...G, L])];
-  for (const b of base) {
-    out.push(groupStr(b));
-    for (const x of others) { if (out.length >= k) break; out.push(groupStr([...b, x])); }
+  const bases: [number[], number[]][] = g ? [[g, free]]
+    : st.stay.includes(L) ? [[[L], [...free, ...stay]]]
+    : [[[L], [...free, ...stay]], ...st.groups.map(G => [[...G, L], free] as [number[], number[]])];
+  for (const [b, extra] of bases) {
+    push(b);
+    for (const x of extra) { if (out.length >= k) break; push([...b, x]); }
     if (out.length >= k) break;
   }
   return out.slice(0, k);
@@ -411,24 +405,26 @@ function partitionAllowed(st: Structure, P: number[][]): boolean {
   const blockOf = new Int32Array(NL).fill(-1);
   P.forEach((b, i) => b.forEach(x => { blockOf[x] = i; }));
   if (blockOf.some(x => x < 0)) return false;
+  const free = new Set(st.free);
   const seen = new Set<number>();
   for (const G of st.groups) {
     const b = blockOf[G[0]];
     if (!G.every(x => blockOf[x] === b) || seen.has(b)) return false;
+    if (!P[b].every(x => G.includes(x) || free.has(x))) return false;
     seen.add(b);
   }
-  return true;
+  return st.stay.every(x => !seen.has(blockOf[x]));
 }
 
 // ---------------- queries ----------------
 
-function restrOK(m: Model, s: Sol, restr: Restriction[]): boolean {
+function restrOK(s: Sol, restr: Restriction[]): boolean {
   for (const r of restr) {
     const [kind, name] = splitKey(r.key);
     let ok: boolean;
     if (kind === 'lease') ok = PERSONS[s.lease[LEASE.indexOf(name)]] === r.value;
     else if (kind === 'cause') { const v = s.cause[MOMENTS.indexOf(name)]; if (v === null) continue; ok = v === r.value; }
-    else if (kind === 'closing') { const v = s.closing[CLOSING_KEYS.indexOf(name)]; if (v === null) continue; ok = v === r.value; }
+    else if (kind === 'closing') { const v = s.closing[name]; if (v === null) continue; ok = v === r.value; }
     else if (kind === 'household') {
       const L = LEASE.indexOf(name), S = parseGroup(r.value);
       if (r.op === 'eq') { if (!canBe(s.hh, L, S)) return false; continue; }
@@ -442,16 +438,47 @@ function restrOK(m: Model, s: Sol, restr: Restriction[]): boolean {
 }
 
 // true / false, or 'unknown' if the node budget ran out.
-// Restriction keys: lease:<line>, cause:<moment>, closing:<lessor|admitter>,
+// Restriction keys: lease:<line>, cause:<moment>, closing:<lessor|admitter|notice|shed>,
 // household:<line> (value = "A + B" group), households:all (value = "A + B | C").
 export function exists(facts: Fact[], restr: Restriction[], capture?: (s: Sol) => void, budget = 2_000_000): boolean | 'unknown' {
   const m = build(facts, restr);
   if (m.unsat) return false;
   let found = false;
   try {
-    run(m, s => { if (!restrOK(m, s, restr)) return false; capture?.(s); found = true; return true; }, budget);
+    run(m, s => { if (!restrOK(s, restr)) return false; capture?.(s); found = true; return true; }, budget);
   } catch (e) { if (e === BUDGET) return 'unknown'; throw e; }
   return found;
+}
+
+// Is `key` forced to `value` under these facts? ('unknown' if the budget ran out)
+export function isForced(facts: Fact[], key: string, value: string): boolean | 'unknown' {
+  const r = exists(facts, [{ key, op: 'ne', value }], undefined, 500_000);
+  return r === 'unknown' ? r : !r;
+}
+
+export const answerKeys = (): string[] => [
+  ...LEASE.map(l => 'lease:' + l), ...MOMENTS.map(x => 'cause:' + x),
+  ...LEASE.map(l => 'household:' + l), ...CLOSING_KEYS.map(k => 'closing:' + k),
+];
+
+function witnessValue(s: Sol, key: string): string | null {
+  const [kind, name] = splitKey(key);
+  if (kind === 'lease') return PERSONS[s.lease[LEASE.indexOf(name)]];
+  if (kind === 'cause') return s.cause[MOMENTS.indexOf(name)];
+  if (kind === 'closing') return s.closing[name];
+  return examples(s.hh, LEASE.indexOf(name), 1)[0];
+}
+
+// Which answers are forced, and to what. null if the facts are inconsistent.
+export function forcedMap(facts: Fact[]): Map<string, string> | null {
+  const box: { s: Sol | null } = { s: null };
+  if (exists(facts, [], s => { box.s = s; }) !== true || !box.s) return null;
+  const out = new Map<string, string>();
+  for (const key of answerKeys()) {
+    const v = witnessValue(box.s, key);
+    if (v !== null && isForced(facts, key, v) === true) out.set(key, v);
+  }
+  return out;
 }
 
 // ---------------- full analysis ----------------
@@ -461,12 +488,7 @@ export type Analysis = {
   domains: Map<string, Set<string>>; // value '~...' = a description standing for many values
 };
 
-export const answerKeys = (): string[] => [
-  ...LEASE.map(l => 'lease:' + l), ...MOMENTS.map(x => 'cause:' + x),
-  ...LEASE.map(l => 'household:' + l), ...CLOSING_KEYS.map(k => 'closing:' + k),
-];
-
-const LAMBDA_CAP = 3000;     // lease assignments enumerated before falling back to queries
+const LAMBDA_CAP = 20000;    // lease assignments enumerated before falling back to queries
 const ENUM_CAP = 5000;       // household partitions enumerated per lease assignment
 const DOMAIN_CAP = 40;
 
@@ -475,7 +497,8 @@ export function analyse(facts: Fact[]): Analysis {
   const domains = new Map<string, Set<string>>(answerKeys().map(k => [k, new Set<string>()]));
   const res: Analysis = { count: 0n, capped: false, approx: false, unsat: m.unsat, domains };
   if (m.unsat) return res;
-  const freeFactor = 15n ** BigInt(m.freeCauses) * 12n ** BigInt(m.freeClosing);
+  const freeFactor = 15n ** BigInt(m.freeCauses) * 12n ** BigInt(m.freeRoles) *
+    (m.verdict === null ? 2n : 1n) * (m.shedCls.length ? 1n : PAIRS);
   const addD = (k: string, v: string) => {
     const d = domains.get(k)!;
     if (d.size < DOMAIN_CAP) d.add(v); else d.add('~(more)');
@@ -487,7 +510,7 @@ export function analyse(facts: Fact[]): Analysis {
     for (const { s, structs } of bucket.values()) {
       s.lease.forEach((f, i) => addD('lease:' + LEASE[i], PERSONS[f]));
       s.cause.forEach((v, i) => { if (v !== null) addD('cause:' + MOMENTS[i], v); });
-      s.closing.forEach((v, i) => { if (v !== null) addD('closing:' + CLOSING_KEYS[i], v); });
+      for (const k of CLOSING_KEYS) { const v = s.closing[k]; if (v !== null) addD('closing:' + k, v); }
       const sts = [...structs.values()];
       const counts = sts.map(countPartitions);
       let c: bigint;
@@ -505,7 +528,7 @@ export function analyse(facts: Fact[]): Analysis {
         if (sts.length > 1) res.approx = true;
         for (const st of sts) for (let L = 0; L < NL; L++) {
           const g = st.groups.find(x => x.includes(L));
-          addD('household:' + LEASE[L], g ? `~${groupStr(g)} (+ any of the ${st.free.length} unplaced tenants)` : '~unplaced: any household');
+          addD('household:' + LEASE[L], g ? `~${groupStr(g)} (+ any of the ${st.free.length} unplaced tenants)` : '~unplaced: many households');
         }
       }
       res.count += c * freeFactor;
@@ -520,7 +543,7 @@ export function analyse(facts: Fact[]): Analysis {
         flush(); curKey = key;
         if (++lambdas > LAMBDA_CAP) { res.capped = true; bucket = new Map(); return true; }
       }
-      const sig = [...s.cause, '|', ...s.closing].join(';');
+      const sig = [...s.cause, '|', ...CLOSING_KEYS.map(k => s.closing[k])].join(';');
       if (!bucket.has(sig)) bucket.set(sig, { s, structs: new Map() });
       bucket.get(sig)!.structs.set(JSON.stringify(s.hh), s.hh);
       return false;
@@ -528,16 +551,20 @@ export function analyse(facts: Fact[]): Analysis {
   } catch (e) { if (e === BUDGET) res.capped = true; else throw e; }
   flush();
 
-  if (res.count > 0n) {
-    m.causeCls.forEach((c, i) => { if (m.cls[c].free) CAUSE_VALUES.forEach(v => domains.get('cause:' + MOMENTS[i])!.add(v)); });
-    m.closingCls.forEach((c, i) => { if (m.cls[c].free) LEASE.forEach(v => domains.get('closing:' + CLOSING_KEYS[i])!.add(v)); });
-  }
-  if (res.capped) queryDomains(facts, domains);
+  if (res.count > 0n) fillFree(m, domains);
+  if (res.capped) queryDomains(facts, m, domains);
   return res;
 }
 
+function fillFree(m: Model, domains: Map<string, Set<string>>): void {
+  m.causeCls.forEach((c, i) => { if (m.cls[c].free) CAUSE_VALUES.forEach(v => domains.get('cause:' + MOMENTS[i])!.add(v)); });
+  m.roleCls.forEach((c, i) => { if (m.cls[c].free) LEASE.forEach(v => domains.get('closing:' + ROLE_CLOSING[i])!.add(v)); });
+  if (m.verdict === null) VERDICTS.forEach(v => domains.get('closing:notice')!.add(v));
+  if (!m.shedCls.length) domains.get('closing:shed')!.add('~any two tenants');
+}
+
 // Exact per-value domains by existence queries (used when enumeration is capped).
-function queryDomains(facts: Fact[], domains: Map<string, Set<string>>): void {
+function queryDomains(facts: Fact[], m: Model, domains: Map<string, Set<string>>): void {
   const tryVals = (key: string, vals: string[]) => {
     const d = domains.get(key)!; d.clear();
     for (const v of vals) {
@@ -546,23 +573,22 @@ function queryDomains(facts: Fact[], domains: Map<string, Set<string>>): void {
     }
   };
   for (const l of LEASE) tryVals('lease:' + l, RESIDENTS);
-  for (const x of MOMENTS) tryVals('cause:' + x, CAUSE_VALUES);
-  for (const k of CLOSING_KEYS) tryVals('closing:' + k, LEASE);
-  for (let L = 0; L < NL; L++) {
-    const key = 'household:' + LEASE[L], d = domains.get(key)!; d.clear();
-    let first = '';
-    exists(facts, [], s => { first = examples(s.hh, L, 1)[0]; });
-    if (!first) continue;
-    d.add(first);
+  MOMENTS.forEach((x, i) => { if (!m.cls[m.causeCls[i]].free) tryVals('cause:' + x, CAUSE_VALUES); });
+  ROLE_CLOSING.forEach((k, i) => { if (!m.cls[m.roleCls[i]].free) tryVals('closing:' + k, [...LEASE, NOT_TENANT]); });
+  const witnessAlt = (key: string, first: string | null) => {
+    const d = domains.get(key)!;
+    if (first === null) return;
+    d.clear(); d.add(first);
     exists(facts, [{ key, op: 'ne', value: first }], s => {
-      const alt = examples(s.hh, L, 3).find(e => e !== first);
-      if (alt) { d.add(alt); d.add('~(and possibly more)'); }
+      const [kind, name] = splitKey(key);
+      const alt = kind === 'household' ? examples(s.hh, LEASE.indexOf(name), 3).find(e => e !== first) : s.closing[name];
+      if (alt && alt !== first) { d.add(alt); d.add('~(and possibly more)'); }
     }, 200_000);
-  }
-}
-
-// Is `key` forced to `value` under these facts? ('unknown' if the budget ran out)
-export function isForced(facts: Fact[], key: string, value: string): boolean | 'unknown' {
-  const r = exists(facts, [{ key, op: 'ne', value }], undefined, 500_000);
-  return r === 'unknown' ? r : !r;
+  };
+  let w: Sol | null = null;
+  exists(facts, [], s => { w = s; });
+  if (!w) return;
+  const w0: Sol = w;
+  if (m.shedCls.length) witnessAlt('closing:shed', w0.closing.shed);
+  for (let L = 0; L < NL; L++) witnessAlt('household:' + LEASE[L], examples(w0.hh, L, 1)[0]);
 }
