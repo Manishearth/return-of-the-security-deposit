@@ -1,12 +1,12 @@
 import { GUEST, type Figure, type Moment, type Prop, type Vec3 } from "./types";
 import {
   CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, S2, SAWDUST, SKIN, STEEL, WOOD,
-  b, chain, chair, fig, houseFixtures, pergola, roofAt, toward, vantages,
+  b, chain, chair, fig, houseFixtures, pergola, roofAt, sticker, toward, vantages,
 } from "./house";
 
 // Chapter 5 of docs/design.md (draft 6), the big night, week 7: moments 10,
-// 11 and 12, grey-boxed in the shared house. Each shows its "Facts" list and
-// nothing else. Moment 10a (the shed door) is not staged here.
+// 10a, 11 and 12, grey-boxed in the shared house. Each shows its "Facts" list
+// and nothing else.
 //
 // Sightlines, by design:
 // - 10: the arch, the kneeling builder, the slip and the sketchbook are on the
@@ -74,12 +74,8 @@ const arm = (id: string, from: Vec3, to: Vec3, color: string, n = 6): Prop[] => 
 /** Something flat held up facing the way `heading` points (its lettered side, with `oneSide`, towards there). */
 const facingTurn = (heading: number): number => heading + 180;
 
-/**
- * A figure wearing someone else's clothes: the garment colours to draw it in.
- * Figure has no colour field yet (see the report); the viewer ignores this
- * until it does, and the dress cues carry the shape of the swap meanwhile.
- */
-const wearing = (f: Figure, color: string, accent?: string): Figure => Object.assign(f, accent ? { color, accent } : { color });
+/** A figure wearing someone else's clothes: the garment colours to draw it in (the dress cues carry the shape). */
+const wearing = (f: Figure, color: string, accent?: string): Figure => ({ ...f, color, ...(accent ? { accent } : {}) });
 
 /** `n` cubes along a curve from `a` to `c` that bows up by `lift`, growing from `s0` to `s1`. */
 function arc(id: string, a: Vec3, c: Vec3, lift: number, n: number, s0: number, s1: number, colors: string[]): Prop[] {
@@ -138,7 +134,8 @@ function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
 
 interface GardenState {
   pergola: "lit" | "ablaze" | "burnt";
-  shed: "shut" | "off";
+  /** In its frame; lifted out of it (10a: the door itself is placed by the moment); lying on the grass. */
+  shed: "shut" | "held" | "off";
   fence: "whole" | "flat";
 }
 
@@ -166,10 +163,8 @@ function gardenThen(g: GardenState): Prop[] {
   if (g.shed === "shut") {
     out.push(b("shed-door", [-3.2, 0, -9.63], [-2.4, 2.08, -9.57], "#6f5a3e", { solid: true }));
   } else {
-    out.push(
-      b("shed-door", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e"),
-      b("shed-hinge", [-3.24, 1.6, -9.62], [-3.18, 1.72, -9.56], "#6a6a6a"),
-    );
+    if (g.shed === "off") out.push(b("shed-door", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e"));
+    out.push(b("shed-hinge", [-3.24, 1.6, -9.62], [-3.18, 1.72, -9.56], "#6a6a6a"));
   }
   if (g.fence === "whole") {
     out.push(b("side-fence-mid", [9.45, 0, -9], [9.55, 1.8, -7], FENCE, { solid: true }));
@@ -325,6 +320,87 @@ export const m10: Moment = {
     b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
   ],
   lamps: [[4.0, 2.2, -7.5], [-1.25, 1.7, -10.8], [3.8, 1.8, -5.8]],
+};
+
+// ---------------------------------------------------------------- 10a. Shed door off its hinges
+
+const SHED_DOORWAY: Vec3 = [-2.8, 0, -9.6];
+const REMI10A: Vec3 = [-1.75, 0, -8.35];
+const REMI10A_H = toward(REMI10A, SHED_DOORWAY);
+const KEMI10A: Vec3 = [-3.3, 0, -9.05];
+const FITZ10A: Vec3 = [-2.15, 0, -9.1];
+const HANNE10A = near(REMI10A, REMI10A_H, [-0.45, 0, 0.12]);
+const HANNE10A_H = toward(HANNE10A, KEMI10A);
+/** Where Remi holds the door: in front of him, its width across his arms, a hand's breadth off the grass. */
+const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.16, 0]);
+
+/** Remi, arms out wide, the shed door held clear of its frame; Hanne's hand on his shoulder. */
+const doorHeld = (): Prop[] => {
+  const h = REMI10A_H;
+  return [
+    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true }),
+    ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.36, -0.2]), near(REMI10A, h, [0.38, 1.1, -0.42]), PINK, 5),
+    ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.36, 0.2]), near(REMI10A, h, [0.38, 1.1, 0.42]), PINK, 5),
+    ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [0.0, 1.4, 0.2]), SKY, 5),
+  ];
+};
+
+/** Inside the shed, seen through the empty doorway: the kiln, the potter's wheel (chilli sticker), a shelf of dice. */
+const shedInside = (): Prop[] => {
+  const dice = ["#f4f1e8", RED, "#2b6cb0", GREEN, MUSTARD, INK, "#f4f1e8", RED];
+  return [
+    // The kiln in the back west corner: a squat box on legs, lid and a flue.
+    b("kiln-body", [-3.45, 0.18, -11.55], [-2.85, 0.92, -10.95], "#7c7670", { solid: true }),
+    ...[[-3.42, -11.52], [-2.88, -11.52], [-3.42, -10.98], [-2.88, -10.98]].map(([x, z], i) => b(`kiln-leg-${i}`, [x, 0, z], [x + 0.03, 0.18, z + 0.03], STEEL)),
+    b("kiln-lid", [-3.47, 0.92, -11.57], [-2.83, 0.98, -10.93], "#5e5954"),
+    b("kiln-flue", [-3.2, 0.98, -11.3], [-3.1, 1.2, -11.2], STEEL),
+    b("kiln-dial", [-3.2, 0.62, -10.95], [-3.1, 0.72, -10.93], INK),
+    // The potter's wheel in the middle of the floor, the sticker on the front of its body.
+    at("wheel-body", [-2.8, 0.22, -10.3], [0.42, 0.44, 0.42], "#cfcac0", { solid: true }),
+    sticker("wheel-sticker", [-2.8, 0.26, -10.085], "chilli", "z", 0.13),
+    b("wheel-tray", [-3.06, 0.44, -10.56], [-2.54, 0.5, -10.04], "#a9a49a"),
+    b("wheel-head", [-2.94, 0.5, -10.44], [-2.66, 0.53, -10.16], STEEL),
+    b("wheel-clay", [-2.86, 0.53, -10.36], [-2.74, 0.66, -10.24], CLAY),
+    b("wheel-stool", [-2.3, 0, -10.44], [-2.06, 0.42, -10.16], WOOD),
+    // The shelf of dice on the back wall.
+    ...[0.95, 1.35].flatMap((y, k) => [
+      b(`dice-shelf-${k}`, [-2.75, y - 0.03, -11.58], [-1.85, y, -11.36], WOOD, { solid: true }),
+      ...dice.map((c, i) => b(`die-${k}-${i}`, [-2.7 + i * 0.105, y, -11.5], [-2.64 + i * 0.105, y + 0.06, -11.44], c)),
+    ]),
+    b("dice-shelf-bracket-w", [-2.72, 0.8, -11.58], [-2.69, 1.35, -11.5], STEEL),
+    b("dice-shelf-bracket-e", [-1.91, 0.8, -11.58], [-1.88, 1.35, -11.5], STEEL),
+  ];
+};
+
+export const m10a: Moment = {
+  id: "m10a",
+  item: "Shed door off its hinges",
+  cause: "remi",
+  outside: "night",
+  rooms: HOUSE_HATCH,
+  vantages: vantages([
+    ["yard", [-2.7, 1.6, -6.3], [-2.5, 1.1, -9.2]],
+    ["doorway", [-2.8, 1.6, -7.0], [-2.75, 0.8, -11.0]],
+    ["west", [-4.3, 1.6, -7.8], [-2.5, 1.2, -9.0]],
+    ["east", [-0.6, 1.6, -9.1], [-1.75, 1.35, -8.35]],
+    ["lawn", [-1.0, 1.6, -6.6], [-2.2, 1.2, -8.8]],
+  ]),
+  start: "yard",
+  figures: [
+    fig("pink", REMI10A, REMI10A_H),
+    fig("sky", HANNE10A, HANNE10A_H),
+    wearing(fig("stripes", KEMI10A, toward(KEMI10A, DOOR10A), { dress: ["puff", "cloak", "clay"] }), OLIVE),
+    wearing(fig("olive", FITZ10A, toward(FITZ10A, DOOR10A), { dress: ["long", "stripes"] }), INK, CREAM),
+  ],
+  props: [
+    ...houseFixtures({ garden: false, hatch: true }),
+    ...gardenThen({ pergola: "lit", shed: "held", fence: "whole" }),
+    ...arch("arch", ARCH10, 0, { carved: true }),
+    b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
+    ...doorHeld(),
+    ...shedInside(),
+  ],
+  lamps: [[-2.3, 2.0, -10.7], [-1.6, 2.2, -7.6], [4.0, 2.2, -7.5]],
 };
 
 // ---------------------------------------------------------------- 11. Side fence flattened
@@ -716,4 +792,4 @@ export const m12: Moment = {
 };
 
 /** Chapter 5 as staged here, in checklist order (10a is not among them). */
-export const chapter5: Moment[] = [m10, m11, m12];
+export const chapter5: Moment[] = [m10, m10a, m11, m12];

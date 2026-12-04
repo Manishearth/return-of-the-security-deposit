@@ -4,7 +4,7 @@ import {
   b, chain, chair, fig, houseFixtures, post, sticker, toward, tread, vantages,
 } from "./house";
 import { LETTER, present } from "./present";
-import { m10, m11, m12 } from "./chapter5";
+import { m10, m10a, m11, m12 } from "./chapter5";
 import { m13, m14 } from "./chapter6";
 
 // docs/design.md (draft 6), grey-boxed. Chapters 1 to 4 (moments 1, 2, G1,
@@ -946,9 +946,7 @@ export const deposit: Game = {
     { id: "c2", date: "26 Apr 2024", items: [g1, g2] },
     { id: "c3", date: "1 May 2024", items: [m3, m4, m5] },
     { id: "c4", date: "7 to 21 May 2024", items: [m6, m7, m8, m9] },
-    // PLACEHOLDER: 10a has no moment yet (chapter5.ts does not stage it). Until it does, it is listed but
-    // sealed, chapter 5 cannot be assessed on the form, and the file cannot be completed.
-    { id: "c5", date: "28 May 2024", items: [m10, { id: "m10a", item: "Shed door off its hinges", cause: "remi" }, m11, m12] },
+    { id: "c5", date: "28 May 2024", items: [m10, m10a, m11, m12] },
     { id: "c6", date: "15 Jun 2024", items: [m13] },
     { id: "ep", date: "17 Jun 2024", epilogue: true, items: [m14] },
   ],
