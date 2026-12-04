@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { drawCutout, figureCards } from "../art/cutout";
+import { drawCutout } from "../art/cutout";
 import { drawSticker } from "../art/stickers";
 import {
   EYE_HEIGHT,
@@ -15,9 +15,12 @@ import {
   type Vantage,
   type Vec3,
 } from "../game/types";
+import { CardBuilder, Kit } from "./card";
+import { buildFigure } from "./figures";
+import { lookFor, readSwitches, type Look, type Quality } from "./looks";
+import { CardPass } from "./post";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
-const CARD = 0.025; // cutout thickness, metres
 const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
 const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
@@ -86,7 +89,11 @@ interface Built {
   damage: Map<Id, THREE.Mesh[]>;
   tags: Map<Id, THREE.Mesh>;
   lights: THREE.Light[];
+  /** Built in the card look (its materials, layers and dressing). */
+  card: boolean;
 }
+
+const QUALITIES: Quality[] = ["low", "med", "high"];
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
@@ -164,8 +171,39 @@ export class SceneViewer {
   frozen = false;
   /** Frame time, smoothed, in milliseconds (for checking performance). */
   frameMs = 0;
+  /** Time between shown frames, smoothed, in milliseconds (what the quality level is chosen from). */
+  intervalMs = 0;
+  /** The look's switches, from the URL: `?look=plain|card`, `?line=0`, `?rim=0`, `?q=low|med|high`. */
+  readonly switches = readSwitches();
+  /** Quality level of the card look (chosen from measured frame time unless `?q=` forces it). */
+  quality: Quality;
+  private kit: Kit | null = null;
+  private pass: CardPass | null = null;
+  private look: Look | null = null;
+  private slow = 0;
+  private settle = 0;
 
   constructor(private host: HTMLElement) {
+    this.quality = this.switches.quality ?? (matchMedia("(any-pointer: coarse)").matches ? "med" : "high");
+    if (this.switches.look === "card") {
+      this.kit = new Kit();
+      this.pass = new CardPass();
+      this.pass.uniforms.uLine.value = this.switches.line ? 1 : 0;
+      this.raycaster.layers.enable(1);
+      this.target.layers.set(1);
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.sun.shadow.mapSize.set(2048, 2048);
+      this.sun.shadow.bias = -0.0004;
+      this.sun.shadow.normalBias = 0.03;
+      const c = this.sun.shadow.camera;
+      c.left = c.bottom = -24;
+      c.right = c.top = 24;
+      c.near = 1;
+      c.far = 90;
+      this.sun.target.position.set(4, 0, 2);
+      this.world.add(this.sun.target);
+    }
     this.sun.position.set(3, 6, 2);
     this.target.rotation.x = -Math.PI / 2;
     this.target.renderOrder = 11;
@@ -173,7 +211,7 @@ export class SceneViewer {
     this.world.add(this.hemi, this.sun, this.content, this.markers, this.target);
     this.camera.rotation.order = "YXZ";
 
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.pixelRatio());
     const canvas = this.renderer.domElement;
     canvas.style.touchAction = "none";
     canvas.style.display = "block";
@@ -230,12 +268,16 @@ export class SceneViewer {
     this.built = built;
     this.ways = built.ways;
     this.content.add(built.group);
-    this.world.background = new THREE.Color(OUTSIDE[scene.outside ?? "none"]);
-    const grey = scene.outside === "grey";
-    this.hemi.color.set(grey ? "#eef0f2" : "#fff7ea");
-    this.hemi.groundColor.set(grey ? "#a8a59e" : "#b8ab99");
-    this.hemi.intensity = grey ? 2.3 : 2.4;
-    this.sun.intensity = grey ? 0.45 : 1.1;
+    if (this.kit) {
+      this.applyLook(lookFor(scene));
+    } else {
+      this.world.background = new THREE.Color(OUTSIDE[scene.outside ?? "none"]);
+      const grey = scene.outside === "grey";
+      this.hemi.color.set(grey ? "#eef0f2" : "#fff7ea");
+      this.hemi.groundColor.set(grey ? "#a8a59e" : "#b8ab99");
+      this.hemi.intensity = grey ? 2.3 : 2.4;
+      this.sun.intensity = grey ? 0.45 : 1.1;
+    }
     this.rattles.clear();
     this.inReach.clear();
     this.setAimed(null);
@@ -267,6 +309,7 @@ export class SceneViewer {
   // ---------------------------------------------------------------- building
 
   private material(color: string): THREE.MeshLambertMaterial {
+    if (this.kit) return this.kit.mat({ color });
     let m = this.materials.get(color);
     if (!m) {
       m = new THREE.MeshLambertMaterial({ color });
@@ -276,6 +319,7 @@ export class SceneViewer {
   }
 
   private build(scene: Scene, faces: Face[]): Built {
+    if (this.kit) return this.buildCard(scene, faces, this.kit);
     const group = new THREE.Group();
     const damage = new Map<Id, THREE.Mesh[]>();
     const tags = new Map<Id, THREE.Mesh>();
@@ -302,14 +346,131 @@ export class SceneViewer {
       group.add(l);
       lights.push(l);
     }
-    return { group, ways: new Walkways(scene), damage, tags, lights };
+    return { group, ways: new Walkways(scene), damage, tags, lights, card: false };
+  }
+
+  /**
+   * The same scene as a painted card model: rooms with their trim, roofs and
+   * surroundings, plain fixtures merged per material (fewer draw calls), and
+   * figures on the layer the ink pass leaves alone. Taps hit what they always
+   * hit: walls, floors (userData.floor), walkable tops (userData.walk),
+   * figures and damage; decoration takes no taps.
+   */
+  private buildCard(scene: Scene, faces: Face[], kit: Kit): Built {
+    const look = lookFor(scene);
+    const card = new CardBuilder(kit, scene, look, this.quality);
+    const group = new THREE.Group();
+    const damage = new Map<Id, THREE.Mesh[]>();
+    const tags = new Map<Id, THREE.Mesh>();
+    for (const room of scene.rooms) card.room(room);
+    for (const prop of scene.props) {
+      const mesh = this.buildProp(prop, faces, card);
+      card.under(prop);
+      if (card.absorb(mesh, prop)) continue;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      if (prop.damage) {
+        if (!damage.has(prop.damage)) damage.set(prop.damage, []);
+        damage.get(prop.damage)!.push(mesh);
+        mesh.userData.base = mesh.position.clone();
+        if (prop.tag) tags.set(prop.damage, mesh);
+      }
+    }
+    const figureMaterial = kit.figure(this.switches.rim);
+    for (const figure of scene.figures) {
+      const face = faces.find((f) => f.id === figure.face);
+      if (!face) throw new Error(`Unknown face "${figure.face}"`);
+      const g = buildFigure(figure, face, figureMaterial);
+      g.traverse((o) => o.layers.set(1));
+      card.figure(g);
+      group.add(g);
+    }
+    const lights: THREE.Light[] = [];
+    for (const at of scene.lamps ?? []) {
+      const l = new THREE.PointLight("#fff4dc", 1.6, 3.5, 1.2);
+      l.position.set(...at);
+      group.add(l);
+      lights.push(l);
+    }
+    const done = card.finish();
+    group.add(...done.meshes);
+    for (const l of done.lights) {
+      group.add(l);
+      lights.push(l);
+    }
+    return { group, ways: new Walkways(scene), damage, tags, lights, card: true };
+  }
+
+  /** Light, sky and grade for a scene in the card look. */
+  private applyLook(look: Look): void {
+    const kit = this.kit!;
+    this.look = look;
+    this.world.background = null;
+    this.hemi.color.set(look.hemi.sky);
+    this.hemi.groundColor.set(look.hemi.ground);
+    this.hemi.intensity = look.hemi.intensity;
+    this.sun.color.set(look.sun.color);
+    this.sun.intensity = look.sun.intensity;
+    const from = new THREE.Vector3(...look.sun.from).normalize().multiplyScalar(40);
+    this.sun.position.set(4 + from.x, from.y, 2 + from.z);
+    kit.u.lit.value = look.lit;
+    kit.u.indoorAmb.value.set(...look.indoor);
+    kit.u.outdoorAmb.value.set(...look.outdoor);
+    kit.u.figTint.value.set(...look.figures);
+    kit.u.shade.value = look.weather === "night" || look.weather === "fire" ? 0.7 : 1;
+    const pass = this.pass!;
+    pass.uniforms.uSat.value = look.grade.saturation;
+    pass.uniforms.uTint.value.set(look.grade.tint);
+    pass.uniforms.uLift.value = look.grade.lift;
+    this.applyQuality();
+  }
+
+  /** Shadows and resolution for the current quality level. */
+  private applyQuality(): void {
+    if (!this.kit) return;
+    const look = this.look;
+    const shadows = this.quality === "high" && !!look && look.sun.intensity > 0.6;
+    if (this.renderer.shadowMap.enabled !== shadows) {
+      this.renderer.shadowMap.enabled = shadows;
+      for (const m of this.kit.all()) m.needsUpdate = true;
+      this.built?.group.traverse((o) => {
+        if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true;
+      });
+    }
+    this.sun.castShadow = shadows;
+    this.kit.u.indoorSun.value = shadows ? 1 : 0;
+    this.renderer.shadowMap.needsUpdate = shadows;
+    this.resize();
+  }
+
+  private pixelRatio(): number {
+    const cap = this.kit && this.quality === "low" ? 1.5 : 2;
+    return Math.min(window.devicePixelRatio, cap);
+  }
+
+  /** Drop a quality level when frames come too slowly for a while (never raised again on its own). */
+  private watchFrameRate(dt: number): void {
+    if (!this.kit || this.switches.quality) return;
+    this.intervalMs += (dt * 1000 - this.intervalMs) * 0.05;
+    if (this.settle > 0) {
+      this.settle--;
+      return;
+    }
+    this.slow = this.intervalMs > 21 ? this.slow + 1 : 0;
+    const i = QUALITIES.indexOf(this.quality);
+    if (this.slow > 90 && i > 0) {
+      this.quality = QUALITIES[i - 1];
+      this.slow = 0;
+      this.settle = 60;
+      this.applyQuality();
+    }
   }
 
   private dispose(b: Built): void {
     b.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       if (o.geometry !== UNIT_BOX && o.geometry !== UNIT_PLANE) o.geometry.dispose();
-      const shared = new Set<THREE.Material>(this.materials.values());
+      const shared = new Set<THREE.Material>([...this.materials.values(), ...(this.kit?.all() ?? [])]);
       for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
         if (shared.has(m)) continue;
         m.map?.dispose();
@@ -367,24 +528,27 @@ export class SceneViewer {
   }
 
   /** Lettering and marks go on the two largest opposite faces (or one, if `oneSide`), so a sign reads from either side. */
-  private buildProp(prop: Prop, faces: Face[]): THREE.Mesh {
+  private buildProp(prop: Prop, faces: Face[], card?: CardBuilder): THREE.Mesh {
     const color = prop.color ?? "#a89a87";
     let material: THREE.Material | THREE.Material[];
     if (prop.hit) {
       material = new THREE.MeshBasicMaterial({ visible: false });
     } else if (prop.tag) {
       // Its own material, so it can glint.
-      material = new THREE.MeshLambertMaterial({ color, emissive: "#fff2c8", emissiveIntensity: 0.18 });
+      const m = new THREE.MeshLambertMaterial({ color, emissive: "#fff2c8", emissiveIntensity: 0.18 });
+      card?.patchProp(m, prop.position);
+      material = m;
     } else if (prop.text || prop.mark || prop.wedding) {
-      const plain = this.material(color);
+      const plain = card ? card.propMaterial(color, prop.position) : this.material(color);
       const [sx, sy, sz] = prop.size;
       const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
       const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
       const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
+      card?.patchProp(painted, prop.position);
       // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
       material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
     } else {
-      material = this.material(color);
+      material = card ? card.propMaterial(color, prop.position) : this.material(color);
     }
     const mesh = new THREE.Mesh(UNIT_BOX, material);
     mesh.position.set(...prop.position);
@@ -475,6 +639,10 @@ export class SceneViewer {
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.2, depthTest: false }),
       );
       ghost.renderOrder = 10;
+      if (this.kit) {
+        disc.layers.set(1);
+        ghost.layers.set(1);
+      }
       ghost.userData.vantage = to.id;
       disc.add(ghost);
       disc.rotation.x = -Math.PI / 2;
@@ -681,7 +849,12 @@ export class SceneViewer {
     this.camera.fov = Math.min(MAX_FOV, Math.max(LANDSCAPE_FOV, needed));
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(w, h);
+    if (this.pass) {
+      const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+      this.pass.setSize(size.x, size.y, this.renderer.getPixelRatio());
+    }
   }
 
   // ---------------------------------------------------------------- per frame
@@ -711,7 +884,9 @@ export class SceneViewer {
     this.updateReach(t0);
     this.animateDamage(t0);
     if (this.hover.due) this.updateCursor();
-    this.renderer.render(this.world, this.camera);
+    if (fixed === undefined) this.watchFrameRate(dt);
+    if (this.pass) this.pass.render(this.renderer, this.world, this.camera);
+    else this.renderer.render(this.world, this.camera);
     this.frameMs += (performance.now() - t0 - this.frameMs) * 0.05;
   }
 
@@ -879,12 +1054,6 @@ function isFloor(hit: THREE.Intersection): boolean {
 function aim(from: THREE.Vector3, at: Vec3): { yaw: number; pitch: number } {
   const dir = new THREE.Vector3(...at).sub(from);
   return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) };
-}
-
-function box(center: Vec3, size: Vec3, material: THREE.Material | THREE.Material[]): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
-  mesh.position.set(...center);
-  return mesh;
 }
 
 const INK = "#1f1b16";
@@ -1061,31 +1230,4 @@ function smallCaps(g: CanvasRenderingContext2D, word: string, x: number, y: numb
   g.font = `600 ${size * 0.78}px ${FONT}`;
   g.fillText(tail, left + a, base);
   g.restore();
-}
-
-/**
- * Two thin standing cards crossed at the figure's fixed facing: one face-on
- * (front on the side it faces, mirrored back on the other) and one side-on
- * (a profile pointing the way it faces), so a figure reads from any
- * direction.
- */
-function buildFigure(figure: Figure, face: Face): THREE.Group {
-  const c = figureCards(face, figure);
-  const mat = (canvas: HTMLCanvasElement): THREE.Material => {
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 });
-  };
-  const none = new THREE.MeshBasicMaterial({ visible: false });
-  // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The front is +z; seen from +x, +z is on the viewer's left.
-  const across = box([0, 0, 0], [c.across, c.h, CARD], [none, none, none, none, mat(c.front), mat(c.back)]);
-  const along = box([0, 0, 0], [CARD, c.h, c.along], [mat(c.left), mat(c.right), none, none, none, none]);
-  across.userData.figure = along.userData.figure = figure;
-  const group = new THREE.Group();
-  group.add(across, along);
-  group.position.set(figure.position[0], figure.position[1] + c.h / 2, figure.position[2]);
-  // Facing is clockwise from north (-z); rotation.y turns +z anticlockwise seen from above.
-  group.rotation.y = (180 - figure.facing) * DEG;
-  return group;
 }
