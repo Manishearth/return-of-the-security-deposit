@@ -1,9 +1,15 @@
 import * as THREE from "three";
-import type { Figure, Opening, Prop, Room, Scene as GameScene, Vantage, Vec3 } from "../game/types";
-import { faceColor } from "../game/state";
-
-/** Something the player looked at. */
-export type Target = { kind: "figure"; figure: Figure } | { kind: "prop"; prop: Prop };
+import {
+  EYE_HEIGHT,
+  type Face,
+  type Figure,
+  type Opening,
+  type Prop,
+  type Room,
+  type Scene as GameScene,
+  type Vantage,
+  type Vec3,
+} from "../game/types";
 
 const DOOR_HEIGHT = 2.1;
 const WALL_THICKNESS = 0.08;
@@ -16,10 +22,12 @@ const MAX_FOV = 95;
 /**
  * Grey-box 3D view of one frozen scene. The player stands on fixed vantage
  * points, drags to look, taps a floor marker to move and taps a figure or
- * prop to inspect it. Knows nothing about the notebook.
+ * to report it. Words exist only as lettering on props. Knows nothing about
+ * the notebook.
  */
 export class SceneViewer {
-  onInspect: (target: Target | null) => void = () => {};
+  /** A tap landed on a figure, or (null) on anything else. */
+  onTap: (figure: Figure | null) => void = () => {};
 
   private renderer = new THREE.WebGLRenderer({ antialias: true });
   private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, 100);
@@ -64,14 +72,24 @@ export class SceneViewer {
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
-  load(scene: GameScene): void {
+  load(scene: GameScene, faces: Face[]): void {
     this.scene = scene;
+    this.content.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat() as THREE.MeshBasicMaterial[]) {
+        m.map?.dispose();
+        m.dispose();
+      }
+    });
     this.content.clear();
     this.billboards = [];
     for (const room of scene.rooms) this.content.add(buildRoom(room));
     for (const prop of scene.props) this.content.add(buildProp(prop));
     for (const figure of scene.figures) {
-      const mesh = buildFigure(figure);
+      const face = faces.find((f) => f.id === figure.face);
+      if (!face) throw new Error(`Unknown face "${figure.face}"`);
+      const mesh = buildFigure(figure, face);
       this.billboards.push(mesh);
       this.content.add(mesh);
     }
@@ -97,7 +115,7 @@ export class SceneViewer {
         new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.85 }),
       );
       disc.rotation.x = -Math.PI / 2;
-      disc.position.set(to.position[0], 0.02, to.position[2]);
+      disc.position.set(to.position[0], to.position[1] - EYE_HEIGHT + 0.02, to.position[2]);
       disc.userData.vantage = to.id;
       this.markers.add(disc);
     }
@@ -150,7 +168,7 @@ export class SceneViewer {
       };
       this.showMarkers(to);
     } else {
-      this.onInspect((data.target as Target | undefined) ?? null);
+      this.onTap((data.figure as Figure | undefined) ?? null);
     }
   };
 
@@ -244,36 +262,132 @@ function buildRoom(room: Room): THREE.Group {
   return group;
 }
 
+const INK = "#1f1b16";
+const FONT = "system-ui, sans-serif";
+
+/** Lettering and bird marks go on the two largest opposite faces, so a sign reads from either side. */
 function buildProp(prop: Prop): THREE.Mesh {
-  const mesh = box(
-    prop.position,
-    prop.size,
-    new THREE.MeshLambertMaterial({ color: prop.inspect ? "#7d8f86" : "#a89a87" }),
+  const color = prop.color ?? "#a89a87";
+  const plain = new THREE.MeshLambertMaterial({ color });
+  if (!prop.text && !prop.bird) return box(prop.position, prop.size, plain);
+  const [sx, sy, sz] = prop.size;
+  const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
+  const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
+  const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h) });
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(...prop.size),
+    [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin ? painted : plain)),
   );
-  mesh.userData.target = { kind: "prop", prop } satisfies Target;
+  mesh.position.set(...prop.position);
   return mesh;
 }
 
-/** A flat cardboard stand-in: coloured body, head, and the appearance as a caption. */
-function buildFigure(figure: Figure): THREE.Mesh {
-  const W = 0.75;
-  const H = 1.8;
+/** Texture for a w x h metre face: an optional bird mark (name in small caps in a circle), then the text. */
+function lettering(prop: Prop, background: string, w: number, h: number): THREE.CanvasTexture {
+  const scale = Math.min(600, 1024 / Math.max(w, h));
   const canvas = document.createElement("canvas");
-  canvas.width = 300;
-  canvas.height = 720;
+  const W = (canvas.width = Math.max(32, Math.round(w * scale)));
+  const H = (canvas.height = Math.max(32, Math.round(h * scale)));
   const g = canvas.getContext("2d")!;
-  g.fillStyle = faceColor(figure.appearance);
-  g.beginPath();
-  g.arc(150, 95, 70, 0, Math.PI * 2);
-  g.fill();
-  g.beginPath();
-  g.roundRect(55, 180, 190, 520, 60);
-  g.fill();
-  g.fillStyle = "#1f1b16";
-  g.font = "600 30px system-ui, sans-serif";
+  g.fillStyle = background;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = g.strokeStyle = INK;
   g.textAlign = "center";
-  const words = figure.appearance.split(" ");
-  words.forEach((word, i) => g.fillText(word, 150, 400 + (i - (words.length - 1) / 2) * 38));
+  g.textBaseline = "middle";
+  // Text area, shrunk to make room for the mark beside (wide face) or above (tall face) it.
+  let area = { x: 0, y: 0, w: W, h: H };
+  if (prop.bird) {
+    const wide = W >= H;
+    const d = (prop.text ? (wide ? Math.min(H, W / 3) : Math.min(W, H / 2)) : Math.min(W, H)) * 0.9;
+    const cx = prop.text && wide ? d / 2 + W * 0.03 : W / 2;
+    const cy = prop.text && !wide ? d / 2 + H * 0.03 : H / 2;
+    g.lineWidth = d * 0.05;
+    g.beginPath();
+    g.arc(cx, cy, d / 2 - g.lineWidth, 0, Math.PI * 2);
+    g.stroke();
+    smallCaps(g, prop.bird, cx, cy, d * 0.75);
+    if (prop.text) {
+      area = wide
+        ? { x: cx + d / 2, y: 0, w: W - cx - d / 2, h: H }
+        : { x: 0, y: cy + d / 2, w: W, h: H - cy - d / 2 };
+    }
+  }
+  if (prop.text) {
+    const lines = prop.text.split("\n");
+    g.font = `700 100px ${FONT}`;
+    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+    const size = Math.min((area.h * 0.7) / lines.length, (100 * area.w * 0.88) / widest);
+    g.font = `700 ${size}px ${FONT}`;
+    lines.forEach((line, i) =>
+      g.fillText(line, area.x + area.w / 2, area.y + area.h / 2 + (i - (lines.length - 1) / 2) * size * 1.15),
+    );
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/** Draw `word` in small caps centred on (x, y), fitted to `maxWidth`. */
+function smallCaps(g: CanvasRenderingContext2D, word: string, x: number, y: number, maxWidth: number): void {
+  const head = word[0].toUpperCase();
+  const tail = word.slice(1).toUpperCase();
+  const widths = (size: number): [number, number] => {
+    g.font = `600 ${size}px ${FONT}`;
+    const a = g.measureText(head).width;
+    g.font = `600 ${size * 0.78}px ${FONT}`;
+    return [a, g.measureText(tail).width];
+  };
+  const [a0, b0] = widths(100);
+  const size = Math.min(100, (100 * maxWidth) / (a0 + b0));
+  const [a, b] = widths(size);
+  g.save();
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  const left = x - (a + b) / 2;
+  const base = y + size * 0.35;
+  g.font = `600 ${size}px ${FONT}`;
+  g.fillText(head, left, base);
+  g.font = `600 ${size * 0.78}px ${FONT}`;
+  g.fillText(tail, left + a, base);
+  g.restore();
+}
+
+/** Seated or crouched figures are drawn at this fraction of standing height. */
+const SITTING = 0.6;
+
+/** A flat cardboard stand-in in the face's colour and proportions. No text. */
+function buildFigure(figure: Figure, face: Face): THREE.Mesh {
+  const W = face.width;
+  const H = face.height * (figure.sitting ? SITTING : 1);
+  const canvas = document.createElement("canvas");
+  const cw = (canvas.width = 256);
+  const ch = (canvas.height = Math.round((cw * H) / W));
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = face.color;
+  g.beginPath();
+  if (face.cat) {
+    // Side-on: body, head, ears, tail.
+    g.ellipse(cw * 0.45, ch * 0.68, cw * 0.32, ch * 0.24, 0, 0, Math.PI * 2);
+    g.moveTo(cw * 0.8 + ch * 0.18, ch * 0.4);
+    g.arc(cw * 0.8, ch * 0.4, ch * 0.18, 0, Math.PI * 2);
+    g.moveTo(cw * 0.68, ch * 0.32);
+    g.lineTo(cw * 0.7, ch * 0.06);
+    g.lineTo(cw * 0.8, ch * 0.25);
+    g.moveTo(cw * 0.84, ch * 0.24);
+    g.lineTo(cw * 0.94, ch * 0.1);
+    g.lineTo(cw * 0.95, ch * 0.34);
+    g.fill();
+    g.fillRect(cw * 0.04, ch * 0.3, cw * 0.06, ch * 0.45);
+  } else {
+    const r = Math.min(cw * 0.3, ch * 0.1);
+    g.arc(cw / 2, r + 4, r, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.roundRect(8, 2 * r + 14, cw - 16, ch - 2 * r - 18, cw * 0.22);
+    g.fill();
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
@@ -281,6 +395,6 @@ function buildFigure(figure: Figure): THREE.Mesh {
     new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }),
   );
   mesh.position.set(figure.position[0], figure.position[1] + H / 2, figure.position[2]);
-  mesh.userData.target = { kind: "figure", figure } satisfies Target;
+  mesh.userData.figure = figure;
   return mesh;
 }

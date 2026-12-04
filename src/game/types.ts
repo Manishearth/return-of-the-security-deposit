@@ -7,18 +7,41 @@ export type Id = string;
 /** Metres. x = east, y = up, z = south. */
 export type Vec3 = [x: number, y: number, z: number];
 
-/** A member of the household. The player has the roster from the start. */
+/** Damage can be caused by a tenant (person id) or by the cat. */
+export const CAT = "cat";
+
+/** House marks. Each room is named after one; residents use it on their things. */
+export type Bird = "heron" | "magpie" | "owl" | "nightjar" | "kestrel" | "wren" | "cuckoo";
+
+/** A name on the lease. Only the name and move-in order are ever shown. */
 export interface Person {
   id: Id;
   name: string;
-  /** One line shown on the roster, e.g. "Keeps the sourdough starter". */
-  blurb: string;
+  /** Move-in rank; ties share a rank (the lease's earliest date is shared). */
+  movedIn: number;
+}
+
+/**
+ * A recognisable body, drawn the same in every scene. The player never sees
+ * a name or caption for it, only the cutout and its colour.
+ */
+export interface Face {
+  /** Opaque key. Safe to put in the DOM: it says nothing about who this is. */
+  id: Id;
+  /** Ground truth: person id, or CAT. Never shown. */
+  person: Id;
+  /** Signature colour, on the largest garment in every pose. */
+  color: string;
+  /** Standing height and silhouette width, metres. */
+  height: number;
+  width: number;
+  /** Drawn as a cat, and not a tenant. */
+  cat?: boolean;
 }
 
 /** An axis-aligned box room. Walls are derived from the footprint. */
 export interface Room {
   id: Id;
-  name: string;
   /** Footprint corners on the floor plane: [x, z]. */
   min: [x: number, z: number];
   max: [x: number, z: number];
@@ -43,6 +66,7 @@ export interface Opening {
  */
 export interface Vantage {
   id: Id;
+  /** Eye position; the floor marker is drawn EYE_HEIGHT below it. */
   position: Vec3;
   /** Initial look direction when arriving here. */
   lookAt: Vec3;
@@ -50,41 +74,42 @@ export interface Vantage {
   links: Id[];
 }
 
-/**
- * A person frozen in a scene. The player sees the figure, not the name:
- * working out `person` is the game.
- */
+export const EYE_HEIGHT = 1.6;
+
+/** A face frozen in a scene. Tapping it adds the face to the notebook. */
 export interface Figure {
   id: Id;
-  /** Ground truth. Never shown directly. */
-  person: Id;
+  face: Id;
+  /** Feet (or seat, if sitting). */
   position: Vec3;
-  /** Degrees clockwise from north (-z) that the figure faces. */
+  /** Degrees clockwise from north (-z) that the figure faces. For future front/back art. */
   facing: number;
-  /** Stable look across scenes so the player can track them. Art key later. */
-  appearance: string;
-  /** What they are visibly doing, shown on inspect. */
-  pose: string;
+  /** Seated or crouched: drawn shorter, from `position` up. */
+  sitting?: boolean;
 }
 
-/** Anything inspectable that is not a person: whiteboard, phone, fridge shelf. */
+/**
+ * Furniture or anything else in the room. Words are never shown as UI: they
+ * are painted on the prop's largest faces and have to be read in the room.
+ */
 export interface Prop {
   id: Id;
-  label: string;
   position: Vec3;
   size: Vec3;
-  /** Text revealed on inspect. Clues live here. */
-  inspect?: string;
+  color?: string;
+  /** Lettering on the prop. "\n" separates lines. */
+  text?: string;
+  /** Bird mark painted on the prop. */
+  bird?: Bird;
 }
 
-/** One frozen moment in the house. */
+/** One frozen moment: a damage item on the checklist. */
 export interface Scene {
   id: Id;
-  title: string;
-  /** The household object that opens this memory. */
-  trigger: string;
-  /** Free-text date, for ordering the timeline in the notebook. */
-  when: string;
+  /** Checklist wording, landlord-terse: "Dent, dining room, north wall". */
+  damage: string;
+  /** Ground truth: person id or CAT. */
+  cause: Id;
   rooms: Room[];
   vantages: Vantage[];
   start: Id;
@@ -92,27 +117,12 @@ export interface Scene {
   props: Prop[];
 }
 
-/** What became of someone once the house fell apart. */
-export interface Fate {
-  person: Id;
-  /** Verb key from `Game.fateVerbs`, e.g. "dumped", "moved-in-with". */
-  verb: Id;
-  /** Other person involved, if the verb takes one. */
-  object?: Id;
-}
-
-export interface FateVerb {
-  id: Id;
-  /** Sentence template: "{subject} broke up with {object}". */
-  template: string;
-  takesObject: boolean;
-}
-
 export interface Game {
   title: string;
+  /** Lease order. */
   people: Person[];
-  fateVerbs: FateVerb[];
+  faces: Face[];
   scenes: Scene[];
-  /** Ground-truth fates, checked in batches of three. */
-  fates: Fate[];
+  /** Ground truth: who left with whom. Every person is in exactly one. */
+  households: Id[][];
 }
