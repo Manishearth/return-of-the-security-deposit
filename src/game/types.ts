@@ -23,6 +23,17 @@ export interface Room {
   min: [x: number, z: number];
   max: [x: number, z: number];
   height: number;
+  /** Doorways. Everything else on the footprint is solid wall. */
+  openings?: Opening[];
+}
+
+/** A door-height gap in one wall of a room. */
+export interface Opening {
+  /** Which side of the footprint: n = min z, s = max z, w = min x, e = max x. */
+  wall: "n" | "s" | "e" | "w";
+  /** World coordinates along the wall: x for n/s walls, z for e/w walls. */
+  from: number;
+  to: number;
 }
 
 /**
