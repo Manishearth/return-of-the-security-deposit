@@ -604,7 +604,7 @@ const gardenAfter = (): Prop[] => [
 ];
 
 /** The street in front of the house, walkable in this moment so the vehicles at the kerb can be walked round. */
-const street: Room = { id: "street", min: [-4.5, 18.15], max: [12.5, 23.8], height: 1.2, walls: "", sky: true, floor: "#4a4846", y: STREET };
+const street: Room = { id: "street", min: [-4.5, 18], max: [12.5, 23.8], height: 1.2, walls: "", sky: true, floor: "#4a4846", y: STREET };
 
 const figures13: Figure[] = [
   fig("sky", HANNE13, 0, { sitting: true }),
