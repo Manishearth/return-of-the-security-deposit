@@ -76,12 +76,13 @@ const NIGHT: Look = {
   // A light ground colour lifts the ceilings: lamplight bounced off the floor.
   hemi: { sky: "#d6dcec", ground: "#b4ab9a", intensity: 1.7 },
   // Rooms have their lights on: warm inside, moonlit blue outside.
-  indoor: [1.3, 1.12, 0.86],
+  // Lamplight is warm but not brown: whites stay near white, painted colours stay true.
+  indoor: [1.22, 1.13, 0.98],
   outdoor: [0.26, 0.31, 0.5],
   lit: 1.3,
   pools: false,
-  grade: { saturation: 1.0, tint: "#fff8ee", lift: 0 },
-  figures: [0.94, 0.88, 0.8],
+  grade: { saturation: 1.0, tint: "#fffaf2", lift: 0 },
+  figures: [0.98, 0.95, 0.9],
   backdrop: ["#1c2336", "#262e46"],
 };
 

@@ -364,6 +364,7 @@ export class SceneViewer {
     const tags = new Map<Id, THREE.Mesh>();
     for (const room of scene.rooms) card.room(room);
     for (const prop of scene.props) {
+      if (card.skip(prop)) continue;
       const mesh = this.buildProp(prop, faces, card);
       card.under(prop);
       if (card.absorb(mesh, prop)) continue;
@@ -422,6 +423,9 @@ export class SceneViewer {
     pass.uniforms.uSat.value = look.grade.saturation;
     pass.uniforms.uTint.value.set(look.grade.tint);
     pass.uniforms.uLift.value = look.grade.lift;
+    kit.u.gradeSat.value = look.grade.saturation;
+    kit.u.gradeTint.value.set(look.grade.tint);
+    kit.u.gradeLift.value = look.grade.lift;
     this.applyQuality();
   }
 
@@ -439,6 +443,12 @@ export class SceneViewer {
     }
     this.sun.castShadow = shadows;
     this.kit.u.indoorSun.value = shadows ? 1 : 0;
+    // The low level (and no ink) skips the full-screen pass; the surfaces grade themselves.
+    if (this.pass) {
+      this.pass.direct = this.quality === "low" || !this.switches.line;
+      this.kit.u.gradeOn.value = this.pass.direct ? 1 : 0;
+      this.pass.uniforms.uDiag.value = this.quality === "high" ? 1 : 0;
+    }
     this.renderer.shadowMap.needsUpdate = shadows;
     this.resize();
   }
@@ -544,7 +554,7 @@ export class SceneViewer {
       const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
       const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
       const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
-      card?.patchProp(painted, prop.position);
+      card?.patchProp(painted, prop.position, true);
       // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
       material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
     } else {

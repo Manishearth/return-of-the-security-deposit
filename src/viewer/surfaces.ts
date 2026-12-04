@@ -27,11 +27,11 @@ import * as THREE from "three";
  * ceiling-plaster    1.0   every ceiling
  * floor-boards       1.0   hall, stairwell, landings, pantry, bedrooms, sunroom (boards run east-west)
  * floor-parquet      1.0   dining room: herringbone
- * floor-lino         1.2   kitchen: checker of 0.6 m squares, aligned so one cream square is the cracked tile
+ * floor-lino         1.2   kitchen: checker of 0.3 m squares, aligned to the cracked tile (0.6 m: it covers four)
  * floor-carpet       1.0   living room: faded plain carpet
  * floor-concrete     1.0   basement, cellarway, window well, steps down to it
  * floor-shed         1.0   shed floor: planks
- * ground-lawn        2.0   lawns and garden: mown stripes
+ * ground-lawn        4.0   lawns and garden: mown stripes 1 m wide, mottled
  * ground-paving      1.0   patio, porch, front path: 0.5 m slabs
  * ground-gravel      2.0   the drive
  * ground-slabs       1.0   the pavement: 0.5 m slabs
@@ -40,13 +40,14 @@ import * as THREE from "three";
  * roof-tiles         1.0   roofs: slate courses, running along the eaves
  * fence-planks       1.0   board fences and the side gate: vertical planks
  * door-paint         1.0   door leaves: a light neutral brushed paint, tinted by each door's own colour
+ * door-panels        (face) added in round two: one whole face of a door leaf, four panels, light neutral, tinted
  */
 export type Slot =
   | "wall-hall" | "wall-dining" | "wall-kitchen" | "wall-living" | "wall-bedroom" | "wall-pantry" | "wall-sunroom"
   | "wall-basement" | "wall-cellar" | "wall-shed" | "wall-brick" | "wall-render" | "ceiling-plaster"
   | "floor-boards" | "floor-parquet" | "floor-lino" | "floor-carpet" | "floor-concrete" | "floor-shed"
   | "ground-lawn" | "ground-paving" | "ground-gravel" | "ground-slabs" | "ground-asphalt" | "ground-soil"
-  | "roof-tiles" | "fence-planks" | "door-paint";
+  | "roof-tiles" | "fence-planks" | "door-paint" | "door-panels";
 
 /** World size of one tile, metres. */
 export const TILE: Record<Slot, number> = {
@@ -54,8 +55,8 @@ export const TILE: Record<Slot, number> = {
   "wall-pantry": 1.2, "wall-sunroom": 1.2, "wall-basement": 1.2, "wall-cellar": 1.2, "wall-shed": 1.2,
   "wall-brick": 1.2, "wall-render": 1.2, "ceiling-plaster": 1,
   "floor-boards": 1, "floor-parquet": 1, "floor-lino": 1.2, "floor-carpet": 1, "floor-concrete": 1, "floor-shed": 1,
-  "ground-lawn": 2, "ground-paving": 1, "ground-gravel": 2, "ground-slabs": 1, "ground-asphalt": 2, "ground-soil": 1,
-  "roof-tiles": 1, "fence-planks": 1, "door-paint": 1,
+  "ground-lawn": 4, "ground-paving": 1, "ground-gravel": 2, "ground-slabs": 1, "ground-asphalt": 2, "ground-soil": 1,
+  "roof-tiles": 1, "fence-planks": 1, "door-paint": 1, "door-panels": 1,
 };
 
 /** Where a slot's tile grid starts in the world (x, z), when it has to line up with something. */
@@ -65,7 +66,7 @@ export const ORIGIN: Partial<Record<Slot, [number, number]>> = {
 };
 
 /** Slots whose texture is multiplied by the surface's own colour (it is painted in light neutrals). */
-export const TINTED = new Set<Slot>(["door-paint"]);
+export const TINTED = new Set<Slot>(["door-paint", "door-panels"]);
 
 /**
  * Slots with a hand-painted tile in public/surfaces/<slot>.png. Add one line
@@ -76,6 +77,8 @@ const PAINTED = new Set<Slot>([
 ]);
 
 const SIZE = 256;
+/** Slots drawn larger than SIZE (a big tile seen close). */
+const SIZES: Partial<Record<Slot, number>> = { "ground-lawn": 512 };
 const cache = new Map<Slot, THREE.Texture>();
 
 /** The texture for a slot: the painted PNG if there is one, else the generated tile. */
@@ -83,8 +86,9 @@ export function surface(slot: Slot, anisotropy = 4): THREE.Texture {
   let t = cache.get(slot);
   if (t) return t;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = SIZE;
-  GENERATORS[slot](canvas.getContext("2d")!, SIZE, rng(hash(slot)));
+  const size = SIZES[slot] ?? SIZE;
+  canvas.width = canvas.height = size;
+  GENERATORS[slot](canvas.getContext("2d")!, size, rng(hash(slot)));
   t = new THREE.CanvasTexture(canvas);
   if (PAINTED.has(slot)) {
     const img = new Image();
@@ -234,8 +238,8 @@ const GENERATORS: Record<Slot, Gen> = {
     g.globalAlpha = 1;
   },
   "ceiling-plaster": (g, n, r) => {
-    wash(g, n, r, "#efe9dd", 0.04);
-    speckle(g, n, r, 0.025);
+    wash(g, n, r, "#f3eee4", 0.012);
+    speckle(g, n, r, 0.015);
   },
   "floor-boards": (g, n, r) => {
     boards(g, n, r, 6, "horizontal", ["#b8966c", "#b28f65", "#bd9b72", "#ad8a61"], "#7a5e40", 1);
@@ -246,18 +250,19 @@ const GENERATORS: Record<Slot, Gen> = {
     speckle(g, n, r, 0.05);
   },
   "floor-lino": (g, n, r) => {
-    const h = n / 2;
-    const colors = [["#e5dbc4", "#b9806a"], ["#b9806a", "#e5dbc4"]];
-    for (let i = 0; i < 2; i++) {
-      for (let j = 0; j < 2; j++) {
-        g.fillStyle = colors[j][i];
+    // 0.3 m squares (four to the 1.2 m tile), cream at the tile's corner square.
+    const k = 4;
+    const h = n / k;
+    for (let i = 0; i < k; i++) {
+      for (let j = 0; j < k; j++) {
+        g.fillStyle = shade((i + j) % 2 ? "#b9806a" : "#e5dbc4", (r() - 0.5) * 0.03);
         g.fillRect(i * h, j * h, h, h);
       }
     }
     // Faint seams.
-    g.strokeStyle = "rgba(90,70,55,0.25)";
-    g.lineWidth = 1.5;
-    for (const v of [0, h]) {
+    g.strokeStyle = "rgba(90,70,55,0.22)";
+    g.lineWidth = 1.2;
+    for (let v = 0; v < n; v += h) {
       g.beginPath();
       g.moveTo(v + 0.5, 0);
       g.lineTo(v + 0.5, n);
@@ -286,16 +291,38 @@ const GENERATORS: Record<Slot, Gen> = {
     speckle(g, n, r, 0.06);
   },
   "ground-lawn": (g, n, r) => {
-    // Two mown bands per tile, a little lighter and darker, with blade speckle.
-    g.fillStyle = "#6c8546";
-    g.fillRect(0, 0, n, n / 2);
-    g.fillStyle = "#647d41";
-    g.fillRect(0, n / 2, n, n / 2);
-    blotch(g, n, r, 0.08);
-    g.globalAlpha = 0.45;
-    for (let i = 0; i < n * 12; i++) {
-      g.fillStyle = r() < 0.5 ? "#5a7238" : "#7a9152";
-      g.fillRect(r() * n, r() * n, 1, 2 + r() * 2);
+    // Four mown stripes 1 m wide across the 4 m tile, lighter and darker in turn, their edges a little ragged;
+    // then mottling (worn and lush patches) and blade speckle.
+    const w = n / 4;
+    g.fillStyle = "#6a8445";
+    g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = i % 2 ? "#647e40" : "#6f894a";
+      g.beginPath();
+      const steps = 24;
+      for (let k = 0; k <= steps; k++) g.lineTo((k / steps) * n, i * w + (k % steps ? (r() - 0.5) * 2.5 : 0));
+      for (let k = steps; k >= 0; k--) g.lineTo((k / steps) * n, (i + 1) * w + (k % steps ? (r() - 0.5) * 2.5 : 0));
+      g.closePath();
+      g.fill();
+    }
+    blotch(g, n, r, 0.07);
+    for (let i = 0; i < 40; i++) {
+      const x = r() * n;
+      const y = r() * n;
+      const rad = n * (0.02 + r() * 0.05);
+      const worn = r() < 0.45;
+      wrapped(n, (dx, dy) => {
+        const grad = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
+        grad.addColorStop(0, worn ? "rgba(150,150,80,0.22)" : "rgba(60,90,40,0.2)");
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = grad;
+        g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
+      });
+    }
+    g.globalAlpha = 0.4;
+    for (let i = 0; i < n * 30; i++) {
+      g.fillStyle = r() < 0.5 ? "#566e35" : "#7d9455";
+      g.fillRect(r() * n, r() * n, 1, 1.5 + r() * 2);
     }
     g.globalAlpha = 1;
   },
@@ -350,6 +377,42 @@ const GENERATORS: Record<Slot, Gen> = {
   "fence-planks": (g, n, r) => {
     boards(g, n, r, 7, "vertical", ["#7a6248", "#735c43", "#81694e"], "#4a3a2a", 0.4);
     speckle(g, n, r, 0.05);
+  },
+  "door-panels": (g, n, r) => {
+    // One whole face of a leaf, stretched over it: stiles, rails, a muntin, and four fielded panels, the upper pair
+    // tall. Light neutral, so the door's own colour tints it. Drawn squashed: the face is about twice as tall as wide.
+    wash(g, n, r, "#f0f0f0", 0.03);
+    const W = n;
+    const H = n;
+    const stile = W * 0.15;
+    const muntin = W * 0.1;
+    const rails: [number, number][] = [[0, 0.075], [0.53, 0.6], [0.88, 1]];
+    const panels: [number, number][] = [[0.075, 0.53], [0.6, 0.88]];
+    const pw = (W - 2 * stile - muntin) / 2;
+    for (const [t0, t1] of panels) {
+      for (const x of [stile, stile + pw + muntin]) {
+        const [y0, y1] = [t0 * H, t1 * H];
+        // The moulding: shadow on the top and left, light on the bottom and right; the field a shade darker.
+        g.fillStyle = "#c9c9c9";
+        g.fillRect(x, y0, pw, y1 - y0);
+        g.fillStyle = "#fafafa";
+        g.fillRect(x + 3, y0 + 3, pw - 3, y1 - y0 - 3);
+        g.fillStyle = "#dadada";
+        g.fillRect(x + 7, y0 + 6, pw - 14, y1 - y0 - 12);
+        g.fillStyle = "#e6e6e6";
+        g.fillRect(x + 10, y0 + 9, pw - 20, y1 - y0 - 18);
+      }
+    }
+    for (const [t0, t1] of rails) {
+      g.fillStyle = "rgba(0,0,0,0.05)";
+      g.fillRect(0, t0 * H, W, 1.5);
+      g.fillRect(0, t1 * H - 1.5, W, 1.5);
+    }
+    // The edge of the leaf.
+    g.strokeStyle = "rgba(0,0,0,0.18)";
+    g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, n - 3, n - 3);
+    speckle(g, n, r, 0.02);
   },
   "door-paint": (g, n, r) => {
     // Light neutral: tinted by the door's colour.

@@ -1,0 +1,261 @@
+import * as THREE from "three";
+import type { Prop } from "../game/types";
+import { V, seeded, worldUV, type Batch, type Batches } from "./build";
+import type { Kit } from "./card";
+
+// The grounds round the house, and the neighbourhood beyond them.
+//
+// Garden dressing is paint: copings on the brick walls, posts and capping on
+// the fences, edging round the path and the bed, a grass verge by the kerb.
+// Every piece lies flat on a surface that is already there, a hair proud of
+// it, and takes no taps, so no wall grows and no sightline changes.
+//
+// The backdrop is flat cards: rows of houses (walls, roofs, chimneys) in two
+// hazy tones at street distance, hedges and a few trees on the boundaries.
+
+const LIFT = 0.006;
+
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+}
+
+function boxOf(p: Prop): Box {
+  const [x, y, z] = p.position;
+  const [sx, sy, sz] = p.size;
+  const t = Math.round(((p.turn ?? 0) % 180) / 90) % 2 === 1;
+  const [hx, hz] = t ? [sz / 2, sx / 2] : [sx / 2, sz / 2];
+  return { x0: x - hx, x1: x + hx, y0: y - sy / 2, y1: y + sy / 2, z0: z - hz, z1: z + hz };
+}
+
+export interface GroundParts {
+  kit: Kit;
+  batches: Batches;
+  props: Prop[];
+}
+
+export function dressGrounds({ kit, batches, props }: GroundParts): void {
+  const mat = (color: string, extra: { slot?: "wall-brick"; bright?: number } = {}): Batch =>
+    batches.get(kit.mat({ color, outdoor: true, offset: 2, ...extra }));
+  const uv = worldUV(undefined);
+  const find = (id: string): Box | null => {
+    const p = props.find((q) => q.id === id && !q.turn);
+    return p ? boxOf(p) : null;
+  };
+
+  /** Flat paint on the top of a box and a band down each long side under it. */
+  const cap = (b: Box, batch: Batch, band: number): void => {
+    const y = b.y1 + LIFT;
+    const [x0, x1, z0, z1] = [b.x0 - LIFT, b.x1 + LIFT, b.z0 - LIFT, b.z1 + LIFT];
+    batches.quad(batch, V(x0, y, z0), V(0, 0, z1 - z0), V(x1 - x0, 0, 0), V(0, 1, 0), uv);
+    const along = b.x1 - b.x0 > b.z1 - b.z0;
+    if (along) {
+      batches.quad(batch, V(x0, b.y1 - band, z1), V(x1 - x0, 0, 0), V(0, band + LIFT, 0), V(0, 0, 1), uv);
+      batches.quad(batch, V(x1, b.y1 - band, z0), V(x0 - x1, 0, 0), V(0, band + LIFT, 0), V(0, 0, -1), uv);
+    } else {
+      batches.quad(batch, V(x1, b.y1 - band, z1), V(0, 0, z0 - z1), V(0, band + LIFT, 0), V(1, 0, 0), uv);
+      batches.quad(batch, V(x0, b.y1 - band, z0), V(0, 0, z1 - z0), V(0, band + LIFT, 0), V(-1, 0, 0), uv);
+    }
+  };
+
+  // ---- copings on the brick walls ----
+  const coping = mat("#bdb6a8");
+  for (const id of ["wall-n", "wall-w", "front-wall-w", "front-wall-e"]) {
+    const b = find(id);
+    if (b) cap(b, coping, 0.05);
+  }
+
+  // ---- fences: a post every couple of metres, and a capping rail ----
+  const post = mat("#5f4b39");
+  const capping = mat("#6a5440");
+  for (const id of ["fence-e", "side-fence-n", "side-fence-s", "side-gate"]) {
+    const b = find(id);
+    if (!b) continue;
+    cap(b, capping, 0.045);
+    if (id === "side-gate") continue;
+    const len = b.z1 - b.z0;
+    const n = Math.max(1, Math.round(len / 1.8));
+    for (let i = 0; i <= n; i++) {
+      const z = Math.min(b.z1 - 0.05, Math.max(b.z0 + 0.05, b.z0 + (len * i) / n));
+      for (const [x, s] of [[b.x0 - LIFT, -1], [b.x1 + LIFT, 1]] as const) {
+        batches.quad(post, V(x, b.y0, z - s * 0.05), V(0, 0, s * 0.1), V(0, b.y1 - 0.045 - b.y0, 0), V(s, 0, 0), uv);
+      }
+    }
+  }
+
+  // ---- the front path's edging, in rope-top tiles on the lawn either side ----
+  const edge = mat("#8a5f4c");
+  const path = find("path");
+  if (path) {
+    const y = path.y1 + LIFT;
+    for (const x of [path.x0 - 0.06, path.x1]) batches.quad(edge, V(x, y, path.z0), V(0, 0, path.z1 - path.z0), V(0.06, 0, 0), V(0, 1, 0), uv);
+  }
+
+  // ---- the flowerbed: a brick edge round its top, and a cut edge in the lawn ----
+  const bed = find("bed");
+  if (bed) {
+    const y = bed.y1 + LIFT;
+    const w = 0.07;
+    const { x0, x1, z0, z1 } = bed;
+    batches.quad(edge, V(x0, y, z0), V(0, 0, w), V(x1 - x0, 0, 0), V(0, 1, 0), uv);
+    batches.quad(edge, V(x0, y, z1 - w), V(0, 0, w), V(x1 - x0, 0, 0), V(0, 1, 0), uv);
+    batches.quad(edge, V(x0, y, z0), V(0, 0, z1 - z0), V(w, 0, 0), V(0, 1, 0), uv);
+    batches.quad(edge, V(x1 - w, y, z0), V(0, 0, z1 - z0), V(w, 0, 0), V(0, 1, 0), uv);
+    const side = mat("#7d5444");
+    batches.quad(side, V(x0, bed.y0, z1 + LIFT), V(x1 - x0, 0, 0), V(0, bed.y1 - bed.y0, 0), V(0, 0, 1), uv);
+    batches.quad(side, V(x1, bed.y0, z0 - LIFT), V(x0 - x1, 0, 0), V(0, bed.y1 - bed.y0, 0), V(0, 0, -1), uv);
+    batches.quad(side, V(x1 + LIFT, bed.y0, z1), V(0, 0, z0 - z1), V(0, bed.y1 - bed.y0, 0), V(1, 0, 0), uv);
+    batches.quad(side, V(x0 - LIFT, bed.y0, z0), V(0, 0, z1 - z0), V(0, bed.y1 - bed.y0, 0), V(-1, 0, 0), uv);
+  }
+
+  // ---- the street: a grass verge along the kerb, and the kerb's top dressed ----
+  const kerb = find("kerb");
+  if (kerb) {
+    const verge = batches.get(kit.mat({ slot: "ground-lawn", outdoor: true, offset: 2, bright: 0.92 }));
+    const lawnUV = worldUV("ground-lawn");
+    const y = LIFT;
+    // Broken where the drive crosses to the road.
+    const runs = [[kerb.x0, 9.4], [12.6, kerb.x1]];
+    for (const [a, b] of runs) batches.quad(verge, V(a, y, kerb.z0 - 0.62), V(0, 0, 0.6), V(b - a, 0, 0), V(0, 1, 0), lawnUV);
+    batches.quad(mat("#c3beb2"), V(kerb.x0, kerb.y1 + LIFT, kerb.z0), V(0, 0, kerb.z1 - kerb.z0), V(kerb.x1 - kerb.x0, 0, 0), V(0, 1, 0), uv);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The backdrop
+
+/** A card standing on the line from (ax, az) to (bx, bz): local x along it, y up. */
+function card(b: Batches, batch: Batch, shape: THREE.Shape, ax: number, az: number, bx: number, bz: number): void {
+  const len = Math.hypot(bx - ax, bz - az);
+  const dx = (bx - ax) / len;
+  const dz = (bz - az) / len;
+  const m = new THREE.Matrix4().set(dx, 0, -dz, ax, 0, 1, 0, 0, dz, 0, dx, az, 0, 0, 0, 1);
+  const g = new THREE.ShapeGeometry(shape, 2);
+  b.geometry(batch, g, m, worldUV(undefined));
+  g.dispose();
+}
+
+function rect(x0: number, y0: number, x1: number, y1: number): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(x0, y0);
+  s.lineTo(x1, y0);
+  s.lineTo(x1, y1);
+  s.lineTo(x0, y1);
+  s.lineTo(x0, y0);
+  return s;
+}
+
+interface Row {
+  /** From (ax, az) to (bx, bz); houses are laid along it. */
+  a: [number, number];
+  b: [number, number];
+  /** Seen front-on (ridge along the row) or end-on (gables to the street). */
+  gables: boolean;
+  /** Stretches of the row left empty (a road running through), as distances along it. */
+  gaps?: [number, number][];
+}
+
+export function backdrop(kit: Kit, batches: Batches, tones: [near: string, far: string]): void {
+  const rnd = seeded(11);
+  const side = THREE.DoubleSide;
+  const tone = (c: string, k: number): string => "#" + new THREE.Color(c).multiplyScalar(k).getHexString();
+  const [nearC, farC] = tones;
+  const walls = [batches.get(kit.mat({ color: nearC, outdoor: true, side })), batches.get(kit.mat({ color: farC, outdoor: true, side }))];
+  const roofs = [batches.get(kit.mat({ color: tone(nearC, 0.8), outdoor: true, side })), batches.get(kit.mat({ color: tone(farC, 0.88), outdoor: true, side }))];
+  const green = batches.get(kit.mat({ color: tone(nearC, 0.86), outdoor: true, side }));
+
+  /** One row of houses: pairs of semis with gaps between, wall and roof as separate cards. */
+  const row = (r: Row, depth: 0 | 1): void => {
+    const [ax, az] = r.a;
+    const [bx, bz] = r.b;
+    const len = Math.hypot(bx - ax, bz - az);
+    let x = rnd() * 3;
+    while (x < len) {
+      const w = r.gables ? 6.5 + rnd() * 1.5 : 9.5 + rnd() * 2.5;
+      const x1 = x + w;
+      if (x1 > len) break;
+      if (r.gaps?.some(([g0, g1]) => x1 > g0 && x < g1)) {
+        x += 2;
+        continue;
+      }
+      const eave = 5 + rnd() * 0.6;
+      const rise = r.gables ? w * (0.38 + rnd() * 0.08) : 2.4 + rnd() * 0.8;
+      const ridge = eave + rise;
+      card(batches, walls[depth], rect(x, 0, x1, eave), ax, az, bx, bz);
+      const roof = new THREE.Shape();
+      const o = 0.25;
+      roof.moveTo(x - o, eave);
+      roof.lineTo(x1 + o, eave);
+      if (r.gables) {
+        // A gable end: the roof is a triangle, with the chimney stack on the slope near the apex.
+        roof.lineTo(x + w / 2, ridge + 0.1);
+        roof.lineTo(x - o, eave);
+        card(batches, roofs[depth], roof, ax, az, bx, bz);
+        const cx = x + w * 0.62;
+        const cy = eave + (rise * (x1 - cx)) / (w / 2) - 0.4;
+        card(batches, roofs[depth], rect(cx, cy, cx + 0.6, ridge + 0.9), ax, az, bx, bz);
+      } else {
+        // Front-on: hipped or plain, a stack at each end of the ridge and one on the party wall.
+        const hip = rnd() < 0.5 ? rise * 0.9 : 0;
+        roof.lineTo(x1 - hip, ridge);
+        roof.lineTo(x + hip, ridge);
+        roof.lineTo(x - o, eave);
+        card(batches, roofs[depth], roof, ax, az, bx, bz);
+        const stacks = hip ? [x + w / 2 - 0.35] : [x + 0.35, x + w / 2 - 0.35, x1 - 1.05];
+        for (const c of stacks) card(batches, roofs[depth], rect(c, ridge - 0.3, c + 0.7, ridge + 1.0), ax, az, bx, bz);
+      }
+      x = x1 + 2.5 + rnd() * 3;
+    }
+  };
+
+  // Near rows: the backs of the next street, the neighbours either side, the houses across the road.
+  // Far rows: the same again a street further on, showing in the gaps.
+  row({ a: [-30, -27], b: [40, -27], gables: false }, 0);
+  row({ a: [-34, -42], b: [44, -42], gables: false }, 1);
+  row({ a: [40, 34], b: [-30, 34], gables: false }, 0);
+  row({ a: [44, 48], b: [-34, 48], gables: false }, 1);
+  // West and east: end-on, broken where the road runs through (z 16..31).
+  row({ a: [-17, 15], b: [-17, -24], gables: true }, 0);
+  row({ a: [-31, 44], b: [-31, -38], gables: true, gaps: [[13, 28]] }, 1);
+  row({ a: [25, -24], b: [25, 15], gables: true }, 0);
+  row({ a: [39, -38], b: [39, 44], gables: true, gaps: [[54, 69]] }, 1);
+  // Where the road ends in a T, both ways: the houses of the street across its end.
+  row({ a: [62, 6], b: [62, 44], gables: false }, 1);
+  row({ a: [-48, 44], b: [-48, 6], gables: false }, 1);
+
+  // Hedges just beyond the boundaries, gently rounded, and a few trees.
+  const hedge = (len: number, h: number): THREE.Shape => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.lineTo(0, h);
+    for (let x = 0; x < len; ) {
+      const x1 = Math.min(len, x + 2.2 + rnd() * 1.8);
+      s.quadraticCurveTo((x + x1) / 2, h + 0.18 + rnd() * 0.12, x1, h + (rnd() - 0.5) * 0.08);
+      x = x1;
+    }
+    s.lineTo(len, 0);
+    s.lineTo(0, 0);
+    return s;
+  };
+  card(batches, green, hedge(17.6, 2.25), -4.8, -12.5, 12.8, -12.5);
+  card(batches, green, hedge(28, 2.1), -4.95, 16, -4.95, -12.5);
+  card(batches, green, hedge(28, 2.0), 12.95, -12.5, 12.95, 15.5);
+  const tree = (x: number, h: number, r: number): THREE.Shape => {
+    const s = new THREE.Shape();
+    s.moveTo(x - 0.15, 0);
+    s.lineTo(x - 0.15, h - r);
+    s.absarc(x, h, r, -Math.PI / 2 - 0.1, (3 * Math.PI) / 2 + 0.1, false);
+    s.lineTo(x + 0.15, h - r);
+    s.lineTo(x + 0.15, 0);
+    s.lineTo(x - 0.15, 0);
+    return s;
+  };
+  for (const [ax, az, bx, bz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31, -14, 31, 3]] as const) {
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let i = 0; i < n; i++) card(batches, green, tree(((i + 0.3 + rnd() * 0.4) / n) * len, 5 + rnd() * 2, 1.6 + rnd() * 1.0), ax, az, bx, bz);
+  }
+}
