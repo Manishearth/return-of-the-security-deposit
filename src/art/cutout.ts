@@ -1,4 +1,5 @@
 import type { Cue, Face, Figure } from "../game/types";
+import { drawSticker } from "./stickers";
 
 // Placeholder cutout art, drawn on a canvas in metres. Shared by the 3D
 // viewer (card textures) and the notebook (uncaptioned sketches); knows
@@ -11,16 +12,36 @@ const SKIN = "#d9b38c";
 const CREAM = "#efe3c8";
 const INK = "#1f1b16";
 const BRASS = "#b89b4e";
+const CLAY = "#a8603a";
+const FLOUR = "#fbfaf6";
+const OLIVE = "#585A20";
 
 /** Seated or crouched figures are drawn at this fraction of standing height. */
 export const SITTING = 0.6;
 
-export type Pose = Pick<Figure, "sitting" | "scarf">;
+export type Pose = Pick<Figure, "sitting" | "scarf" | "dress">;
 
 /** Card size in metres. */
 export function cardSize(face: Face, pose: Pose = {}): [w: number, h: number] {
   return [face.width, face.height * (pose.sitting && !face.cat ? SITTING : 1)];
 }
+
+/** A blank canvas `w` x `h` metres, scaled to draw in metres, optionally mirrored. */
+function canvas(w: number, h: number, mirror = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * PX);
+  c.height = Math.round(h * PX);
+  const g = c.getContext("2d")!;
+  g.scale(PX, PX);
+  if (mirror) {
+    g.translate(w, 0);
+    g.scale(-1, 1);
+  }
+  return [c, g];
+}
+
+/** The face as dressed for this moment. */
+const dressed = (face: Face, pose: Pose): Face => (pose.dress ? { ...face, cues: pose.dress } : face);
 
 /**
  * One side of a figure's card. The back is the same outline mirrored, with
@@ -29,19 +50,41 @@ export function cardSize(face: Face, pose: Pose = {}): [w: number, h: number] {
  */
 export function drawCutout(face: Face, side: "front" | "back", pose: Pose = {}): HTMLCanvasElement {
   const [W, H] = cardSize(face, pose);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(W * PX);
-  canvas.height = Math.round(H * PX);
-  const g = canvas.getContext("2d")!;
-  g.scale(PX, PX);
-  if (side === "back") {
-    g.translate(W, 0);
-    g.scale(-1, 1);
-  }
+  const [c, g] = canvas(W, H, side === "back");
   if (face.cat) cat(g, face, W, H);
-  else person(g, face, W, H, side === "front", pose.scarf ?? 0);
-  return canvas;
+  else person(g, dressed(face, pose), W, H, side === "front", pose.scarf ?? 0);
+  return c;
 }
+
+/**
+ * The four sides of a figure: a face-on card (front and back, `across` wide)
+ * and a card at right angles to it (the side views, `along` deep), so nobody
+ * vanishes edge-on. `right` shows the figure facing the viewer's right,
+ * `left` is its mirror. Placeholder: the side card is a plain profile.
+ */
+export function figureCards(face: Face, pose: Pose = {}) {
+  const [W, H] = cardSize(face, pose);
+  if (face.cat) {
+    const end = (front: boolean): HTMLCanvasElement => {
+      const [c, g] = canvas(CAT_END, H, !front);
+      catEnd(g, face, H, front);
+      return c;
+    };
+    return { across: CAT_END, along: W, h: H, front: end(true), back: end(false), right: drawCutout(face, "front"), left: drawCutout(face, "back") };
+  }
+  const f = dressed(face, pose);
+  const D = depth(f);
+  const profile = (mirror: boolean): HTMLCanvasElement => {
+    const [c, g] = canvas(D, H, mirror);
+    side(g, f, D, H);
+    return c;
+  };
+  return { across: W, along: D, h: H, front: drawCutout(face, "front", pose), back: drawCutout(face, "back", pose), right: profile(false), left: profile(true) };
+}
+
+const CAT_END = 0.26;
+const depth = (f: Face): number =>
+  f.cues.includes("round") ? 0.46 : f.cues.includes("cloak") ? 0.42 : f.cues.includes("bib") ? 0.4 : 0.3;
 
 const sketches = new Map<string, string>();
 
@@ -114,6 +157,14 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
   // Long hair falls over the shoulders and down the back.
   if (has("long") && !front) rect(g, cx - r * 1.2, cy, r * 2.4, r * 4, HAIR, r);
   if (has("braid") && !front) rect(g, cx - 0.025, cy, 0.05, Math.min(H - cy, 0.75), HAIR, 0.02);
+  // A clay handprint on the shoulder blade, beside the hair.
+  if (has("handprint") && !front) {
+    const [x, y] = [cx + 0.17, neck + 0.16];
+    circle(g, x, y, 0.045, CLAY);
+    for (const [dx, dy] of [[-0.05, -0.03], [-0.025, -0.07], [0.005, -0.08], [0.03, -0.07], [0.055, -0.01]]) {
+      rect(g, x + dx - 0.01, y + dy - 0.02, 0.02, 0.05, CLAY, 0.01);
+    }
+  }
   if (has("headphones")) rect(g, cx - r * 1.3, neck - 0.01, r * 2.6, 0.05, "#444", 0.025);
 
   // Head: a face with two eyes on the front only; the back of the head on the back.
@@ -161,12 +212,13 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
     if (front) rect(g, cx - r * 0.9, cy - r * 0.45, r * 1.8, 0.025, shade(f.color));
   }
   if (has("pillbox")) rect(g, cx - r * 0.8, 0, r * 1.6, cy - r * 0.6, shade(f.color), 0.01);
+  if (has("wings") && front) drawSticker(g, "wings", cx, (cy - r * 0.6) / 2, 0.075);
 
   // Remi's knitting: needles at the chest, the scarf hanging from them, a pink band every forearm.
   if (scarf > 0 && front) {
     const top = neck + 0.16;
     const len = Math.min(scarf, H - top);
-    rect(g, cx - 0.06, top, 0.12, len, CREAM);
+    rect(g, cx - 0.06, top, 0.12, len, OLIVE);
     for (let y = 0.28; y < len; y += 0.3) rect(g, cx - 0.06, top + y, 0.12, 0.025, "#F0A3C0");
     g.strokeStyle = "#8a8a8a";
     g.lineWidth = 0.008;
@@ -179,11 +231,35 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
   }
 }
 
-/** Garment patterns, clipped to the body. From docs/art-brief.md, "Telling the twelve apart without colour". */
+/**
+ * Garment patterns, clipped to the body. From docs/art-brief.md, "Telling
+ * the twelve apart without colour". `front` is false for backs and sides.
+ */
 function pattern(g: CanvasRenderingContext2D, f: Face, W: number, H: number, neck: number, front: boolean): void {
   const has = (c: Cue): boolean => f.cues.includes(c);
   const cx = W / 2;
   const chest = neck + 0.12;
+  const arms = (color: string): void => {
+    for (const x of [0, W - 0.07]) rect(g, x, neck + (H - neck) * 0.28, 0.07, (H - neck) * 0.3, color);
+  };
+  if (has("clay")) arms(CLAY);
+  if (has("flour")) {
+    arms(FLOUR);
+    rect(g, 0, H - 0.06, W, 0.06, FLOUR);
+  }
+  if (has("harness")) {
+    rect(g, 0, neck + (H - neck) * 0.45, W, 0.05, "#333");
+    for (const x of [cx - 0.11, cx + 0.03]) rect(g, x, neck + (H - neck) * 0.55, 0.08, 0.04, "#333");
+  }
+  if (has("rope")) {
+    g.strokeStyle = "#d9b23a";
+    g.lineWidth = 0.05;
+    g.beginPath();
+    g.moveTo(0, neck + 0.02);
+    g.lineTo(W, neck + (H - neck) * 0.5);
+    g.stroke();
+  }
+
   if (has("stripes")) for (let y = neck; y < H; y += 0.16) rect(g, 0, y + 0.08, W, 0.08, f.accent ?? CREAM);
   if (has("ribs")) for (let x = 0.04; x < W; x += 0.07) rect(g, x, neck, 0.012, H, CREAM);
   if (has("dots")) {
@@ -246,6 +322,99 @@ function pattern(g: CanvasRenderingContext2D, f: Face, W: number, H: number, nec
     g.stroke();
   }
   if (has("toggles")) for (let y = chest; y < H - 0.1; y += 0.12) rect(g, cx - 0.03, y, 0.06, 0.02, INK);
+}
+
+/** Right profile, facing +x: silhouette, colour and pattern, hair and headgear, a nose bump and no other face. */
+function side(g: CanvasRenderingContext2D, f: Face, D: number, H: number): void {
+  const has = (c: Cue): boolean => f.cues.includes(c);
+  const r = has("buzz") ? 0.095 : 0.105;
+  const above = has("puff") ? 0.2 : has("wrap") ? 0.16 : has("bun") ? 0.08
+    : has("helmet") || has("firehelmet") ? 0.06 : has("cap") || has("pillbox") ? 0.04 : 0.01;
+  const cx = D / 2;
+  const cy = above + r;
+  const neck = cy + r + 0.015;
+  if (has("long")) rect(g, cx - r * 1.2, cy - r * 0.6, r * 1.2, r * 4.2, HAIR, r * 0.5);
+  if (has("braid")) rect(g, cx - r - 0.03, cy, 0.05, Math.min(H - cy, 0.75), HAIR, 0.02);
+  if (has("hood")) circle(g, cx - r * 0.5, cy + r * 0.3, r * 1.2, f.color);
+
+  g.beginPath();
+  if (has("cloak")) {
+    g.moveTo(cx - D * 0.22, neck);
+    g.lineTo(cx + D * 0.18, neck);
+    g.lineTo(D, H);
+    g.lineTo(0, H);
+    g.closePath();
+  } else {
+    const bw = has("round") ? D : D * 0.8;
+    g.roundRect(cx - bw / 2, neck, bw, H - neck, has("round") ? bw * 0.45 : 0.06);
+  }
+  g.fillStyle = f.color;
+  g.fill();
+  g.save();
+  g.clip();
+  pattern(g, f, D, H, neck, false);
+  g.restore();
+  if (has("headphones")) circle(g, cx, neck, 0.04, "#444");
+
+  circle(g, cx + r * 0.95, cy + r * 0.05, r * 0.24, SKIN);
+  circle(g, cx, cy, r, SKIN);
+  g.fillStyle = has("buzz") ? "#b59a80" : HAIR;
+  g.beginPath();
+  g.arc(cx, cy, r, Math.PI * 0.5, Math.PI * 1.55);
+  g.fill();
+  if (has("beard")) {
+    g.fillStyle = HAIR;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.arc(cx, cy, r * 1.05, Math.PI * 0.05, Math.PI * 0.6);
+    g.fill();
+  }
+  if (has("bob") || has("shaggy")) rect(g, cx - r * 1.15, cy - r * 1.1, r * 1.5, r * (has("bob") ? 2.1 : 1.9), HAIR, r * 0.6);
+  if (has("puff")) circle(g, cx - r * 0.2, 0.11, 0.11, HAIR);
+  if (has("bun")) circle(g, cx - r * 0.7, 0.05, 0.045, HAIR);
+  if (has("wrap")) rect(g, cx - r * 1.05, 0, r * 2.0, cy, f.color, r * 0.7);
+  if (has("helmet") || has("firehelmet")) {
+    g.fillStyle = has("firehelmet") ? "#f4f1e8" : CREAM;
+    g.beginPath();
+    g.ellipse(cx, cy - r * 0.15, r * 1.2, r * 0.95 + 0.04, 0, Math.PI, 0);
+    g.fill();
+    if (has("firehelmet")) rect(g, cx - r * 1.9, cy - r * 0.2, r * 2.4, 0.03, "#f4f1e8");
+  }
+  if (has("cap")) {
+    g.fillStyle = f.color;
+    g.beginPath();
+    g.ellipse(cx, cy - r * 0.35, r * 1.05, r * 0.8, 0, Math.PI, 0);
+    g.fill();
+    rect(g, cx, cy - r * 0.45, r * 1.6, 0.03, shade(f.color));
+  }
+  if (has("pillbox")) rect(g, cx - r * 0.8, 0, r * 1.6, cy - r * 0.6, shade(f.color), 0.01);
+}
+
+/** Veto seen from in front (eyes) or behind (tail up). */
+function catEnd(g: CanvasRenderingContext2D, f: Face, H: number, front: boolean): void {
+  const cx = CAT_END / 2;
+  g.fillStyle = f.color;
+  g.beginPath();
+  g.ellipse(cx, H * 0.62, CAT_END * 0.4, H * 0.3, 0, 0, Math.PI * 2);
+  g.fill();
+  circle(g, cx, H * 0.3, H * 0.18, f.color);
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx + s * H * 0.16, H * 0.25);
+    g.lineTo(cx + s * H * 0.15, 0);
+    g.lineTo(cx + s * H * 0.04, H * 0.14);
+    g.fill();
+  }
+  if (front) for (const s of [-1, 1]) circle(g, cx + s * H * 0.07, H * 0.28, H * 0.035, "#d8c04a");
+  else {
+    g.strokeStyle = f.color;
+    g.lineWidth = 0.035;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(cx, H * 0.8);
+    g.quadraticCurveTo(cx + CAT_END * 0.45, H * 0.6, cx + CAT_END * 0.3, H * 0.2);
+    g.stroke();
+  }
 }
 
 /** Veto, side-on, facing +x. A notch out of one ear. */

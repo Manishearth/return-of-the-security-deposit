@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { cardSize, drawCutout } from "../art/cutout";
+import { drawCutout, figureCards } from "../art/cutout";
+import { drawSticker } from "../art/stickers";
 import {
   EYE_HEIGHT,
   type Face,
@@ -22,6 +23,7 @@ const MIN_HORIZONTAL_FOV = 58; // keeps tall screens from feeling like a slot
 const MAX_FOV = 95;
 const DEG = Math.PI / 180;
 const KEY_TURN = 8 * DEG;
+const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6" };
 
 /**
  * Grey-box 3D view of one frozen moment. The player stands on fixed vantage
@@ -55,7 +57,6 @@ export class SceneViewer {
   private clock = new THREE.Clock();
 
   constructor(private host: HTMLElement) {
-    this.world.background = new THREE.Color("#efe6d6");
     this.world.add(new THREE.HemisphereLight("#fff7ea", "#b8ab99", 2.4));
     const sun = new THREE.DirectionalLight("#ffffff", 1.1);
     sun.position.set(3, 6, 2);
@@ -91,8 +92,9 @@ export class SceneViewer {
       }
     });
     this.content.clear();
+    this.world.background = new THREE.Color(OUTSIDE[moment.outside ?? "none"]);
     for (const room of moment.rooms) this.content.add(buildRoom(room));
-    for (const prop of moment.props) this.content.add(buildProp(prop));
+    for (const prop of moment.props) this.content.add(buildProp(prop, faces));
     for (const figure of moment.figures) {
       const face = faces.find((f) => f.id === figure.face);
       if (!face) throw new Error(`Unknown face "${figure.face}"`);
@@ -289,27 +291,27 @@ function buildRoom(room: Room): THREE.Group {
 const INK = "#1f1b16";
 const FONT = "system-ui, sans-serif";
 
-/** Lettering and marks go on the two largest opposite faces, so a sign reads from either side. */
-function buildProp(prop: Prop): THREE.Mesh {
+/** Lettering and marks go on the two largest opposite faces (or one, if `oneSide`), so a sign reads from either side. */
+function buildProp(prop: Prop, faces: Face[]): THREE.Mesh {
   const color = prop.color ?? "#a89a87";
   const plain = new THREE.MeshLambertMaterial({ color });
   let material: THREE.Material | THREE.Material[] = plain;
-  if (prop.text || prop.mark) {
+  if (prop.text || prop.mark || prop.wedding) {
     const [sx, sy, sz] = prop.size;
     const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
     const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
-    const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h) });
+    const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
     // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
-    material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin ? painted : plain));
+    material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
   }
   const mesh = box(prop.position, prop.size, material);
   mesh.rotation.y = -(prop.turn ?? 0) * DEG;
   return mesh;
 }
 
-/** Texture for a w x h metre face: an optional mark (its word in small caps in a circle), then the text. */
-function lettering(prop: Prop, background: string, w: number, h: number): THREE.CanvasTexture {
-  const scale = Math.min(1200, 1024 / Math.max(w, h));
+/** Texture for a w x h metre face: a photograph, or an optional mark (a sticker) then the text or a grid of it. */
+function lettering(prop: Prop, background: string, w: number, h: number, faces: Face[]): THREE.CanvasTexture {
+  const scale = Math.min(1200, (prop.cells ? 2048 : 1024) / Math.max(w, h));
   const canvas = document.createElement("canvas");
   const W = (canvas.width = Math.max(32, Math.round(w * scale)));
   const H = (canvas.height = Math.max(32, Math.round(h * scale)));
@@ -326,31 +328,133 @@ function lettering(prop: Prop, background: string, w: number, h: number): THREE.
     const d = (prop.text ? (wide ? Math.min(H, W / 3) : Math.min(W, H / 2)) : Math.min(W, H)) * 0.9;
     const cx = prop.text && wide ? d / 2 + W * 0.03 : W / 2;
     const cy = prop.text && !wide ? d / 2 + H * 0.03 : H / 2;
-    g.lineWidth = d * 0.05;
-    g.beginPath();
-    g.arc(cx, cy, d / 2 - g.lineWidth, 0, Math.PI * 2);
-    g.stroke();
-    smallCaps(g, prop.mark, cx, cy, d * 0.75);
+    if (!drawSticker(g, prop.mark, cx, cy, d * 0.85)) {
+      g.lineWidth = d * 0.05;
+      g.beginPath();
+      g.arc(cx, cy, d / 2 - g.lineWidth, 0, Math.PI * 2);
+      g.stroke();
+      smallCaps(g, prop.mark, cx, cy, d * 0.75);
+    }
     if (prop.text) {
       area = wide
         ? { x: cx + d / 2, y: 0, w: W - cx - d / 2, h: H }
         : { x: 0, y: cy + d / 2, w: W, h: H - cy - d / 2 };
     }
   }
-  if (prop.text) {
-    const lines = prop.text.split("\n");
-    g.font = `700 100px ${FONT}`;
-    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
-    const size = Math.min((area.h * 0.7) / lines.length, (100 * area.w * 0.88) / widest);
-    g.font = `700 ${size}px ${FONT}`;
-    lines.forEach((line, i) =>
-      g.fillText(line, area.x + area.w / 2, area.y + area.h / 2 + (i - (lines.length - 1) / 2) * size * 1.15),
-    );
+  if (prop.wedding) wedding(g, prop.wedding.map((id) => faces.find((f) => f.id === id)!), W, H);
+  if (prop.cells) {
+    const top = H * 0.1;
+    if (prop.text) block(g, prop.text.split("\n"), { x: 0, y: 0, w: W, h: top });
+    grid(g, prop.cells, prop.cols ?? 7, { x: W * 0.01, y: top, w: W * 0.98, h: H - top - H * 0.01 });
+  } else if (prop.text) block(g, prop.text.split("\n"), area);
+  if (prop.torn) {
+    g.fillStyle = "#f6f0e4";
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0, i = 0; x <= W + 1; x += W / 24, i++) g.lineTo(x, H - (i % 2 ? H * 0.06 : H * 0.015));
+    g.lineTo(W, H);
+    g.fill();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
+}
+
+type Area = { x: number; y: number; w: number; h: number };
+
+/** A line split into text runs and stickers ("{acorn}"). Stickers are 1.45 em wide. */
+const runs = (line: string): string[] => line.split(/(\{\w+\})/).filter(Boolean);
+const isMark = (run: string): boolean => run.startsWith("{");
+
+function lineWidth(g: CanvasRenderingContext2D, line: string, size: number): number {
+  g.font = `700 ${size}px ${FONT}`;
+  return runs(line).reduce((sum, run) => sum + (isMark(run) ? size * 1.45 : g.measureText(run).width), 0);
+}
+
+/** One line at font `size`, left-aligned at x (or centred on it), stickers inline. A line of "~" is a smudge. */
+function drawLine(g: CanvasRenderingContext2D, line: string, x: number, y: number, size: number, centre: boolean): void {
+  if (/^~+$/.test(line)) {
+    g.fillStyle = "rgba(31,27,22,0.28)";
+    const w = line.length * size * 0.55;
+    g.fillRect(centre ? x - w / 2 : x, y - size * 0.3, w, size * 0.6);
+    g.fillStyle = INK;
+    return;
+  }
+  let cx = centre ? x - lineWidth(g, line, size) / 2 : x;
+  g.save();
+  g.textAlign = "left";
+  for (const run of runs(line)) {
+    if (isMark(run)) {
+      drawSticker(g, run.slice(1, -1), cx + size * 0.72, y, size * 1.3);
+      cx += size * 1.45;
+    } else {
+      g.fillText(run, cx, y);
+      cx += g.measureText(run).width;
+    }
+  }
+  g.restore();
+}
+
+/** Lines centred in an area at the largest size that fits. */
+function block(g: CanvasRenderingContext2D, lines: string[], a: Area): void {
+  const widest = Math.max(...lines.map((l) => (/^~+$/.test(l) ? l.length * 55 : lineWidth(g, l, 100))));
+  const size = Math.min((a.h * 0.7) / lines.length, (100 * a.w * 0.88) / widest);
+  g.font = `700 ${size}px ${FONT}`;
+  lines.forEach((line, i) => drawLine(g, line, a.x + a.w / 2, a.y + a.h / 2 + (i - (lines.length - 1) / 2) * size * 1.15, size, true));
+}
+
+/** A ruled grid, `cols` wide; the first row is short column headings. One font size for every cell. */
+function grid(g: CanvasRenderingContext2D, cells: string[], cols: number, a: Area): void {
+  const rows = Math.ceil(cells.length / cols) - 1;
+  const cw = a.w / cols;
+  const head = a.h * 0.06;
+  const ch = (a.h - head) / rows;
+  const split = cells.map((c) => c.split("\n"));
+  const most = Math.max(...split.slice(cols).map((l) => l.length));
+  const widest = Math.max(...split.slice(cols).flat().map((l) => lineWidth(g, l, 100)));
+  const size = Math.min((ch * 0.85) / (most * 1.2), (100 * cw * 0.9) / widest);
+  g.strokeStyle = INK;
+  g.lineWidth = Math.max(1, size * 0.05);
+  split.forEach((lines, i) => {
+    const [col, row] = [i % cols, Math.floor(i / cols)];
+    const x = a.x + col * cw;
+    if (row === 0) {
+      g.font = `700 ${head * 0.6}px ${FONT}`;
+      g.fillText(lines[0], x + cw / 2, a.y + head / 2);
+      return;
+    }
+    const y = a.y + head + (row - 1) * ch;
+    g.strokeRect(x, y, cw, ch);
+    g.font = `700 ${size}px ${FONT}`;
+    lines.forEach((line, j) => drawLine(g, line, x + cw * 0.05, y + size * (0.7 + j * 1.2), j ? size : size * 0.8, false));
+  });
+}
+
+/** A framed wedding photograph: the couple front on, confetti, a bouquet between them. */
+function wedding(g: CanvasRenderingContext2D, people: Face[], W: number, H: number): void {
+  const frame = Math.min(W, H) * 0.08;
+  g.fillStyle = "#e9e4da";
+  g.fillRect(frame, frame, W - 2 * frame, H - 2 * frame);
+  const k = ((H - 2 * frame) * 0.9) / 1.9;
+  const cards = people.map((f) => drawCutout(f, "front"));
+  const total = cards.reduce((s, c) => s + (c.width / 240) * k, 0);
+  let x = W / 2 - total / 2;
+  for (const c of cards) {
+    const [w, h] = [(c.width / 240) * k, (c.height / 240) * k];
+    g.drawImage(c, x, H - frame - h, w, h);
+    x += w;
+  }
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = ["#e8a0b0", "#f6f0e4", "#c8d8f0"][i % 3];
+    g.fillRect(frame + ((i * 37) % 97) / 97 * (W - 2 * frame), frame + ((i * 53) % 89) / 89 * (H * 0.45), W * 0.012, W * 0.012);
+  }
+  for (const [dx, dy, c] of [[0, 0, "#f6f0e4"], [-0.03, 0.02, "#e8a0b0"], [0.03, 0.02, "#f6f0e4"], [0, 0.04, "#e8a0b0"]] as const) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(W / 2 + dx * W, H * 0.62 + dy * H, W * 0.03, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
 /** Draw `word` in small caps centred on (x, y), fitted to `maxWidth`. */
@@ -379,25 +483,28 @@ function smallCaps(g: CanvasRenderingContext2D, word: string, x: number, y: numb
 }
 
 /**
- * A thin standing card at the figure's fixed facing: the front drawn on the
- * side it faces, the mirrored back on the other, a darker edge between. The
- * cat is drawn side-on, so its card runs along its facing.
+ * Two thin standing cards crossed at the figure's fixed facing: one face-on
+ * (front on the side it faces, mirrored back on the other) and one side-on
+ * (a profile pointing the way it faces), so a figure reads from any
+ * direction.
  */
-function buildFigure(figure: Figure, face: Face): THREE.Mesh {
-  const [W, H] = cardSize(face, figure);
-  const side = (s: "front" | "back"): THREE.Material => {
-    const texture = new THREE.CanvasTexture(drawCutout(face, s, figure));
+function buildFigure(figure: Figure, face: Face): THREE.Group {
+  const c = figureCards(face, figure);
+  const mat = (canvas: HTMLCanvasElement): THREE.Material => {
+    const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
-    return new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5 });
+    return new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 });
   };
-  const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(face.color).multiplyScalar(0.6) });
   const none = new THREE.MeshBasicMaterial({ visible: false });
-  // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The front is +z.
-  const mesh = box([figure.position[0], figure.position[1] + H / 2, figure.position[2]], [W, H, CARD],
-    [edge, edge, none, none, side("front"), side("back")]);
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The front is +z; seen from +x, +z is on the viewer's left.
+  const across = box([0, 0, 0], [c.across, c.h, CARD], [none, none, none, none, mat(c.front), mat(c.back)]);
+  const along = box([0, 0, 0], [CARD, c.h, c.along], [mat(c.left), mat(c.right), none, none, none, none]);
+  across.userData.figure = along.userData.figure = figure;
+  const group = new THREE.Group();
+  group.add(across, along);
+  group.position.set(figure.position[0], figure.position[1] + c.h / 2, figure.position[2]);
   // Facing is clockwise from north (-z); rotation.y turns +z anticlockwise seen from above.
-  mesh.rotation.y = (face.cat ? 90 - figure.facing : 180 - figure.facing) * DEG;
-  mesh.userData.figure = figure;
-  return mesh;
+  group.rotation.y = (180 - figure.facing) * DEG;
+  return group;
 }

@@ -90,6 +90,36 @@ button.view[aria-current] { background: var(--accent); color: #fff; }
 button.view:disabled { color: var(--line); border-color: var(--line); cursor: not-allowed; }
 h3 { font-size: 0.85rem; color: var(--muted); margin: 12px 0 0; font-weight: 600; }
 
+/* Jump bar: one button per form section, pinned to the top of the form. */
+.jump {
+  position: sticky; top: 0; z-index: 1; display: flex; gap: 4px;
+  margin: 0 -16px; padding: 8px 16px; background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.jump button { flex: 1; min-width: 0; padding: 4px 2px; font-size: 0.85rem; white-space: nowrap; }
+section { scroll-margin-top: 60px; }
+.unbuilt { color: var(--muted); }
+.sign { margin-top: 10px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+
+/* Option buttons: white, filled when chosen. */
+button.opt { background: #fff; border-color: var(--line); color: var(--ink); font-weight: 400; min-width: 40px; }
+button.opt[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mini { width: 24px; height: 31px; vertical-align: middle; display: inline-block; }
+.mini.none { text-align: center; line-height: 31px; color: var(--muted); }
+button.opt .mini { width: 30px; height: 38px; }
+
+/* Schedule C: a summary line per row; one row at a time opens its editor. */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rowhead {
+  width: 100%; text-align: left; background: #fff; color: var(--ink); font-weight: 400;
+  border-color: var(--line); display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.rowhead[aria-expanded="true"] { border-color: var(--ink); }
+.locked-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 40px; }
+.printed { font-style: italic; }
+.editor { padding: 6px 0 0 8px; border-left: 3px solid var(--line); margin-top: 6px; }
+.editor .ord { width: 100%; }
+.editor select { max-width: 100%; }
+
 /* Closing questions: blocked out, nothing to answer with. */
 .redacted .bars { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
 .redacted .bar { display: inline-block; height: 1em; background: var(--ink); opacity: 0.8; border-radius: 2px; }

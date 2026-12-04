@@ -3,7 +3,7 @@ import type { Figure, Prop, Room, Vantage, Vec3 } from "./types";
 // The house, grey-boxed once and shared by every moment. Metres; see Vec3.
 // Ground floor: front hall (with stairs) along the east, pantry room, dining
 // room and kitchen to its west, garden to the north. Wen's sunroom is over
-// the kitchen.
+// the kitchen. The kitchen's long east wall is kept clear for the calendar.
 
 export const WOOD = "#8a6a4a";
 export const PAPER = "#fbf3dc";
@@ -27,7 +27,7 @@ export const ROOMS = {
       { wall: "s", from: 3.6, to: 4.6 },
       { wall: "w", from: 6, to: 7.2 },
       { wall: "w", from: 2, to: 3.2 },
-      { wall: "w", from: -1.6, to: -0.6 },
+      { wall: "w", from: -0.5, to: 0.4 },
     ],
   },
   pantry: { id: "pantry", min: [0, 5], max: [3, 9], height: S, openings: [{ wall: "e", from: 6, to: 7.2 }] },
@@ -39,7 +39,7 @@ export const ROOMS = {
     id: "kitchen", min: [-2, -3], max: [3, 0.5], height: S,
     openings: [
       { wall: "s", from: 0.6, to: 1.6 },
-      { wall: "e", from: -1.6, to: -0.6 },
+      { wall: "e", from: -0.5, to: 0.4 },
       { wall: "n", from: -1.6, to: -0.1, bottom: 1, top: 2 },
     ],
   },
@@ -98,8 +98,8 @@ export function quarter(id: string, cx: number, cz: number, k: number, a: Vec3, 
   return b(id, turn(a), turn(c), color, more);
 }
 
-/** A chair whose sitter faces local forward, with a character sheet on the back if given. */
-export function chair(id: string, cx: number, cz: number, k: number, sheet?: string): Prop[] {
+/** A chair whose sitter faces local forward. */
+export function chair(id: string, cx: number, cz: number, k: number): Prop[] {
   const q = (part: string, a: Vec3, c: Vec3, color = WOOD, more: Partial<Prop> = {}): Prop =>
     quarter(`${id}-${part}`, cx, cz, k, a, c, color, more);
   return [
@@ -108,7 +108,6 @@ export function chair(id: string, cx: number, cz: number, k: number, sheet?: str
     q("rung", [-0.21, 0.2, 0.17], [0.21, 0.24, 0.21]),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([su, sw], i) =>
       q(`leg${i}`, [su * 0.17, 0, sw * 0.17], [su * 0.21, 0.42, sw * 0.21])),
-    ...(sheet ? [q("sheet", [-0.15, 0.52, -0.245], [0.15, 0.92, -0.235], PAPER, { text: sheet })] : []),
   ];
 }
 
@@ -140,15 +139,24 @@ export function hallFixtures(): Prop[] {
   ];
 }
 
-/** Kitchen fixtures. The oven clock faces into the kitchen and can be read through the garden window. */
-export function kitchenFixtures(clock: string, roster?: string): Prop[] {
+/**
+ * Kitchen fixtures. The oven clock faces into the kitchen and can be read
+ * through the garden window; it is blank unless the moment's Facts give a time.
+ */
+export function kitchenFixtures(clock?: string): Prop[] {
   return [
     b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5"),
     b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8"),
     b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8"),
-    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", { text: clock }),
+    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", clock ? { text: clock } : {}),
     b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD),
-    b("fridge", [0.7, 0, -3], [1.5, 1.85, -2.3], "#eeeeee"),
-    ...(roster ? [b("roster", [0.76, 0.45, -2.3], [1.44, 1.75, -2.29], PAPER, { text: roster })] : []),
+    b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee"),
   ];
+}
+
+/** A thin square plate carrying one sticker, its faces across `axis`: for stickers on a jar, a lid rim, a bag side. */
+export function sticker(id: string, at: Vec3, mark: string, axis: "x" | "z", size = 0.08): Prop {
+  const h = size / 2;
+  const [dx, dz] = axis === "x" ? [0.003, h] : [h, 0.003];
+  return b(id, [at[0] - dx, at[1] - h, at[2] - dz], [at[0] + dx, at[1] + h, at[2] + dz], CREAM, { mark });
 }

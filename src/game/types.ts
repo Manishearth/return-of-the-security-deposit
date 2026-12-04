@@ -17,13 +17,13 @@ export const OTHER_CAUSES: [Id, string][] = [
   [WEAR, "fair wear and tear"],
 ];
 
-/** A name on the lease. Only the name and move-in order are ever shown. */
+/** A line on the lease. Only the name and move-in date are ever shown. */
 export interface Person {
   id: Id;
   /** As on the lease: initial and surname, "M. Okafor". */
   name: string;
-  /** Move-in rank; ties share a rank. */
-  movedIn: number;
+  /** As printed: "6 Apr 2024". */
+  movedIn: string;
 }
 
 /**
@@ -34,7 +34,9 @@ export type Cue =
   | "wrap" | "ribs" | "beard" | "bib" | "bun" | "glasses" | "apron" | "puff" | "stripes"
   | "cap" | "dots" | "round" | "buzz" | "print" | "shaggy" | "headphones" | "topstitch"
   | "long" | "cloak" | "braid" | "piping" | "pillbox" | "neckscarf" | "bob" | "zigzag"
-  | "helmet" | "toggles" | "hood" | "firehelmet" | "bands";
+  | "helmet" | "toggles" | "hood" | "firehelmet" | "bands" | "clay" | "wings"
+  // Clothing that only some moments use (see Figure.dress).
+  | "harness" | "rope" | "flour" | "handprint";
 
 /**
  * A recognisable body, drawn the same in every moment. The player never sees
@@ -121,6 +123,8 @@ export interface Figure {
   sitting?: boolean;
   /** Metres of scarf hanging from the knitting needles (Remi's clock). */
   scarf?: number;
+  /** Replaces the face's cues for this moment: other clothes, a clay handprint. The body cues must be repeated. */
+  dress?: Cue[];
 }
 
 /**
@@ -134,19 +138,37 @@ export interface Prop {
   color?: string;
   /** Degrees clockwise (seen from above) about the prop's vertical axis. */
   turn?: number;
-  /** Lettering on the prop. "\n" separates lines. */
+  /**
+   * Lettering on the prop. "\n" separates lines, "{acorn}" draws that sticker
+   * inline, and a line of "~" is an unreadable smudge.
+   */
   text?: string;
-  /** A small labelled token on the prop, e.g. a calendar sticker: "mushroom". */
+  /** One sticker (or badge) on the prop, beside the text: "mushroom", "wings". */
   mark?: string;
+  /** Lettering laid out as a grid `cols` wide under `text`; the first row is column headings. */
+  cells?: string[];
+  cols?: number;
+  /** Lettering on one face only: the positive side of the thinnest axis, before `turn`. */
+  oneSide?: boolean;
+  /** Torn off along the bottom edge. */
+  torn?: boolean;
+  /** A wedding photograph of these faces, front on, side by side. */
+  wedding?: Id[];
 }
 
-/** One frozen moment: a damage item on the checklist. */
-export interface Moment {
+/** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */
+export interface Item {
   id: Id;
   /** Checklist wording, landlord-terse: "Gouge, front hall wall". */
   item: string;
   /** Ground truth: person id, PET, GUEST or WEAR. */
   cause: Id;
+}
+
+/** One frozen moment: a damage item the player can walk into. */
+export interface Moment extends Item {
+  /** What shows through windows and doors to outside. Default: a neutral wash. */
+  outside?: "day" | "night";
   rooms: Room[];
   vantages: Vantage[];
   start: Id;
@@ -154,18 +176,48 @@ export interface Moment {
   props: Prop[];
 }
 
-/** Moments in checklist order. Chapters have no titles; their order is all. */
+export const built = (item: Item): item is Moment => "rooms" in item;
+
+/** Items in checklist order. Chapters have no titles, only a number (or "Epilogue") and a date. */
 export interface Chapter {
   id: Id;
-  moments: Moment[];
+  date: string;
+  epilogue?: boolean;
+  items: Item[];
 }
 
-/** A question on the last page of the form, unreadable until the rest is done. */
+/** A question on the last page of the form, unreadable until sections A and B are confirmed. */
 export interface Closing {
   id: Id;
   question: string;
-  /** Ground truth: person id. */
-  answer: Id;
+  /** Ground truth: one person id per blank. */
+  answer: Id[];
+}
+
+/** Schedule C. Kinds and "how" are the form's fixed lists. */
+export const KINDS: [Id, string][] = [["married", "married"], ["partners", "partners (declared to the house)"], ["undeclared", "undeclared"]];
+export const NO_SUCH: [Id, string] = ["none", "no such relationship"];
+export const HOWS = [
+  "returned their belongings in a box", "dragged the mattress out", "handed back something the other had made",
+  "put their things in a bin bag", "kicked a door in", "took off the ring", "gave away a gift meant for them",
+  "changed the locks", "left a note", "moved out without a word",
+];
+
+/** A relationship during the lease. Ended when `endedBy` is set. */
+export interface Relationship {
+  pair: [Id, Id];
+  kind: Id;
+  endedBy?: Id;
+  /** Index into HOWS. */
+  how?: number;
+}
+
+export interface ScheduleC {
+  rows: number;
+  /** Ground truth for the blank rows, in any order. */
+  truth: Relationship[];
+  /** The pre-printed row: always row 1. Its only right answer is NO_SUCH. */
+  alleged: { pair: [Id, Id]; note: string };
 }
 
 export interface Game {
@@ -174,6 +226,7 @@ export interface Game {
   people: Person[];
   faces: Face[];
   chapters: Chapter[];
+  scheduleC: ScheduleC;
   /** Ground truth: who left with whom. Every person is in exactly one. */
   households: Id[][];
   closing: Closing[];

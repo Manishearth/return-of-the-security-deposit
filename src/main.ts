@@ -1,6 +1,6 @@
 import "./style.css";
 import { deposit } from "./game/deposit";
-import { newState } from "./game/state";
+import { moments, newState } from "./game/state";
 import { Notebook } from "./ui/notebook";
 import { SceneViewer } from "./viewer/SceneViewer";
 
@@ -9,7 +9,7 @@ app.innerHTML = `<div id="scene"></div><aside id="notebook" aria-label="Inspecti
 
 const game = deposit;
 const state = newState(game);
-const first = game.chapters[0].moments[0];
+const first = moments(game)[0];
 
 const viewer = new SceneViewer(app.querySelector<HTMLElement>("#scene")!);
 const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state, first);
