@@ -1,35 +1,45 @@
-# Return of the Security Deposit: design (draft 3)
+# Return of the Security Deposit: design (draft 4)
 
 SPOILERS: this file is the full solution.
 
-Status: third draft. Draft 2 was rewritten after a cold-read critique and a
-story pass; draft 3 grows the house to twelve tenants and adds a second,
-real secret. Not yet checked by the solver and not playtested.
+Status: fourth draft. Draft 3 failed both checks: the solver found 42
+consistent solutions, and a cold read found one object that solved most of
+the lease. Draft 4 rebuilds the identity clues around one key (the calendar
+stickers), states every visible fact explicitly, and puts both secrets on
+the form. Not yet re-checked.
+
+Convention: in each moment, "Facts" are things physically visible, written
+so they can be encoded without interpretation. If it is not under Facts, the
+player cannot see it.
 
 ## Premise
 
 You are a property inspector sent by Paradiddle Properties Ltd to do the
 move-out walkthrough of a shared house that emptied in one weekend. You have
 the lease and a damage checklist. Touching a damage item shows the frozen
-moment it happened. Damage items come in clusters: one incident, several
-consecutive moments.
+moment it happened. Damage items come in chapters: one incident, several
+moments.
 
-The form:
+The form (45 answers):
 
-1. Lease: match each of the twelve tenants to a face.
-2. Damage: for each item, who caused it. Options are the twelve tenants,
-   "pet", "guest or unauthorised occupant", and "fair wear and tear".
-3. Forwarding: group the tenants into the households they left as.
-4. Two closing questions on the last page, unreadable until everything
-   above is confirmed.
+1. Lease: match each of the twelve tenants to a face. (12)
+2. Damage: for each item, who caused it. Options: any tenant, "pet",
+   "guest or unauthorised occupant", "fair wear and tear". (17)
+3. Forwarding: group the tenants into the households they left as. (12)
+4. Four closing questions. (4)
 
-Answers lock in three at a time.
+Answers lock in three at a time; the final batch may be smaller.
+
+Order: chapters 1 to 4 are open from the start. Chapter 5 opens when every
+moment in 1 to 4 has been viewed, chapter 6 after 5. Inside a chapter,
+moments open in checklist order. The closing questions and the epilogue open
+when everything in sections 1 to 3 is confirmed.
 
 ## What the game tells you
 
-- The lease: twelve tenants as initial and surname (M. Okafor), in move-in
-  order, with the lessor's countersignature. No first names, photos or rooms.
-- The checklist: terse wording, grouped by date.
+- The lease: twelve lines, each an initial, a surname and a move-in date,
+  with the lessor's countersignature at the foot.
+- The checklist: terse wording, grouped by chapter.
 - Faces you have looked at, as uncaptioned sketches.
 
 Nothing else. No inspect text, dialogue, narration or scene titles. Words
@@ -45,61 +55,85 @@ Margo sees enough through a window to assume the worst, tells the people it
 hurts, and the house breaks up over something that never happened. By the
 night Bart unveils the arch, Margo is holding someone else's hand and has
 already given notice. While the whole house watches the basement, an actual
-undisclosed affair is going on at the dining table in front of them. There
-is also a thirteenth person in the house who is not on the lease, a dead
+undisclosed affair is going on in the garden shed on Thursdays. There is
+also a thirteenth person in the house who is not on the lease, a dead
 sourdough starter, and a landlord nobody has met.
 
 ## Cast
 
-Listed in lease order, which is move-in order. The two founders share the
-first date; the Adeyemis share another.
+In lease order. The lease shows legal initials, which are not always the
+name people use.
 
-| Lease name | Known as | Pronoun | Colour | Silhouette | Calendar sticker |
-|---|---|---|---|---|---|
-| M. Okafor | Margo | she | Teal | Tallest; headwrap, knee-length cardigan, glasses on a chain | Gold star |
-| B. Lindqvist | Bart | he | Rust | Widest; beard, bib overalls, pencil behind ear | Acorn |
-| D. Raghunathan | Dev | he | Mustard | Top bun, round glasses, apron | Mushroom |
-| K. Adeyemi | Kemi | she | Black-and-cream stripes | Tall afro puff, striped smock, clay to the elbows | Chilli |
-| R. Adeyemi | Remi | he | Pink | Round; cycling cap, cardigan, always knitting the same scarf | Ball of yarn |
-| T. Vale | Tamsin | she | Violet | Buzzcut, tattoo sleeves, band tee | Skull |
-| I. Beltrán | Nacho | he | Navy | Lanky; denim vest, headphones on neck, sticks in pocket | Lightning bolt |
-| F. Marchetti | Fitz | he | Olive | Long hair, floor-length dressing gown worn as a cloak, dice bag | Twenty-sided die |
-| S. Quinn | Saoirse | she | Red | Waist-length braid; scrubs or climbing gear | Flame |
-| H. Brandt | Hanne | she | Sky blue | Airline uniform, neck scarf, roller bag; rarely home | Aeroplane |
-| W. Zhao | Wen | she | Green | Shortest; bob, huge jumper, usually a plant | Leaf |
-| J. Abernathy | Jules | they | Yellow | Raincoat, bike helmet, tote bag | Rainbow |
+| Lease line | Moved in | Known as | Pronoun | Colour | Silhouette | Sticker |
+|---|---|---|---|---|---|---|
+| M. Okafor | 1st (same day as next) | Margo | she | Teal | Tallest; headwrap, knee-length cardigan, glasses on a chain | Gold star |
+| B. Lindqvist | 1st | Bart | he | Rust | Widest; beard, bib overalls, pencil behind ear | Acorn |
+| D. Raghunathan | 3rd | Dev | he | Mustard | Top bun, round glasses, apron | Mushroom |
+| K. Adeyemi | 4th (same day as next) | Kemi | she | Black-and-cream stripes | Tall afro puff, striped smock, clay to the elbows | Chilli |
+| R. Adeyemi | 4th | Remi | he | Pink | Round; cycling cap, cardigan, always knitting one scarf | Ball of yarn |
+| T. Vale | 6th | Tamsin | she | Violet | Buzzcut, tattoo sleeves, band tee | Skull |
+| I. Beltrán | 7th | Nacho (Ignacio) | he | Navy | Lanky; denim vest, headphones on neck | Lightning bolt |
+| T. Marchetti | 8th | Fitz (Tobias Fitzgerald) | he | Olive | Long hair, floor-length dressing gown as a cloak, dice bag | Twenty-sided die |
+| S. Quinn | 9th | Saoirse | she | Red | Waist-length braid; scrubs or climbing gear | Flame |
+| J. Brandt | 10th | Hanne (Johanne) | she | Sky blue | Airline uniform, neck scarf, roller bag; rarely home | Aeroplane |
+| M. Zhao | 11th | Wen (Mei-Wen) | she | Green | Shortest; bob, huge jumper, usually a plant | Leaf |
+| J. Abernathy | 12th | Jules | they | Yellow | Raincoat, bike helmet, tote bag | Rainbow |
 
-Kemi and Remi are married. Remi's scarf gets longer in every moment he is
-in, which makes it a clock.
+Initials collide on purpose: two M, two T, two J. Kemi and Remi are married.
 
-Not on the lease:
-
-- Pip, Jules's younger brother. Grey hoodie, grey socks, always hungry.
-  Lives in Jules's wardrobe. On the form he is "guest or unauthorised
-  occupant".
-- Veto, Tamsin's cat. Black, one torn ear. On the form he is "pet".
-- One firefighter, in one moment.
+Not on the lease: Pip (Jules's younger brother; grey hoodie and socks;
+lives in Jules's wardrobe; "guest or unauthorised occupant" on the form),
+Veto (Tamsin's cat; black, one torn ear; "pet"), one firefighter.
 
 Rooms: front hall, kitchen, dining room, living room and the pantry room
-(Jules) downstairs; bedrooms and a sunroom (Wen) on two upper floors; Nacho
-in the soundproofed basement; garden with a pergola and a shed; driveway.
+(Jules) downstairs; bedrooms and a sunroom (Wen) upstairs; Nacho in the
+soundproofed basement; garden with a pergola and a shed; driveway.
 
-## Identity schemes
+## How identity works
 
-There is no house-wide marking system. There are several unrelated ones,
-each used in one place and each incomplete. Linking two of them takes a
-moment where both are visible on the same person or object.
+Everyone in the house marks their things with their own sticker, and uses it
+on the kitchen calendar. There is no key. The stickers are the hub; the
+puzzle is tying each sticker to a face at one end and a lease line at the
+other, from different objects in different moments.
 
-| Scheme | Where | What it uses | Catch |
-|---|---|---|---|
-| Lease | Your clipboard | Initial + surname | "I. Beltrán" is nobody's nickname; two tenants share a surname |
-| Post | Piles left outside room doors | Initial + surname | Says which room, not which face; each couple's post is one pile |
-| Calendar stickers | Kitchen calendar; one or two personal items each | A sticker per person | No key anywhere. Solo entries have one sticker, dates have two |
-| Chore wheel | Kitchen | Nickname initials: M B D K R T N F S H W J | N is not on the lease. No I |
-| Food labels | Fridge, shelves | Tape with nicknames: MARGS, BEAR, DEV, KEMI, REMI, TAZ, NACH, FITZ, SQ, HANNE, WEN, JULES | Only on food |
-| Game night | Dining table; a roster on the fridge | A character sheet at each seat (character name only); the roster maps character to nickname | Three steps from a face to a lease line, and only seven people play |
-| Rent ledger | The house binder | Surname rows, monthly ticks | Some ticks are in pencil, not marker |
-| Colours | Clothes | Signature colour | Clothes can be taken off, hung up, or swapped |
+Sticker to face (each needs the sticker on something that person is holding,
+wearing or playing):
+
+| Sticker | Seen on | Moment |
+|---|---|---|
+| Gold star | The binder in Margo's hands | 1, 6 |
+| Acorn | The toolbox Bart is kneeling at; his stain tin | 2, 8 |
+| Mushroom | The jar leaving Dev's hands | 3 |
+| Lightning | The kick drum Nacho sits behind | 9 |
+| Flame | Saoirse's badge lanyard | 9 |
+| Aeroplane | The roller bag Hanne is pulling | G2 |
+| Chilli, yarn, skull, leaf, rainbow, and mushroom again | The game roster: seat, then character sheet, then roster line | G1 |
+| Die | The roster's "DM" line; Fitz is behind the screen | G1 |
+
+Sticker or face to lease line:
+
+| Lease line | Link | Moment |
+|---|---|---|
+| M. Okafor, D. Raghunathan, T. Vale, M. Zhao | Bin rota on the fridge: surname beside sticker, four rows, torn off below | 3 |
+| K. Adeyemi, R. Adeyemi | Chore wheel, half hidden: segments "K" with chilli and "R" with yarn | 3 |
+| S. Quinn | Badge on the same lanyard as the flame | 9 |
+| J. Brandt | Luggage tag on the same bag as the aeroplane: JOHANNE BRANDT | G2 |
+| I. Beltrán | Gig poster IGNACIO BELTRÁN TRIO, with the same lettering on the kick drum | 9 |
+| J. Abernathy | The newcomer in 1 is the banner's subject and the last date on the lease | 1 |
+| B. Lindqvist | The arch reads "M & B, XX YEARS"; its builder kneels to the gold-star face; only one B on the lease | 10 |
+| T. Marchetti | Elimination only | none |
+
+Deliberate difficulties:
+
+- The roster uses stickers, not names, so game night gives stickers for
+  seven faces and no lease lines at all.
+- Post outside the sunroom is addressed M. ZHAO and the person standing
+  there is not Margo.
+- The chore wheel also shows "N" with a lightning bolt and "F" with a die.
+  Neither letter is on the lease.
+- The banner says JULES; the lease has two J lines.
+- "M & B" has two candidate Ms. Only one moved in on the same day as B.
+- Fitz is never named on anything.
 
 ## The truth
 
@@ -122,8 +156,8 @@ True and undisclosed, from before move-in: Kemi - Fitz.
 | Week 4 | Margo believes Bart - Jules. Tells Dev and Wen | 6, 7 |
 | Week 4 on | Margo - Wen begins | 7, 8, 10 |
 | Week 5 | Margo ends it with Bart. Wen ends it with Bart. Dev ends it with Jules | 8 |
-| Week 6 | Saoirse and Tamsin both end it with Nacho, for covering | 9 |
-| Week 6 | Margo gives notice on the lease | 10 (envelope), 14 |
+| Week 5 to 6 | Saoirse and Tamsin end it with Nacho, for covering | 8, 9 |
+| Week 6 | Margo gives notice | 10 (receipt), 14 |
 | Week 7 | The truth about the basement comes out, too late | 10 to 12 |
 | Week 7 | Kemi - Fitz comes out the same night. Remi ends it with both. Hanne ends it with Kemi | 10, 10a, 12 |
 | Week 9 | Everyone but Nacho moves out | 13 |
@@ -131,284 +165,313 @@ True and undisclosed, from before move-in: Kemi - Fitz.
 Still together at the end: Dev - Tamsin, Margo - Wen, Hanne - Saoirse,
 Kemi - Fitz.
 
+House agreements, on a poster in the kitchen (3) and the basement (14).
+Rule 4: NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING. Rule 7: NOBODY
+DATES THE LANDLORD. Kemi and Fitz broke rule 4 knowingly. Tamsin and Saoirse
+broke rule 7 without knowing.
+
 ### Households at move-out
 
-- Margo and Wen (hatchback full of plants)
-- Bart and Jules (the joinery truck, arch in the back, Pip in the middle
-  seat). They leave together and were never a couple.
-- Dev and Tamsin (small car, Veto in a carrier, a new starter jar belted in)
-- Hanne, Remi and Saoirse (Hanne's estate car; Saoirse is not present, but
-  her boxes are in the boot)
-- Kemi and Fitz (a camper van; the game screen propped in the back window)
-- Nacho, alone (he is not leaving)
+- Margo, Wen
+- Bart, Jules (and Pip). They leave together and were never a couple.
+- Dev, Tamsin (and Veto)
+- Hanne, Remi, Saoirse
+- Kemi, Fitz
+- Nacho, alone; he is not leaving.
 
 ## Chapters and moments
 
-Seventeen moments in six chapters and an epilogue. Chapters can be played in
-any order; moments inside a chapter unlock in sequence. "Shows" is what is
-physically there. "Trap" is the wrong conclusion on offer.
-
 ### Chapter 1: Move-in (week 0)
 
-**1. Gouge, front hall wall.** Present: everyone except Hanne.
-- Shows: Bart (front) and Nacho (rear) carrying a huge wardrobe in from the
-  porch towards the pantry room. Nacho has stumbled; his corner is in the
-  plaster. Both are straining far more than a wardrobe warrants. A grey sock
-  is caught in the wardrobe door. Jules directing, helmet on. Hand-painted
-  WELCOME JULES banner. Dev's arm round Jules. Margo holding the binder open
-  at the lease. Post piled at the foot of the stairs; the biggest pile is
-  H. BRANDT's. Remi on the stairs, knitting: the scarf is a few rows long.
-  Kemi and Fitz at opposite ends of the hall.
-- Cause: Nacho.
-- Trap: blaming the wardrobe's owner.
+**1. Gouge, front hall wall.** Cause: Nacho.
+Facts:
+- Present: all tenants except Hanne. Veto on the stairs.
+- Bart (front) and Nacho (rear) carry a wardrobe from the porch towards the
+  pantry room. Nacho's foot is caught in the doormat, his knee is buckled,
+  and the wardrobe corner he holds is in the plaster.
+- The wardrobe's feet are bowing. A grey sock is caught in its door.
+- Jules stands in the middle of the hall in helmet and raincoat, one arm
+  pointing at the pantry door. A hand-painted banner over the hall reads
+  WELCOME JULES. Everyone not carrying is turned towards Jules.
+- Dev's arm is round Jules.
+- Margo holds the house binder, open. Gold star sticker on its cover.
+- Remi on the stairs, knitting; the scarf is a few rows long.
+- Post in piles at the foot of the stairs. The tallest pile is addressed
+  J. BRANDT.
+Trap: blaming the wardrobe's owner, or whatever is inside it.
 
-**2. Door frame sawn, pantry room.** Present: Bart, Jules.
-- Shows: Bart with a handsaw through the door frame so the wardrobe will
-  fit. Jules holding the wardrobe door shut with one hand. From the vantage
-  inside the room, through the gap at the back: a sleeping bag, a torch and
-  a grey hoodie inside it.
-- Cause: Bart.
-- Gives, later: Bart is the one who works wood. The wardrobe is occupied.
+**2. Door frame sawn, pantry room.** Cause: Bart.
+Facts:
+- Present: Bart, Jules.
+- Bart kneels at an open toolbox, handsaw halfway through the door frame.
+  Acorn sticker on the toolbox lid.
+- The wardrobe is half through the doorway. Jules holds its door shut.
+- From the vantage inside the room only, through a gap in the wardrobe's
+  back panel: a sleeping bag, a torch, a grey hoodie.
 
 ### Chapter 2: Game night (week 2, dining room)
 
-**G1. Ceiling light pulled down.** Present: Fitz, Remi, Kemi, Tamsin, Dev,
-Jules, Wen.
-- Shows: Fitz standing on his chair mid-flourish behind a cardboard game
-  screen, the hem of his dressing gown wrapped round the pendant lamp, which
-  is coming out of the ceiling. Six players round the table, each with a
-  character sheet (character name only, readable from behind their chair).
-  Remi's scarf is a forearm long. Through the kitchen door, on the fridge:
-  Fitz's party roster, character name against nickname, signed "DM: FITZ".
-  From the low vantage at the table end: under the table, Kemi's foot is
-  resting on Fitz's chair.
-- Cause: Fitz.
-- Trap: nothing here looks like a secret, because the player is not yet
-  looking for one.
+**G1. Ceiling light pulled down.** Cause: Fitz.
+Facts:
+- Present: Fitz, Remi, Kemi, Tamsin, Dev, Jules, Wen.
+- Fitz stands on his chair behind a cardboard game screen, the hem of his
+  gown wrapped round the pendant lamp, which is leaving the ceiling.
+- Six players sit round the table. In front of each, a character sheet
+  with one name in large letters, readable from behind that chair.
+  Clockwise from Fitz: Remi, SIR PURL. Kemi, BRICK. Tamsin, GRAVEDIGGER
+  NAN. Dev, BROTHER CRUMB. Jules, POCKET. Wen, MOSS.
+- Through the kitchen door, on the fridge: the party roster. Each line is
+  a character name and a sticker, no other words. SIR PURL, yarn. BRICK,
+  chilli. GRAVEDIGGER NAN, skull. BROTHER CRUMB, mushroom. POCKET,
+  rainbow. MOSS, leaf. Last line: DM, die.
+- Remi's scarf is a forearm long.
+- From the vantage behind the game screen only: on the back of Fitz's
+  olive gown, between the shoulders, a clay handprint.
+Trap: nothing here looks like a secret yet.
 
-**G2. Burn, dining table (seconds later).** Present: the same seven, Hanne,
-Veto.
-- Shows: the lamp on the table. Veto, fleeing it, has put a candle over
-  onto the map. Kemi is now standing a full pace from Fitz. In the hall
-  doorway: Hanne in uniform with a roller bag, crew tag reading H. BRANDT,
-  CABIN CREW. Kemi is turned towards Hanne. Remi is turned towards Fitz.
-- Cause: pet.
-- Gives: Hanne's name. The two turns are the whole Adeyemi arrangement, as
-  each of them understands it.
+**G2. Burn, dining table (the lamp cord is still swinging).** Cause: pet.
+Facts:
+- Present: the same seven, Hanne, Veto.
+- The lamp is on the table. Veto is on the table with one paw on a
+  toppling candle; the map under it is alight.
+- Hanne in the hall doorway in uniform, pulling a roller bag. On the bag:
+  an aeroplane sticker and a luggage tag reading JOHANNE BRANDT, CABIN CREW.
+- Kemi is turned towards Hanne. Remi is turned towards Fitz.
 
-### Chapter 3: The starter (week 3, one morning; the oven clock is in view)
+### Chapter 3: The starter (week 3, one morning, kitchen and garden)
 
-Checklist order is by room, so these are not listed in time order.
+The checklist order is not the clock order.
 
-**3. Scorched counter (clock: 3:10).** Present: Pip, Jules.
-- Shows: Pip at a griddle set straight on the counter, a stack of pancakes
-  as tall as his arm, a scraped-out jar beside him with a mushroom sticker
-  on the lid. Jules in the doorway, both hands over their mouth.
-- Cause: guest or unauthorised occupant.
-- First clear sight of Pip.
+**3. Cracked floor tile (oven clock: 6:40).** Cause: Dev.
+Facts:
+- Present: Dev, Margo, Veto.
+- A jar in mid-air below Dev's open hands, lid still on. Mushroom sticker
+  on the lid. The jar is empty and dry.
+- Margo, in rubber gloves, is spraying bleach on floury paw prints on the
+  counter. The paw prints lead to the fruit bowl.
+- Veto sits behind a sack of flour, facing away. The sack is labelled
+  D. RAGHUNATHAN.
+- Floury sock prints lead from the counter out to the hall.
+- On the fridge: the bin rota. Four rows survive, each a surname and a
+  sticker: OKAFOR, gold star. RAGHUNATHAN, mushroom. VALE, skull. ZHAO,
+  leaf. The sheet is torn off below.
+- On the wall, the chore wheel, half hidden by the open fridge door.
+  Visible segments, each a letter and a sticker: K, chilli. R, yarn. N,
+  lightning. F, die.
+- The house agreements poster. Rule 4 and rule 7 are readable.
+Trap: the bleach; the paws. Neither touched the jar.
 
-**4. Cracked floor tile (clock: 6:40).** Present: Dev, Margo, Veto.
-- Shows: Dev, apron on, the same jar in pieces at his feet. The jar is
-  clean inside; nothing has spilled. Margo behind him in rubber gloves with
-  a spray bottle of bleach. Veto on the counter with floury paws. Floury paw
-  prints lead to the fruit bowl. Floury sock prints lead to the hall. A
-  sack of flour on the counter, labelled D. RAGHUNATHAN.
-- Cause: Dev.
-- Trap: Margo's bleach; the cat's paws. Neither touched the jar.
+**4. Scorched counter (oven clock: 3:10).** Cause: guest.
+Facts:
+- Present: Pip, Jules.
+- Pip at a griddle set straight on the counter, a stack of pancakes as
+  tall as his arm, flour to the elbows and on his grey socks.
+- Beside him, the same jar, open, scraped out, a crusted spatula in it.
+- Jules in the doorway, both hands over their mouth.
 
-**5. Flowerbed dug up (clock through the window: 8:15).** Present: Dev,
-Tamsin, Wen.
-- Shows: Tamsin with a spade in a neat flowerbed, a jar-sized hole, a
-  mushroom drawn on a lolly stick as a headstone. Dev standing over it. She
-  is holding an umbrella over him, not herself. Wen at the sunroom window
-  above, hands on the glass, a seed tray on the sill.
-- Cause: Tamsin.
-- Gives: it is Wen's flowerbed; Tamsin and Dev are solid.
+**5. Flowerbed dug up (kitchen clock through the window: 8:15).** Cause:
+Tamsin.
+Facts:
+- Present: Dev, Tamsin, Wen.
+- Tamsin stands in a flowerbed with a spade, beside a jar-sized hole. A
+  lolly stick in the soil has a mushroom drawn on it.
+- She holds an umbrella over Dev, not herself.
+- Wen at the sunroom window above, both hands on the glass.
+- The shed, at the end of the garden: through its window, a kiln. A
+  twenty-sided die on the sill. Clay handprints on the door.
 
 ### Chapter 4: Tuesdays (weeks 4 to 6)
 
-**6. Torn screen, back door (week 4).** Present: Margo, Nacho, Veto.
-- Shows: Veto mid-leap through the screen. Margo on the patio, binder
-  dropped and splayed open at the rent ledger, staring at the basement
-  window well. Nacho on the steps with a practice pad, half-risen, one hand
-  out towards her. Through the window from the patio: rust overalls and a
-  yellow raincoat on one hook, and two figures bent close together. From
-  the low vantage at the window well: they are bent over a plank and a tape
-  measure, and there is sawdust on the floor.
-- Cause: pet.
-- Trap: the hook. The low vantage is the only early evidence against it.
-- Also: in the ledger, Abernathy's ticks are in pencil. Bart is the one
-  with the pencil. (He is paying Jules for design work.)
+**6. Torn screen, back door (week 4).** Cause: pet.
+Facts:
+- Present: Margo, Nacho, Veto. Two more figures seen through a window.
+- Veto in mid-leap through the screen door.
+- Margo on the patio, phone raised to the basement window well. The
+  binder lies dropped and open at the rent ledger: surname rows, monthly
+  ticks in marker, except ABERNATHY's, which are in pencil.
+- Nacho on the steps, half-risen, one hand out towards Margo.
+- Through the basement window from the patio: rust overalls and a yellow
+  raincoat on one hook; two figures bent close together.
+- From the low vantage at the window well only: the two are bent over a
+  plank; a tape measure; sawdust; the broad one has a pencil behind his ear.
+Trap: the hook.
 
-**7. Wine stain, living room carpet (same night).** Present: Margo, Dev,
-Wen; Bart and Jules in the hall doorway.
-- Shows: Margo on the sofa between Dev and Wen, holding her phone out; on
-  its screen, the window shot from 6. Wen half-risen, her glass going over.
-  Dev's head in his hands. Margo's free hand is on Wen's. Behind them, Bart
-  and Jules coming in cheerful, Bart with a timber offcut under his arm.
-  Kitchen calendar through the doorway: every Tuesday has an acorn marked
-  TIMBER YARD and a rainbow marked LIFE DRAWING, never as a pair. Every
-  Thursday has a die marked GAME PREP and a chilli marked KILN.
-- Cause: Wen.
-- Trap: two solo entries on the same nights reads as a cover story. The
-  Tuesday one is, for something else. The Thursday one has exactly the same
-  shape and is exactly what it looks like. Nobody in the house has noticed.
+**7. Wine stain, living room carpet (same night).** Cause: Wen.
+Facts:
+- Present: Margo, Dev, Wen on the sofa; Bart and Jules in the hall doorway.
+- Margo holds her phone out; its screen shows the view from 6.
+- Wen is half-risen; the glass in her right hand is tipping. Margo's hand
+  is on Wen's left wrist. Dev's head is in his hands.
+- Bart, behind, carries a timber offcut. He and Jules are mid-laugh.
+- Kitchen calendar through the doorway. One Friday: mushroom and skull
+  together, DINNER. Every Tuesday: an acorn, TIMBER YARD, and separately a
+  rainbow, LIFE DRAWING. Every Thursday: a die, GAME PREP, and separately
+  a chilli, KILN.
+Trap: two solo entries on the same night looks like a cover story. On
+Tuesdays it is one, for something else. On Thursdays it is exactly what it
+looks like, and nobody in the house has noticed.
 
-**8. Drag marks, upstairs hall floor (week 5).** Present: Margo, Wen, Bart,
-Dev, Jules, Remi.
-- Shows: Margo dragging a mattress out of the big bedroom. Wen at the
-  sunroom door setting a handmade shelf, emptied of plants, on the landing.
-  Dev at his door holding out a box with a rainbow sticker on it. Bart at
-  the top of the stairs with a tin of wood stain, baffled. Jules behind
-  him, reaching for the box. Post outside the sunroom: W. ZHAO. Post
-  outside another door, in one pile: K. ADEYEMI and R. ADEYEMI. Remi on the
-  landing above, knitting; the scarf reaches the floor.
-- Cause: Margo.
-- Gives: three endings in one frame.
+**8. Drag marks, upstairs hall floor (week 5).** Cause: Margo.
+Facts:
+- Present: Margo, Wen, Bart, Dev, Jules, Remi, Tamsin, Saoirse, Nacho.
+- Margo drags a mattress out of the big bedroom; the marks follow it.
+- Wen, at the sunroom door, sets down a handmade shelf with no plants on
+  it. Post at her feet: M. ZHAO.
+- Dev, at his door, holds out a box with a rainbow sticker.
+- Bart at the top of the stairs with an open tin of wood stain (acorn
+  sticker), brush dripping. Jules behind him, reaching for the box.
+- Outside another door, one pile of post: K. ADEYEMI, POTTERY SUPPLIES
+  and R. ADEYEMI, WOOL WAREHOUSE.
+- Remi on the landing, knitting; the scarf reaches the floor.
+- On the stairs below: Tamsin and Saoirse, both turned to Nacho, who
+  stands between them holding a key on a tag marked BASEMENT.
 
-**9. Basement door off its hinges (week 6, Tuesday, 7:05 on the wall
-clock).** Present: Saoirse, Tamsin, Nacho.
-- Shows: Saoirse in scrubs, hospital badge readable (S. QUINN RN), boot
-  still up, door hanging. Tamsin on the stairs behind her holding a bin bag
-  with drumsticks and a denim vest sticking out. Nacho in front of something
-  tall under a dust sheet, arms spread. Gig poster on the door: IGNACIO
-  BELTRÁN TRIO. On the music stand, a tutor book: PARADIDDLES. From the
-  vantage behind the sheet: carved letters, "& B" and "XX".
-- Cause: Saoirse.
-- Trap: he looks like a man hiding a bed.
+**9. Basement door off its hinges (week 6; wall clock 7:05).** Cause:
+Saoirse.
+Facts:
+- Present: Saoirse, Tamsin, Nacho.
+- Saoirse in scrubs, boot raised, door hanging from one hinge. On her
+  lanyard: a hospital badge, S. QUINN RN, and a flame sticker.
+- Tamsin behind her with a bin bag; a denim vest hangs out of it.
+- Nacho sits behind a drum kit, sticks raised, headphones on. The kick
+  drum reads IGNACIO BELTRÁN TRIO and has a lightning sticker.
+- Gig poster on the door: IGNACIO BELTRÁN TRIO.
+- A tutor book on the music stand: PARADIDDLES.
+- Behind the kit, something tall under a dust sheet.
+- From the vantage behind the sheet only: carved wood, "& B" and "XX".
+Trap: it looks like a bed under the sheet.
 
 ### Chapter 5: The big night (week 7)
 
-**10. Pergola burnt.** Present: all twelve, Pip.
-- Shows: garden, fairy lights, everyone gathered. The arch unveiled: carved
-  "M & B", "XX YEARS". Bart on one knee before it, ring box open. Margo
-  facing him, hand in hand with Wen, an envelope in her other hand addressed
-  to PARADIDDLE PROPERTIES LTD and stamped NOTICE RECEIVED. A firework's
-  smoke trail runs from the roof to the pergola, which is alight. On the
-  roof: Pip, a lighter, a cue card reading LIGHT WHEN SHE SAYS YES. The
-  flash lights the shed window: Kemi and Fitz, kissing. Everyone is turned
-  to the arch except Remi, scarf trailing behind him, who has turned to
-  the shed.
-- Cause: guest or unauthorised occupant.
-- Trap: the angriest person in the frame did not start the fire. Nobody
-  said yes. And the affair the house was looking for is forty feet away
-  from where it was looking.
+**10. Pergola burnt.** Cause: guest.
+Facts:
+- Present: all twelve tenants, Pip.
+- An arch in the garden, carved M & B and XX YEARS. Bart on one knee in
+  front of it, ring box open, sawdust on his knees.
+- Margo faces him. Her left hand holds Wen's. Her right holds a slip:
+  NOTICE TO QUIT, RECEIVED, PARADIDDLE PROPERTIES LTD.
+- A smoke trail from the roof ridge to the pergola, which is alight.
+- On the roof: Pip, a lighter, a card reading LIGHT WHEN SHE SAYS YES.
+- The flash lights the shed window: two figures kissing, one with an afro
+  puff, one with long hair.
+- Every tenant in the garden is turned to the arch except Remi, who is
+  turned to the shed. His scarf trails three paces behind him.
+Trap: who is angriest; who the affair was.
 
-**10a. Shed door off its hinges.** Present: Remi, Kemi, Fitz, Hanne.
-- Shows: Remi with the shed door in both hands, knitting needles still in
-  his fist. Inside, Kemi and Fitz, each wearing the other's outer layer:
-  the striped smock on Fitz, the olive dressing gown on Kemi. Hanne behind
-  Remi, a hand on his shoulder, turned towards Kemi.
-- Cause: Remi.
-- Trap: for the rest of the night the olive figure is Kemi and the striped
-  one is Fitz. Hair and height say so. Colour does not.
+**10a. Shed door off its hinges.** Cause: Remi.
+Facts:
+- Present: Remi, Kemi, Fitz, Hanne.
+- Remi holds the shed door in both hands, clear of its frame.
+- Inside: the afro-puff figure wears the olive gown, too short on her;
+  the long-haired figure wears the striped smock, too big on him.
+- Hanne behind Remi, a hand on his shoulder, turned to the afro-puff
+  figure.
+Rule: in 11 and 12 those two are still in each other's clothes. In 13 they
+are back in their own.
 
-**11. Side fence flattened.** Present: all twelve, Pip, a firefighter.
-- Shows: the joinery truck (LINDQVIST JOINERY on the door) reversed through
-  the fence to clear the drive. Jules at the wheel, helmet still on. Bart
-  running after it. Fire engine nose visible. Nacho handing the firefighter
-  a business card. Pip being helped down a ladder.
-- Cause: Jules.
-- Trap: the name on the truck is not the driver.
+**11. Side fence flattened.** Cause: Jules.
+Facts:
+- Present: all twelve tenants, Pip, a firefighter.
+- A truck, LINDQVIST JOINERY on the door, reversed through the fence.
+  Jules at the wheel, helmet on. Bart running after it.
+- A fire engine's nose in the drive.
+- Nacho hands the firefighter a card: PARADIDDLE PROPERTIES LTD.
+- Pip on a ladder, a firefighter's hand on his back.
+Trap: the name on the truck is not the driver.
 
-**12. Gouges, dining room parquet.** Present: all twelve, Pip.
-- Shows: everyone indoors and soaked. Bart hauling the scorched arch in
-  across the floor. Pip in a foil blanket and a borrowed helmet, grey socks
-  white with flour. Dev holding up the empty starter lid, turned from the
-  socks to Jules. Jules between Dev and Pip. Margo at the head of the
-  table, the envelope face-down in front of her, turned to the arch. Wen
-  beside her. Saoirse and Tamsin on one side of the table; Nacho alone on
-  the other. Remi winding the finished scarf round Hanne's neck, over her
-  uniform one. Kemi and Fitz, still in each other's clothes, by the door.
-- Cause: Bart.
-- Gives: everyone finds out everything, in one room, too late.
+**12. Cracked pane, dining room door.** Cause: Kemi.
+Facts:
+- Present: all twelve tenants, Pip. Everyone is wet.
+- The figure in the olive gown, afro puff, is backing away from Remi; her
+  elbow is through a pane of the glazed door.
+- The long-haired figure in the striped smock stands beside her.
+- Remi is winding the finished scarf round Hanne's neck.
+- Bart carries the scorched arch on his shoulder.
+- Pip in a foil blanket; his grey socks are white with flour. Dev holds
+  up the mushroom jar lid, turned towards Pip. Jules stands between them.
+- Margo at the head of the table, the notice slip face-down under her
+  hand, turned to the arch. Wen beside her.
+- Saoirse and Tamsin on one side of the table. Nacho alone on the other.
+Trap: answering by colour gives Fitz.
 
 ### Chapter 6: Move-out (week 9)
 
-**13. Wardrobe abandoned, front lawn.** Present: everyone except Saoirse.
-- Shows: five vehicles. Hatchback: Margo driving, Wen beside her under a
-  fern. Truck: Bart driving, Jules by the window, Pip between them, arch
-  roped down in the back. Small car: Dev driving, Tamsin with a cat carrier
-  on her lap, a new jar belted into the back seat. Estate car: Hanne
-  driving, Remi beside her, and in the open boot a stack of boxes each
-  marked with a flame sticker. Camper van: Fitz driving, Kemi beside him,
-  the game screen in the back window. Nacho in the doorway in slippers
-  with a mug, waving, nothing packed. The wardrobe on the lawn, doors
-  open, empty.
-- Cause: Jules.
-- Trap: Bart and Jules leave together. Still not a couple.
+**13. Wardrobe abandoned, front lawn.** Cause: Jules.
+Facts:
+- Present: all tenants except Saoirse, all standing on the lawn or in the
+  doorway; nobody is in a vehicle. Pip. Veto in a carrier.
+- Jules on the truck's tailgate, tipping the wardrobe off onto the lawn.
+- Five vehicles, each loaded with boxes marked with stickers:
+  hatchback, gold star and leaf. Truck (LINDQVIST JOINERY), acorn and
+  rainbow, a grey sleeping bag, the arch roped down. Small car, mushroom
+  and skull, a new jar belted into the back seat. Estate car, aeroplane,
+  yarn and flame. Camper van, die and chilli.
+- No box anywhere has a lightning sticker.
+- Nacho in the front doorway in slippers, holding a mug.
+- Through the basement window: the drum kit, set up.
+Trap: Bart and Jules leave together. Still not a couple.
 
-### Epilogue (locked until everything else is confirmed)
+### Epilogue
 
-**14. Drill holes, basement wall.** Present: Nacho.
-- Shows: Nacho drilling a brass plate to the wall: PARADIDDLE PROPERTIES
-  LTD, REGISTERED OFFICE. The kit set up again. On the desk: twelve deposit
-  envelopes, one per tenant, each with a deduction pencilled on it, and
-  his own reading "less front hall gouge". The inspector's own instruction
-  letter, signed with the same looped signature as the lease's lessor line.
-  Pinned above the desk, the house agreements. Rule 7: NOBODY DATES THE
-  LANDLORD.
-- Cause: Nacho.
-- Closing questions: "Lessor or lessor's agent resident at the property"
-  (I. Beltrán) and "Unauthorised occupant admitted by" (J. Abernathy).
+**14. Drill holes, basement wall.** Cause: Nacho.
+Facts:
+- Present: Nacho.
+- Nacho drills a brass plate to the wall: PARADIDDLE PROPERTIES LTD,
+  REGISTERED OFFICE.
+- On the desk: twelve deposit envelopes, one per surname, a deduction
+  pencilled on each. BELTRÁN's reads LESS FRONT HALL GOUGE.
+- The inspector's instruction letter, signed in the same hand as the
+  lessor's line on the lease.
+- The house agreements poster.
+
+### Closing questions
+
+| Question on the form | Answer | Rests on |
+|---|---|---|
+| Lessor or lessor's agent resident at the property | I. Beltrán | 9 (PARADIDDLES), 11 (card), 14 |
+| Unauthorised occupant admitted by | J. Abernathy | 1, 2, 4 |
+| Tenant's notice cites misconduct by B. Lindqvist and J. Abernathy. Substantiated? | No | 6 (low vantage), 9 (behind the sheet), 10 |
+| Undeclared use of outbuilding by (two tenants) | K. Adeyemi, T. Marchetti | G1 (handprint), 5 (shed), 7 (Thursdays), 10, 10a |
 
 ## Answer key
 
-Causes: 1 Nacho, 2 Bart, G1 Fitz, G2 pet, 3 guest, 4 Dev, 5 Tamsin, 6 pet,
-7 Wen, 8 Margo, 9 Saoirse, 10 guest, 10a Remi, 11 Jules, 12 Bart, 13 Jules,
-14 Nacho. "Fair wear and tear" is never correct. Kemi and Hanne cause
-nothing; several people cause two. There is no one-each pattern to lean on.
-
-Total: 12 names, 17 causes, 12 households, 2 closing questions: 43 answers.
-
-## Intended routes to each name
-
-| Lease name | Route | Tier |
-|---|---|---|
-| J. Abernathy | Banner in 1; last on the lease | Free |
-| H. Brandt | Crew tag in G2 | Easy |
-| S. Quinn | Badge in 9 | Easy |
-| D. Raghunathan | Flour sack in 4, beside the person in the apron holding the jar | Easy |
-| W. Zhao | Post outside the sunroom in 8; she is at that door, and at its window in 5 | Medium |
-| F. Marchetti | The roster in G1 is signed by the DM; he is the one behind the screen | Medium |
-| I. Beltrán | Gig poster in 9 names the basement's drummer; "N" on the chore wheel has to be reconciled with "I" | Medium |
-| T. Vale | G1: her character sheet, then the roster gives TAZ, then the lease has one T | Hard |
-| K. Adeyemi, R. Adeyemi | The shared post pile in 8 gives the room and surname; telling K from R needs the sheets and roster in G1, or the food labels | Hard |
-| B. Lindqvist | The truck is a joinery; the woodworker is fixed by 2, 6 (low vantage) and 12, not by who drives in 11 | Hard |
-| M. Okafor | The arch says "M & B"; she is who Bart kneels to, and the other founder | Hard |
+Causes: 1 Nacho, 2 Bart, G1 Fitz, G2 pet, 3 Dev, 4 guest, 5 Tamsin, 6 pet,
+7 Wen, 8 Margo, 9 Saoirse, 10 guest, 10a Remi, 11 Jules, 12 Kemi, 13 Jules,
+14 Nacho. "Fair wear and tear" is never correct. Hanne causes nothing;
+Nacho and Jules cause two each.
 
 ## Where the trickiness is
 
-- The central belief is false, and the game never corrects it in words. A
-  player can fill in most of the form while still believing it.
-- A second secret with the same shape as the false one, in plain sight
-  from week 2, which the player is primed to overlook.
-- Four vantage-only facts: the wardrobe's contents (2), the foot under the
-  table (G1), the plank (6), the carving under the sheet (9).
-- Time order has to be rebuilt from clocks in chapter 3, and can be
-  cross-checked anywhere by the length of a scarf.
-- Two identity schemes disagree on purpose (I. versus N).
-- After 10a, two people's colours are swapped for three moments.
-- Two tenants share a surname; several are never named on any object.
-- Ownership is not agency: the wardrobe (1), the truck (11), the jar (4).
-- "Guest" and "pet" look like boilerplate options until they are needed.
-- One tenant is absent from the household scene and placed by her boxes.
-- No one-each pattern: two tenants cause nothing, several cause two.
+- The central belief is false and is never corrected in words; the form
+  asks about it directly at the end.
+- A second secret with the same shape as the false one, visible from week
+  2, which the player is primed to overlook; the form asks about that too.
+- One hub (stickers), and no object that links a face to a lease line for
+  more than one person at a time, except the torn rota, which gives four
+  surnames to people whose stickers must be found elsewhere.
+- Colliding initials on the lease; nicknames that are not the lease
+  initial; one tenant never named anywhere.
+- Four vantage-only facts: 2 (wardrobe), G1 (handprint), 6 (plank), 9
+  (carving).
+- Chapter 3 is seen out of clock order.
+- After 10a, colour stops identifying two people, and one of them causes
+  the next damage item.
+- Ownership is not agency: the wardrobe (1), the truck (11), the jar (3).
+- Households come from stickers on boxes, not from who sits where, and
+  one tenant is not present at all.
 
 ## Open problems
 
-- Unverified. The solver has to be re-encoded for this draft.
-- Households in 13 are still mostly shown. Consider loading boxes marked in
-  different schemes instead of seating people in cars.
-- Art: about 110 posed figures across 17 moments, twelve reference sheets,
-  plus Pip, the cat and a firefighter. The big night alone is about 45. A
-  first slice is chapters 1 to 3: seven moments, about 35 figures, and it
-  already has the stowaway, the game-night chain and the clock puzzle.
-- Batches of three: with 43 answers this is workable, but the last few
-  confirm in a rush. Consider confirming a chapter's causes together.
-- Gaze matters in G2, 6, 7, 10 and 12. Cutouts need a fixed facing and
-  profile poses; the prototype currently turns every figure to the camera.
-- Tone check on Margo: she is wrong, not a villain. Moment 12 has to read
-  as regret, not defeat.
-- Tone check on Kemi and Fitz: they are the only people who actually broke
-  a house rule, and they leave happy. Decide whether that is the joke.
+- Unverified. Re-encode the solver from the Facts lists and re-run it.
+- Is the sticker hub now too central? If one moment leaks several
+  sticker-to-face links (G1 does, by design), check what that unlocks.
+- Art: about 115 posed figures across 17 moments, twelve reference sheets,
+  plus Pip, the cat and a firefighter. A first slice is chapters 1 to 3:
+  seven moments, about 35 figures.
+- Gaze matters in 1, G2, 8, 10 and 12. Cutouts hold a fixed facing.
+- Tone: Margo is wrong, not a villain; 12 should read as regret. Kemi and
+  Fitz broke the one rule that mattered and leave happy; decide whether
+  that is the joke.
+- The scarf: lengths are 1 (a few rows), G1 and G2 (forearm), 8 (to the
+  floor), 10 and 10a (three paces), 12 (finished). It orders chapters; it
+  is not a clock within one.
