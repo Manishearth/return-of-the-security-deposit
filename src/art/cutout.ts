@@ -19,12 +19,33 @@ const OLIVE = "#585A20";
 /** Seated or crouched figures are drawn at this fraction of standing height. */
 export const SITTING = 0.6;
 
-export type Pose = Pick<Figure, "sitting" | "scarf" | "dress">;
+export type Pose = Pick<Figure, "sitting" | "scarf" | "dress" | "height">;
 
 /** Card size in metres. */
 export function cardSize(face: Face, pose: Pose = {}): [w: number, h: number] {
-  return [face.width, face.height * (pose.sitting && !face.cat ? SITTING : 1)];
+  if (face.cat) return [face.width, face.height];
+  return [face.width, face.height * (pose.height ?? (pose.sitting ? SITTING : 1))];
 }
+
+/** Height above the card's foot of the centre of the head, in metres (for placing props at the ear, hands at the face). */
+export function headCentre(face: Face, pose: Pose = {}): number {
+  const f = dressed(face, pose);
+  return cardSize(face, pose)[1] - top(f) - radius(f);
+}
+
+const radius = (f: Face): number => (f.cues.includes("buzz") ? 0.095 : 0.105);
+const top = (f: Face): number => {
+  const has = (c: Cue): boolean => f.cues.includes(c);
+  return has("puff") ? 0.2 : has("wrap") ? 0.16 : has("bun") ? 0.08
+    : has("helmet") || has("firehelmet") ? 0.06 : has("cap") || has("pillbox") ? 0.04 : has("curls") ? 0.04 : 0.01;
+};
+
+/** A T-shirt: the face colour, washed pale. */
+const tee = (hex: string): string => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * 0.45 + 235 * 0.55));
+  return `rgb(${c.join(",")})`;
+};
 
 /** A blank canvas `w` x `h` metres, scaled to draw in metres, optionally mirrored. */
 function canvas(w: number, h: number, mirror = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -120,20 +141,29 @@ function rect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   g.fill();
 }
 
+/** A halo of curls round the head (only round the sides and nape under a helmet). */
+function curls(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, helmet: boolean): void {
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    if (helmet && Math.sin(a) < -0.2) continue; // canvas y down: the top half is under the helmet
+    circle(g, cx + Math.cos(a) * r * 1.02, cy + Math.sin(a) * r * 1.02, r * 0.34, HAIR);
+  }
+}
+
 function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, front: boolean, scarf: number): void {
   const has = (c: Cue): boolean => f.cues.includes(c);
-  const r = has("buzz") ? 0.095 : 0.105;
-  const above = has("puff") ? 0.2 : has("wrap") ? 0.16 : has("bun") ? 0.08
-    : has("helmet") || has("firehelmet") ? 0.06 : has("cap") || has("pillbox") ? 0.04 : 0.01;
+  const r = radius(f);
   const cx = W / 2;
-  const cy = above + r;
+  const cy = top(f) + r;
   const neck = cy + r + 0.015;
+  const body = has("tee") ? tee(f.color) : f.color;
 
   // Hair that hangs behind the head.
   if (has("long")) rect(g, cx - r * 1.2, cy - r * 0.9, r * 2.4, r * 4, HAIR, r);
   if (has("bob")) rect(g, cx - r * 1.25, cy - r * 1.15, r * 2.5, r * 2.2, HAIR, r * 0.8);
   if (has("shaggy")) rect(g, cx - r * 1.2, cy - r * 1.15, r * 2.4, r * 2.1, HAIR, r * 0.5);
   if (has("hood") && front) circle(g, cx, cy + r * 0.1, r * 1.4, f.color);
+  if (has("curls") && !has("hood")) curls(g, cx, cy, r, has("helmet"));
 
   // Body: a cloak flares to the floor, a round body bulges, everyone else is a rounded slab.
   g.beginPath();
@@ -147,7 +177,7 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
     const bw = has("round") ? W : W * 0.86;
     g.roundRect(cx - bw / 2, neck, bw, H - neck, has("round") ? bw * 0.45 : 0.08);
   }
-  g.fillStyle = f.color;
+  g.fillStyle = body;
   g.fill();
   g.save();
   g.clip();
@@ -175,9 +205,30 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
       g.beginPath();
       g.arc(cx, cy, r, 0.1 * Math.PI, 0.9 * Math.PI);
       g.fill();
+      // A full beard, below the chin.
+      g.beginPath();
+      g.ellipse(cx, cy + r * 0.95, r * 0.7, r * 0.4, 0, 0, Math.PI * 2);
+      g.fill();
     }
     if (has("bob") || has("shaggy")) rect(g, cx - r, cy - r, r * 2, r * 0.55, HAIR, r * 0.3);
+    // A fringe of curls, under a hood or a helmet too.
+    if (has("curls")) for (const dx of [-0.6, -0.2, 0.2, 0.6]) circle(g, cx + dx * r, cy - r * 0.78, r * 0.3, HAIR);
+    if (has("agape") || has("laugh")) {
+      g.fillStyle = "#5a1e1e";
+      g.beginPath();
+      g.ellipse(cx, cy + r * 0.5, r * 0.28, r * (has("laugh") ? 0.3 : 0.22), 0, 0, Math.PI * 2);
+      g.fill();
+    }
     for (const dx of [-0.38, 0.38]) {
+      if (has("laugh")) {
+        // Eyes screwed shut.
+        g.strokeStyle = INK;
+        g.lineWidth = 0.012;
+        g.beginPath();
+        g.arc(cx + dx * r, cy, r * 0.16, Math.PI * 1.1, Math.PI * 1.9);
+        g.stroke();
+        continue;
+      }
       circle(g, cx + dx * r, cy - 0.05 * r, r * 0.13, INK);
       if (has("glasses")) {
         g.strokeStyle = INK;
@@ -203,6 +254,7 @@ function person(g: CanvasRenderingContext2D, f: Face, W: number, H: number, fron
     g.ellipse(cx, cy - r * 0.15, r * 1.25, r * 0.95 + 0.04, 0, Math.PI, 0);
     g.fill();
     if (has("firehelmet")) rect(g, cx - r * 1.6, cy - r * 0.2, r * 3.2, 0.03, "#f4f1e8");
+    if (has("rainbow")) drawSticker(g, "rainbow", cx, cy - r * 0.75, 0.085);
   }
   if (has("cap")) {
     g.fillStyle = f.color;
@@ -243,6 +295,31 @@ function pattern(g: CanvasRenderingContext2D, f: Face, W: number, H: number, nec
     for (const x of [0, W - 0.07]) rect(g, x, neck + (H - neck) * 0.28, 0.07, (H - neck) * 0.3, color);
   };
   if (has("clay")) arms(CLAY);
+  if (has("vest")) {
+    // A denim vest (the face colour) over a pale T-shirt: shirt at the arms and down the front opening.
+    arms(tee(f.color));
+    if (front) rect(g, cx - 0.045, neck, 0.09, H - neck, tee(f.color));
+    g.strokeStyle = CREAM;
+    g.lineWidth = 0.01;
+    g.setLineDash([0.02, 0.015]);
+    g.strokeRect(0.09, neck + 0.03, W - 0.18, (H - neck) * 0.45);
+    g.setLineDash([]);
+  }
+  if (has("scrubs")) {
+    // Hospital scrubs (the face colour): short sleeves, a V neck and a chest pocket.
+    arms(SKIN);
+    if (front) {
+      g.fillStyle = tee(f.color);
+      g.beginPath();
+      g.moveTo(cx - 0.08, neck);
+      g.lineTo(cx + 0.08, neck);
+      g.lineTo(cx, neck + 0.13);
+      g.closePath();
+      g.fill();
+      rect(g, cx + 0.05, chest, 0.09, 0.08, tee(f.color));
+    }
+  }
+  if (has("knees")) for (const x of [cx - W * 0.28, cx + W * 0.06]) rect(g, x, H * 0.7, W * 0.22, 0.12, "#e2cf9e", 0.03);
   if (has("flour")) {
     arms(FLOUR);
     rect(g, 0, H - 0.06, W, 0.06, FLOUR);
@@ -327,15 +404,14 @@ function pattern(g: CanvasRenderingContext2D, f: Face, W: number, H: number, nec
 /** Right profile, facing +x: silhouette, colour and pattern, hair and headgear, a nose bump and no other face. */
 function side(g: CanvasRenderingContext2D, f: Face, D: number, H: number): void {
   const has = (c: Cue): boolean => f.cues.includes(c);
-  const r = has("buzz") ? 0.095 : 0.105;
-  const above = has("puff") ? 0.2 : has("wrap") ? 0.16 : has("bun") ? 0.08
-    : has("helmet") || has("firehelmet") ? 0.06 : has("cap") || has("pillbox") ? 0.04 : 0.01;
+  const r = radius(f);
   const cx = D / 2;
-  const cy = above + r;
+  const cy = top(f) + r;
   const neck = cy + r + 0.015;
   if (has("long")) rect(g, cx - r * 1.2, cy - r * 0.6, r * 1.2, r * 4.2, HAIR, r * 0.5);
   if (has("braid")) rect(g, cx - r - 0.03, cy, 0.05, Math.min(H - cy, 0.75), HAIR, 0.02);
   if (has("hood")) circle(g, cx - r * 0.5, cy + r * 0.3, r * 1.2, f.color);
+  if (has("curls") && !has("hood")) curls(g, cx - r * 0.15, cy, r, has("helmet"));
 
   g.beginPath();
   if (has("cloak")) {
@@ -348,7 +424,7 @@ function side(g: CanvasRenderingContext2D, f: Face, D: number, H: number): void 
     const bw = has("round") ? D : D * 0.8;
     g.roundRect(cx - bw / 2, neck, bw, H - neck, has("round") ? bw * 0.45 : 0.06);
   }
-  g.fillStyle = f.color;
+  g.fillStyle = has("tee") ? tee(f.color) : f.color;
   g.fill();
   g.save();
   g.clip();
@@ -368,6 +444,9 @@ function side(g: CanvasRenderingContext2D, f: Face, D: number, H: number): void 
     g.moveTo(cx, cy);
     g.arc(cx, cy, r * 1.05, Math.PI * 0.05, Math.PI * 0.6);
     g.fill();
+    g.beginPath();
+    g.ellipse(cx + r * 0.35, cy + r * 0.95, r * 0.6, r * 0.4, 0, 0, Math.PI * 2);
+    g.fill();
   }
   if (has("bob") || has("shaggy")) rect(g, cx - r * 1.15, cy - r * 1.1, r * 1.5, r * (has("bob") ? 2.1 : 1.9), HAIR, r * 0.6);
   if (has("puff")) circle(g, cx - r * 0.2, 0.11, 0.11, HAIR);
@@ -379,7 +458,10 @@ function side(g: CanvasRenderingContext2D, f: Face, D: number, H: number): void 
     g.ellipse(cx, cy - r * 0.15, r * 1.2, r * 0.95 + 0.04, 0, Math.PI, 0);
     g.fill();
     if (has("firehelmet")) rect(g, cx - r * 1.9, cy - r * 0.2, r * 2.4, 0.03, "#f4f1e8");
+    if (has("rainbow")) drawSticker(g, "rainbow", cx, cy - r * 0.7, 0.085);
   }
+  if (has("curls") && has("hood")) circle(g, cx + r * 0.75, cy - r * 0.55, r * 0.3, HAIR);
+  if (has("laugh") || has("agape")) circle(g, cx + r * 0.85, cy + r * 0.45, r * 0.18, "#5a1e1e");
   if (has("cap")) {
     g.fillStyle = f.color;
     g.beginPath();

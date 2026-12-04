@@ -1,33 +1,39 @@
-import { GUEST, PET, type Face, type Game, type Moment, type Prop, type Vec3 } from "./types";
+import { GUEST, PET, type Face, type Figure, type Game, type Moment, type Prop, type Vec3 } from "./types";
 import {
-  CREAM, FLOUR, GLASS, GROUND, INK, PAPER, PLANT, ROOMS, SKIN, SOIL, STEEL, WOOD,
-  b, chain, chair, fig, hallFixtures, kitchenFixtures, post, sticker, toward, tread, vantages,
+  BASEMENT, CREAM, FLOUR, GARDEN, GLASS, GROUND, INK, PAPER, PLANT, ROOMS, S, SKIN, SOIL, STEEL, UPSTAIRS, WELL, WOOD,
+  b, basementWindow, chain, chair, fig, gardenFixtures, hallFixtures, kitchenFixtures, post, sticker, toward, tread, vantages,
 } from "./house";
 
-// Playable slice of docs/design.md (draft 5): chapters 1 to 3, moments 1, 2,
-// G1, G2, 3, 4 and 5, grey-boxed. Each moment shows its "Facts" list and
-// nothing else beyond walls and plain furniture. Heights, colours and cues
-// follow docs/art-brief.md (Margo = 1.82 m).
+// Playable slice of docs/design.md (draft 6): chapters 1 to 4, moments 1, 2,
+// G1, G2, 3, 4, 5, 6, 7, 8 and 9, grey-boxed. Each moment shows its "Facts"
+// list and nothing else beyond walls and plain furniture. Heights, colours
+// and cues follow docs/art-brief.md (Margo = 1.82 m).
 
 const PIP_GREY = "#8E8C88";
 const OLIVE = "#585A20";
+const RUST = "#8C3B1B";
+const YELLOW = "#F6D93F";
+const NAVY = "#1D2A50";
 const WARDROBE = "#9b7b55";
+const SAWDUST = "#e2cf9e";
 const DEG = Math.PI / 180;
 
 const faces: Face[] = [
   { id: "teal", person: "margo", color: "#1B6B72", height: 1.82, width: 0.5, cues: ["wrap", "ribs"] },
-  { id: "rust", person: "bart", color: "#8C3B1B", height: 1.75, width: 0.66, cues: ["beard", "bib"] },
+  { id: "rust", person: "bart", color: RUST, height: 1.75, width: 0.66, cues: ["beard", "bib"] },
   { id: "mustard", person: "dev", color: "#CC9416", height: 1.73, width: 0.5, cues: ["bun", "glasses", "apron"] },
-  { id: "stripes", person: "kemi", color: INK, accent: "#EFE3C8", height: 1.86, width: 0.5, cues: ["puff", "stripes", "clay"] },
+  // Kemi's clay is only drawn where a moment's Facts show it (see Figure.dress).
+  { id: "stripes", person: "kemi", color: INK, accent: "#EFE3C8", height: 1.86, width: 0.5, cues: ["puff", "stripes"] },
   { id: "pink", person: "remi", color: "#F0A3C0", height: 1.58, width: 0.6, cues: ["cap", "round", "dots"] },
   { id: "violet", person: "tamsin", color: "#7B57B8", height: 1.53, width: 0.48, cues: ["buzz", "print"] },
-  { id: "navy", person: "nacho", color: "#1D2A50", height: 1.78, width: 0.42, cues: ["shaggy", "headphones", "topstitch"] },
+  { id: "navy", person: "nacho", color: NAVY, height: 1.78, width: 0.42, cues: ["shaggy", "headphones", "vest"] },
   { id: "olive", person: "fitz", color: OLIVE, height: 1.58, width: 0.54, cues: ["long", "cloak"] },
   { id: "red", person: "saoirse", color: "#D63B3B", height: 1.64, width: 0.48, cues: ["braid", "piping"] },
   { id: "sky", person: "hanne", color: "#93C6EE", height: 1.71, width: 0.48, cues: ["pillbox", "wings", "neckscarf"] },
   { id: "green", person: "wen", color: "#3E9A4A", height: 1.38, width: 0.54, cues: ["bob", "zigzag"] },
-  { id: "yellow", person: "jules", color: "#F6D93F", height: 1.57, width: 0.46, cues: ["helmet", "toggles"] },
-  { id: "grey", person: GUEST, color: PIP_GREY, height: 1.49, width: 0.44, cues: ["hood"] },
+  { id: "yellow", person: "jules", color: YELLOW, height: 1.57, width: 0.46, cues: ["helmet", "toggles", "curls"] },
+  // Pip: a head shorter than Jules, skinny, the same curls under a grey hood.
+  { id: "grey", person: GUEST, color: PIP_GREY, height: 1.36, width: 0.4, cues: ["hood", "curls"] },
   { id: "cat", person: PET, color: INK, height: 0.44, width: 0.72, cues: [], cat: true },
   { id: "charcoal", person: "firefighter", color: "#3B3833", height: 1.76, width: 0.6, cues: ["firehelmet", "bands"] },
 ];
@@ -38,9 +44,21 @@ const turned = (c: Vec3, deg: number, [u, y, w]: Vec3): Vec3 => {
   return [c[0] + u * Math.cos(t) - w * Math.sin(t), y, c[2] + u * Math.sin(t) + w * Math.cos(t)];
 };
 
+/** A point relative to a figure at `p` facing `heading`: `fwd` ahead, `y` up from the floor, `right` to its right. */
+const near = (p: Vec3, heading: number, [fwd, y, right]: Vec3): Vec3 => turned(p, heading - 90, [fwd, y, right]);
+
 /** A box of `size` centred on `at`. */
 const at = (id: string, p: Vec3, size: Vec3, color?: string, more: Partial<Prop> = {}): Prop =>
   ({ id, position: p, size, color, ...more });
+
+/** An arm: sleeve cubes from shoulder to wrist, and a hand. */
+const arm = (id: string, from: Vec3, to: Vec3, color: string, n = 6): Prop[] => [
+  ...chain(id, from, to, n, 0.07, [color]),
+  b(`${id}-hand`, [to[0] - 0.04, to[1] - 0.04, to[2] - 0.04], [to[0] + 0.04, to[1] + 0.04, to[2] + 0.04], SKIN),
+];
+
+/** Height on the upper storey. */
+const S2 = (y: number): number => S + y;
 
 // ---- Chapter 1: move-in. Front hall and pantry room. ----
 
@@ -105,6 +123,8 @@ const m1: Moment = {
     ...hallFixtures(),
     ...kitchenFixtures(),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
+    // A strip of the same painted paper over the pantry room door.
+    b("banner-strip", [3.05, 2.23, 6.2], [3.075, 2.45, 7.0], PAPER, { text: "JULES" }),
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
     // Nacho's foot caught under the rucked-up doormat.
@@ -112,9 +132,14 @@ const m1: Moment = {
     b("doormat-ruck", [3.4, 0, 9.05], [4.3, 0.1, 9.2], "#6b5a3a"),
     b("nacho-foot", [3.8, 0, 9.0], [3.95, 0.08, 9.28], INK),
     // Jules points at the pantry room door; Dev's arm is round Jules.
-    ...chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, ["#F6D93F"]),
+    ...chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW]),
     b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN),
     ...chain("dev-arm", [3.42, 1.32, 5.53], [3.95, 1.3, 5.53], 6, 0.07, ["#CC9416"]),
+    // A tote bag on Jules's other shoulder, a sketchbook sticking out of it.
+    ...chain("tote-strap", [3.97, 1.36, 5.6], [4.05, 1.06, 5.6], 5, 0.03, ["#d8cdb0"]),
+    b("tote", [3.98, 0.68, 5.49], [4.13, 1.06, 5.72], "#d8cdb0"),
+    b("sketchbook", [4.0, 0.95, 5.52], [4.1, 1.26, 5.66], "#26303a"),
+    b("sketchbook-spiral", [4.0, 1.25, 5.52], [4.1, 1.27, 5.66], STEEL),
     ...binder(),
     // Saoirse's climbing helmet, in her hand.
     b("climbing-helmet", [3.95, 0.78, 9.82], [4.13, 0.9, 9.98], "#e8e1d0"),
@@ -140,11 +165,9 @@ const wardrobeInDoorway = (): Prop[] => {
     w("door-b", [x1 - 0.04, 0.05, 6.58], [x1 - 0.01, h - 0.05, z1 - 0.03]),
     w("back-a", [x0, 0.08, z0], [x0 + 0.02, h - 0.03, 6.48]),
     w("back-b", [x0, 0.08, 6.72], [x0 + 0.02, h - 0.03, z1]),
-    // Inside, seen only through the gap in the back: a sleeping bag, a torch, a grey hoodie.
-    w("sleeping-bag", [2.7, 0.08, 6.3], [3.1, 0.5, 6.95], "#3f5a48"),
-    w("hoodie", [2.65, 0.5, 6.45], [2.95, 1.0, 6.78], PIP_GREY),
-    w("hood", [2.68, 1.0, 6.52], [2.9, 1.18, 6.72], PIP_GREY),
-    w("torch", [2.62, 0.08, 6.5], [2.7, 0.16, 6.75], "#d8a030"),
+    // Inside, seen only through the gap in the back: a sleeping bag and a torch (and Pip, a figure).
+    w("sleeping-bag", [2.6, 0.08, 6.2], [3.35, 0.2, 7.0], "#3f5a48"),
+    w("torch", [2.62, 0.2, 6.85], [2.7, 0.28, 7.1], "#d8a030"),
   ];
 };
 
@@ -162,7 +185,9 @@ const m2: Moment = {
   start: "hall",
   figures: [
     fig("rust", [3.6, 0, 5.45], [3.05, 0, 5.95], { sitting: true }),
-    fig("yellow", [4.1, 0, 7.0], 270),
+    fig("yellow", [4.1, 0, 7.0], 270, { dress: ["helmet", "toggles", "curls", "rainbow"] }),
+    // Pip, curled up in the wardrobe facing the gap in its back.
+    fig("grey", [2.88, 0.2, 6.6], 270, { sitting: true }),
   ],
   props: [
     ...hallFixtures(),
@@ -172,7 +197,7 @@ const m2: Moment = {
     b("saw-notch", [3.03, 0.66, 5.9], [3.11, 0.72, 6.0], "#3a2a1e"),
     b("saw-blade", [3.06, 0.62, 5.62], [3.08, 0.74, 6.0], STEEL),
     b("saw-handle", [3.04, 0.6, 5.48], [3.11, 0.78, 5.62], WOOD),
-    b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], "#e2cf9e"),
+    b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], SAWDUST),
     // Bart's open toolbox, the acorn sticker on the inside of the raised lid, towards the hall.
     b("toolbox", [3.5, 0, 5.62], [3.95, 0.22, 5.87], "#4f5a55"),
     b("toolbox-lid", [3.5, 0.22, 5.6], [3.95, 0.5, 5.62], "#4f5a55", { mark: "acorn" }),
@@ -244,7 +269,7 @@ const g1: Moment = {
     // Standing on his chair; a clay handprint between the shoulders of his gown.
     fig("olive", [0.5, 0.46, 2.05], 180, { dress: ["long", "cloak", "handprint"] }),
     fig("pink", [1.2, 0.46, NORTH], CENTRE, { sitting: true, scarf: 0.3 }),
-    fig("stripes", [1.2, 0.46, SOUTH], CENTRE, { sitting: true }),
+    fig("stripes", [1.2, 0.46, SOUTH], CENTRE, { sitting: true, dress: ["puff", "stripes", "clay"] }),
     ...players(CENTRE),
   ],
   props: [
@@ -254,6 +279,8 @@ const g1: Moment = {
       text: "SIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER NAN {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
     }),
     b("game-screen", [0.15, TABLE.top, 2.32], [0.85, TABLE.top + 0.3, 2.35], "#a8845a"),
+    // The die sticker on the outside of the screen, towards the players.
+    sticker("screen-sticker", [0.5, TABLE.top + 0.17, 2.354], "die", "z", 0.1),
     sheet("remi", 1.25, 2.45, "SIR PURL"),
     sheet("kemi", 1.25, 3.05, "BRICK"),
     sheet("tamsin", 0.5, 3.05, "GRAVEDIGGER\nNAN"),
@@ -270,6 +297,10 @@ const g1: Moment = {
   ],
 };
 
+/** Kemi, half out of her chair towards Hanne. */
+const KEMI_G2: Vec3 = [1.32, 0, 3.52];
+const KEMI_FACING = toward(KEMI_G2, HANNE);
+
 const g2: Moment = {
   id: "g2",
   item: "Burn, dining table",
@@ -281,7 +312,7 @@ const g2: Moment = {
     fig("olive", [0.5, 0.46, NORTH], 180, { sitting: true }),
     // Remi stands behind Fitz holding the knitting up across his shoulders.
     fig("pink", [0.95, 0, 1.62], [0.5, 0, NORTH]),
-    fig("stripes", [1.2, 0.46, SOUTH], HANNE, { sitting: true }),
+    fig("stripes", KEMI_G2, KEMI_FACING, { height: 0.8 }),
     ...players(LAMP_DOWN),
     fig("sky", HANNE, 270),
     fig("cat", [0.62, TABLE.top, 2.95], 90),
@@ -289,6 +320,9 @@ const g2: Moment = {
   props: [
     ...gameRoom(),
     ...kitchenFixtures(),
+    // Kemi's arms open towards Hanne.
+    ...arm("kemi-arm-l", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, -0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, -0.52]), INK),
+    ...arm("kemi-arm-r", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, 0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, 0.52]), INK),
     b("knitting", [0.28, 1.1, 1.99], [0.74, 1.2, 2.02], OLIVE),
     b("knitting-band", [0.5, 1.1, 1.985], [0.53, 1.2, 2.025], "#F0A3C0"),
     b("needle-a", [0.74, 1.15, 1.98], [0.92, 1.17, 2.0], STEEL),
@@ -310,38 +344,41 @@ const g2: Moment = {
   ],
 };
 
+// ---- The kitchen calendar: a week-to-view planner above the counter, facing the hall doorway. ----
+
+/**
+ * One week of the planner, a row a day. Date nights are two stickers side by
+ * side; single entries are one sticker and a word.
+ */
+const calendar = (title: string, days: string[]): Prop =>
+  b("calendar", [-1.955, 0.95, -2.1], [-1.93, 2.45, 0.42], PAPER, { text: title, cols: 1, cells: ["", ...days] });
+
+const THURSDAY = "{die} GAME PREP   {chilli} KILN";
+const WEEK3 = calendar("WEEK OF 29 APRIL", [
+  "MON 29   {star}{acorn}", "TUE 30   {acorn}{leaf}", "WED 1   {mushroom}{rainbow}", `THU 2   ${THURSDAY}`,
+  "FRI 3   {skull}{lightning}", "SAT 4   {chilli}{yarn}", "SUN 5",
+]);
+const WEEK4 = calendar("WEEK OF 6 MAY", [
+  "MON 6   {star}{mushroom}", "TUE 7   {acorn} OUT   {rainbow} LIFE DRAWING", "WED 8   {mushroom}{skull}", `THU 9   ${THURSDAY}`,
+  "FRI 10   {lightning}{flame}", "SAT 11   {flame}{aeroplane}", "SUN 12",
+]);
+
 // ---- Chapter 3: the starter. Kitchen, then garden; the oven clock is in view. ----
 
 const kitchenVantages = vantages([
   ["door", [0.9, 1.6, 0.2], [-1.0, 1.0, -1.3]],
   ["counter", [-0.6, 1.6, -0.3], [-1.7, 0.95, -1.8]],
-  ["calendar", [1.5, 1.6, -1.75], [3.0, 1.4, -1.8]],
+  ["calendar", [0.2, 1.6, -0.8], [-2.0, 1.85, -0.8]],
   ["window", [0.5, 1.6, -2.1], [-1.0, 1.05, 0.4]],
   ["hall", [4.4, 1.6, 0.0], [-1.0, 1.0, -1.6]],
 ]);
-
-/** April, as the kitchen calendar shows it in week 3. Date nights are two stickers; Thursdays two single entries. */
-const APRIL: Record<number, string> = {
-  1: "{star}{acorn}", 2: "{yarn}{chilli}", 5: "{star}{mushroom}", 8: "{acorn}{leaf}", 9: "{skull}{lightning}",
-  12: "{mushroom}{rainbow}", 15: "{lightning}{flame}", 16: "{flame}{aeroplane}", 19: "{mushroom}{skull}",
-  22: "{aeroplane}{chilli}", 23: "{die}{yarn}",
-};
-const calendar = (): Prop => {
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const d = i + 1;
-    return d % 7 === 4 ? `${d}\n{die} GAME PREP\n{chilli} KILN` : APRIL[d] ? `${d}\n${APRIL[d]}` : `${d}`;
-  });
-  return b("calendar", [2.95, 0.7, -2.95], [2.97, 2.15, -0.6], PAPER, {
-    text: "APRIL 2024", cols: 7, cells: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", ...days],
-  });
-};
 
 /** Words and sheets on the kitchen walls in 3: the bin rota, the calendar, the house agreements. */
 const kitchenPapers = (): Prop[] => [
   b("bin-rota", [0.72, 1.1, -2.3], [1.48, 1.62, -2.29], PAPER, {
     text: "OKAFOR {star}\nRAGHUNATHAN {mushroom}\nVALE {skull}\nZHAO {leaf}", torn: true,
   }),
-  calendar(),
+  WEEK3,
   b("agreements", [1.7, 0.85, 0.44], [2.9, 2.15, 0.46], PAPER, {
     text: "HOUSE AGREEMENTS\n~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n4. NEW CONNECTIONS ARE\nANNOUNCED AT HOUSE MEETING\n~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n7. NOBODY DATES THE LANDLORD\n~~~~~~~~~~~~~~~",
   }),
@@ -364,8 +401,9 @@ const m3: Moment = {
     ...hallFixtures(),
     ...kitchenFixtures("6:40"),
     ...kitchenPapers(),
-    // The jar in mid-air below Dev's open hands: lid on, empty, dry.
+    // The jar in mid-air below Dev's open hands: lid on, empty, scraped to the glass.
     b("jar", [0.07, 0.45, -1.39], [0.25, 0.68, -1.21], GLASS),
+    ...[0.1, 0.16, 0.22].map((x, i) => b(`jar-scrape-${i}`, [x, 0.47, -1.392], [x + 0.012, 0.66, -1.388], "#b4cad0")),
     b("jar-lid", [0.06, 0.68, -1.4], [0.26, 0.74, -1.2], STEEL),
     sticker("jar-sticker", [0.265, 0.71, -1.3], "mushroom", "x", 0.08),
     b("dev-hand-a", [0.04, 0.92, -1.52], [0.14, 0.97, -1.4], SKIN),
@@ -402,7 +440,7 @@ const m4: Moment = {
   vantages: kitchenVantages,
   start: "door",
   figures: [
-    fig("grey", [-1.05, 0, -1.2], 270, { dress: ["hood", "flour"] }),
+    fig("grey", [-1.05, 0, -1.2], 270, { dress: ["hood", "curls", "flour"] }),
     fig("yellow", [3.15, 0, 0.0], [-1.05, 0, -1.2]),
   ],
   props: [
@@ -410,7 +448,7 @@ const m4: Moment = {
     ...kitchenFixtures("3:10"),
     b("scorch", [-1.98, 0.9, -1.5], [-1.45, 0.904, -0.9], "#2a2018"),
     b("griddle", [-1.95, 0.904, -1.45], [-1.5, 0.94, -0.95], INK),
-    b("pancakes", [-1.92, 0.9, -0.85], [-1.66, 1.55, -0.6], "#d9a95a"),
+    b("pancakes", [-1.92, 0.9, -0.85], [-1.66, 1.45, -0.6], "#d9a95a"),
     // The same jar, scraped out, a crusted spatula in it; its lid beside it.
     b("jar", [-1.86, 0.9, -1.8], [-1.66, 1.15, -1.6], GLASS),
     b("jar-crust", [-1.84, 0.91, -1.78], [-1.68, 0.95, -1.62], "#a88a5a"),
@@ -421,47 +459,67 @@ const m4: Moment = {
   ],
 };
 
-/** Wen's neat flowerbed: rows of seedlings, except where the hole is. */
+/** Wen's neat flowerbed: rows of seedlings with leaf-sticker plant markers, except where the hole is. */
 const flowerbed = (): Prop[] => {
   const rows: Prop[] = [];
   for (let x = -1.3; x < 1.7; x += 0.3) {
     for (const z of [-4.4, -4.65, -4.9]) {
-      if (x > 0.15 && x < 0.9) continue;
+      if (x > 0.15 && x < 1.0) continue;
       rows.push(b(`seedling-${rows.length}`, [x - 0.05, 0.12, z - 0.05], [x + 0.05, 0.28, z + 0.05], PLANT));
     }
   }
-  return [b("bed", [-1.5, 0, -5.1], [1.8, 0.12, -4.2], SOIL), ...rows];
+  const markers = [[-1.45, -4.4], [-1.45, -4.65], [-1.45, -4.9], [1.65, -4.4], [1.65, -4.65], [1.65, -4.9]].flatMap(([x, z], i) => [
+    b(`marker-stick-${i}`, [x - 0.008, 0.12, z - 0.008], [x + 0.008, 0.3, z + 0.008], "#e8d3a0"),
+    sticker(`marker-${i}`, [x, 0.33, z], "leaf", "z", 0.07),
+  ]);
+  return [b("bed", [-1.5, 0, -5.1], [1.8, 0.12, -4.2], SOIL), ...rows, ...markers];
 };
+
+/** Tamsin's spade, lifted: a clod on the blade with uprooted seedlings and a plant marker. */
+const spade = (): Prop[] => [
+  b("spade-blade", [0.62, 0.36, -5.0], [0.86, 0.38, -4.78], STEEL),
+  ...chain("spade-shaft", [0.88, 0.4, -4.9], [1.08, 0.95, -4.88], 6, 0.035, [WOOD]),
+  b("spade-clod", [0.65, 0.38, -4.97], [0.83, 0.45, -4.8], SOIL),
+  ...[[0.68, -4.93], [0.75, -4.84], [0.8, -4.92]].flatMap(([x, z], i) => [
+    b(`uprooted-${i}`, [x - 0.04, 0.45, z - 0.04], [x + 0.04, 0.55, z + 0.04], PLANT),
+    b(`uprooted-root-${i}`, [x - 0.01, 0.43, z - 0.01], [x + 0.01, 0.47, z + 0.06], "#e9dcc0"),
+  ]),
+  b("uprooted-marker-stick", [0.72, 0.45, -4.89], [0.735, 0.6, -4.875], "#e8d3a0"),
+  sticker("uprooted-marker", [0.727, 0.63, -4.88], "leaf", "z", 0.07),
+];
 
 const m5: Moment = {
   id: "m5",
   item: "Flowerbed dug up",
   cause: "tamsin",
-  rooms: [...GROUND, ROOMS.garden, ROOMS.sunroom],
+  rooms: [...GROUND, ...GARDEN, ROOMS.sunroom, ROOMS.basement],
   vantages: vantages([
     ["lawn", [0.5, 1.6, -8.2], [0.5, 2.2, -3.5]],
-    ["bed", [0.75, 0.7, -4.05], [0.45, 0.28, -4.6], 0.7],
-    ["window", [-0.85, 1.6, -3.6], [-1.0, 1.05, 0.4]],
+    ["bed", [0.2, 0.7, -5.5], [0.45, 0.25, -4.6], 0.7],
+    ["window", [-0.85, 1.6, -4.3], [-1.0, 1.05, 0.4]],
   ]),
   start: "lawn",
   figures: [
-    fig("violet", [1.15, 0, -5.45], 270),
+    fig("violet", [1.2, 0.12, -4.72], 270),
     fig("mustard", [0.45, 0, -5.45], 180),
     fig("green", [0.4, S2(0), -2.72], 0),
+    // Veto sits beside the lolly stick.
+    fig("cat", [0.0, 0.12, -4.52], 90),
   ],
   props: [
     ...hallFixtures(),
     ...kitchenFixtures("8:15"),
+    ...gardenFixtures(),
+    ...basementWindow(),
     ...flowerbed(),
+    ...spade(),
     b("hole", [0.3, 0.1, -4.9], [0.6, 0.125, -4.6], "#1e140c"),
-    b("spoil", [0.62, 0.12, -4.95], [0.85, 0.22, -4.7], SOIL),
-    // A lolly stick in the soil with a mushroom drawn on it.
+    b("spoil", [0.62, 0.12, -4.6], [0.92, 0.22, -4.35], SOIL),
+    // A lolly stick stood in the soil like a headstone, a mushroom drawn on it.
     b("lolly-stick", [0.41, 0.1, -4.57], [0.49, 0.38, -4.56], "#e8d3a0", { mark: "mushroom" }),
-    b("spade-handle", [1.2, 0.1, -4.86], [1.24, 1.0, -4.82], WOOD),
-    b("spade-blade", [1.12, 0, -4.88], [1.32, 0.25, -4.84], STEEL),
     // Tamsin holds the umbrella over Dev, not herself.
     b("umbrella", [0.0, 1.95, -5.9], [0.9, 2.02, -5.0], INK),
-    ...chain("umbrella-shaft", [0.98, 1.2, -5.45], [0.48, 1.95, -5.45], 7, 0.03, [INK]),
+    ...chain("umbrella-shaft", [1.0, 1.15, -4.85], [0.48, 1.95, -5.45], 7, 0.03, [INK]),
     // Upstairs: Wen at the sunroom window, palms on the glass.
     b("sunroom-sill", [-0.6, S2(0.75), -2.98], [1.6, S2(0.8), -2.75], WOOD),
     b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN),
@@ -469,51 +527,453 @@ const m5: Moment = {
   ],
 };
 
-/** Height on the upper storey. */
-function S2(y: number): number {
-  return ROOMS.sunroom.y + y;
-}
+// ---- Chapter 4: Tuesdays. ----
+
+/** Height above the basement floor. */
+const B = (y: number): number => BASEMENT + y;
+
+// In 6, Bart and Jules stand at the far side of a plank on trestles, 1.3 m in from the window wall.
+const BART6: Vec3 = [0.85, BASEMENT, -1.7];
+// Jules is on an upturned crate to see over the plank, her head beside Bart's.
+const JULES6: Vec3 = [1.17, BASEMENT + 0.18, -1.7];
+const HEM = -0.9; // bottom of the clothes on the hook
+
+/**
+ * The basement as seen through its window in 6. Sightlines (see
+ * basementWindow): from the patio only the clear upper pane can be seen
+ * through, and only at a slope, so the shelf under the transom hides
+ * everything low and near; the plank, tape, sawdust and sketchbook are
+ * there. Through the missing corner, from down in the well, the view is
+ * level and passes under the shelf and over the crate. The clothes on the
+ * hook hang just in front of Bart's head, low enough to hide his ear (and
+ * the pencil) from the patio but not his beard, and high enough that the
+ * level view from the well passes under them.
+ */
+const basementWork = (): Prop[] => [
+  // Trestles and the plank.
+  ...[0.4, 1.55].flatMap((x, i) => [
+    b(`trestle-${i}-a`, [x - 0.03, B(0), -2.3], [x + 0.03, B(0.9), -2.26], WOOD),
+    b(`trestle-${i}-b`, [x - 0.03, B(0), -1.94], [x + 0.03, B(0.9), -1.9], WOOD),
+    b(`trestle-${i}-top`, [x - 0.06, B(0.9), -2.3], [x + 0.06, B(0.95), -1.9], WOOD),
+  ]),
+  b("plank", [0.25, B(0.95), -2.3], [1.75, B(1.0), -1.9], "#c8a878"),
+  // A tape measure, its tape run out along the plank.
+  b("tape-case", [0.42, B(1.0), -2.2], [0.52, B(1.08), -2.12], "#e8c020"),
+  b("tape", [0.52, B(1.0), -2.17], [1.25, B(1.005), -2.15], "#f2e070"),
+  // Sawdust on the plank and on the floor under it.
+  b("sawdust-plank", [1.3, B(1.0), -2.25], [1.6, B(1.02), -1.95], SAWDUST),
+  b("sawdust-floor", [0.7, B(0), -2.4], [1.6, B(0.015), -1.75], SAWDUST),
+  // Jules holds the sketchbook open over the plank, the arch drawing towards the window.
+  b("sketchbook-cover", [0.82, -1.63, -1.99], [1.2, -1.37, -1.97], "#26303a"),
+  at("sketchbook-page", [1.08, -1.5, -2.0], [0.2, 0.24, 0.012], PAPER, { mark: "arch", oneSide: true, turn: 180 }),
+  at("sketchbook-left", [0.88, -1.5, -2.0], [0.15, 0.24, 0.012], PAPER, { turn: 180 }),
+  b("jules-crate", [1.0, B(0), -1.88], [1.36, B(0.18), -1.52], "#7e6248"),
+  ...arm("jules-hand-6a", near(JULES6, 270, [0, JULES6[1] + 1.12, 0.18]), [0.84, -1.5, -1.99], "#f3eab6", 4),
+  ...arm("jules-hand-6b", near(JULES6, 270, [0, JULES6[1] + 1.12, -0.18]), [1.19, -1.5, -1.99], "#f3eab6", 4),
+  // A pencil behind Bart's ear: he faces east, so it sticks out behind his head to the west.
+  b("pencil", [0.66, -0.975, -1.735], [0.8, -0.955, -1.715], "#e8b020"),
+  b("pencil-tip", [0.64, -0.97, -1.732], [0.66, -0.96, -1.718], "#3a2a1e"),
+  // A joist across the ceiling with one hook, and on it rust overalls and a yellow raincoat.
+  b("joist", [-2, B(2.48), -1.99], [3, B(2.6), -1.93], WOOD),
+  b("hook", [0.76, -0.2, -1.97], [0.8, -0.12, -1.95], STEEL),
+  b("overalls", [0.6, HEM, -1.99], [0.96, -0.24, -1.96], RUST),
+  b("overalls-bib", [0.68, -0.4, -2.0], [0.88, -0.24, -1.99], "#6e2e15"),
+  ...chain("overalls-strap", [0.66, -0.24, -1.975], [0.78, -0.16, -1.975], 3, 0.03, ["#6e2e15"]),
+  b("raincoat", [0.7, HEM, -1.955], [1.0, -0.2, -1.92], YELLOW),
+  b("raincoat-hood", [0.74, -0.24, -1.96], [0.92, -0.14, -1.92], YELLOW),
+];
+
+/** The screen door, shut across the back doorway, its mesh torn where Veto goes through. */
+const screenDoor = (): Prop[] => {
+  const MESH = "#8b9196";
+  const z: [number, number] = [-3.09, -3.06];
+  const f = (id: string, x0: number, y0: number, x1: number, y1: number, color = "#e8e4da"): Prop =>
+    b(`screen-${id}`, [x0, y0, z[0]], [x1, y1, z[1]], color);
+  return [
+    f("frame-w", 3.9, 0.4, 3.96, 2.1), f("frame-e", 4.84, 0.4, 4.9, 2.1), f("frame-top", 3.9, 2.04, 4.9, 2.1),
+    f("frame-mid", 3.9, 1.18, 4.9, 1.24), f("frame-low", 3.9, 0.4, 4.9, 0.48),
+    f("mesh-upper", 3.96, 1.24, 4.84, 2.04, MESH),
+    // The lower mesh, round a ragged hole.
+    f("mesh-w", 3.96, 0.48, 4.2, 1.18, MESH), f("mesh-e", 4.62, 0.48, 4.84, 1.18, MESH),
+    f("mesh-top", 4.2, 1.02, 4.62, 1.18, MESH), f("mesh-bottom", 4.2, 0.48, 4.62, 0.58, MESH),
+    b("mesh-flap-a", [4.22, 0.62, -3.2], [4.3, 0.98, -3.1], MESH),
+    b("mesh-flap-b", [4.5, 0.85, -3.18], [4.6, 1.0, -3.1], MESH),
+  ];
+};
+
+const MARGO6: Vec3 = [-0.25, 0, -4.45];
+const MARGO6_FACING = toward(MARGO6, [0.9, 0, -3.4]);
+const NACHO6: Vec3 = [4.45, 0.2, -3.55];
+const NACHO6_FACING = toward(NACHO6, MARGO6);
+
+const m6: Moment = {
+  id: "m6",
+  item: "Torn screen, back door",
+  cause: PET,
+  outside: "night",
+  rooms: [...GROUND, ...GARDEN, ROOMS.sunroom, ROOMS.basement],
+  vantages: vantages([
+    ["patio", [0.9, 1.6, -6.1], [1.0, -0.9, -2.2]],
+    ["lip", [1.2, 1.6, -4.25], [0.9, -1.2, -3.0]],
+    ["steps", [4.4, 1.6, -5.2], [3.0, 0.6, -3.5]],
+    // Down in the well, crouched at the broken corner of the frosted pane.
+    ["well", [1.4, WELL + 0.8, -3.3], [1.0, -1.25, -2.0], 0.8],
+    ["lawn", [-0.5, 1.6, -8.5], [1.5, 0.2, -3.0]],
+  ]),
+  start: "patio",
+  figures: [
+    fig("teal", MARGO6, MARGO6_FACING),
+    fig("navy", NACHO6, NACHO6_FACING, { height: 0.82 }),
+    fig("cat", [4.42, 0.62, -3.32], 0),
+    // Through the window: in shirtsleeves, their overalls and raincoat on the hook.
+    fig("rust", BART6, 90, { dress: ["beard", "tee"] }),
+    fig("yellow", JULES6, 270, { dress: ["curls", "tee"] }),
+  ],
+  props: [
+    ...hallFixtures({ backDoor: "open" }),
+    ...kitchenFixtures(),
+    ...gardenFixtures(),
+    ...basementWindow(),
+    ...basementWork(),
+    ...screenDoor(),
+    // Margo's phone raised to the well; the binder dropped at her feet.
+    at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.32, 1.45, 0.08]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING }),
+    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.02, 1.32, 0.18]), near(MARGO6, MARGO6_FACING, [0.3, 1.4, 0.1]), "#1B6B72", 4),
+    at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.3, 0.025, -0.25]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20 }),
+    // Nacho, half-risen on the steps, one hand out towards Margo.
+    ...arm("nacho6-arm", near(NACHO6, NACHO6_FACING, [0.03, NACHO6[1] + 1.12, -0.17]), near(NACHO6, NACHO6_FACING, [0.6, NACHO6[1] + 1.2, -0.2]), NAVY),
+  ],
+};
+
+// 7: the living room, east of the hall, the same night. The kitchen calendar is straight through two doorways.
+
+const MARGO7: Vec3 = [6.75, 0.45, 1.95];
+const WEN7: Vec3 = [7.3, 0, 1.55];
+const DEV7: Vec3 = [8.35, 0.45, 1.95];
+
+const sofa = (): Prop[] => [
+  b("sofa-seat", [6.3, 0, 1.6], [8.9, 0.45, 2.45], "#7d6a8a"),
+  b("sofa-back", [6.3, 0.45, 2.25], [8.9, 0.95, 2.45], "#6d5a7a"),
+  b("sofa-arm-w", [6.15, 0, 1.6], [6.3, 0.65, 2.45], "#6d5a7a"),
+  b("sofa-arm-e", [8.9, 0, 1.6], [9.05, 0.65, 2.45], "#6d5a7a"),
+];
+
+const m7: Moment = {
+  id: "m7",
+  item: "Wine stain, living room carpet",
+  cause: "wen",
+  outside: "night",
+  rooms: [...GROUND, ROOMS.living],
+  vantages: vantages([
+    ["sofa", [9.0, 1.6, -1.6], [7.0, 1.0, 1.7]],
+    ["hall", [4.2, 1.6, -0.1], [7.5, 1.0, 1.5]],
+    ["phone", [7.75, 1.6, 1.15], [7.15, 1.32, 1.86]],
+    ["through", [8.6, 1.6, -0.1], [-2.0, 1.85, -0.8]],
+    // In the hall, at the kitchen doorway.
+    ["kitchen door", [3.6, 1.6, -0.05], [-2.0, 1.85, -0.8]],
+    ["calendar", [0.6, 1.6, -0.6], [-2.0, 1.85, -0.8]],
+  ]),
+  start: "sofa",
+  figures: [
+    // Margo on the end of the sofa nearest the door, turned away from it to Wen and Dev.
+    fig("teal", MARGO7, 90, { sitting: true }),
+    fig("green", WEN7, 0, { height: 0.85 }),
+    fig("mustard", DEV7, 0, { sitting: true }),
+    // Behind, in the doorway: Bart and Jules, laughing over a pizza box, clear of the line to the kitchen.
+    fig("rust", [5.65, 0, -1.18], 90, { dress: ["beard", "bib", "laugh", "knees"] }),
+    fig("yellow", [5.65, 0, -0.78], 90, { dress: ["helmet", "toggles", "curls", "laugh"] }),
+  ],
+  props: [
+    ...hallFixtures({ living: "open" }),
+    ...kitchenFixtures(),
+    WEEK4,
+    ...sofa(),
+    b("rug", [6.0, 0, -1.2], [9.0, 0.01, 1.55], "#9a5a48"),
+    // Margo's phone held out to Wen and Dev, the screen towards them, its back to the doorway.
+    // Held up above Wen's head: from in front of the sofa the screen is in plain view.
+    // The screen turned to Wen and Dev (north-east), its back to the doorway.
+    at("phone", [7.146, 1.325, 1.86], [0.012, 0.11, 0.15], INK, { turn: -50 }),
+    at("phone-screen", turned([7.146, 1.325, 1.86], -50, [0.008, 1.325, 0]), [0.004, 0.105, 0.145], INK, { mark: "patio", turn: -50 }),
+    ...chain("margo7-arm", [6.85, 1.18, 1.9], turned([7.146, 1.325, 1.86], -50, [-0.07, 1.27, 0]), 4, 0.07, ["#1B6B72"]),
+    // Margo's other hand on Wen's left wrist.
+    ...arm("margo7-hold", [6.85, 1.05, 1.82], [7.12, 0.82, 1.58], "#1B6B72", 4),
+    b("wen-wrist", [7.08, 0.78, 1.52], [7.16, 0.86, 1.62], SKIN),
+    // Wen's right hand, and the tipping glass.
+    b("wen-hand-r", [7.52, 0.8, 1.5], [7.6, 0.88, 1.58], SKIN),
+    b("wine-glass", [7.58, 0.84, 1.48], [7.66, 0.98, 1.56], GLASS, { turn: 30 }),
+    ...chain("wine", [7.66, 0.9, 1.5], [7.8, 0.02, 1.25], 7, 0.035, ["#6a1028"]),
+    b("wine-stain", [7.55, 0.01, 1.0], [8.1, 0.013, 1.4], "#5a1424"),
+    // Dev's head in his hands.
+    b("dev-hand-a", [8.17, 1.2, 1.86], [8.26, 1.34, 1.92], SKIN),
+    b("dev-hand-b", [8.44, 1.2, 1.86], [8.53, 1.34, 1.92], SKIN),
+    // The pizza box Bart and Jules share.
+    b("pizza-box", [5.75, 0.98, -1.25], [6.15, 1.03, -0.7], "#d7b98a"),
+  ],
+};
+
+// 8: the upstairs hall, a week later. Doors: Wen's sunroom (west, north end), the big bedroom (west),
+// Dev (west, by the stairs), the Adeyemis (east). The stairs come up from the south.
+
+const BART8: Vec3 = [5.05, S, 4.75];
+const JULES8: Vec3 = [5.0, tread(5.65), 5.65];
+const DEV8: Vec3 = [3.75, S, 4.6];
+const WEN8: Vec3 = [3.42, S, -2.05];
+const MARGO8: Vec3 = [3.38, S, 0.45];
+const REMI8: Vec3 = [5.1, S, 0.85];
+const NACHO8: Vec3 = [5.0, tread(7.85), 7.85];
+
+/** Something held out from `from` towards `to`, `reach` metres out at height `y`: its centre and heading. */
+const holdOut = (from: Vec3, to: Vec3, reach: number, y: number): [Vec3, number] => {
+  const h = toward(from, to);
+  return [near(from, h, [reach, y, 0]), h];
+};
+
+const [SHELF, SHELF_H] = holdOut(WEN8, BART8, 0.55, S2(0.85));
+const [BOX, BOX_H] = holdOut(DEV8, JULES8, 0.62, S2(0.9));
+
+/** The mattress, dragged flat behind Margo; its front end in her hands. */
+const mattress = (): Prop[] => {
+  const x: [number, number] = [3.12, 4.02];
+  return [
+    // Flat on the floor, its front end bent up into Margo's hands.
+    b("mattress", [x[0], S2(0), 1.08], [x[1], S2(0.2), 2.25], "#e8e2d4", { solid: true }),
+    b("mattress-end", [x[0], S2(0), 0.86], [x[1], S2(0.68), 1.08], "#e8e2d4", { solid: true }),
+    b("mattress-ticking", [x[0] + 0.05, S2(0.2), 1.12], [x[1] - 0.05, S2(0.203), 2.2], "#b8c4d8"),
+    b("mattress-button-row", [x[0] + 0.05, S2(0.2), 1.6], [x[1] - 0.05, S2(0.206), 1.63], "#8a96aa"),
+    // Drag marks from inside the bedroom, through the door, to the mattress.
+    ...[1.85, 2.2].flatMap((z, i) => [
+      b(`drag-${i}-a`, [2.2, S2(0), z - 0.03], [3.0, S2(0.004), z + 0.03], "#6a5238"),
+      b(`drag-${i}-b`, [3.0, S2(0), z - 0.03], [3.5, S2(0.004), z - 0.2], "#6a5238"),
+    ]),
+    ...arm("margo8-arm-a", near(MARGO8, 0, [0.0, 1.3, -0.2]), [3.3, S2(0.62), 0.85], "#1B6B72"),
+    ...arm("margo8-arm-b", near(MARGO8, 0, [0.0, 1.3, 0.2]), [3.85, S2(0.62), 0.85], "#1B6B72"),
+    // Her phone, in her cardigan pocket.
+    b("margo8-phone", [3.6, S2(0.82), 0.35], [3.64, S2(0.98), 0.43], INK),
+  ];
+};
+
+const m8: Moment = {
+  id: "m8",
+  item: "Drag marks, upstairs hall floor",
+  cause: "margo",
+  rooms: [ROOMS.porch, ROOMS.pantry, ROOMS.dining, ROOMS.kitchen, ROOMS.living, ...UPSTAIRS],
+  vantages: vantages([
+    ["landing", [4.1, S2(1.6), 3.9], [3.8, S2(0.9), -1.5]],
+    ["north", [4.6, S2(1.6), -2.4], [4.6, S2(0.9), 4.8]],
+    ["bedroom", [2.2, S2(1.6), 2.0], [4.6, S2(1.0), 2.0]],
+    // Down in the front hall, beside the stairs.
+    ["stairs", [3.45, 1.6, 8.0], [5.0, tread(7.85) + 1.3, 7.85]],
+    ["sunroom", [2.2, S2(1.6), -2.0], [4.5, S2(0.9), 3.0]],
+  ]),
+  start: "landing",
+  figures: [
+    fig("teal", MARGO8, 0),
+    fig("green", WEN8, SHELF_H),
+    fig("rust", BART8, 0, { dress: ["beard", "bib", "agape"] }),
+    fig("mustard", DEV8, BOX_H),
+    fig("yellow", JULES8, 0, { dress: ["helmet", "curls", "tee"] }),
+    fig("pink", REMI8, 270, { scarf: 3 }),
+    fig("violet", [5.0, tread(7.25), 7.25], 180),
+    fig("navy", NACHO8, 270),
+    fig("red", [5.0, tread(8.45), 8.45], 0),
+  ],
+  props: [
+    ...hallFixtures({ landing: false }),
+    b("rail", [3, S2(0), 5.17], [4.5, S2(0.95), 5.23], WOOD),
+    ...mattress(),
+    // Wen holds out the shelf to Bart: empty, handmade, the acorn sticker on its front edge.
+    at("shelf", SHELF, [0.6, 0.04, 0.2], "#b08850", { turn: SHELF_H }),
+    at("shelf-back", near(SHELF, SHELF_H, [-0.1, S2(0.95), 0]), [0.04, 0.2, 0.6], "#b08850", { turn: SHELF_H - 90 }),
+    at("shelf-edge", near(SHELF, SHELF_H, [0.1, S2(0.85), 0]), [0.02, 0.05, 0.6], "#c09860", { mark: "acorn", turn: SHELF_H - 90 }),
+    ...arm("wen8-arm-a", near(WEN8, SHELF_H, [0.02, S2(0.95), -0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), -0.2]), "#3E9A4A", 4),
+    ...arm("wen8-arm-b", near(WEN8, SHELF_H, [0.02, S2(0.95), 0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), 0.2]), "#3E9A4A", 4),
+    ...post("post-zhao", 3.3, S, -1.55, ["M. ZHAO"]),
+    // Dev holds out the box to Jules: a yellow raincoat sleeve out of it, Jules's hand pushing down a grey sock.
+    at("box", BOX, [0.42, 0.32, 0.36], "#b89466", { turn: BOX_H - 90 }),
+    ...chain("box-sleeve", near(BOX, BOX_H, [0.0, S2(1.02), 0.2]), near(BOX, BOX_H, [0.05, S2(0.65), 0.2]), 6, 0.06, [YELLOW]),
+    b("box-sock", [BOX[0] - 0.08, S2(1.06), BOX[2] - 0.05], [BOX[0] + 0.06, S2(1.1), BOX[2] + 0.05], PIP_GREY),
+    ...arm("dev8-arm-a", near(DEV8, BOX_H, [0.02, S2(1.2), -0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), -0.15]), "#CC9416", 5),
+    ...arm("dev8-arm-b", near(DEV8, BOX_H, [0.02, S2(1.2), 0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), 0.15]), "#CC9416", 5),
+    ...arm("jules8-arm", near(JULES8, 0, [0.02, JULES8[1] + 1.1, -0.18]), [BOX[0] + 0.02, S2(1.12), BOX[2] + 0.03], "#f3eab6", 6),
+    // Bart: palms up, a ring box's corner in his bib pocket, the dropped tin of wood stain with its brush.
+    b("bart-palm-a", [4.62, S2(1.0), 4.62], [4.72, S2(1.03), 4.74], SKIN),
+    b("bart-palm-b", [5.38, S2(1.0), 4.62], [5.48, S2(1.03), 4.74], SKIN),
+    b("ring-box", [5.08, S2(1.22), 4.68], [5.14, S2(1.27), 4.72], "#8a1c2a"),
+    b("stain-tin", [4.7, S2(0), 4.32], [4.84, S2(0.14), 4.46], "#6a4a2a", { mark: "acorn" }),
+    b("stain-spill", [4.55, S2(0), 4.1], [4.85, S2(0.004), 4.35], "#4a2e18"),
+    b("brush-handle", [4.76, S2(0.12), 4.37], [4.79, S2(0.34), 4.4], WOOD),
+    // The big bedroom: post at its door, one pile.
+    ...post("post-bigbed", 3.32, S, 2.85, ["M. OKAFOR", "B. LINDQVIST"]),
+    b("bedframe", [-1.5, S, 1.3], [0.2, S2(0.35), 3.2], WOOD),
+    // The Adeyemis' door: their wedding photograph, and one pile of post with two parcels.
+    b("adeyemi-photo", [5.43, S2(1.25), 2.35], [5.46, S2(1.85), 2.95], WOOD, { wedding: ["stripes", "pink"], oneSide: false }),
+    ...post("post-adeyemi", 5.2, S, 1.55, [], 2),
+    b("parcel-kemi", [4.92, S2(0.06), 1.25], [5.32, S2(0.24), 1.55], "#c8a070", { text: "K. ADEYEMI", mark: "wheel" }),
+    b("parcel-remi", [4.95, S2(0.24), 1.6], [5.35, S2(0.4), 1.95], "#c8a070", { text: "R. ADEYEMI", mark: "wool" }),
+    // Nacho, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
+    b("key-tag", [4.88, tread(7.85) + 1.2, 7.76], [4.9, tread(7.85) + 1.3, 7.94], PAPER, { text: "BASEMENT" }),
+    b("key", [4.88, tread(7.85) + 1.3, 7.83], [4.9, tread(7.85) + 1.38, 7.87], STEEL),
+    ...arm("nacho8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3),
+  ],
+};
+
+// 9: the basement, a week later. The door is on the east wall, at the foot of the stair; the kit faces it.
+
+const NACHO9: Vec3 = [0.35, B(0.5), 0.5];
+const TAMSIN9: Vec3 = [3.25, BASEMENT, 0.68];
+
+/** Steps up from the basement door to a shut door at the top. */
+const basementStair = (): Prop[] => [
+  ...Array.from({ length: 12 }, (_, i) =>
+    b(`bstep-${i}`, [3.05, BASEMENT, -0.25 * (i + 1)], [4.35, B((2.6 / 12) * (i + 1)), -0.25 * i], WOOD, { walk: true })),
+  b("bstair-top-door", [3.3, 0, -2.99], [4.2, 2.05, -2.95], "#c9b08a"),
+];
+
+/** The drum kit, facing the door; stickers on the kick drum's front head. */
+const kit = (): Prop[] => [
+  b("throne", [0.2, B(0), 0.35], [0.5, B(0.5), 0.65], INK),
+  b("kick", [0.95, B(0), 0.2], [1.35, B(0.56), 0.8], "#7a1f2a"),
+  b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc"),
+  sticker("kick-lightning", [1.375, B(0.3), 0.62], "lightning", "x", 0.1),
+  // Where the flame sat: a paler patch, the sticker half peeled.
+  b("kick-patch", [1.371, B(0.25), 0.4], [1.374, B(0.35), 0.5], "#f8f4ea"),
+  sticker("kick-flame", [1.43, B(0.34), 0.42], "flame", "x", 0.1),
+  b("snare", [0.65, B(0.55), -0.05], [0.95, B(0.68), 0.25], "#c9ccd1"),
+  b("snare-stand", [0.78, B(0), 0.08], [0.82, B(0.55), 0.12], STEEL),
+  b("floor-tom", [0.6, B(0), 0.85], [0.95, B(0.5), 1.2], "#7a1f2a"),
+  b("hihat-stand", [0.66, B(0), -0.42], [0.7, B(0.95), -0.38], STEEL),
+  b("hihat", [0.5, B(0.95), -0.56], [0.86, B(0.98), -0.24], "#c8a038"),
+  b("cymbal-stand", [1.1, B(0), 1.25], [1.14, B(1.3), 1.29], STEEL),
+  b("cymbal", [0.9, B(1.3), 1.07], [1.34, B(1.32), 1.47], "#c8a038"),
+  // The tutor book on the music stand, open towards the drummer.
+  b("music-stand", [0.98, B(0), -0.72], [1.01, B(1.05), -0.69], STEEL),
+  at("tutor-book", [0.96, B(1.15), -0.7], [0.02, 0.28, 0.34], "#f0e6cc", { text: "PARADIDDLES", oneSide: true, turn: 180 }),
+  // Sticks raised; headphones over his ears.
+  b("stick-a", [0.5, B(1.45), 0.3], [0.53, B(1.85), 0.33], "#d8c098"),
+  b("stick-b", [0.5, B(1.45), 0.67], [0.53, B(1.85), 0.7], "#d8c098"),
+  b("phones-a", [0.3, B(1.4), 0.38], [0.4, B(1.52), 0.42], "#333"),
+  b("phones-b", [0.3, B(1.4), 0.58], [0.4, B(1.52), 0.62], "#333"),
+];
+
+/**
+ * Behind the kit, the arch under a dust sheet. Its carved face is towards
+ * the west wall; the sheet covers the side towards the room and the top, and
+ * hangs in folds over the "M" and the "YEARS", so only from behind it, between
+ * it and the wall, can "& B" and "XX" be read.
+ */
+const shrouded = (): Prop[] => {
+  const SHEET = "#e9e4d8";
+  const x0 = -1.0; // carved face, a metre out from the west wall
+  return [
+    b("arch-post-n", [x0, B(0), -0.55], [x0 + 0.14, B(2.0), -0.41], "#b0814e"),
+    b("arch-post-s", [x0, B(0), 0.99], [x0 + 0.14, B(2.0), 1.13], "#b0814e"),
+    b("arch-head-n", [x0, B(1.6), -0.41], [x0 + 0.14, B(2.05), 0.2], "#b0814e"),
+    at("arch-head-s", [x0 + 0.07, B(1.825), 0.6], [0.14, 0.45, 0.78], "#b0814e", { text: "& B", oneSide: true, turn: 180 }),
+    at("arch-rail-n", [x0 + 0.07, B(1.3), -0.06], [0.14, 0.24, 0.7], "#b0814e", { text: "XX", oneSide: true, turn: 180 }),
+    b("arch-rail-s", [x0, B(1.18), 0.29], [x0 + 0.14, B(1.42), 0.99], "#b0814e"),
+    // The sheet: down the room side to the floor, over the top, and folds down the back.
+    b("sheet-front", [x0 + 0.16, B(0), -0.65], [x0 + 0.28, B(2.12), 1.23], SHEET),
+    b("sheet-top", [x0 - 0.06, B(2.05), -0.65], [x0 + 0.28, B(2.14), 1.23], SHEET),
+    b("sheet-fold-m", [x0 - 0.07, B(1.5), -0.65], [x0 - 0.01, B(2.12), 0.22], SHEET, { solid: false }),
+    b("sheet-fold-years", [x0 - 0.07, B(1.12), 0.28], [x0 - 0.01, B(1.5), 1.23], SHEET, { solid: false }),
+    b("sheet-end-n", [x0 - 0.07, B(0), -0.69], [x0 + 0.28, B(2.12), -0.63], SHEET),
+    b("sheet-end-s", [x0 - 0.07, B(0), 1.21], [x0 + 0.28, B(2.12), 1.27], SHEET),
+  ];
+};
+
+/** The basement door, off its hinges, hanging from the top one into the room; a boot print and the gig poster on it. */
+const brokenDoor = (): Prop[] => {
+  const t = 160;
+  const hinge: Vec3 = [2.96, 0, 0.2];
+  const c = turned(hinge, t, [0.46, B(1.02), 0]);
+  const face = (u: number, y: number): Vec3 => turned(c, t, [u, y, -0.035]);
+  return [
+    at("door", c, [0.9, 2.0, 0.045], "#c9b08a", { turn: t }),
+    at("door-boot", face(0.0, B(0.95)), [0.2, 0.3, 0.01], "#c9b08a", { mark: "boot", turn: t + 180 }),
+    at("door-poster", face(-0.05, B(1.55)), [0.5, 0.6, 0.01], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: t + 180 }),
+    b("hinge-top", [2.92, B(1.85), 0.18], [2.98, B(1.95), 0.25], STEEL),
+    b("hinge-torn", [2.92, B(0.25), 0.18], [2.97, B(0.35), 0.23], "#6a6a6a"),
+    b("jamb-splinter", [2.93, B(0.2), 0.24], [2.97, B(0.45), 0.29], "#e0c898"),
+  ];
+};
+
+const m9: Moment = {
+  id: "m9",
+  item: "Basement door off its hinges",
+  cause: "saoirse",
+  outside: "day",
+  rooms: [ROOMS.basement, ROOMS.basementStair, ROOMS.well, ROOMS.trench],
+  vantages: vantages([
+    ["door", [3.75, B(1.6), 1.05], [0.8, B(0.9), 0.4]],
+    ["room", [2.2, B(1.6), 1.25], [0.6, B(0.9), 0.2]],
+    ["window", [1.6, B(1.6), -2.3], [0.5, B(0.9), 0.8]],
+    ["behind", [-1.8, B(1.6), 0.3], [-1.0, B(1.55), 0.3]],
+  ]),
+  start: "room",
+  figures: [
+    fig("red", [1.5, BASEMENT, 0.0], 160, { dress: ["braid", "piping", "scrubs"] }),
+    fig("violet", TAMSIN9, 270),
+    fig("navy", NACHO9, 90, { sitting: true, dress: ["shaggy", "headphones", "tee"] }),
+  ],
+  props: [
+    ...basementWindow(),
+    ...gardenFixtures().filter((p) => p.id.startsWith("well") || p.id === "herb-bed" || p.id === "planter"),
+    ...basementStair(),
+    ...kit(),
+    ...shrouded(),
+    ...brokenDoor(),
+    ...post("post-nacho", 2.55, BASEMENT, 0.95, ["I. BELTRÁN"]),
+    b("wall-clock", [-0.75, B(1.85), 1.45], [-0.45, B(2.15), 1.48], "#f4f1e8", { text: "7:05" }),
+    // Saoirse peels the flame sticker; her lanyard and hospital badge.
+    ...arm("saoirse-arm", [1.48, B(1.1), 0.12], [1.44, B(0.4), 0.4], "#D63B3B", 6),
+    ...chain("lanyard", [1.45, B(1.4), 0.12], [1.47, B(1.08), 0.14], 4, 0.02, ["#2a4a8a"]),
+    at("badge", [1.47, B(1.02), 0.15], [0.1, 0.07, 0.006], "#ffffff", { text: "S. QUINN RN", mark: "flame", turn: 160 }),
+    // Saoirse's boots; Tamsin's white trainers.
+    b("saoirse-boot-a", [1.36, B(0), -0.1], [1.48, B(0.18), 0.04], "#2a2420"),
+    b("saoirse-boot-b", [1.54, B(0), -0.06], [1.66, B(0.18), 0.08], "#2a2420"),
+    b("tamsin-shoe-a", [3.05, B(0), 0.56], [3.25, B(0.07), 0.64], "#f4f4f0"),
+    b("tamsin-shoe-b", [3.05, B(0), 0.72], [3.25, B(0.07), 0.8], "#f4f4f0"),
+    // Tamsin holds out a bin bag to Nacho, a denim vest hanging out of it.
+    ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5),
+    b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a"),
+    ...chain("vest", [2.4, B(0.95), 0.82], [2.42, B(0.45), 0.9], 6, 0.08, [NAVY]),
+  ],
+};
 
 export const deposit: Game = {
   title: "Return of the Security Deposit",
+  // Twelve move-in days in one month, in lease order; Jules is the last.
   people: [
-    { id: "margo", name: "M. Okafor", movedIn: "1 Aug 2015" },
-    { id: "bart", name: "B. Lindqvist", movedIn: "1 Aug 2015" },
-    { id: "dev", name: "D. Raghunathan", movedIn: "14 Mar 2017" },
-    { id: "kemi", name: "K. Adeyemi", movedIn: "9 Sep 2018" },
-    { id: "remi", name: "R. Adeyemi", movedIn: "9 Sep 2018" },
-    { id: "tamsin", name: "T. Vale", movedIn: "2 Feb 2020" },
-    { id: "nacho", name: "I. Beltrán", movedIn: "15 Aug 2020" },
-    { id: "fitz", name: "T. Marchetti", movedIn: "3 Jan 2021" },
-    { id: "saoirse", name: "S. Quinn", movedIn: "12 Sep 2022" },
-    { id: "hanne", name: "J. Brandt", movedIn: "5 Jun 2023" },
-    { id: "wen", name: "M. Zhao", movedIn: "20 Jan 2024" },
-    { id: "jules", name: "J. Abernathy", movedIn: "6 Apr 2024" },
+    { id: "margo", name: "M. Okafor", movedIn: "1 Apr 2024" },
+    { id: "bart", name: "B. Lindqvist", movedIn: "1 Apr 2024" },
+    { id: "dev", name: "D. Raghunathan", movedIn: "3 Apr 2024" },
+    { id: "kemi", name: "K. Adeyemi", movedIn: "4 Apr 2024" },
+    { id: "remi", name: "R. Adeyemi", movedIn: "4 Apr 2024" },
+    { id: "tamsin", name: "T. Vale", movedIn: "6 Apr 2024" },
+    { id: "nacho", name: "I. Beltrán", movedIn: "7 Apr 2024" },
+    { id: "fitz", name: "T. Marchetti", movedIn: "8 Apr 2024" },
+    { id: "saoirse", name: "S. Quinn", movedIn: "9 Apr 2024" },
+    { id: "hanne", name: "J. Brandt", movedIn: "10 Apr 2024" },
+    { id: "wen", name: "M. Zhao", movedIn: "11 Apr 2024" },
+    { id: "jules", name: "J. Abernathy", movedIn: "12 Apr 2024" },
   ],
   faces,
-  // Week 0 is the weekend of 6 April 2024; the later chapters are on the checklist but not yet built.
+  // Week 0 is Jules's move-in, Friday 12 April 2024; weeks run Monday to Sunday (the planner's weeks).
   chapters: [
-    { id: "c1", date: "6 Apr 2024", items: [m1, m2] },
-    { id: "c2", date: "20 Apr 2024", items: [g1, g2] },
-    { id: "c3", date: "29 Apr 2024", items: [m3, m4, m5] },
+    { id: "c1", date: "12 Apr 2024", items: [m1, m2] },
+    { id: "c2", date: "26 Apr 2024", items: [g1, g2] },
+    { id: "c3", date: "1 May 2024", items: [m3, m4, m5] },
+    { id: "c4", date: "7 to 21 May 2024", items: [m6, m7, m8, m9] },
     {
-      id: "c4", date: "4 to 24 May 2024", items: [
-        { id: "m6", item: "Torn screen, back door", cause: PET },
-        { id: "m7", item: "Wine stain, living room carpet", cause: "wen" },
-        { id: "m8", item: "Drag marks, upstairs hall floor", cause: "margo" },
-        { id: "m9", item: "Basement door off its hinges", cause: "saoirse" },
-      ],
-    },
-    {
-      id: "c5", date: "25 May 2024", items: [
+      id: "c5", date: "28 May 2024", items: [
         { id: "m10", item: "Pergola burnt", cause: GUEST },
         { id: "m10a", item: "Shed door off its hinges", cause: "remi" },
         { id: "m11", item: "Side fence flattened", cause: "jules" },
         { id: "m12", item: "Cracked pane, dining room door", cause: "kemi" },
       ],
     },
-    { id: "c6", date: "8 Jun 2024", items: [{ id: "m13", item: "Gatepost snapped, driveway", cause: "hanne" }] },
-    { id: "ep", date: "10 Jun 2024", epilogue: true, items: [{ id: "m14", item: "Drill holes, basement wall", cause: "nacho" }] },
+    { id: "c6", date: "15 Jun 2024", items: [{ id: "m13", item: "Gatepost snapped, driveway", cause: "hanne" }] },
+    { id: "ep", date: "17 Jun 2024", epilogue: true, items: [{ id: "m14", item: "Drill holes, basement wall", cause: "nacho" }] },
   ],
   // Schedule C, completed (docs/design.md, draft 6): thirteen lines.
   scheduleC: {
@@ -541,3 +1001,5 @@ export const deposit: Game = {
     { id: "breach", question: "Tenants in breach of house agreement 7 (two)", answer: ["tamsin", "saoirse"] },
   ],
 };
+
+export type { Figure };

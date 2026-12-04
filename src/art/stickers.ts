@@ -38,8 +38,139 @@ const DETAIL: Record<string, string> = {
 
 export const isSticker = (name: string): boolean => name in SHAPES;
 
+const PENCIL = "#55504a";
+
+/**
+ * Marks that are not stickers: drawings, printed logos, a print. Drawn in the
+ * same 100 x 100 box. Only ever painted on props in a scene.
+ */
+const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
+  // Pencil sketch of the arch: two posts, a curved head, dimension lines. No lettering.
+  arch: (g) => {
+    g.fillStyle = "#f7f1e1";
+    g.fillRect(0, 0, 100, 100);
+    g.strokeStyle = PENCIL;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(26, 90);
+    g.lineTo(26, 40);
+    g.quadraticCurveTo(50, 12, 74, 40);
+    g.lineTo(74, 90);
+    g.moveTo(34, 90);
+    g.lineTo(34, 44);
+    g.quadraticCurveTo(50, 24, 66, 44);
+    g.lineTo(66, 90);
+    g.moveTo(30, 52);
+    g.lineTo(70, 52);
+    g.stroke();
+    g.lineWidth = 1.2;
+    g.beginPath();
+    for (const x of [30, 70]) for (let y = 58; y < 88; y += 6) { g.moveTo(x - 2, y); g.lineTo(x + 2, y + 3); }
+    g.moveTo(26, 96);
+    g.lineTo(74, 96);
+    g.moveTo(84, 22);
+    g.lineTo(84, 90);
+    g.moveTo(26, 93);
+    g.lineTo(26, 99);
+    g.moveTo(74, 93);
+    g.lineTo(74, 99);
+    g.stroke();
+  },
+  // A printed potter's-wheel logo: a wheel head on a column, seen side-on.
+  wheel: (g) => {
+    g.strokeStyle = "#7a3b22";
+    g.fillStyle = "#7a3b22";
+    g.lineWidth = 6;
+    g.beginPath();
+    g.ellipse(50, 34, 36, 10, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fillRect(44, 40, 12, 36);
+    g.fillRect(20, 76, 60, 10);
+    g.beginPath();
+    g.moveTo(38, 30);
+    g.quadraticCurveTo(50, 2, 62, 30);
+    g.fill();
+  },
+  // A printed ball-of-wool logo with two needles through it (not the yarn sticker).
+  wool: (g) => {
+    g.strokeStyle = "#7d3a5a";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(50, 56, 30, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 3;
+    for (const t of [-0.9, -0.3, 0.3, 0.9]) {
+      g.beginPath();
+      g.ellipse(50, 56, 30, 30 * Math.abs(t), t > 0 ? 0.6 : -0.6, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(14, 8);
+    g.lineTo(62, 70);
+    g.moveTo(86, 8);
+    g.lineTo(38, 70);
+    g.stroke();
+  },
+  // A muddy boot print.
+  boot: (g) => {
+    g.fillStyle = "#3b2f25";
+    g.beginPath();
+    g.ellipse(50, 30, 20, 26, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(50, 78, 15, 16, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#8a7a66";
+    for (let y = 12; y < 52; y += 9) g.fillRect(34, y, 32, 3);
+    for (let y = 68; y < 92; y += 8) g.fillRect(38, y, 24, 3);
+  },
+  // The phone's screen: a photo taken from the patio at night, looking down at the basement window.
+  patio: (g) => {
+    g.fillStyle = "#101626";
+    g.fillRect(0, 0, 100, 100);
+    // The window frame, the lit clear pane above, the frosted pane below.
+    g.fillStyle = "#8a847c";
+    g.fillRect(4, 8, 92, 86);
+    g.fillStyle = "#f3d9a0";
+    g.fillRect(9, 13, 82, 46);
+    g.fillStyle = "#dfe6e8";
+    g.fillRect(9, 63, 82, 26);
+    // Rust overalls and a yellow raincoat on the hook.
+    // (Seen from the patio, looking south: the hook and the bearded head on the right.)
+    g.fillStyle = "#8C3B1B";
+    g.fillRect(62, 13, 22, 30);
+    g.fillStyle = "#F6D93F";
+    g.fillRect(48, 13, 18, 28);
+    // Two heads close together under them: one bearded, one curly.
+    g.fillStyle = "#d9b38c";
+    g.beginPath();
+    g.arc(36, 49, 8, 0, Math.PI * 2);
+    g.arc(56, 50, 8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#2e221b";
+    g.beginPath();
+    g.ellipse(58, 57, 7, 4, 0, 0, Math.PI * 2);
+    g.fill();
+    for (const [x, y] of [[29, 43], [33, 40], [38, 40], [43, 43], [44, 49], [28, 49]]) {
+      g.beginPath();
+      g.arc(x, y, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+  },
+};
+
 /** Draw sticker `name` centred on (x, y), `size` across. Returns false if there is no such sticker. */
 export function drawSticker(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): boolean {
+  const art = DRAWINGS[name];
+  if (art) {
+    g.save();
+    g.translate(x - size / 2, y - size / 2);
+    g.scale(size / 100, size / 100);
+    art(g);
+    g.restore();
+    return true;
+  }
   const d = SHAPES[name];
   if (!d) return false;
   const path = new Path2D(d);

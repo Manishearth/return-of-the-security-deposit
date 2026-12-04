@@ -36,7 +36,12 @@ export type Cue =
   | "long" | "cloak" | "braid" | "piping" | "pillbox" | "neckscarf" | "bob" | "zigzag"
   | "helmet" | "toggles" | "hood" | "firehelmet" | "bands" | "clay" | "wings"
   // Clothing that only some moments use (see Figure.dress).
-  | "harness" | "rope" | "flour" | "handprint";
+  | "harness" | "rope" | "flour" | "handprint"
+  // Curly hair (Jules, Pip); a denim vest over a T-shirt; a T-shirt only, in a pale tint of the face colour;
+  // a rainbow sticker on the bike helmet; an open mouth; laughing (eyes shut, mouth open); sawdust on the knees.
+  | "curls" | "vest" | "tee" | "rainbow" | "agape" | "laugh" | "knees"
+  // Hospital scrubs: short sleeves, V neck, chest pocket.
+  | "scrubs";
 
 /**
  * A recognisable body, drawn the same in every moment. The player never sees
@@ -121,6 +126,8 @@ export interface Figure {
   facing: number;
   /** Seated or crouched: drawn shorter, from `position` up. */
   sitting?: boolean;
+  /** Drawn at this fraction of standing height, from `position` up: half-risen, bent over. Overrides `sitting`. */
+  height?: number;
   /** Metres of scarf hanging from the knitting needles (Remi's clock). */
   scarf?: number;
   /** Replaces the face's cues for this moment: other clothes, a clay handprint. The body cues must be repeated. */
