@@ -173,4 +173,4 @@ showHouse(savedPose());
 notebook.refresh();
 
 // For checking performance and play by hand.
-(window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave };
+(window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave, game };

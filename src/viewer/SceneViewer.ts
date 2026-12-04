@@ -686,9 +686,17 @@ export class SceneViewer {
 
   // ---------------------------------------------------------------- per frame
 
-  private frame(): void {
-    const dt = Math.min(MAX_DT, this.clock.getDelta());
-    if (document.hidden) return;
+  /**
+   * Run the loop by hand for `seconds` of game time. For checks only: a
+   * hidden page gets no animation frames, so nothing moves there otherwise.
+   */
+  step(seconds: number, dt = 1 / 30): void {
+    for (let t = 0; t < seconds; t += dt) this.frame(dt);
+  }
+
+  private frame(fixed?: number): void {
+    const dt = fixed ?? Math.min(MAX_DT, this.clock.getDelta());
+    if (fixed === undefined && document.hidden) return;
     const t0 = performance.now();
     if (!this.frozen) {
       if (this.move) this.tween(dt);

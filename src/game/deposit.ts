@@ -162,6 +162,9 @@ const wardrobeInDoorway = (): Prop[] => {
     w("door-b", [x1 - 0.04, 0.05, 6.58], [x1 - 0.01, h - 0.05, z1 - 0.03]),
     w("back-a", [x0, 0.08, z0], [x0 + 0.02, h - 0.03, 6.48]),
     w("back-b", [x0, 0.08, 6.72], [x0 + 0.02, h - 0.03, z1]),
+    // The board from the gap, sprung loose and standing out into the room on its
+    // north edge: it hides the inside from the dining room doorway.
+    w("back-flap", [x0 - 0.55, 0.08, 6.46], [x0, h - 0.03, 6.48], "#6a5440"),
     // Inside, seen only through the gap in the back: a sleeping bag and a torch (and Pip, a figure).
     w("sleeping-bag", [2.6, 0.08, 6.2], [3.35, 0.2, 7.0], "#3f5a48"),
     w("torch", [2.62, 0.2, 6.85], [2.7, 0.28, 7.1], "#d8a030"),
