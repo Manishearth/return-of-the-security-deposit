@@ -266,31 +266,44 @@ const SMALL: Frame & { H: number; open: DoorName[] } = {
 };
 const small = car(SMALL);
 
-/** A new jar belted into the back seat, mushroom on the lid; a skull sticker on the seat beside it, where the carrier goes. */
+/** A new jar belted snugly into the back seat, mushroom on the lid; a folded pale carrier blanket on the seat beside it with a skull sticker facing the open door. */
 const smallLoad = (): Prop[] => {
   const { P } = small;
-  const jar = P(small.seat.rear, small.seat.top + 0.12, -0.38);
+  const jar = P(small.seat.rear - 0.04, small.seat.top + 0.12, -0.38);
+  const seatSurface = 0.552;
+  const beltPts: Vec3[] = [
+    P(small.seat.rear - 0.28, 1.02, -0.66),
+    P(small.seat.rear + 0.06, small.seat.top + 0.16, -0.45),
+    P(small.seat.rear + 0.06, small.seat.top + 0.08, -0.30),
+    P(small.seat.rear + 0.02, seatSurface + 0.015, -0.06),
+  ];
+  // Folded carrier blanket/pad laid on the south half of the rear seat and propped up against its south side bolster,
+  // facing north straight out the open rear door so the skull sticker reads face-on from the kerb.
+  const pad = P(small.seat.rear + 0.04, seatSurface + 0.17, 0.50);
   return [
     at("new-jar", jar, [0.16, 0.22, 0.16], GLASS, { shape: "glass-jar" }),
     at("new-jar-lid", [jar[0], jar[1] + 0.125, jar[2]], [0.14, 0.03, 0.14], STEEL, { mark: "mushroom", oneSide: true, markAt: { at: [0.012, -0.01] }, shape: "disc" }),
-    ...strung(chain("seat-belt", P(small.seat.rear - 0.25, 1.05, -0.72), P(small.seat.rear + 0.05, 0.6, -0.1), 8, 0.035, [INK]), { profile: "flat", width: 0.045, thick: 0.008 }),
-    sticker("seat-skull", P(small.seat.rear, 0.551, 0.38), "skull", "y"),
+    ...strung(beltPts.map((p, i) => ({ id: `seat-belt-${i}`, position: p, size: [0.035, 0.035, 0.035] as Vec3, color: INK })), { profile: "flat", width: 0.046, thick: 0.008 }),
+    at("seat-belt-buckle", P(small.seat.rear + 0.02, seatSurface + 0.018, -0.05), [0.055, 0.028, 0.065], STEEL, { shape: "packed-board" }),
+    at("seat-carrier-mat", P(small.seat.rear + 0.04, seatSurface + 0.01, 0.28), [0.46, 0.02, 0.52], "#e4dac2", { shape: "packed-board" }),
+    at("seat-carrier-pad", pad, [0.42, 0.34, 0.045], "#e4dac2", { shape: "cushion" }),
+    sticker("seat-skull", [pad[0], pad[1] + 0.02, pad[2] - 0.026], "skull", "z", 0.22),
   ];
 };
 
-/** Veto in his carrier on the pavement by the small car, behind its grille. */
+/** Veto in his carrier on the kerb beside the small car's open rear door, peering north through the grille. */
 const carrier = (): Prop[] => {
-  const [x0, x1, z0, z1, h] = [8.0, 8.86, 17.3, 17.82, 0.5];
+  const [x0, x1, z0, z1, h] = [6.88, 7.56, 17.40, 17.96, 0.50];
   const out: Prop[] = [
     b("carrier-base", [x0, 0, z0], [x1, 0.04, z1], "#efe3c8", { shape: "packed-board" }),
     b("carrier-top", [x0, h - 0.04, z0], [x1, h, z1], "#efe3c8", { shape: "packed-board" }),
     b("carrier-back", [x0, 0, z1 - 0.03], [x1, h, z1], "#efe3c8", { shape: "packed-board" }),
     b("carrier-end-w", [x0, 0, z0], [x0 + 0.03, h, z1], "#efe3c8", { shape: "packed-board" }),
     b("carrier-end-e", [x1 - 0.03, 0, z0], [x1, h, z1], "#efe3c8", { shape: "packed-board" }),
-    b("carrier-handle", [8.38, h, 17.52], [8.48, h + 0.08, 17.6], INK, { shape: "packed-board" }),
+    b("carrier-handle", [7.17, h, 17.65], [7.27, h + 0.08, 17.73], INK, { shape: "packed-board" }),
   ];
   // Rectangular grille bars reserve triangles for the visible yarn and open bike spokes.
-  for (let x = x0 + 0.08; x < x1 - 0.04; x += 0.08) out.push(b(`carrier-bar-${out.length}`, [x - 0.008, 0.04, z0], [x + 0.008, h - 0.04, z0 + 0.016], STEEL, { shape: "packed-board" }));
+  for (let x = x0 + 0.08; x < x1 - 0.04; x += 0.085) out.push(b(`carrier-bar-${out.length}`, [x - 0.007, 0.04, z0], [x + 0.007, h - 0.04, z0 + 0.016], STEEL, { shape: "packed-board" }));
   return out;
 };
 
@@ -674,7 +687,7 @@ const figures13: Figure[] = [
   fig("pink", REMI13, 270),
   fig("navy", NACHO13, 180),
   fig("grey", PIP13, 180),
-  fig("cat", [8.42, 0.04, 17.61], 0),
+  fig("cat", [7.22, 0.04, 17.73], 0),
 ];
 
 export const m13: Moment = {
@@ -692,7 +705,7 @@ export const m13: Moment = {
     ["camper", [-1.6, 1.6, 16.15], [-1.7, 0.95, 18.3]],
     ["camper-screen", [1.15, STREET + 1.6, 19.3], [0.4, 1.3, 19.35]],
     ["bart", [6.2, 1.6, 11.1], [6.2, 1.0, 12.4]],
-    ["small-car", [7.4, 1.6, 17.0], [7.8, 0.6, 18.7]],
+    ["small-car", [7.32, 1.5, 16.5], [7.62, 0.58, 18.7]],
     ["door", [4.0, 1.6, 11.45], [4.0, 1.0, 9.9]],
   ]),
   start: "gate",
