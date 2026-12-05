@@ -12,3 +12,6 @@ handoff/
 
 *.bak
 .claude/settings.local.json
+
+# Other agents' sandboxes: git worktrees inside the repository
+.worktrees/
