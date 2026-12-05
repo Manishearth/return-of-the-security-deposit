@@ -654,7 +654,8 @@ export function calendar(more: Partial<Prop>): Prop[] {
 
 /**
  * The house agreements (3, in the kitchen; 14, the same poster in the basement): every rule written out, none picked
- * out. Rules 4 and 7 are clues and are worded exactly so (rule 4 runs on to a second line).
+ * out. Rules 4 and 7 are clues and are worded exactly so (rule 4 runs on to a second line; rule 7
+ * has one under it saying where it comes from: the house did not make it up, the lease did).
  */
 export const AGREEMENTS = [
   "HOUSE AGREEMENTS",
@@ -666,6 +667,7 @@ export const AGREEMENTS = [
   "5. KEEP THE CALENDAR UP TO DATE",
   "6. NO DRUMS BEFORE NINE",
   "7. NOBODY DATES THE LANDLORD",
+  "(IT’S IN THE LEASE)",
   "8. BINS BY THE ROTA",
   "9. THE CAT DOES NOT GET A VOTE",
 ].join("\n");
