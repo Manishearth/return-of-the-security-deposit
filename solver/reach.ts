@@ -96,6 +96,9 @@ const isFact = (p: Prop): boolean => lettered(p) || (!FIXTURES.has(p.id) && FACT
  * ending in "*".
  */
 const ALLOW: Record<string, Record<string, string>> = {
+  m1: {
+    "front-door": "folded right back against the outside wall beside the porch for the move, seen from the porch; not a fact of 1",
+  },
   m10a: {
     "arch-*": "the arch standing on the lawn by the pergola, carried over from 10; 10a's Facts are the shed and the four people at its door",
     sawdust: "sawdust on the grass where the arch was put up, carried over from 10; not a fact of 10a (nor of 10)",

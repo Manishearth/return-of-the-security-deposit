@@ -42,12 +42,16 @@ export const EARLY: PoseTable = {
     red: { head: 4, reach: [null, [3.54, 0.86, 10.29]], palm: [null, [0, -1, 0]] },
   },
   m2: {
-    // Down on one knee, both hands around the saw handle, eyes on the cut.
-    rust: { kind: "stand", kneel: "both", lean: 15, spine: [{ bend: 20 }, { bend: 20 }], head: -20, pole: [[1,-1,1],null], grip: [{prop:"saw-handle",offset:[0,.09,.04]},{prop:"saw-handle",offset:[0,0,-.01]}] },
+    // Standing under the cut, arms up, both hands round the saw handle overhead, head back and eyes on the cut.
+    rust: {
+      kind: "stand", lean: -6, knees: 6, head: 32, stride: 10,
+      pole: [[1, -0.7, -0.3], [-1, -0.7, -0.3]],
+      grip: [{ prop: "saw-handle", offset: [0, 0.03, 0.07] }, { prop: "saw-handle", offset: [0, 0.03, -0.03] }],
+    },
     // A hand on the wardrobe door (in the data), peering at it.
     yellow: { lean: 12, head: -10, roll: 8 },
-    // Curled up inside on the floor, knees drawn up and hugged, head down on them.
-    grey: { floor: "up", lean: 22, head: -30, arms: [HUG, HUG] },
+    // Curled up inside along the wardrobe's width, knees drawn up and hugged, head turned to the gap in its back.
+    grey: { floor: "up", lean: 14, head: -4, yaw: -70, roll: -6, arms: [HUG, HUG] },
   },
   g1: {
     // On his chair, knees bent, both arms flung up: the left straight up a little forward, the lamp's flex wound round

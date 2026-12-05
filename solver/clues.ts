@@ -135,7 +135,7 @@ type B = { m: string; id: string; variant?: string };
 export type Aim = 'direct' | 'held-out' | 'none';
 export type Obs = B & (
   | { k: 'cause'; who: string }                                  // the damage act is visibly this figure's (or 'cat')
-  | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / presses / kneels at / at feet
+  | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / presses / stands at / at feet
   | { k: 'heldOut'; who: string; obj: string; to: string }       // holds an object out towards someone
   | { k: 'mark'; obj: string; sticker: string }                  // a sticker on an object
   | { k: 'rota'; surname: string; sticker: string }              // bin rota row
@@ -220,7 +220,7 @@ export const OBS: Obs[] = [
 
   // ---- 2. Door frame sawn, pantry room ----
   cause('2', 'face:widest'),
-  { m: '2', id: 'toolbox', k: 'holds', who: 'face:widest', obj: 'toolbox', how: 'kneels at' },
+  { m: '2', id: 'toolbox', k: 'holds', who: 'face:widest', obj: 'toolbox', how: 'stands at' },
   { m: '2', id: 'toolbox-acorn', k: 'mark', obj: 'toolbox', sticker: 'acorn' },
   { m: '2', id: 'in-doorway', k: 'throughDoor', obj: 'wardrobe', room: 'pantry room' }, // "half through the doorway"
   { m: '2', id: 'shut', k: 'holdsShut', who: 'face:curly', obj: 'wardrobe' },

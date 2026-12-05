@@ -10,7 +10,7 @@ import {
 } from "./reach";
 import { m10, m10a, m11, m12 } from "./chapter5";
 import { m13, m14 } from "./chapter6";
-import { growGame } from "./enlarge";
+import { K, growGame } from "./enlarge";
 
 // docs/design.md (draft 6), grey-boxed. Chapters 1 to 4 (moments 1, 2, G1,
 // G2, 3, 4, 5, 6, 7, 8 and 9) are staged here; chapter 5 in chapter5.ts
@@ -77,6 +77,8 @@ const MARGO: Vec3 = [4.2, 0, 4.45];
  * drop). Its rear west corner is in the hall wall, at the gouge.
  */
 const WARDROBE_AT: Vec3 = [3.677, 0.88, 7.795];
+/** The wardrobe is the same one wherever it is seen: this wide, deep and tall (and it stands on legs). */
+const WARDROBE_SIZE = { wide: 1.0, deep: 0.55, tall: 1.9 };
 const WARDROBE_TURN = 12;
 /** (As WARDROBE_PITCH in shapes/fittings.ts, which draws it.) */
 const WARDROBE_PITCH = 8;
@@ -88,7 +90,7 @@ const onWardrobe = ([u, y, w]: Vec3): Vec3 => {
 };
 // Bart at the front end, facing back along it, walking it backwards to the pantry room door; Nacho at the rear end.
 const BART1: Vec3 = [3.98, 0, 6.62];
-// (Clear of the open front door: its leaf is at x 3.43, from z 8.8 to the doorway.)
+// (The front door is folded back flat against the outside wall for the move.)
 const NACHO1: Vec3 = [3.98, 0, 9.0];
 
 /** Margo's binder, held open in front of her: covers out (gold star on the front), pages towards her. */
@@ -112,7 +114,7 @@ const carriedWardrobe = (): Prop[] => {
   const leg = (i: number, u: number, y: number, broken = false): Prop =>
     at(`wardrobe-leg${i}`, onWardrobe([u, y, broken ? 0.97 : 1.0]), [broken ? 0.04 : 0.1, 0.07, 0.07], broken ? "#e0c898" : WARDROBE, { ...along, shape: "cylinder-x" });
   return [
-    at("wardrobe", c, [1.0, 0.55, 1.9], WARDROBE, { turn, shape: "wardrobe-tilted" }),
+    at("wardrobe", c, [WARDROBE_SIZE.wide, WARDROBE_SIZE.deep, WARDROBE_SIZE.tall], WARDROBE, { turn, shape: "wardrobe-tilted" }),
     at("wardrobe-seam", onWardrobe([-0.02, 1.135, 0]), [1.8, 0.01, 0.04], "#5a4636", { ...along, covered: true }),
     leg(0, -0.42, 0.65), leg(1, 0.42, 0.65), leg(2, 0.42, 1.06), leg(3, -0.42, 1.06, true),
     at("splinter-a", onWardrobe([-0.4, 1.08, 1.0]), [0.015, 0.015, 0.09], "#e0c898", { turn: turn + 25, shape: "stick" }),
@@ -162,8 +164,8 @@ const m1: Moment = {
   props: [
     ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining"] }),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
-    // The front door swung out onto the porch, clear of the wardrobe and rear carrier.
-    { id: "front-door", position: [3.684, 1.05, 10.544], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: -65, enlarge: "built", shape: "panel-door" },
+    // The front door folded right back for the move: flat against the outside wall, west of the doorway.
+    { id: "front-door", position: [2.8, 1.05, 10.08], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 180, enlarge: "built", shape: "panel-door" },
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
     // The gouge as the present day has it, painted through the wallpaper where the dropped corner goes in.
@@ -217,31 +219,68 @@ const m1: Moment = {
   ],
 };
 
-/** The wardrobe stuck half through the pantry room doorway. The back panel, in the room, has a gap. */
+/**
+ * The wardrobe stuck half through the pantry room doorway: the same one as in 1, upright on its legs, centred in the
+ * doorway on the wall line. It is narrow enough for the doorway (a hand's breadth spare at each jamb) but too tall: its
+ * top is wedged hard under the head of the frame. Its doors face the hall; the back panel, in the room, has a gap.
+ */
+const WARDROBE_DOOR = { x: 3, z: 6.6 };
+/** The doorway's height (the house's default opening top, under the casing's head). */
+const DOOR_TOP = 2.1;
 const wardrobeInDoorway = (): Prop[] => {
-  const [x0, x1, z0, z1, h] = [2.55, 3.45, 5.95, 7.25, 1.95];
-  // Jammed in the doorway, it is built with the house: it grows with the doorway (what is inside it does not).
-  const w = (id: string, a: Vec3, c: Vec3, color = WARDROBE, built = true, shape?: string): Prop =>
-    b(`wardrobe-${id}`, a, c, color, { ...(built ? { enlarge: "built" as const } : {}), ...(shape ? { shape } : {}) });
+  // Built with the house (it grows with the doorway), so it is authored at 1/K of its real size on plan: `at` takes
+  // real metres from its middle, u across the wall (+: the hall), v along it (+: south).
+  const { x, z } = WARDROBE_DOOR;
+  const k = 1 / K;
+  const at = (u: number, y: number, v: number): Vec3 => [x + u * k, y, z + v * k];
+  const [D, W, legs, t] = [WARDROBE_SIZE.deep / 2, WARDROBE_SIZE.wide / 2, 0.1, 0.025];
+  const w = (id: string, [u0, y0, v0]: Vec3, [u1, y1, v1]: Vec3, color = WARDROBE, shape?: string): Prop =>
+    b(`wardrobe-${id}`, at(u0, y0, v0), at(u1, y1, v1), color, { enlarge: "built", ...(shape ? { shape } : {}) });
+  // The gap in the back, where a board has sprung: level with Pip's head inside.
+  const [g0, g1] = [-0.33, -0.05];
   return [
-    w("n", [x0, 0, z0], [x1, h, z0 + 0.03]),
-    w("s", [x0, 0, z1 - 0.03], [x1, h, z1]),
-    w("top", [x0, h - 0.03, z0], [x1, h, z1]),
-    w("base", [x0, 0, z0], [x1, 0.08, z1]),
-    w("door-a", [x1 - 0.03, 0.05, z0 + 0.03], [x1, h - 0.05, 6.62], WARDROBE, true, "door-panel"),
-    w("door-b", [x1 - 0.04, 0.05, 6.58], [x1 - 0.01, h - 0.05, z1 - 0.03], WARDROBE, true, "door-panel"),
-    w("back-a", [x0, 0.08, z0], [x0 + 0.02, h - 0.03, 6.48]),
-    w("back-b", [x0, 0.08, 6.72], [x0 + 0.02, h - 0.03, z1]),
-    // The board from the gap, sprung loose and standing out into the room on its
-    // north edge: it hides the inside from the dining room doorway.
-    w("back-flap", [x0 - 0.55, 0.08, 6.46], [x0, h - 0.03, 6.48], "#6a5440", true, "slab"),
-    // Inside, seen only through the gap in the back: a sleeping bag and a torch (and Pip, a figure).
-    w("sleeping-bag", [2.6, 0.08, 6.2], [3.35, 0.2, 7.0], "#3f5a48", false, "sleeping-bag"),
-    // The torch stood on end on the sleeping bag, just inside the gap beside Pip's knees: in sight through the gap, not
-    // hidden behind the back.
-    b("wardrobe-torch", [2.59, 0.2, 6.65], [2.66, 0.45, 6.71], "#d8a030", { shape: "torch" }),
+    // Legs, then the carcass up to the frame's head.
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([su, sv], i) =>
+      w(`leg${i}`, [su * (D - 0.03) - 0.025, 0, sv * (W - 0.04) - 0.025], [su * (D - 0.03) + 0.025, legs, sv * (W - 0.04) + 0.025], WARDROBE, "cylinder-y")),
+    w("n", [-D, legs, -W], [D, DOOR_TOP, -W + t]),
+    w("s", [-D, legs, W - t], [D, DOOR_TOP, W]),
+    w("top", [-D, DOOR_TOP - t, -W], [D, DOOR_TOP, W]),
+    w("base", [-D, legs, -W], [D, legs + 0.03, W]),
+    // Its doors on the hall side: Jules's hand is on the north one (b), which closes over the south one (a).
+    w("door-b", [D - 0.025, legs + 0.01, -W + t], [D, DOOR_TOP - 0.02, 0.015], WARDROBE, "door-panel"),
+    w("door-a", [D - 0.035, legs + 0.01, -0.015], [D - 0.01, DOOR_TOP - 0.02, W - t], WARDROBE, "door-panel"),
+    w("back-a", [-D, legs + 0.03, -W], [-D + 0.02, DOOR_TOP - t, g0]),
+    w("back-b", [-D, legs + 0.03, g1], [-D + 0.02, DOOR_TOP - t, W]),
+    // The board from the gap, sprung loose and standing out into the room on its north edge: it hides the inside
+    // from the dining room doorway.
+    w("back-flap", [-D - 0.5, legs + 0.03, g0 - 0.02], [-D, DOOR_TOP - t, g0], "#6a5440", "slab"),
   ];
 };
+
+/**
+ * Inside the wardrobe, seen only through the gap in its back: Pip (a figure) sitting sideways along it on a sleeping
+ * bag, back to its north side, knees drawn up, and a torch stood on end beside Pip's hip at the gap. Loose, so real
+ * size: `at` takes real metres from the wardrobe's middle (u across the wall, +: the hall; v along it, +: south). The
+ * bag, in the middle, carries the rest with it as the house is enlarged.
+ */
+const inWardrobe = (u: number, y: number, v: number): Vec3 => [WARDROBE_DOOR.x + u, y, WARDROBE_DOOR.z + v];
+const PIP2 = inWardrobe(0, 0.19, -0.29);
+const wardrobeInside = (): Prop[] => [
+  at("wardrobe-sleeping-bag", inWardrobe(0, 0.16, 0), [0.9, 0.06, 0.42], "#3f5a48", { turn: 90, shape: "sleeping-bag", enlarge: "anchor" }),
+  b("wardrobe-torch", inWardrobe(-0.24, 0.19, -0.12), inWardrobe(-0.18, 0.44, -0.06), "#d8a030", { shape: "torch" }),
+];
+
+/**
+ * Bart's cut, in the head of the frame above the gap south of the wardrobe: a kerf sawn up into the casing's underside
+ * and showing on its hall face, the bare wood either side of it. The present-day house has it in the same place.
+ */
+const KERF: Vec3 = [3.075, 2.13, 7.09];
+/**
+ * What goes with the cut (the saw in it, what falls from it, the toolbox at Bart's feet): loose, so it keeps its real size
+ * and moves with the cut, which keeps its place in the growing frame. `nearKerf` takes real metres from the cut.
+ */
+const nearKerf = ([dx, y, dz]: Vec3): Vec3 => [KERF[0] + dx, y, KERF[2] + dz];
+const withKerf = { enlarge: { with: "saw-notch" } } as const;
 
 const m2: Moment = {
   id: "m2",
@@ -249,10 +288,12 @@ const m2: Moment = {
   cause: "bart",
   rooms: HOUSE,
   vantages: vantages([
-    ["hall", [4.28, 1.6, 5.76], [3.14, 0.7, 5.41]],
+    // From the hall: Jules at the wardrobe's doors, Bart beyond at the cut over its south shoulder, the toolbox at his feet.
+    ["hall", [4.28, 1.6, 5.76], [3.16, 1.45, 6.68]],
     ["north", [4.2, 1.6, 4.2], [3.3, 0.9, 6.0]],
     ["porch", [3.8, 1.6, 11.2], [3.6, 1.0, 6.6]],
-    ["pantry", [1.3, 1.6, 6.6], [2.55, 1.0, 6.6]],
+    // Pip's face, through the gap in the wardrobe's back.
+    ["pantry", [1.3, 1.6, 6.6], [3.0, 0.85, 6.38]],
   ]),
   start: "hall",
   // The stairwell (not its stair) and the pantry room, joined the only way open with the wardrobe in the door:
@@ -267,27 +308,38 @@ const m2: Moment = {
     ],
   },
   figures: [
-    fig("rust", [3.62, 0, 5.1], [3.05, 0, 5.7]),
-    fig("yellow", [4.1, 0, 7.0], 270, { dress: ["helmet", "toggles", "curls", "rainbow"] }),
-    // Pip, curled up in the wardrobe facing the gap in its back.
-    fig("grey", [2.88, 0.2, 6.6], 270, { sitting: true }),
+    // In the hall south of the wardrobe, facing the wall, sawing up into the head of the frame over its shoulder.
+    fig("rust", [3.64, 0, 7.09], 270),
+    // North of it, a hand flat on its door (in the data), holding it shut.
+    fig("yellow", [3.645, 0, 6.0], 220, { dress: ["helmet", "toggles", "curls", "rainbow"] }),
+    // Pip, curled up in the wardrobe along its width, face turned to the gap in its back.
+    fig("grey", PIP2, 180, { sitting: true }),
   ],
   props: [
     ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining", "eastBath", "eastBedroom"] }),
     ...wardrobeInDoorway(),
-    b("jules-hand", [3.45, 1.05, 6.85], [3.51, 1.13, 6.97], SKIN, { body: handOf("yellow", "right") }),
-    // (Notch and bare wood stand a little proud of the jamb's faces: they keep their size as the jamb grows.)
-    b("saw-notch", [3.060, 0.66, 5.9], [3.150, 0.72, 6.025], "#3a2a1e"),
-    // The bare wood either side of the cut, through the jamb's slate paint.
-    b("saw-notch-wood", [3.065, 0.635, 5.9], [3.145, 0.745, 6.02], "#d8c29a"),
-    b("saw-blade", [3.090, 0.59, 5.48], [3.120, 0.76, 6.04], "#e7edef", { shape: "saw-blade" }),
-    b("saw-handle", [3.065, 0.57, 5.31], [3.155, 0.79, 5.49], WOOD, { shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
-    ...[[3.08, 0.51, 5.92], [3.11, 0.32, 5.9], [3.15, 0.17, 5.87]].map(([x, y, z], i) =>
-      at(`cut-chip-${i}`, [x, y, z], [0.035, 0.012, 0.06], SAWDUST, { turn: i * 31, shape: "slab" })),
-    b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], SAWDUST, { shape: "heap" }),
-    // Bart's open toolbox, the acorn sticker on the inside of the raised lid, towards the hall.
-    b("toolbox", [3.5, 0, 5.62], [3.95, 0.22, 5.87], "#4f5a55", { shape: "round" }),
-    b("toolbox-lid", [3.5, 0.22, 5.6], [3.95, 0.5, 5.62], "#4f5a55", { mark: "acorn", markAt: { face: "+z", at: [0.13, 0.06] }, shape: "slab" }),
+    ...wardrobeInside(),
+    // (On the door's face, it keeps its distance from it; it moves with Jules and nothing else.)
+    b("jules-hand", [3.2245, 1.05, 6.41], [3.2945, 1.13, 6.53], SKIN, { body: handOf("yellow", "right"), enlarge: { with: "yellow" } }),
+    // The kerf, sawn up into the head's underside and showing on its hall face, a hair proud of it (it keeps its size
+    // as the frame grows); the bare wood either side of it, through the casing's slate paint.
+    at("saw-notch", KERF, [0.07, 0.064, 0.02], "#3a2a1e", { enlarge: "anchor" }),
+    at("saw-notch-wood", nearKerf([0, 2.142, 0]), [0.066, 0.086, 0.09], "#d8c29a", withKerf),
+    // The saw held overhead, level, pointing into the doorway, teeth up in the cut (canted over), its tip at the wall.
+    at("saw-blade", nearKerf([0.231, 2.065, 0]), [0.03, 0.17, 0.55], "#e7edef", { turn: 90, cant: 180, shape: "saw-blade", ...withKerf }),
+    at("saw-handle", nearKerf([0.576, 1.96, 0]), [0.09, 0.22, 0.18], WOOD, {
+      turn: 90, cant: 180, shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }], ...withKerf,
+    }),
+    // Chips falling from the cut, and sawdust on the floor under it, against the wardrobe's side.
+    ...([[0.006, 1.93, 0.0175], [0.036, 1.55, -0.0225], [-0.014, 0.95, 0.0375]] as const).map(([dx, y, dz], i) =>
+      at(`cut-chip-${i}`, nearKerf([dx, y, dz]), [0.035, 0.012, 0.06], SAWDUST, { turn: i * 31, shape: "slab", ...withKerf })),
+    b("sawdust", nearKerf([-0.084, 0, -0.0975]), nearKerf([0.406, 0.03, 0.1275]), SAWDUST, { shape: "heap", ...withKerf }),
+    // Bart's open toolbox at his feet, in front of the wardrobe, the acorn sticker on the inside of the raised lid,
+    // towards the hall.
+    b("toolbox", nearKerf([0.196, 0, -0.5325]), nearKerf([0.616, 0.22, -0.3025]), "#4f5a55", { shape: "round", ...withKerf }),
+    b("toolbox-lid", nearKerf([0.196, 0.22, -0.3025]), nearKerf([0.616, 0.5, -0.2825]), "#4f5a55", {
+      mark: "acorn", markAt: { face: "-z", at: [0.13, 0.06] }, shape: "slab", ...withKerf,
+    }),
   ],
 };
 
@@ -1286,12 +1338,13 @@ const hung9 = (u: number, h: number, w: number): Vec3 => {
   const dh = h - DOOR9.pivot;
   return turned(DOOR9.hinge, DOOR9.turn, [u * Math.cos(c) - dh * Math.sin(c), B(DOOR9.pivot + u * Math.sin(c) + dh * Math.cos(c)), w]);
 };
+// (The leaf is loose, so it is written at its real width: the 0.9 m doorway on plan is built 1.125 m wide.)
 const brokenDoor = (): Prop[] => {
   const { turn: t, cant } = DOOR9;
   return [
-    at("door", hung9(0.46, 1.02, 0), [0.9, 2.0, 0.045], "#c9b08a", { turn: t, cant, shape: "door-hung", shapeColors: ["#c8a038", "#a48a68", "#3a2a1c"] }),
+    at("door", hung9(0.5725, 1.02, 0), [1.125, 2.0, 0.045], "#c9b08a", { turn: t, cant, shape: "door-hung", shapeColors: ["#c8a038", "#a48a68", "#3a2a1c"] }),
     // (Turned the other way round to read from outside, so canted the other way.)
-    at("door-poster", hung9(0.41, 1.55, -0.026), [0.5, 0.6, 0.004], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: t + 180, cant: -cant }),
+    at("door-poster", hung9(0.52, 1.55, -0.026), [0.5, 0.6, 0.004], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: t + 180, cant: -cant }),
     b("hinge-top", [2.935, B(1.8), 0.2], [3.0, B(1.9), 0.214], STEEL, { shape: "hinge" }),
     b("hinge-torn", [2.94, B(0.19), 0.2], [3.0, B(0.37), 0.212], "#e6dcc8", { shape: "hinge-torn" }),
     b("strike-burst", [2.94, B(0.94), 1.088], [3.0, B(1.1), 1.1], STEEL, { turn: 180, shape: "strike-burst" }),

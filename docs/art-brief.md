@@ -688,9 +688,9 @@ turned towards Jules.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Bart | P, towards the door frame | Kneeling on one knee beside the open toolbox, one hand bracing the frame, the other arm drawn back mid-stroke, saw blade halfway through the frame | Handsaw | Usual |
+| Bart | P, towards the door frame | Standing beside the open toolbox, both arms up, both hands on the saw handle overhead, the blade biting up into the head of the frame beside the wardrobe's top, head back watching the cut | Handsaw | Usual |
 | Jules | P, towards Bart and the doorway | Standing side-on, leaning in, one arm straight out with the palm flat on the wardrobe door holding it shut | | Usual, helmet on (rainbow sticker on the helmet) |
-| Pip, face only | Front, seen only from inside the room through the gap in the wardrobe's back panel | Head and shoulders, hood up, curls showing, lying on his side in the sleeping bag, eyes open, looking out. A head-and-shoulders card; may be cut from his notebook sketch if that matches | | Hoodie |
+| Pip, face only | Front, seen only from inside the room through the gap in the wardrobe's back panel | Head and shoulders, hood up, curls showing, curled up on the sleeping bag along the wardrobe's width, knees drawn up, head turned to the gap, eyes open, looking out. A head-and-shoulders card; may be cut from his notebook sketch if that matches | | Hoodie |
 
 ### G1. Dining room, game night, week 2 (7 figures)
 
@@ -982,7 +982,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 |---|---|---|---|
 | 34 | Arch | 6 (a plank on trestles), 9 (tall, under a dust sheet), 10 (finished), 11 (dragged clear by hand, scorched), 12 and 13 (scorched) | The size of a bed's headboard on two posts. Carving (M & B, XX YEARS) added as carved-look lettering in code. In 9 only "& B" and "XX" show, from behind the sheet. Scorched state: charred flat tones on one side |
 | 35 | Dust sheet | 9 | Draped over the arch; open at the back |
-| 36 | Toolbox | 2 (open, Bart kneels at it), 13 (in the truck) | Sticker: acorn on the lid |
+| 36 | Toolbox | 2 (open, at Bart's feet), 13 (in the truck) | Sticker: acorn on the lid |
 | 37 | Handsaw | 2 | |
 | 38 | Tape measure, sawdust | 6; sawdust also 7 and 10 on Bart's knees | Sawdust as flecks on the plank and the floor |
 | 39 | Hook with clothes | 6 | One hook holding rust overalls and a yellow raincoat |

@@ -103,15 +103,19 @@ const damage: Prop[] = [
   decal("m1", "gouge-hall", 0, [3.04, 1.0, 8.75], "+x", 0.9, 0.207),
   ...tag("m1", [3.08, 1.12, 8.75], "x"),
   hit("m1", [3.15, 0.85, 8.75], [0.3, 0.7, 0.75]),
-  // 2. The pantry room's door frame, sawn through near the bottom.
-  // (No painted mark: sawn-wood on the jamb's face read as a pale smudge, not a cut; the dark kerf reads as one.) On the
-  // slate-painted jamb the kerf has the bare wood either side of it, so it still shows. Both stand a little proud of
-  // the jamb's hall and doorway faces: they keep their size as the jamb grows (src/game/enlarge.ts).
-  dmg("m2", [3.025, 0.66, 5.9], [3.115, 0.72, 6.025], "#3a2a1e"),
-  dmg("m2", [3.03, 0.635, 5.9], [3.11, 0.745, 6.02], SAWN),
-  dmg("m2", [3.1, 0, 5.75], [3.35, 0.006, 6.05], SAWDUST),
-  ...tag("m2", [3.12, 0.95, 5.95], "x"),
-  hit("m2", [3.12, 0.6, 5.95], [0.3, 1.2, 0.4]),
+  // 2. The pantry room's door frame, sawn up into the head on its hall side, over the doorway's south end.
+  // (No painted mark: sawn wood on the casing's face read as a pale smudge, not a cut; the dark kerf reads as one.) On
+  // the slate-painted casing the kerf has the bare wood either side of it, so it still shows. Both stand a hair proud of
+  // its hall face and underside, and keep their size as the casing grows: they are where the moment's cut is, and move
+  // as it moved (src/game/enlarge.ts). The tag hangs from the head beside the cut; the touch area runs from there
+  // down the gap beside the jamb to below eye height, so it is easy to tap from the hall.
+  ...[
+    b("m2-kerf", [3.04, 2.098, 7.08], [3.11, 2.162, 7.1], "#3a2a1e"),
+    b("m2-sawn", [3.042, 2.099, 7.045], [3.108, 2.185, 7.135], SAWN),
+    b("m2-sawdust", [2.991, 0, 6.9925], [3.481, 0.006, 7.2175], SAWDUST),
+    ...tag("m2", [3.115, 2.16, 7.16], "x"),
+    hit("m2", [3.2, 1.55, 7.13], [0.35, 1.3, 0.45]),
+  ].map((p): Prop => ({ ...p, damage: "m2", enlarge: { as: "m2/saw-notch" } })),
   // G1. The dining room ceiling: the rose torn out, wires hanging.
   dmg("g1", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26", standIn("plaster-ceiling")),
   dmg("g1", [0.3, 2.792, 2.58], [0.7, 2.796, 2.92], "#7a6a5a", standIn("plaster-ceiling")),
@@ -324,7 +328,8 @@ const dressing: Prop[] = [
 const spots: DamageSpot[] = [
   // Back by the stair foot: in the moment, the rear end of the wardrobe in the wall and the stumble behind it in one view.
   { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.6, 1.0, 8.4], stand: [4.64, 0, 10.4] },
-  { item: "m2", focus: [3.07, 0.69, 5.95], stand: [4.28, 0, 5.76], look: [3.12, .7, 5.52] },
+  // From the hall: the cut over the wardrobe's south shoulder, Jules at its doors and Bart at the saw.
+  { item: "m2", focus: [3.075, 2.13, 7.09], stand: [4.28, 0, 5.76], look: [3.16, 1.16, 6.68] },
   { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
   { item: "g2", focus: [1.0, 0.76, 2.9], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
   { item: "m3", focus: [0.16, 0.0, -1.3], stand: [.9, 0, .2], look: [-.04,.6,-1.3] },
@@ -359,7 +364,9 @@ const PADDED_BUTTON = "#3e2626";
  * to lie along the room's east end; its outer face (the buttons, the handle)
  * now faces south. Shared with moment 14.
  */
-export function openPaddedDoor(more: Partial<Prop> = {}): Prop[] {
+export function openPaddedDoor(extra: Partial<Prop> = {}): Prop[] {
+  // A door on its hinge: it grows with its doorway, so open it is as wide as it is shut.
+  const more: Partial<Prop> = { enlarge: "built", ...extra };
   // Hinge at (3.0, 0.2). A point `d` along the shut door from the hinge, `o` out from its middle, lands at (3.0 - d, 0.2 + o).
   const p = (d0: number, d1: number, o0: number, o1: number, h0: number, h1: number): [Vec3, Vec3] =>
     [[3.0 - d1, y(h0), 0.2 + o0], [3.0 - d0, y(h1), 0.2 + o1]];

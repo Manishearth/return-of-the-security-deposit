@@ -339,8 +339,9 @@ Trap: blaming the wardrobe's owner, or whatever is inside it.
 **2. Door frame sawn, pantry room.** Cause: Bart.
 Facts:
 - Present: Bart, Jules. Pip, hidden in the wardrobe.
-- Bart kneels at an open toolbox, a handsaw in his hands halfway through
-  the door frame. Acorn sticker on the toolbox lid.
+- Bart stands at an open toolbox, arms up, a handsaw in both hands sawing
+  into the head of the door frame: the wardrobe fits between the jambs but
+  is too tall, wedged under the head. Acorn sticker on the toolbox lid.
 - The wardrobe is half through the doorway. Jules holds its door shut.
   Rainbow sticker on the bike helmet.
 - From inside the room only, through a gap in the wardrobe's back panel:
