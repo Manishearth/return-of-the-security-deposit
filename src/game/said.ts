@@ -37,7 +37,7 @@ export const SAID: Record<Id, string[]> = {
     "“Four years I fed him! Every morning, before I fed mys— oh!”",
   ],
   m4: [
-    "“Shh! You’re meant to stay hidden! It’s three in the morning!”",
+    "“Shh! Nobody’s meant to see you! It’s three in the morning!”",
     "“I was starving! I made pancakes. Used up that bubbly stuff.”",
     "“Wait. WHICH bubbly stuff?!”",
   ],
@@ -60,24 +60,24 @@ export const SAID: Record<Id, string[]> = {
   ],
   m8: [
     "“What are you— that’s our bed! Where are you taking our bed?!”",
-    "“Half of it’s mine. Ask yourself why, on a Tuesday.”",
+    "“Half of it’s mine! Oh, don’t play dumb— every bloody Tuesday!”",
     "“Tuesdays? What—” “And you can have your shelf back.”",
     "“Here. Your things.” “Me too?! What did I do?!”",
   ],
   m9: [
     "“Twelve hours on nights! You lied about Tuesdays, and now DRUMMING?!”",
-    "“He can’t hear you. Headphones. Here’s his bin bag.”",
-    "“Fine. Keep drumming. I’m having my sticker back.”",
+    "“Save your breath, he’s in headphones. Where d’you want his clothes?”",
+    "“Right— keep drumming, then. I’m having this back.”",
   ],
   m10: [
     "“Twenty years. Every Tuesday, down in the basement, I was building you this.”",
     "“I’ve got a ring. Say yes all over again?”",
-    "“THAT’S what Tuesdays were?! Oh, no. I came out to tell you I’m leaving.”",
+    "“THAT’S what Tuesdays were?! Oh, no— I’m leaving, I signed—”",
     "“Did she say yes?! Lighting it now!” “WAIT, NOT YET—”",
   ],
   m10a: [
     "“The garden’s on fire! Where are you going? Leave the shed!”",
-    "“The firework lit up the shed window. I saw who’s in there.”",
+    "“Didn’t you see the window when the firework flashed?”",
     "“‘Thursdays are for the kiln,’ she said. Odd sort of kiln.”",
     "“…We— um— we can explain.”",
   ],
@@ -88,9 +88,10 @@ export const SAID: Record<Id, string[]> = {
     "“…Well. That was the fence.”",
   ],
   m12: [
-    "“You’re shivering. Take the scarf. I’ve no use for it now.”",
-    "“But you knitted that for him—” “It was never going to fit.”",
-    "“Then here. You’ll be wanting this back.”",
+    "“Mind the loose end, only just cast it off. You’re shivering.”",
+    "“Hey, that’s mine! You’re not seriously putting it on her?!”",
+    "“Here. Have the ring back.”",
+    "“Sorry, love. Take these too. I can’t wear them.”",
     "“Careful, the door’s right behind y—”",
   ],
   m13: [
@@ -101,7 +102,7 @@ export const SAID: Record<Id, string[]> = {
   ],
   m14: [
     "“Peace and quiet at last.”",
-    "“Twelve envelopes, all pencilled in. One last job.”",
+    "“…ten, eleven, twelve. Sorted. Just the wall now.”",
     "“Up a hair… straight as a die. Lovely.”",
   ],
 };
