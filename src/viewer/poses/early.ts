@@ -1,8 +1,6 @@
 import { CLAP, FLUNG, FOLD, HANG, HIP, KNIT, MOUTH, TABLE, type Arm, type PoseTable } from "./model";
 
 // Local arm presets for these moments.
-/** Hands back on the floor, propping up a body that has just sat down hard. */
-const PROP_BACK: Arm = { fwd: -38, out: 24, elbow: 4 };
 /** Hugging the drawn-up knees. */
 const HUG: Arm = { fwd: 40, out: 10, elbow: 70, turn: 60, withBody: true };
 /** Holding something open at chest height in front (a binder). */
@@ -21,12 +19,12 @@ const EAT: Arm = { fwd: 30, out: 10, elbow: 135, turn: 35 };
 /** Moments m1 to m4 and the two game nights. */
 export const EARLY: PoseTable = {
   m1: {
-    // Front end of the wardrobe, which is behind him: both hands back on its end, leaning forward to haul, looking
-    // back over his left shoulder at it.
-    rust: { lean: 16, knees: 20, stride: 24, twist: 28, yaw: 60, head: -8, reach: [[3.45, 1.0, 6.92], [3.95, 1.0, 6.92]] },
-    // Tripped on the mat and sat down hard: the right foot caught under it, propped on his hands, looking up at the
-    // wardrobe.
-    navy: { lean: -20, head: 20, floor: ["up", "tucked"], arms: [PROP_BACK, PROP_BACK] },
+    // Steady at the front end, facing back along the wardrobe and walking it backwards: both hands under its end, body
+    // upright, looking along it at the rear end, mouth open.
+    rust: { lean: 8, knees: 12, stride: 10, head: 8, reach: [[4.19, 0.56, 6.91], [3.57, 0.56, 6.78]] },
+    // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the ruck in the mat, that
+    // knee buckled to the floor, pitched forward and over to his left (the wall), head up at the corner in the plaster.
+    navy: { kneel: "right", lean: 22, tilt: { side: 7 }, head: 16, yaw: 10, reach: [[3.12, 0.62, 8.67], [3.67, 0.6, 8.79]] },
     // Pointing at the pantry room door (the hand is in the data), turned and looking where she points; the other hand
     // on the tote strap.
     yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG] },
@@ -43,7 +41,7 @@ export const EARLY: PoseTable = {
     // At the gallery edge, leaning to look down, clapping.
     violet: { lean: 14, head: -35, arms: [{ ...CLAP, withBody: true }, { ...CLAP, withBody: true }] },
     // Just in from the porch, climbing helmet in her hand.
-    red: { head: 4, reach: [null, [4.04, 0.86, 9.9]] },
+    red: { head: 4, reach: [null, [3.92, 0.9, 10.38]] },
   },
   m2: {
     // Down on one knee at the door frame, sawing: right hand on the saw, left steadying the frame.

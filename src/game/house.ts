@@ -514,7 +514,7 @@ function backYard(): Prop[] {
  * pane with its bottom east corner broken out, and, inside, a high shelf
  * under the window and a low crate below it.
  */
-function basementWindow(): Prop[] {
+function basementWindow(furnished: boolean): Prop[] {
   const y = (h: number): number => BASEMENT + h;
   const FROST = "#e4ecee";
   const FRAME = "#e8e4da";
@@ -533,10 +533,10 @@ function basementWindow(): Prop[] {
     b("frost-shard-a", [hole.x, hole.y - 0.07, z - 0.01], [hole.x + 0.05, hole.y, z + 0.01], FROST),
     b("frost-shard-b", [hole.x + 0.12, hole.y - 0.03, z - 0.01], [hole.x + 0.2, hole.y, z + 0.01], FROST),
     b("frost-shard-c", [hole.x, lo + 0.03, z - 0.01], [hole.x + 0.03, lo + 0.12, z + 0.01], FROST),
-    // Inside: a shelf under the transom and a crate of offcuts under the sill.
+    // Inside: a shelf under the transom and (while the house is lived in) a crate of offcuts under the sill.
     b("window-shelf", [-0.2, mid - 0.08, z + 0.04], [2.0, mid - 0.05, z + 0.45], WOOD, { shape: "slab" }),
     ...[0.0, 1.6].map((x, i) => b(`shelf-bracket-${i}`, [x, mid - 0.3, z + 0.04], [x + 0.04, mid - 0.08, z + 0.3], STEEL, { shape: "slab" })),
-    b("offcut-crate", [0.2, y(0), z + 0.04], [1.6, y(0.95), z + 0.55], "#7e6248", { shape: "crate" }),
+    ...(furnished ? [b("offcut-crate", [0.2, y(0), z + 0.04], [1.6, y(0.95), z + 0.55], "#7e6248", { shape: "crate" })] : []),
   ];
 }
 
@@ -650,22 +650,27 @@ function bathrooms(): Prop[] {
   return out;
 }
 
+/** The addition's bedroom radiators: built in, so in the empty house too. */
+function bedroomRadiators(): Prop[] {
+  const { z1 } = ADD;
+  return [radiator("eastBedroom-radiator", "s", z1, 7.4, 0), radiator("upBedroom-radiator", "s", z1, 7.4, S)];
+}
+
 /**
- * Beds, wardrobes and radiators. Couples share a double; everyone else has a single. The big bedroom's bed is left
- * to the moments (its frame stands in 8, after the mattress is dragged out; the present day has only the clean patch).
- * The basement's is left to them too (6, 9 and 14 happen there).
+ * Beds and wardrobes, while the house is lived in (not the present day, which is emptied for the inspection). Couples
+ * share a double; everyone else has a single. The big bedroom's bed is left to the moments (its frame stands in 8,
+ * after the mattress is dragged out; the present day has only the clean patch). The basement's is left to them too
+ * (6, 9 and 14 happen there).
  */
 function bedrooms(): Prop[] {
-  const { xl, x1, z1 } = ADD;
+  const { xl, x1 } = ADD;
   return [
     // The addition: two singles downstairs (two who share a room), one single upstairs with floor for a second.
     bed("eastBedroom-bed-a", "e", x1, 4.55, 0),
     bed("eastBedroom-bed-b", "e", x1, 5.75, 0),
     wardrobe("eastBedroom-wardrobe", "w", xl, 5.75, 0),
-    radiator("eastBedroom-radiator", "s", z1, 7.4, 0),
     bed("upBedroom-bed", "e", x1, 4.55, S),
     wardrobe("upBedroom-wardrobe", "w", xl, 5.75, S),
-    radiator("upBedroom-radiator", "s", z1, 7.4, S),
     // The rooms of the house as it was.
     bed("pantry-bed", "s", ROOMS.pantry.max[1], 0.43, 0),
     // (Ids by place, not by whose room it is.)
@@ -861,6 +866,11 @@ export interface FixtureOptions {
    * shut (default: in the moments those rooms are private and add nothing), or open doorways (the empty house).
    */
   addition?: "shut" | "open";
+  /**
+   * The house as lived in, with its beds, wardrobes and the basement's crate (default), or emptied of them for the
+   * inspection (the present day): only what is built in stays (stairs, kitchen units, baths, radiators, shelves).
+   */
+  furnished?: boolean;
 }
 
 /** Everything built into the house: the same in every moment and in the present day. */
@@ -872,11 +882,12 @@ export function houseFixtures(o: FixtureOptions = {}): Prop[] {
     ...doors(),
     ...kitchenFixtures(o.clock),
     ...backYard(),
-    ...basementWindow(),
+    ...basementWindow(o.furnished !== false),
     ...(o.basementDoor === "none" ? [] : paddedDoor()),
     ...upstairsFixtures(),
     ...bathrooms(),
-    ...bedrooms(),
+    ...bedroomRadiators(),
+    ...(o.furnished === false ? [] : bedrooms()),
     ...(o.addition === "open" ? [] : additionDoors()),
     ...grounds(),
     ...roofs(!!o.hatch),

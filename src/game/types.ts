@@ -129,9 +129,10 @@ export interface Opening {
 }
 
 /**
- * A fixed spot the player can stand (or crouch) on. Movement is tap-to-move
- * between linked vantages, drag to look around. What is visible from where
- * is part of the puzzle, so vantages are authored, not generated.
+ * An authored viewpoint (standing or crouched): where a moment starts, and
+ * where the solver checks (solver/reach.ts) that a fact is seen from. The
+ * player walks; nothing on screen marks a vantage, and every one inside a
+ * moment's walk must be reachable on foot from where the player arrives.
  */
 export interface Vantage {
   id: Id;
@@ -141,7 +142,7 @@ export interface Vantage {
   lookAt: Vec3;
   /** Vantages reachable from this one. */
   links: Id[];
-  /** Eye height above the floor marker. Default EYE_HEIGHT; lower to crouch. */
+  /** Eye height above the floor. Default EYE_HEIGHT; lower to crouch. */
   eye?: number;
 }
 
@@ -353,8 +354,6 @@ export interface Scene {
   start: Id;
   figures: Figure[];
   props: Prop[];
-  /** Vantages are shortcuts with markers. Default true. */
-  markers?: boolean;
   /** Damage items that can be touched here, and where to look at each. */
   damage?: { item: Id; focus: Vec3 }[];
   /** Small pools of light: daylight through an open door. */

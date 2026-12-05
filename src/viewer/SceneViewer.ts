@@ -30,7 +30,6 @@ import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
 /** The sun's target: the middle of the site, as built (src/game/enlarge.ts). */
 const SUN_AT = growPoint([4, 0, 2]);
-const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
 // The file takes a column of the window, so the scene is often near square: at a fixed vertical angle that is under
 // 70 degrees across, and every room feels like a corridor. Hold the width of the view instead, and let the height follow.
@@ -46,11 +45,10 @@ const CROUCH_SPEED = 1.2;
 const TURN_SPEED = 130 * DEG; // per second, arrow keys
 const PITCH_SPEED = 60 * DEG;
 const PITCH_LIMIT = 1.2;
+const MOUSE_LOOK = 0.0022; // radians per pixel of mouse travel, with the pointer captured
 const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
 const ARRIVED = 0.05;
-const MARKER_HIDE = 0.45; // a vantage marker this close to the player is hidden
-// Draw order among opaque things: the house (0), then the markers' ghosts, then the figures over them.
-const GHOST_ORDER = 5;
+// Draw order among opaque things: the house (0), then the figures over it.
 const FIGURE_ORDER = 6;
 
 /** Damage is within reach at this distance from the eye, in plan, and this far above or below it. */
@@ -115,8 +113,7 @@ const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
 /**
  * Grey-box 3D view of one scene: a frozen moment, or the empty house. The
  * player walks (WASD or arrows, or tap the floor), drags to look, crouches
- * (C, Ctrl or the on-screen button), can jump to the authored vantage points
- * (tap an orange spot or press its number), taps a figure to report it, and
+ * (C, Ctrl or the on-screen button), taps a figure to report it, and
  * touches damage (tap it, or Enter when it is within reach and in view).
  * Figures are flat cards at fixed facings. Words exist only as lettering on
  * props. Knows nothing about the notebook or the order of moments.
@@ -135,7 +132,6 @@ export class SceneViewer {
   private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, grow(120));
   private world = new THREE.Scene();
   private content = new THREE.Group();
-  private markers = new THREE.Group();
   private hemi = new THREE.HemisphereLight("#fff7ea", "#b8ab99", 2.4);
   private sun = new THREE.DirectionalLight("#ffffff", 1.1);
   private target = new THREE.Mesh(
@@ -157,14 +153,6 @@ export class SceneViewer {
   private eyeGoal = EYE_HEIGHT;
   private yaw = 0;
   private pitch = 0;
-  private move: {
-    from: THREE.Vector3;
-    to: THREE.Vector3;
-    t: number;
-    yaw: [number, number];
-    pitch: [number, number];
-    arrive: Vantage;
-  } | null = null;
   /** Tap-to-walk destination, in plan. */
   private walkTo: { x: number; z: number } | null = null;
   private keys = new Set<string>();
@@ -181,8 +169,27 @@ export class SceneViewer {
   private hover = { x: 0, y: 0, due: false };
   /** Damage that never responds: no glint, no pointer, no touch. */
   inert = new Set<Id>();
-  /** Input is ignored (a scene change is under way). */
-  frozen = false;
+  /** Input is ignored (a scene change is under way); freezing lets go of a captured pointer. */
+  get frozen(): boolean {
+    return this.isFrozen;
+  }
+  set frozen(v: boolean) {
+    this.isFrozen = v;
+    if (v) this.releasePointer();
+  }
+  private isFrozen = false;
+  /** The mouse pointer is captured (pointer lock): the mouse looks, a click taps under the crosshair. */
+  private locked = false;
+  /** A lock has been asked for and not yet granted or refused. */
+  private lockPending = false;
+  /** The browser would not capture the pointer: clicks tap where they land, as on a touch screen. */
+  private lockRefused = false;
+  private lockFailures = 0;
+  /** The click that asked for the lock, tapped after all if the lock is refused. */
+  private lockTap: THREE.Vector2 | null = null;
+  private crosshair: HTMLElement;
+  /** When what is under the crosshair was last looked up. */
+  private lastAim = 0;
   /** Frame time, smoothed, in milliseconds (for checking performance). */
   frameMs = 0;
   /** Time between shown frames, smoothed, in milliseconds (what the quality level is chosen from). */
@@ -225,7 +232,7 @@ export class SceneViewer {
     this.target.rotation.x = -Math.PI / 2;
     this.target.renderOrder = 11;
     this.target.visible = false;
-    this.world.add(this.hemi, this.sun, this.content, this.markers, this.target);
+    this.world.add(this.hemi, this.sun, this.content, this.target);
     this.camera.rotation.order = "YXZ";
 
     this.renderer.setPixelRatio(this.pixelRatio());
@@ -235,12 +242,14 @@ export class SceneViewer {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Scene. W A S D or the arrow keys walk and turn; C crouches; Enter touches damage within reach; number keys jump to the marked spots.",
+      "Scene. Click to look with the mouse (Escape lets go), or drag to look; W A S D walk and sidestep, the arrow keys walk and turn; C crouches; a click while looking touches what is under the cross; Enter touches damage within reach.",
     );
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
     host.appendChild(canvas);
     this.crouchButton = this.makeCrouchButton();
     host.appendChild(this.crouchButton);
+    this.crosshair = makeCrosshair();
+    host.appendChild(this.crosshair);
 
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointermove", this.onMove);
@@ -249,10 +258,21 @@ export class SceneViewer {
       if (this.press?.id === e.pointerId) this.press = null;
     });
     canvas.addEventListener("pointerleave", () => (canvas.style.cursor = ""));
+    // Mouse look: the pointer is captured by a click on the scene and let go with Escape (the browser's own).
+    document.addEventListener("pointerlockchange", this.onLockChange);
+    document.addEventListener("pointerlockerror", this.onLockError);
+    document.addEventListener("mousemove", this.onLockedMove);
+    // Anything else that wants the pointer (a dialog, the file) takes it back.
+    document.addEventListener("focusin", (e) => {
+      if (this.locked && e.target !== canvas) this.releasePointer();
+    });
     // Keys are heard page-wide (so walking works before the scene is clicked) but never taken from a form control.
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onKeyUp);
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.releasePointer();
+    });
     document.addEventListener("visibilitychange", () => {
       this.keys.clear();
       this.clock.getDelta(); // drop the time spent hidden
@@ -298,8 +318,6 @@ export class SceneViewer {
     this.rattles.clear();
     this.inReach.clear();
     this.setAimed(null);
-    this.showMarkers();
-    this.move = null;
     this.walkTo = null;
     this.keys.clear();
     this.press = null;
@@ -426,7 +444,6 @@ export class SceneViewer {
       if (!face) throw new Error(`Unknown face "${figure.face}"`);
       const g = buildFigure(figure, face, figureMaterial);
       g.traverse((o) => o.layers.set(1));
-      // Drawn after the vantage markers' ghosts (FIGURE_ORDER), so a ghost shows through walls but not through people.
       g.renderOrder = FIGURE_ORDER;
       card.figure(g);
       group.add(g);
@@ -681,49 +698,6 @@ export class SceneViewer {
     return v;
   }
 
-  private get shortcuts(): Vantage[] {
-    if (!this.scene || this.scene.markers === false) return [];
-    // A memory offers only the vantages inside it.
-    const ways = this.ways;
-    return this.scene.vantages.filter((v) => !ways || ways.within(v.position[0], v.position[1] - (v.eye ?? EYE_HEIGHT), v.position[2]));
-  }
-
-  /** Every vantage of the moment is a shortcut, numbered in authored order. */
-  private showMarkers(): void {
-    this.markers.traverse((o) => {
-      if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose();
-    });
-    this.markers.clear();
-    const geometry = new THREE.CircleGeometry(0.28, 32);
-    for (const to of this.shortcuts) {
-      // Solid where in view, plus a faint ghost through walls so a spot in the next room can still be reached.
-      const disc = new THREE.Mesh(
-        geometry,
-        new THREE.MeshBasicMaterial({ color: "#c2552d", transparent: true, opacity: 0.85 }),
-      );
-      // The ghost is drawn with the opaque things, after the house and before the figures (blended by hand: an opaque
-      // material is never blended), so the figures, drawn after, cover it and it never shows through a person.
-      const ghost = new THREE.Mesh(
-        geometry,
-        new THREE.MeshBasicMaterial({
-          color: "#c2552d", opacity: 0.2, depthTest: false, depthWrite: false,
-          blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-        }),
-      );
-      ghost.renderOrder = GHOST_ORDER;
-      if (this.kit) {
-        disc.layers.set(1);
-        ghost.layers.set(1);
-      }
-      ghost.userData.vantage = to.id;
-      disc.add(ghost);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.set(to.position[0], to.position[1] - (to.eye ?? EYE_HEIGHT) + 0.02, to.position[2]);
-      disc.userData.vantage = to.id;
-      this.markers.add(disc);
-    }
-  }
-
   /** Stand exactly on a vantage, at its eye height (crouched if it is low). */
   private arrive(v: Vantage): void {
     const eye = v.eye ?? EYE_HEIGHT;
@@ -735,29 +709,12 @@ export class SceneViewer {
     this.camera.position.set(...v.position);
   }
 
-  private goTo(id: string): void {
-    const to = this.vantage(id);
-    // Turn to the authored view on arrival, so nobody lands facing a wall.
-    const end = new THREE.Vector3(...to.position);
-    const look = aim(end, to.lookAt);
-    this.walkTo = null;
-    if (reducedMotion()) {
-      this.move = null;
-      this.yaw = look.yaw;
-      this.pitch = look.pitch;
-      this.arrive(to);
-      return;
-    }
-    const turn = Math.atan2(Math.sin(look.yaw - this.yaw), Math.cos(look.yaw - this.yaw));
-    this.move = { from: this.camera.position.clone(), to: end, t: 0, yaw: [this.yaw, this.yaw + turn], pitch: [this.pitch, look.pitch], arrive: to };
-  }
-
   get crouched(): boolean {
     return this.eyeGoal < (CROUCH_EYE + EYE_HEIGHT) / 2;
   }
 
   private toggleCrouch(): void {
-    if (this.move || this.frozen) return;
+    if (this.frozen) return;
     if (this.crouched) {
       // Stand up only where there is headroom.
       if (this.ways && !this.ways.fits(this.at, EYE_HEIGHT + HEAD)) return;
@@ -830,8 +787,6 @@ export class SceneViewer {
       if (!e.repeat) this.toggleCrouch();
     } else if ((e.key === "Enter" || e.code === "KeyE") && !e.repeat) {
       if (!this.touchAimed()) return;
-    } else if (/^[1-9]$/.test(e.key) && this.shortcuts[Number(e.key) - 1]) {
-      this.goTo(this.shortcuts[Number(e.key) - 1].id);
     } else return;
     e.preventDefault();
   };
@@ -846,10 +801,67 @@ export class SceneViewer {
     if (e.pointerType === "touch") this.crouchButton.style.display = "block";
     if (this.press || this.frozen) return; // one finger looks; others are ignored
     this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false, slop: e.pointerType === "touch" ? TAP_SLOP.touch : TAP_SLOP.mouse };
-    this.renderer.domElement.setPointerCapture(e.pointerId);
+    // (Captured, the mouse never drags: it is already looking.)
+    if (!this.locked) this.renderer.domElement.setPointerCapture(e.pointerId);
+  };
+
+  /** Let go of a captured mouse pointer (the file, a dialog or anything outside the scene needs it). */
+  releasePointer(): void {
+    this.lockPending = false;
+    if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
+  }
+
+  /** Capture the mouse pointer for mouse look. False where the browser cannot (the click then taps as before). */
+  private requestLock(tap: THREE.Vector2): boolean {
+    const canvas = this.renderer.domElement;
+    if (this.lockRefused || typeof canvas.requestPointerLock !== "function") return false;
+    this.lockPending = true;
+    this.lockTap = tap;
+    try {
+      const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      p?.catch?.(() => this.onLockError());
+    } catch {
+      this.onLockError(); // (which taps)
+    }
+    return true;
+  }
+
+  /**
+   * The browser would not capture the pointer (too soon after Escape, or not at all here): the click that asked taps
+   * where it landed after all, and after a few refusals in a row clicks simply tap.
+   */
+  private onLockError = (): void => {
+    if (!this.lockPending) return; // already heard (the promise and the event both report it)
+    this.lockPending = false;
+    if (++this.lockFailures >= 3) this.lockRefused = true;
+    const tap = this.lockTap;
+    this.lockTap = null;
+    if (tap && !this.frozen) this.tapAt(tap);
+  };
+
+  private onLockChange = (): void => {
+    this.locked = document.pointerLockElement === this.renderer.domElement;
+    this.lockPending = false;
+    this.lockTap = null;
+    if (this.locked) this.lockFailures = 0;
+    this.crosshair.style.display = this.locked ? "block" : "none";
+    this.press = null;
+    if (this.locked) {
+      this.renderer.domElement.focus({ preventScroll: true });
+      this.hover = { x: 0, y: 0, due: true };
+    }
+  };
+
+  /** Captured, the mouse looks: right turns right, up looks up. */
+  private onLockedMove = (e: MouseEvent): void => {
+    if (!this.locked || this.frozen) return;
+    this.yaw -= e.movementX * MOUSE_LOOK;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
+    this.hover.due = true;
   };
 
   private onMove = (e: PointerEvent): void => {
+    if (this.locked) return; // looking is done by onLockedMove
     if (e.pointerType === "mouse" && !this.press?.dragged) {
       this.hover = { x: e.clientX, y: e.clientY, due: true };
     }
@@ -882,15 +894,20 @@ export class SceneViewer {
     if (!press || press.id !== e.pointerId) return;
     this.press = null;
     if (press.dragged || this.frozen) return;
+    // Captured, a click taps what is under the crosshair.
+    if (this.locked) return this.tapAt(new THREE.Vector2(0, 0));
     const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1,
-    );
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    // A plain mouse click captures the pointer for mouse look, and does nothing else (dragging still looks as before;
+    // if the browser refuses, the click taps where it landed after all).
+    if (e.pointerType === "mouse" && e.button === 0 && (this.lockPending || this.requestLock(ndc))) return;
+    this.tapAt(ndc);
+  };
+
+  /** A tap at a point of the view (normalised device coordinates): damage, a figure, or the floor. */
+  private tapAt(ndc: THREE.Vector2): void {
     this.raycaster.setFromCamera(ndc, this.camera);
     this.raycaster.far = Infinity;
-    const marker = this.raycaster.intersectObject(this.markers, true).find((h) => h.object.visible && h.object.parent?.visible !== false);
-    if (marker) return this.goTo(marker.object.userData.vantage as string);
     // Walls are in the hit list on purpose: what you cannot see, you cannot tap.
     const hit = firstHit(this.raycaster.intersectObject(this.content, true));
     const item = hit?.object.userData.damage as Id | undefined;
@@ -900,17 +917,17 @@ export class SceneViewer {
         return;
       }
       // Too far to touch: walk towards it.
-      if (!this.move) this.walkTo = { x: hit.point.x, z: hit.point.z };
+      this.walkTo = { x: hit.point.x, z: hit.point.z };
       this.onTap(null);
       return;
     }
     const figure = hit?.object.userData.figure as Figure | undefined;
-    if (!figure && hit && !this.move && isFloor(hit)) {
+    if (!figure && hit && isFloor(hit)) {
       this.walkTo = { x: hit.point.x, z: hit.point.z };
       this.target.position.set(hit.point.x, hit.point.y + 0.02, hit.point.z);
     }
     this.onTap(figure ?? null);
-  };
+  }
 
   private resize(): void {
     const w = this.host.clientWidth || 1;
@@ -943,42 +960,49 @@ export class SceneViewer {
     const dt = fixed ?? Math.min(MAX_DT, this.clock.getDelta());
     if (fixed === undefined && document.hidden) return;
     const t0 = performance.now();
-    if (!this.frozen) {
-      if (this.move) this.tween(dt);
-      else this.walk(dt);
-    }
+    if (!this.frozen) this.walk(dt);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
-    this.target.visible = !!this.walkTo && !this.move;
-    for (const m of this.markers.children) {
-      const p = m.position;
-      m.visible = this.move !== null || Math.hypot(p.x - this.at.x, p.z - this.at.z) > MARKER_HIDE || Math.abs(p.y - this.at.foot) > 0.5;
-    }
+    this.target.visible = !!this.walkTo;
     this.updateReach(t0);
     this.animateDamage(t0);
-    if (this.hover.due) this.updateCursor();
+    // Captured, what is under the crosshair changes as the player walks too.
+    if (this.locked && t0 - this.lastAim > 100) this.hover.due = true;
+    if (this.hover.due) this.updateCursor(t0);
     if (fixed === undefined) this.watchFrameRate(dt);
     if (this.pass) this.pass.render(this.renderer, this.world, this.camera);
     else this.renderer.render(this.world, this.camera);
     this.frameMs += (performance.now() - t0 - this.frameMs) * 0.05;
   }
 
-  private updateCursor(): void {
+  private updateCursor(now = performance.now()): void {
     this.hover.due = false;
+    this.lastAim = now;
     const canvas = this.renderer.domElement;
     if (this.frozen) {
       canvas.style.cursor = "";
       return;
     }
-    const hit = firstHit(this.cast(this.hover.x, this.hover.y));
+    // Captured, the pointer is the crosshair in the middle of the view.
+    let x = this.hover.x;
+    let y = this.hover.y;
+    if (this.locked) {
+      const rect = canvas.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    const hit = firstHit(this.cast(x, y));
     const o = hit?.object;
-    const live = o && o.userData.damage && !this.inert.has(o.userData.damage as Id);
-    canvas.style.cursor = o && (live || o.userData.figure) ? "pointer" : "";
+    const live = !!o && !!o.userData.damage && !this.inert.has(o.userData.damage as Id);
+    const active = !!o && (live || !!o.userData.figure);
+    canvas.style.cursor = active ? "pointer" : "";
+    this.crosshair.dataset.active = String(active);
+    this.crosshair.style.transform = `translate(-50%, -50%) scale(${active ? 1.35 : 1})`;
   }
 
   /** Which damage is within reach and in sight, and which of it is in the middle of the view. */
   private updateReach(now: number): void {
     const scene = this.scene;
-    if (!scene?.damage?.length || now - this.lastReach < 150 || this.move) return;
+    if (!scene?.damage?.length || now - this.lastReach < 150) return;
     this.lastReach = now;
     const eye = this.camera.position;
     const forward = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation);
@@ -1036,23 +1060,6 @@ export class SceneViewer {
     }
   }
 
-  /** A jump to a vantage, eased. */
-  private tween(dt: number): void {
-    const move = this.move!;
-    move.t = Math.min(1, move.t + dt / MOVE_SECONDS);
-    const k = move.t * move.t * (3 - 2 * move.t);
-    this.camera.position.lerpVectors(move.from, move.to, k);
-    // A drag during the move takes over the view.
-    if (!this.press?.dragged) {
-      this.yaw = THREE.MathUtils.lerp(move.yaw[0], move.yaw[1], k);
-      this.pitch = THREE.MathUtils.lerp(move.pitch[0], move.pitch[1], k);
-    }
-    if (move.t >= 1) {
-      this.move = null;
-      this.arrive(move.arrive);
-    }
-  }
-
   /** Free movement: held keys first, else a tap-to-walk destination. */
   private walk(dt: number): void {
     const k = this.keys;
@@ -1101,6 +1108,31 @@ export class SceneViewer {
     }
     this.camera.position.set(this.at.x, this.shownFoot + this.eye, this.at.z);
   }
+}
+
+/** A small plus in the middle of the view, shown only while the mouse pointer is captured: dark strokes, pale outline. */
+function makeCrosshair(): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "scene-crosshair";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 16 16" style="display:block;overflow:visible">' +
+    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#fbf6ec" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#1f1b16" stroke-width="1.6" stroke-linecap="round"/>' +
+    "</svg>";
+  Object.assign(el.style, {
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    width: "16px",
+    height: "16px",
+    transform: "translate(-50%, -50%)",
+    transition: "transform 0.08s",
+    pointerEvents: "none",
+    display: "none",
+    zIndex: "2",
+  } satisfies Partial<CSSStyleDeclaration>);
+  return el;
 }
 
 /**

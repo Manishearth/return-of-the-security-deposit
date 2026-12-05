@@ -69,9 +69,15 @@ const arm = (id: string, from: Vec3, to: Vec3, color: string, n: number, hand: B
 
 // ---- Chapter 1: move-in. Front hall and pantry room. ----
 
-const PANTRY_DOOR: Vec3 = [3, 0, 6.6];
 const JULES: Vec3 = [3.75, 0, 5.6];
-const MARGO: Vec3 = [4.25, 0, 6.75];
+// Margo stands well clear of the carry, under the gallery's edge with the welcome party, both hands on the binder.
+const MARGO: Vec3 = [4.2, 0, 4.45];
+/** The carried wardrobe: its centre and turn. Its rear west corner is in the hall wall, at the gouge. */
+const WARDROBE_AT: Vec3 = [3.677, 0.855, 7.795];
+const WARDROBE_TURN = 12;
+// Bart at the front end, facing back along it, walking it backwards to the pantry room door; Nacho at the rear end.
+const BART1: Vec3 = [3.98, 0, 6.36];
+const NACHO1: Vec3 = [3.6, 0, 9.2];
 
 /** Margo's binder, held open in front of her: covers out (gold star on the front), pages towards her. */
 const binder = (): Prop[] => {
@@ -82,10 +88,13 @@ const binder = (): Prop[] => {
   return [leaf("front", 0.12, 0, CREAM, { mark: "star", oneSide: true }), leaf("back", -0.12, 0, CREAM), leaf("pages", 0, -0.04, PAPER)];
 };
 
-/** The wardrobe, carried on its back towards the pantry room; legs at the rear end, one splintered. */
+/**
+ * The wardrobe, carried on its back towards the pantry room; legs at the rear end, one splintered. The rear has swung
+ * west as the one carrying it stumbles: its rear west corner is in the plaster at the gouge, plaster falling from it.
+ */
 const carriedWardrobe = (): Prop[] => {
-  const c: Vec3 = [3.68, 0.855, 7.85];
-  const turn = 8;
+  const c = WARDROBE_AT;
+  const turn = WARDROBE_TURN;
   const leg = (i: number, u: number, y: number, broken = false): Prop =>
     at(`wardrobe-leg${i}`, turned(c, turn, [u, y, broken ? 0.97 : 1.0]), [0.07, 0.07, broken ? 0.04 : 0.1], broken ? "#e0c898" : WARDROBE, { turn, shape: "cylinder-z" });
   return [
@@ -117,8 +126,10 @@ const m1: Moment = {
   // Seen: the stairwell up to its roof, for the paper strip over the pantry door and the banner below the gallery.
   reach: { walk: [...frontHall(), ...walkIn(ROOMS.porch), ...hallAtDining()], seen: [seenIn(ROOMS.stairwell)] },
   figures: [
-    fig("rust", [3.75, 0, 6.45], [3.0, 0, 5.7]),
-    fig("navy", [3.75, 0, 9.2], PANTRY_DOOR, { sitting: true }),
+    // Steady at the front end, carrying it properly, mouth open at what has happened behind him.
+    fig("rust", BART1, 180 + WARDROBE_TURN, { dress: ["beard", "bib", "agape"] }),
+    // Mid-stumble at the rear end, still gripping it: his right foot caught under the rucked-up doormat behind him.
+    fig("navy", NACHO1, toward(NACHO1, turned(WARDROBE_AT, WARDROBE_TURN, [-0.2, 0, 0.95])), { height: 0.75 }),
     fig("yellow", JULES, 180),
     fig("mustard", [3.3, 0, 5.5], JULES),
     fig("teal", MARGO, JULES),
@@ -127,7 +138,8 @@ const m1: Moment = {
     fig("stripes", [3.45, 0, 2.9], JULES),
     fig("green", [3.35, 0, 3.75], JULES),
     fig("violet", [3.4, S2(0), 4.95], JULES),
-    fig("red", [3.78, 0, 10.1], JULES, { dress: ["braid", "harness", "rope"] }),
+    // In the west half of the porch doorway, beside the open front door, clear of the view in from the porch.
+    fig("red", [3.66, 0, 10.4], JULES, { dress: ["braid", "harness", "rope"] }),
     fig("cat", [5.0, tread(8.65), 8.65], 270),
   ],
   props: [
@@ -135,12 +147,26 @@ const m1: Moment = {
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
     // A strip of the same painted paper over the pantry room door.
     b("banner-strip", [3.05, 2.23, 6.2], [3.075, 2.45, 7.0], PAPER, { text: "JULES" }),
+    // The front door, open into the hall and flat back against the west side of the doorway (as in the present day).
+    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, enlarge: "built", shape: "panel-door" },
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
-    // Nacho's foot caught under the rucked-up doormat.
-    b("doormat", [3.4, 0, 8.95], [4.3, 0.02, 9.75], "#6b5a3a", { shape: "mat" }),
-    b("doormat-ruck", [3.4, 0, 9.05], [4.3, 0.1, 9.2], "#6b5a3a", { shape: "ruck" }),
-    b("nacho-foot", [3.8, 0, 9.0], [3.95, 0.08, 9.28], INK, { body: true }),
+    // The gouge as the present day has it, painted through the wallpaper round the corner going in.
+    { id: "mark-gouge-hall-0", position: [3.04, 1.0, 8.62], size: [0, 0.207, 0.9], solid: false, decal: { name: "gouge-hall", face: "+x" } },
+    // Plaster knocked out of the wall by the corner: bits bursting out over the wardrobe's top and falling past its end,
+    // a puff of dust, and dust and chunks on the floor.
+    ...([[3.1, 1.22, 8.5], [3.18, 1.36, 8.58], [3.08, 1.45, 8.66], [3.24, 1.27, 8.46], [3.14, 1.18, 8.74], [3.28, 1.4, 8.54],
+      [3.08, 0.66, 8.5], [3.12, 0.5, 8.76], [3.09, 0.36, 8.58], [3.15, 0.22, 8.84], [3.2, 0.12, 8.56]] as const).map(([x, y, z], i) =>
+      at(`plaster-bit-${i}`, [x, y, z], [0.04, 0.035, 0.045], i % 2 ? "#e8e0d0" : "#f4efe4", { turn: i * 41, solid: false, shape: "rubble" })),
+    ...([[3.12, 1.2, 8.6, 0.16], [3.2, 1.32, 8.52, 0.2], [3.1, 1.36, 8.7, 0.14]] as const).map(([x, y, z, s], i) =>
+      at(`plaster-puff-${i}`, [x, y, z], [s, s, s], "#efe9de", { solid: false, shape: "puff" })),
+    b("plaster-dust", [3.03, 0, 8.5], [3.32, 0.012, 9.0], "#ebe4d6", { shape: "heap" }),
+    ...([[3.12, 8.58], [3.24, 8.84], [3.1, 8.96], [3.28, 8.68]] as const).map(([x, z], i) =>
+      at(`plaster-chunk-${i}`, [x, 0.02, z], [0.05, 0.035, 0.045], "#efe8da", { turn: i * 57, shape: "rubble" })),
+    // The doormat, rucked up into a fold over the toes of Nacho's back foot.
+    b("doormat", [3.48, 0, 9.05], [4.38, 0.02, 9.92], "#6b5a3a", { shape: "mat" }),
+    b("doormat-ruck", [3.55, 0, 9.3], [4.3, 0.13, 9.52], "#6b5a3a", { shape: "ruck" }),
+    b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
     b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN, { body: handOf("yellow", "right") }),
@@ -152,7 +178,7 @@ const m1: Moment = {
     b("sketchbook-spiral", [4.0, 1.25, 5.52], [4.1, 1.27, 5.66], STEEL, { covered: true }),
     ...binder(),
     // Saoirse's climbing helmet, in her hand.
-    b("climbing-helmet", [3.95, 0.78, 9.82], [4.13, 0.9, 9.98], "#e8e1d0", { shape: "helmet" }),
+    b("climbing-helmet", [3.83, 0.8, 10.3], [4.01, 0.92, 10.46], "#e8e1d0", { shape: "helmet" }),
     b("wedding-photo", [3.04, 1.4, 7.4], [3.07, 2.1, 8.25], WOOD, { wedding: ["teal", "rust"], oneSide: true }),
     // Post in piles at the foot of the stairs; the tallest is J. BRANDT's.
     ...post("post-a", 4.4, 0, 9.75, [], 8),
@@ -182,7 +208,9 @@ const wardrobeInDoorway = (): Prop[] => {
     w("back-flap", [x0 - 0.55, 0.08, 6.46], [x0, h - 0.03, 6.48], "#6a5440", true, "slab"),
     // Inside, seen only through the gap in the back: a sleeping bag and a torch (and Pip, a figure).
     w("sleeping-bag", [2.6, 0.08, 6.2], [3.35, 0.2, 7.0], "#3f5a48", false, "sleeping-bag"),
-    w("torch", [2.62, 0.2, 6.85], [2.7, 0.28, 7.1], "#d8a030", false, "torch"),
+    // The torch stood on end on the sleeping bag, just inside the gap beside Pip's knees: in sight through the gap, not
+    // hidden behind the back.
+    b("wardrobe-torch", [2.59, 0.2, 6.65], [2.66, 0.45, 6.71], "#d8a030", { shape: "torch" }),
   ];
 };
 
@@ -281,7 +309,7 @@ const gameVantages = vantages([
   ["door", [4.4, 1.6, 3.3], [0.5, 1.0, 2.75]],
   ["screen", [1.05, 1.6, 0.95], [0.5, 1.2, 2.1]],
   ["kitchen", [0.1, 1.6, -1.2], [1.1, 1.1, -2.3]],
-  ["south", [0.5, 1.6, 4.55], [0.5, 0.8, 2.9]],
+  ["south", [0.6, 1.6, 4.4], [0.5, 0.8, 2.9]],
   ["west", [-1.75, 1.6, 3.3], [0.5, 0.8, 2.6]],
   ["east", [2.4, 1.6, 2.4], [0.3, 0.8, 2.75]],
 ]);
@@ -657,7 +685,9 @@ const screenDoor = (): Prop[] => {
 
 const MARGO6: Vec3 = [-0.25, 0, -4.45];
 const MARGO6_FACING = toward(MARGO6, [0.9, 0, -3.4]);
-const NACHO6: Vec3 = [4.95, 0.2, -3.55];
+// At the west end of the low step (towards Margo), clear of the hole in the screen: Veto comes out past him, not at
+// his feet, in plain view from the paving east of the steps.
+const NACHO6: Vec3 = [4.5, 0.2, -3.55];
 const NACHO6_FACING = toward(NACHO6, MARGO6);
 
 const m6: Moment = {
@@ -688,7 +718,7 @@ const m6: Moment = {
   figures: [
     fig("teal", MARGO6, MARGO6_FACING),
     fig("navy", NACHO6, NACHO6_FACING, { height: 0.82 }),
-    fig("cat", [4.92, 0.62, -3.32], 0),
+    fig("cat", [4.97, 0.62, -3.32], 0),
     // Through the window: in shirtsleeves, their overalls and raincoat on the hook.
     fig("rust", BART6, 90, { dress: ["beard", "tee"] }),
     fig("yellow", JULES6, 270, { dress: ["curls", "tee"] }),

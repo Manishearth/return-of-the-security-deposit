@@ -73,7 +73,7 @@ export const LATE: PoseTable = {
     // Backing into the glazed door, the left elbow thrust back through the pane (data); the right hand up, warding
     // off; leaning back from the ankles, one foot back.
     stripes: {
-      tilt: { back: 10 }, head: -10, knees: 14, stride: -26, twist: 15,
+      tilt: { back: 5 }, head: -10, knees: 14, stride: -26, twist: 15,
       arms: [HANG, { fwd: 45, out: 15, elbow: 80, turn: -30 }],
     },
     // Reaching in at the corner (data), leaning after it.

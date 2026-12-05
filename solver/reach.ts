@@ -171,7 +171,7 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "'& B' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-head-s" },
     { fact: "'XX' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
     { fact: "the hospital badge", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
-    { fact: "I. BELTRÁN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-nacho-0" },
+    { fact: "I. BELTRÃN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-nacho-0" },
     { fact: "the wall clock", feet: [0.5, H.BASEMENT, -0.8], target: "wall-clock" },
   ],
   m10: [
@@ -207,7 +207,7 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
   m14: [
     { fact: "the HOLD notice", feet: [-0.7, H.BASEMENT, 0.95], target: "hold-notice" },
-    { fact: "I. BELTRÁN's envelope", feet: [-0.55, H.BASEMENT, -0.6], target: "envelope-6" },
+    { fact: "I. BELTRÃN's envelope", feet: [-0.55, H.BASEMENT, -0.6], target: "envelope-6" },
     { fact: "the brass plate", feet: [1.7, H.BASEMENT, 0.15], target: "brass-plate" },
     { fact: "rule 7 on the basement poster", feet: [-1.25, H.BASEMENT, -1.3], target: "agreements-basement" },
   ],
@@ -254,10 +254,12 @@ function walkable(m: Moment, from: Vec): Vec[] {
   const STEP = 0.25;
   const seen = new Set<string>();
   const out: Vec[] = [];
-  const key = (p: Vec): string => `${Math.round(p[0] / STEP)},${Math.round(p[2] / STEP)},${Math.round(p[1] * 4)}`;
+  // Keyed finer than the step: a step that slides along something lands between the grid points, and must not take the
+  // place of the grid point next to it (the walk would then depend on the order it was explored in).
+  const key = (p: Vec): string => `${Math.round((p[0] * 2) / STEP)},${Math.round((p[2] * 2) / STEP)},${Math.round(p[1] * 4)}`;
   const queue: Vec[] = [from];
   seen.add(key(from));
-  while (queue.length && out.length < 40000) {
+  while (queue.length && out.length < 100000) {
     const p = queue.shift()!;
     out.push(p);
     for (const [dx, dz] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) {
@@ -274,6 +276,15 @@ function walkable(m: Moment, from: Vec): Vec[] {
   return out;
 }
 const reached = (nodes: Vec[], p: Vec): boolean => nodes.some((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) < 0.4 && Math.abs(q[1] - p[1]) < 0.35);
+/** How near the walk from the stand comes to `p`, for a failure message. */
+const nearest = (nodes: Vec[], p: Vec): string => {
+  let best: [number, Vec] | null = null;
+  for (const q of nodes) {
+    const d = Math.hypot(q[0] - p[0], q[2] - p[2]) + Math.abs(q[1] - p[1]);
+    if (!best || d < best[0]) best = [d, q];
+  }
+  return best ? `${f2(best[0])} m from ${at(best[1])}` : "nowhere";
+};
 
 /** Which room's floor a spot is on (all of outdoors counts as one place, there being no walls between). */
 function roomOf(rooms: Room[], p: Vec): string | null {
@@ -385,17 +396,21 @@ for (const m of moments) {
 
   // Vantages: offered only inside the memory, and how each is reached.
   // Walk from the stand, or from the start vantage if the moment has something solid standing on the stand.
-  let nodes = spot ? walkable(m, spot.stand) : [];
-  if (nodes.length < 5) {
-    if (spot) note(`${m.id}: the stand ${at(spot.stand)} is inside something solid in this moment; walking is checked from the start vantage instead`);
-    nodes = walkable(m, startFeet);
-  }
+  // There are no markers to jump by: the player walks from where they arrive (the stand, or the start vantage), so
+  // the two must be one walkable place, and every vantage inside the walk, and every place a fact is seen from, must
+  // be reachable on foot from them.
+  const nodes = spot ? walkable(m, spot.stand) : walkable(m, startFeet);
+  ok(nodes.length >= 5, `${m.id}: the player can walk from the stand${spot ? ` ${at(spot.stand)}` : ""} (${nodes.length} places)`);
+  ok(reached(nodes, startFeet), `${m.id}: the start vantage "${m.start}" is reachable on foot from the stand`);
   for (const v of m.vantages) {
     const feet: Vec = [v.position[0], v.position[1] - (v.eye ?? T.EYE_HEIGHT), v.position[2]];
-    if (!inAny(walk, feet)) left.push(`vantage "${v.id}" ${at(feet)}: outside walk, the viewer will not offer it`);
-    else if (!reached(nodes, feet)) left.push(`vantage "${v.id}" ${at(feet)}: inside walk but not reachable on foot (only by its marker)`);
+    if (!inAny(walk, feet)) {
+      left.push(`vantage "${v.id}" ${at(feet)}: outside walk (a viewpoint for the solver only)`);
+      continue;
+    }
+    const on = reached(nodes, feet);
+    ok(on, `${m.id}: vantage "${v.id}" ${at(feet)} is reachable on foot${on ? "" : ` (the walk comes ${nearest(nodes, feet)})`}`);
   }
-  if (!reached(nodes, startFeet)) note(`${m.id}: the start vantage is not reachable on foot from where walking was checked`);
 
   // Indirect facts.
   for (const plan of WITNESSES[m.id] ?? []) {
@@ -414,9 +429,9 @@ for (const m of moments) {
     ok(!!target, `${m.id}: witness target for "${w.fact}" exists`);
     if (!target) continue;
     const why = blocked(m.rooms, eye, target);
-    const on = reached(nodes, w.feet) ? "walkable to" : "NOT walkable to: marker or nothing";
-    ok(inAny(walk, w.feet) && inAny(all, target) && !why,
-      `${m.id}: ${w.fact}: from ${at(w.feet)} [${on}]${why ? `, blocked by ${why}` : ""}${inAny(walk, w.feet) ? "" : ", standing outside walk"}${inAny(all, target) ? "" : ", target outside reach"}`);
+    const on = reached(nodes, w.feet);
+    ok(inAny(walk, w.feet) && inAny(all, target) && !why && on,
+      `${m.id}: ${w.fact}: from ${at(w.feet)}${on ? "" : `, NOT reachable on foot (the walk comes ${nearest(nodes, w.feet)})`}${why ? `, blocked by ${why}` : ""}${inAny(walk, w.feet) ? "" : ", standing outside walk"}${inAny(all, target) ? "" : ", target outside reach"}`);
   }
 
   // The table.

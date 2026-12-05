@@ -618,7 +618,8 @@ export const m11: Moment = {
 
 /** The table (two doors on trestles), dragged north towards the kitchen door that night. */
 const TABLE12 = { x0: -0.6, x1: 1.8, z0: 1.4, z1: 2.4, top: 0.76 };
-const KEMI12: Vec3 = [2.22, 0, 0.84];
+// Backed up to the door, an upper arm's length from the pane, so her elbow goes through it and no further.
+const KEMI12: Vec3 = [2.22, 0, 0.82];
 const REMI12: Vec3 = [2.15, 0, 1.85];
 const REMI12_H = toward(REMI12, KEMI12);
 const HANNE12 = near(REMI12, REMI12_H, [-0.05, 0, 0.42]);
@@ -682,7 +683,7 @@ const glazedDoor12 = (): Prop[] => {
   }));
   // The broken pane: glass round a hole where the elbow is, cracks running out from it.
   const g = (id: string, a: number, ya: number, c: number, yc: number): Prop => f(`pane-1-0-${id}`, a, ya, c, yc, GLASS);
-  out.push(g("w", 2.11, 0.9, 2.3, 1.25), g("top", 2.3, 1.15, 2.44, 1.25), g("bottom", 2.3, 0.9, 2.44, 0.98));
+  out.push(g("w", 2.11, 0.9, 2.3, 1.25), g("top", 2.3, 1.2, 2.44, 1.25), g("bottom", 2.3, 0.9, 2.44, 1.03));
   const crack = (k: number, a: Vec3, c: Vec3): Prop => b(`glazed-crack-${k}`, a, c, "#2e3a3e");
   const zc = z1 + 0.004;
   out.push(
@@ -692,18 +693,21 @@ const glazedDoor12 = (): Prop[] => {
     crack(3, [2.29, 0.92, z1], [2.3, 0.98, zc]),
     crack(4, [2.3, 1.2, z1], [2.42, 1.21, zc]),
   );
-  // Shards in the air below the elbow.
-  for (const [i, [x, y, z]] of [[2.33, 0.86, 0.66], [2.4, 0.74, 0.7], [2.28, 0.62, 0.64], [2.45, 0.5, 0.72], [2.36, 0.35, 0.68]].entries()) {
+  // Shards in the air below the elbow, between the door and her back (the wall is close behind the door).
+  for (const [i, [x, y, z]] of [[2.36, 0.88, 0.62], [2.44, 0.74, 0.64], [2.3, 0.6, 0.62], [2.47, 0.46, 0.65], [2.38, 0.32, 0.63]].entries()) {
     out.push(at(`shard-${i}`, [x, y, z], [0.05, 0.035, 0.008], GLASS, { turn: i * 37, shape: "shard" }));
   }
   return out;
 };
 
-/** Kemi, backing into the door: her left elbow thrust back through the pane. */
+/**
+ * Kemi, backing into the door: her left elbow thrust back through the pane, the hand forward at her hip. The elbow is
+ * within an upper arm's length of her shoulder (the figure's arm points at it and is no longer), just past the glass.
+ */
 const kemiElbow = (): Prop[] => {
-  const shoulder = near(KEMI12, KEMI12_H, [-0.02, 1.48, -0.23]);
-  const elbow: Vec3 = [2.38, 1.08, 0.58];
-  const hand = near(KEMI12, KEMI12_H, [0.12, 0.98, -0.3]);
+  const shoulder = near(KEMI12, KEMI12_H, [-0.02, 1.4, -0.12]);
+  const elbow: Vec3 = [2.37, 1.1, 0.57];
+  const hand = near(KEMI12, KEMI12_H, [0.16, 0.92, -0.05]);
   return [
     ...limb(chain("kemi12-upper", shoulder, elbow, 5, 0.075, [OLIVE]), handOf("stripes", "left", "elbow")),
     ...arm("kemi12-fore", elbow, hand, OLIVE, 4, handOf("stripes", "left")),
