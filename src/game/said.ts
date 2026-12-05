@@ -54,7 +54,7 @@ export const SAID: Record<Id, string[]> = {
   ],
   m7: [
     "“Look at this. Every Tuesday. In our basement. With HER.”",
-    "“No. They wouldn’t—” “Zoom in! Same hook!”",
+    "“No. They wouldn’t—” “Zoom in! That’s the two of them!”",
     "“Oh no. Oh, no no no—”",
     "“Hullo! Anyone want the last slice?”",
   ],
@@ -96,7 +96,7 @@ export const SAID: Record<Id, string[]> = {
     "“Careful, the door’s right behind y—”",
   ],
   m13: [
-    "“Five loads. Not bad for one weekend.”",
+    "“Is that everything? I’m not coming back for a sock.”",
     "“Last thing off the truck! Wardrobe coming d— oops.”",
     "“Am I clear? I can’t see a thing out of the back of this—”",
     "“…Ooh. Wardrobe AND the gatepost.”",
