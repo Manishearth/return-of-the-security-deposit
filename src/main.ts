@@ -10,8 +10,10 @@ import { Intro } from "./ui/intro";
 import { Notebook } from "./ui/notebook";
 import { SceneViewer, type Place, type Pose } from "./viewer/SceneViewer";
 
-const SAVE = "deposit.file.v7";
-const OLD_SAVE = "deposit.file.v6";
+/** The file on this device. Its format version is inside it (`v`, see serialize and restore), not in the key. */
+const SAVE = "deposit.file";
+/** Keys earlier builds saved under, newest first: read once, rewritten under SAVE in the current format, then removed. */
+const OLD_SAVES = ["deposit.file.v7", "deposit.file.v6"];
 /** Where the player stands in the house, so a reload puts them back there. */
 const WHERE = "deposit.where.v1";
 
@@ -52,7 +54,15 @@ if (query.has("still") && import.meta.hot) {
   import.meta.hot.on("vite:beforeUpdate", hold);
 }
 
-const state = restore(game, load(SAVE) ?? load(OLD_SAVE)) ?? newState(game);
+const saved = restore(game, load(SAVE));
+const oldKey = saved ? undefined : OLD_SAVES.find((k) => load(k) !== null);
+const old = oldKey ? restore(game, load(oldKey)) : null;
+const state = saved ?? old ?? newState(game);
+// An older file that reads cleanly is carried over; one that does not is left where it was, untouched.
+if (old && !ADMIN) {
+  store(SAVE, serialize(old));
+  if (load(SAVE) !== null) for (const k of OLD_SAVES) store(k, null);
+}
 if (ADMIN) {
   for (const item of items(game)) {
     if (!built(item)) continue;
