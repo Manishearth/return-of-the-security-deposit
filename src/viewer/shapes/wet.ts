@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { barePart, extra, extrude, lathe, part, rod, roundBox, seg, torus, tube, v3, type Part, type Shape, type ShapeInput } from "./model";
+import { barePart, extra, lathe, loft, part, rod, roundBox, seg, torus, tube, v3, type Part, type Shape, type ShapeInput } from "./model";
 
 // Water: drips, streaks, puddles, wet footprints; and things made for the m8 landing (the dropped tin of stain, its
 // lid and brush, the run of stain across the boards; what is in the box of returned belongings).
@@ -270,19 +270,74 @@ export const WET: Record<string, Shape> = {
     return [part(s.color, cup), part(extra(s, 0, "#3f7fbf"), stem), part(extra(s, 1, "#f2f2ee"), head)];
   },
 
-  /** One trainer, toe towards +x: a white sole (colors[0]), the upper (`color`), the opening at the heel (colors[1]). */
+  /** One trainer, toe towards +x: rounded white sole and toe cap (colors[0]), sculpted upper (`color`), laces, side stripes, and recessed dark ankle opening (colors[1]). */
   trainer: (s) => {
     const [X, Y, Z] = s.size;
-    const sh = Y * 0.24;
-    const sole = roundBox([X, sh, Z], Math.min(sh * 0.45, Z * 0.3), 1).translate(0, -Y / 2 + sh / 2, 0);
-    // The upper in side view, heel to toe: high at the ankle collar, the tongue, then down the laces to a low toe.
+    const sh = Y * 0.26;
+    const y0 = -Y / 2;
+    const yb = y0 + sh * 0.85;
     const U = Y - sh;
-    const yb = -Y / 2 + sh * 0.8;
-    const side: [number, number][] = ([
-      [0.49, 0], [0.49, 0.22], [0.4, 0.42], [0.18, 0.62], [-0.04, 0.82], [-0.14, 0.96], [-0.2, 0.8], [-0.36, 0.84], [-0.47, 0.96], [-0.49, 0],
-    ] as [number, number][]).map(([u, v]) => [u * X, yb + v * U]);
-    const upper = extrude(side,Z * 0.86, Math.min(0.008, Z * 0.12));
-    const opening = new THREE.CircleGeometry(1, seg(s, 10, 6)).rotateX(-Math.PI / 2).scale(X * 0.12, 1, Z * 0.3).translate(-X * 0.28, yb + U * 0.83, 0);
-    return [part(extra(s, 0, "#f2efe8"), sole), part(s.color, upper), part(extra(s, 1, "#2b2b30"), opening)];
+    const n = seg(s, 14, 8);
+    // Shoe-shaped horizontal oval in (x, z), anticlockwise from +y (-sin for z) so loft normals face outward.
+    const ringAt = (rx: number, rz: number, cx: number, y: number, pinch = 0.08): THREE.Vector3[] =>
+      Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const taper = ca > 0 ? 1 - 0.14 * ca : 1 - 0.06 * -ca;
+        const arch = 1 - pinch * Math.exp(-Math.pow((ca - 0.05) / 0.35, 2));
+        return new THREE.Vector3(cx + ca * rx, y, -sa * rz * taper * arch);
+      });
+    // White vulcanised midsole (lofted shoe footprint) + classic curved white rubber toe cap.
+    const sole = loft([ringAt(X * 0.5, Z * 0.5, 0, y0), ringAt(X * 0.495, Z * 0.495, 0, y0 + sh)], { start: true, end: true });
+    const toeCap = loft([
+      ringAt(X * 0.14, Z * 0.44, X * 0.35, yb, 0),
+      ringAt(X * 0.125, Z * 0.39, X * 0.355, yb + U * 0.24, 0),
+      ringAt(X * 0.08, Z * 0.25, X * 0.36, yb + U * 0.36, 0),
+    ], { end: true });
+    // Sculpted canvas upper: full footprint at sole, sloping down over vamp and rising around the heel collar.
+    const upperFoot = ringAt(X * 0.46, Z * 0.46, -X * 0.015, yb);
+    const upperMid = ringAt(X * 0.39, Z * 0.42, -X * 0.07, yb + U * 0.44);
+    // Collar dips slightly at the sides and rises at the tongue (+x side of opening) and heel tab (-x).
+    const collar = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const lift = ca > 0.2 ? U * 0.96 : ca < -0.5 ? U * 0.90 : U * 0.78;
+      return new THREE.Vector3(-X * 0.18 + ca * X * 0.24, yb + lift, -sa * Z * 0.36);
+    });
+    // Fold collar inward so the shoe has a real rim framing the recessed dark ankle opening.
+    const collarLip = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const lift = ca > 0.2 ? U * 0.90 : ca < -0.5 ? U * 0.85 : U * 0.74;
+      return new THREE.Vector3(-X * 0.18 + ca * X * 0.18, yb + lift, -sa * Z * 0.27);
+    });
+    const upper = loft([upperFoot, upperMid, collar, collarLip], { end: false });
+    // Recessed dark ankle opening sitting inside the folded collar rim.
+    const opening = new THREE.CircleGeometry(1, seg(s, 10, 6))
+      .rotateX(-Math.PI / 2)
+      .scale(X * 0.19, 1, Z * 0.28)
+      .translate(-X * 0.18, yb + U * 0.75, 0);
+    // Four crisp white laces stepping down the sloped vamp (sitting proud of the upperMid→collar slope).
+    const vampTilt = -Math.atan2(U * 0.52, X * 0.26);
+    const laces = [0, 1, 2, 3].map((i) => {
+      const t = i / 3;
+      const lx = X * (0.09 + t * 0.19);
+      const ly = yb + U * (0.93 - t * 0.38) + 0.005;
+      const lw = Z * (0.44 - t * 0.08);
+      return new THREE.BoxGeometry(X * 0.036, 0.009, lw).rotateZ(vampTilt).translate(lx, ly, 0);
+    });
+    const stripes = [-1, 1].map((k) =>
+      new THREE.BoxGeometry(X * 0.34, U * 0.16, 0.006).rotateZ(0.24).translate(-X * 0.04, yb + U * 0.32, k * Z * 0.435),
+    );
+    const white = extra(s, 0, "#f4f1ea");
+    return [
+      part(white, sole, toeCap),
+      part(s.color, upper),
+      barePart(white, ...laces, ...stripes),
+      part(extra(s, 1, "#26282e"), opening),
+    ];
   },
 };

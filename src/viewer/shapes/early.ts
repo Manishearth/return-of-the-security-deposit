@@ -1368,20 +1368,46 @@ export const EARLY: Record<string, Shape> = {
     const flaps = [flapAt(-1, false, 0.5), flapAt(1, false, -1.25), flapAt(1, true, 0.55), flopped];
     const flopTip = rim + fl * Math.cos(flop);
     const tape = [flopTape, block([tapeW, flopTip - y0, 0.002]).translate(0, (y0 + flopTip) / 2, -Z / 2 - 0.001)];
-    // The coat, folded in the bottom; its sleeve over the -z rim.
+    // The coat, folded in the bottom with two wooden toggles; one tapered tubular sleeve draped diagonally over the -z rim with an open hollow cuff.
     const coatTop = rim - 0.045;
     const coat = roundBox([X - 2 * t - 0.01, coatTop - y0 - t, Z - 2 * t - 0.01], 0.03, 1).translate(0, (coatTop + y0 + t) / 2, 0);
-    const xs = X * 0.22;
+    const xs = X * 0.2;
     const side = -Z / 2;
-    const sleeve = ribbon([
-      [xs - 0.02, coatTop + 0.004, -Z * 0.22], [xs, rim + 0.02, side + 0.012], [xs + 0.006, rim + 0.006, side - 0.032],
-      [xs + 0.014, rim - 0.08, side - 0.048], [xs + 0.02, rim - 0.12, side - 0.048],
-    ], 0.12, 0.026, seg(s, 8, 4), v3(1, 0, 0));
-    const cuff = roundBox([0.126, 0.03, 0.034], 0.008, 1).translate(xs + 0.021, rim - 0.135, side - 0.048);
+    const sn = seg(s, 8, 6);
+    const sPts: [number, number, number, number, number][] = [
+      // [x, y, z, rx, rz] tapering from upper arm over the box rim diagonally down to a limp wrist.
+      [xs - 0.03, coatTop + 0.005, -Z * 0.18, 0.058, 0.032],
+      [xs - 0.005, rim + 0.028, side + 0.016, 0.055, 0.030],
+      [xs + 0.012, rim + 0.012, side - 0.034, 0.050, 0.028],
+      [xs + 0.028, rim - 0.068, side - 0.054, 0.044, 0.025],
+      [xs + 0.046, rim - 0.145, side - 0.058, 0.039, 0.023],
+    ];
+    const sRings = sPts.map(([cx, cy, cz, rx, rz], idx) => {
+      const next = sPts[Math.min(sPts.length - 1, idx + 1)];
+      const prev = sPts[Math.max(0, idx - 1)];
+      const tan = v3(next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]).normalize();
+      // Keep a consistent sleeve-width axis along +x so the fabric drapes smoothly over the rim without twisting.
+      const up = v3(1, 0, 0).cross(tan).normalize();
+      const right = tan.clone().cross(up).normalize();
+      return Array.from({ length: sn }, (_, i) => {
+        const a = (i / sn) * Math.PI * 2;
+        return v3(cx, cy, cz).addScaledVector(right, Math.cos(a) * rx).addScaledVector(up, Math.sin(a) * rz);
+      });
+    });
+    const sleeve = loft(sRings, { start: true, end: true });
+    // Turned-back cuff band and dark hollow sleeve mouth at the hanging wrist end.
+    const [ex, ey, ez] = sPts[sPts.length - 1];
+    const cuff = rod(v3(ex, ey + 0.012, ez), v3(ex + 0.008, ey - 0.028, ez - 0.002), 0.043, 0.041, sn);
+    cuff.scale(1, 1, 0.62).translate(0, 0, ez * 0.38);
+    const cuffHole = ring(0, 0.032, sn).rotateX(Math.PI).scale(1, 1, 0.58).translate(ex + 0.008, ey - 0.029, ez - 0.002);
+    // Signature wooden raincoat toggles peeking on the folded coat inside the box.
+    const toggles = [-0.04, 0.05].map((dx, i) =>
+      rod(v3(dx - 0.018, coatTop + 0.012, -0.02 + i * 0.06), v3(dx + 0.018, coatTop + 0.012, -0.01 + i * 0.06), 0.007, 0.007, 6),
+    );
     const yellow = extra(s, 0, "#e2c234");
     return [
       part(s.color, ...walls, ...flaps), part(tone(s.color, 0.6), floor, ...insides), part(extra(s, 1, "#9a6a34"), ...tape),
-      part(yellow, coat, sleeve), part(tone(yellow, 0.8), cuff),
+      part(yellow, coat, sleeve), part(tone(yellow, 0.8), cuff), part("#2b2620", cuffHole), part("#6a4a2a", ...toggles),
     ];
   },
 
