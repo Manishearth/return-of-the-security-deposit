@@ -1,9 +1,11 @@
 import "./style.css";
 import { loadCast } from "./art/cast";
-import { deposit } from "./game/deposit";
+import { deposit, plan } from "./game/deposit";
+import { growAt, growPoint } from "./game/enlarge";
 import { SAID } from "./game/said";
 import { access, chapterOf, enter, find, heldUnderCover, houseScene, itemNo, items, newState, nextItem, restore, serialize } from "./game/state";
-import { built, type Id, type Moment, type Scene } from "./game/types";
+import { built, EYE_HEIGHT, type Id, type Moment, type Scene, type Vec3 } from "./game/types";
+import { POSES } from "./viewer/skeleton";
 import { Beat } from "./ui/beat";
 import { Inspect } from "./ui/inspect";
 import { Intro } from "./ui/intro";
@@ -149,6 +151,12 @@ function refuse(id: Id): void {
     `Tags go on in schedule order.${next ? ` No. ${itemNo(game, next.id)} is next.` : ""}`);
 }
 
+/** Where a moment entered from the file puts the player: the damage spot's stand, turned to its look (or focus). */
+function fromFile(id: Id): Place | undefined {
+  const spot = house.spots.find((s) => s.item === id);
+  return spot ? { x: spot.stand[0], z: spot.stand[2], foot: spot.stand[1], look: spot.look ?? spot.focus } : undefined;
+}
+
 /** Go into an item's moment (from the house, or from the file). */
 function go(id: Id, via: "touch" | "file"): void {
   if (beat.running) {
@@ -180,9 +188,7 @@ function go(id: Id, via: "touch" | "file"): void {
   const look = spot?.look ?? spot?.focus;
   const place: Place | undefined = from
     ? { x: from.x, z: from.z, foot: from.foot, eye: from.eye, look, yaw: from.yaw }
-    : spot
-      ? { x: spot.stand[0], z: spot.stand[2], foot: spot.stand[1], look }
-      : undefined;
+    : fromFile(id);
   const chapter = game.chapters[chapterOf(game, id)];
   const seen = state.viewed.has(id);
   enter(state, id);
@@ -286,5 +292,96 @@ notebook.refresh();
 // The drawn cast loads in the background; the notebook's likenesses switch to it when it arrives.
 void loadCast().then(() => notebook.refresh());
 
-// For checking performance and play by hand.
-(window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave, game };
+// ---------------------------------------------------------------- hooks for checks and snapshots
+// Used from the console and by scripts/shots.mjs (docs/tools.md). None of them touches the file or the state of play.
+
+/** The scene of a moment id, or the present-day house for "house". */
+const sceneOf = (id: Id | "house"): (Scene & { id: Id }) | undefined =>
+  id === "house" ? { ...houseScene(game, state), id: "house" } : momentOf(id);
+
+/**
+ * Test hook: show a moment (or "house") straight away, with no beat and no change to the file, the player placed as
+ * entering it from the file would place them (the house: at its start). The view stays still (frozen) until `go` or
+ * `leave`. Returns false for an id with no scene.
+ */
+function show(id: Id | "house"): boolean {
+  const scene = id === "house" ? houseScene(game, state) : momentOf(id);
+  if (!scene) return false;
+  notebook.close();
+  if (id === "house") markHouse();
+  viewer.load(scene, game.faces, id === "house" ? undefined : fromFile(id), id === "house");
+  beat.inside(id !== "house");
+  viewer.frozen = true;
+  return true;
+}
+
+/**
+ * Test hook: put the eye at `position` looking at `lookAt`, exactly (see SceneViewer.lookFrom). In plan metres, as
+ * authored in src/game, unless `world`: the position grows with the house (growPoint) and the point looked at moves
+ * with whatever loose thing of the scene shown it is on (growAt), so a plan point on a figure stays on it.
+ */
+function lookFrom(position: Vec3, lookAt: Vec3, world = false, id: Id | "house" = state.current ?? "house"): void {
+  if (world) viewer.lookFrom(position, lookAt);
+  else viewer.lookFrom(growPoint(position), id === "house" ? growPoint(lookAt) : growAt(id, lookAt));
+}
+
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+const v3 = (p: Vec3 | undefined): string => (p ? p.map(r2).join(", ") : "");
+
+/**
+ * What a scene holds, for checking art against the source (default: the moment on show, else the house): its
+ * figures (plan and world positions, heading, the keys its pose sets in src/viewer/poses), the props that carry
+ * words, marks, decals or damage, its vantages, the damage spot it is entered from, and the overheard lines.
+ * Positions are plan metres as authored in src/game, with world (as built, src/game/enlarge.ts) alongside.
+ */
+function debug(id: Id | "house" = state.current ?? "house") {
+  const scene = sceneOf(id);
+  if (!scene) throw new Error(`No scene "${id}"`);
+  const planScene: Scene | undefined = id === "house" ? plan.house.scene : plan.chapters.flatMap((c) => c.items).find((i): i is Moment => i.id === id && built(i));
+  const planFigure = new Map(planScene?.figures.map((f) => [f.id, f]) ?? []);
+  const planProp = new Map(planScene?.props.map((p) => [p.id, p]) ?? []);
+  const planVantage = new Map(planScene?.vantages.map((v) => [v.id, v]) ?? []);
+  const figures = scene.figures.map((f) => ({
+    id: f.id,
+    face: f.face,
+    plan: v3(planFigure.get(f.id)?.position),
+    world: v3(f.position),
+    facing: f.facing,
+    sitting: !!f.sitting,
+    pose: Object.keys(POSES[id]?.[f.id] ?? {}).join(" "),
+  }));
+  const props = scene.props
+    .filter((p) => p.text || p.mark || p.decal || p.damage || p.paper || p.cells || p.print)
+    .map((p) => ({
+      id: p.id,
+      plan: v3(planProp.get(p.id)?.position),
+      world: v3(p.position),
+      size: v3(p.size),
+      text: p.text ?? p.cells?.join(" | ") ?? "",
+      mark: p.mark ?? p.decal?.name ?? p.paper ?? (p.print ? Object.values(p.print).join(" ") : ""),
+      damage: p.damage ?? "",
+    }));
+  const vantages = scene.vantages.map((v) => ({
+    id: v.id,
+    plan: v3(planVantage.get(v.id)?.position),
+    planLookAt: v3(planVantage.get(v.id)?.lookAt),
+    world: v3(v.position),
+    lookAt: v3(v.lookAt),
+    eye: v.eye ?? EYE_HEIGHT,
+    start: v.id === scene.start,
+  }));
+  const s = house.spots.find((d) => d.item === id);
+  const p = plan.house.spots.find((d) => d.item === id);
+  const spot = s && { plan: { stand: v3(p?.stand), look: v3(p?.look ?? p?.focus) }, world: { stand: v3(s.stand), look: v3(s.look ?? s.focus) } };
+  const out = { id, figures, props, vantages, spot: spot ?? null, said: SAID[id] ?? [] };
+  console.log(`Scene ${id}`);
+  console.table(figures);
+  console.table(props);
+  console.table(vantages);
+  if (spot) console.table(spot);
+  if (out.said.length) console.log(out.said.join("\n"));
+  return out;
+}
+
+// For checking performance and play by hand, and the snapshot hooks above.
+(window as unknown as { deposit: unknown }).deposit = { viewer, state, go, leave, game, show, lookFrom, debug };

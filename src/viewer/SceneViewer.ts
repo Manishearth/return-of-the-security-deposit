@@ -415,6 +415,28 @@ export class SceneViewer {
     this.placePlayer(place);
   }
 
+  /**
+   * For snapshots and checks (scripts/shots.mjs): put the eye exactly at `position` (world metres), looking at
+   * `lookAt`, with no clear-spot search, no pitch limit and no easing. Works on any floor, the roof or the basement:
+   * the eye stays standing height above a foot under it, and nothing moves it until the player walks.
+   */
+  lookFrom(position: Vec3, lookAt: Vec3): void {
+    this.walkTo = null;
+    this.keys.clear();
+    this.eye = this.eyeGoal = EYE_HEIGHT;
+    this.at = { x: position[0], z: position[2], foot: position[1] - EYE_HEIGHT };
+    this.shownFoot = this.at.foot;
+    ({ yaw: this.yaw, pitch: this.pitch } = aim(new THREE.Vector3(...position), lookAt));
+    this.syncCrouchButton();
+    this.camera.position.set(...position);
+  }
+
+  /** For snapshots (scripts/shots.mjs): draw one frame now and return the scene as a PNG data URL (no page UI). */
+  capture(): string {
+    this.frame(0);
+    return this.renderer.domElement.toDataURL("image/png");
+  }
+
   /** Where the player is now. */
   pose(): Pose {
     return { x: this.at.x, z: this.at.z, foot: this.at.foot, yaw: this.yaw, pitch: this.pitch, eye: this.eyeGoal };

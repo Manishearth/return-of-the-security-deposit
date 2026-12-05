@@ -15,3 +15,6 @@ handoff/
 
 # Other agents' sandboxes: git worktrees inside the repository
 .worktrees/
+
+# Scene snapshots (scripts/shots.mjs)
+shots/
