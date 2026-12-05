@@ -1,5 +1,6 @@
 import type { DamageSpot, Decal, House, Id, Prop, Scene, Vec3 } from "./types";
 import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, b, houseFixtures, pergola } from "./house";
+import { fenceDown } from "./chapter5";
 
 // The house as the inspector finds it, a week after everyone left (docs/
 // house-plan.md, "The empty house as evidence"). Nobody is in it. The
@@ -185,9 +186,10 @@ const damage: Prop[] = [
   flatTag("m8", [3.9, S, 1.6], 10),
   hit("m8", [3.4, S + 0.1, 1.6], [1.3, 0.2, 1.4]),
   // 9. The basement door: see basementDoor(), it is shut or open with the gating.
-  // 10. The pergola, burnt; a fallen slat in the grass.
+  // 10. The pergola, burnt; a fallen slat in the grass, and beside it the rocket's charred stick and spent case.
   ...pergola(true, "m10"),
   dmg("m10", [3.9, 0, -7.6], [4.0, 0.06, -6.0], "#1e1814", { turn: 25, shape: "rafter-burnt" }),
+  dmg("m10", [4.15, 0, -7.0], [4.6, 0.05, -6.95], "#7a6a58", { turn: -35, shape: "rocket-spent", shapeColors: ["#6a5440", "#2a221c", "#3a2a22"] }),
   ...tag("m10", [2.6, 1.4, -6.53], "z"),
   // 10a. The shed door, off its hinges, flat on the grass.
   dmg("m10a", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e", { shape: "shed-door" }),
@@ -198,13 +200,12 @@ const damage: Prop[] = [
   decal("m10a", "hinge-frame", 1, [-3.2, 1.66, -9.6], "+x", 0.07, 0.23, { crop: [96 / 341, 627 / 1024, 258 / 341, 1020 / 1024] }),
   flatTag("m10a", [-2.4, 0.05, -7.6], 30),
   hit("m10a", [-2.95, 0.15, -8.3], [1.0, 0.3, 2.1]),
-  // 11. The side fence, flattened into the garden.
-  // (The fence as built, lying flat: it grows with the house.)
-  dmg("m11", [7.7, 0, -9], [9.5, 0.06, -7], "#7a6248", { enlarge: "built", shape: "fence-panel" }),
-  ...[-8.7, -7.3].map((z, i) => dmg("m11", [8.0, 0.06, z - 0.12], [9.6, 0.07, z + 0.12], "#4a3a2a", { turn: i ? 4 : -3, enlarge: "built", shape: "slab" })),
-  dmg("m11", [9.45, 0, -9.05], [9.55, 0.5, -8.95], "#6a5238", { enlarge: "built", shape: "post-snapped" }),
-  flatTag("m11", [7.9, 0.06, -8.0], 70),
-  hit("m11", [8.6, 0.15, -8], [1.9, 0.3, 2.0]),
+  // 11. The side fence, flattened into the garden: the posts either side of the gap snapped and leaning in, the panel
+  // pressed flat into the lawn with the tyres' mud across it, two boards, the ruts in the lawn (as the truck left it in
+  // 11; those in the gravel were driven over at the move-out).
+  ...fenceDown({ damage: "m11" }, "m11-fence", false),
+  flatTag("m11", [8.0, 0.06, -7.3], 70),
+  hit("m11", [9.0, 0.15, -7.9], [2.2, 0.3, 2.3]),
   // 12. The glazed door to the dining room, swung back against the wall; one pane cracked.
   ...glazedDoor(),
   ...tag("m12", [2.32, 1.35, 0.6], "z"),
@@ -332,8 +333,9 @@ const spots: DamageSpot[] = [
   { item: "m10", focus: [4.0, 2.0, -7.5], stand: [4.0, 0, -5.0] },
   // Back on the lawn: in the moment, the one holding the door off its frame is in the same view as the doorway.
   { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [-0.9, 0, -6.6] },
-  // A pace north of the line of the arch, which stands across the old stand in the moment.
-  { item: "m11", focus: [8.6, 0.05, -8.0], stand: [7.0, 0, -7.0] },
+  // Out on the lawn, south-west of the gap: in the moment, the arch being dragged clear and, beyond it, the truck's
+  // tail through the fence, in one view.
+  { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.12, 0, -3.52] },
   // East of the crowd at the table corner: in the moment, the elbow through the pane in plain view.
   { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.3, 1.1, 0.6], stand: [2.8, 0, 1.04] },
   { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },

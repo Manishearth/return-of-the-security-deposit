@@ -213,12 +213,14 @@ belongings; it is never drawn on the figure.
 | Nacho (I. Beltrán) | he | 98, lanky | Navy: very dark midnight navy blue #1D2A50 | Tan skin, late twenties, shaggy black hair | Sleeveless denim vest with cream topstitching over a short-sleeved T-shirt, ink jeans, boots | Headphones round the neck; drumsticks in the back pocket | Lightning bolt |
 | Fitz (T. Marchetti) | he | 87, slight | Olive: dark khaki olive green #585A20 | Light olive skin, thirties, dark hair past the shoulders | Floor-length olive dressing gown worn open like a cloak, cream T-shirt, ink trousers, slippers | Plain dice bag on a cord at the hip | Twenty-sided die |
 | Saoirse (S. Quinn) | she | 90, athletic | Red: bright warm tomato red #D63B3B | Pale, freckled, thirties, auburn braid to the waist | Climbing gear (fitted red top and trousers with cream piping, climbing shoes), or scrubs (see "Costume variants") | The braid | Flame |
-| Hanne (J. Brandt) | she | 92, upright | Sky blue: light pale sky blue #93C6EE | Pale, forties, blonde hair in a low bun | Airline-style uniform: jacket with one row of brass buttons, knee-length skirt, small cap with a winged badge, neck scarf with diagonal stripes | Roller bag (when travelling) | Aeroplane |
+| Hanne (J. Brandt) | she | 92, upright | Sky blue: light pale sky blue #93C6EE | Pale, forties, blonde hair in a low bun | Airline-style uniform: jacket with one row of brass buttons, knee-length skirt, small cap with silver wings, neck scarf with diagonal stripes | Roller bag (when travelling) | Aeroplane |
 | Wen (M. Zhao) | she | 76, shortest adult | Green: medium leaf green #3E9A4A | East Asian, twenties, chin-length black bob with a fringe | Jumper three sizes too big with a cream chest zigzag band, sleeves past the ends of her arms, ink leggings, cream socks | A potted plant when her arms are free | Leaf |
 | Jules (J. Abernathy) | they | 84, slight | Yellow: bright sunny lemon yellow #F6D93F | Light brown skin, twenties, short curly hair | Raincoat to mid-thigh with large ink toggles, cream bike helmet, cream tote bag on the left shoulder with a sketchbook sticking out of it, ink trousers, trainers | Helmet and tote | Rainbow |
 
-Hanne's winged badge is a decal (see "Props"), not drawn on the figure:
-draw the cap with a plain front where the badge goes.
+Hanne's cap wings are a decal (see "Props"), not drawn on the figure:
+draw the cap with a plain front where the badge goes. They are a uniform
+badge, not a sticker: silver with navy lines, a clear pair of wings
+either side of a small roundel, never gold, never with a cream border.
 
 ### Not on the lease
 
@@ -289,12 +291,14 @@ Two rules to keep the puzzle intact:
   lightning bolt, twenty-sided die, flame, aeroplane, leaf, rainbow). In
   particular: no skulls in Tamsin's tattoos or tee. Three things the Facts
   require come close and must be drawn so they cannot be taken for a
-  sticker: Hanne's winged badge (a pair of spread wings either side of a
-  small round boss, no fuselage, no tail: not the aeroplane), the
-  ball-of-wool logo on one parcel (a twisted skein with two crossed
-  needles through it inside a rectangular label: not the round ball with a
-  tail), and the mushroom drawn on the lolly stick (a hand-drawn marker
-  outline on wood, not a die-cut sticker). Objects a person naturally
+  sticker: Hanne's cap wings (silver, a pair of spread wings either side
+  of a small navy roundel, no fuselage, no tail: not the aeroplane, and
+  not gold like the star), the ball-of-wool logo on one parcel (small,
+  above the printed words THE WOOL BARN; two crossed needles through it:
+  not the round ball with a tail), and the mushroom drawn on the lolly stick (a hand-drawn marker
+  outline on wood, not a die-cut sticker). Anything printed by an outside
+  body (post, parcels, ID cards, lanyards) carries words and never a house
+  sticker or anything like one. Objects a person naturally
   carries (Wen's plants, Remi's knitting, Fitz's dice) are fine.
 - Props and furniture never use a signature colour unless they belong to
   that person or the Facts give the colour. Margo's rubber gloves, the
@@ -716,7 +720,7 @@ The lamp lies on the table.
 | Fitz (pose not given) | P, towards Remi | Standing on the floor beside his chair, arms held slightly out from his sides, gown hanging straight (default; see "Open questions") | | Usual |
 | Remi | P, towards Fitz | Standing facing Fitz at arm's length, both arms raised to Fitz's shoulder height holding the knitting's two ends against Fitz's shoulders, as if measuring | Knitting (a forearm) | Usual |
 | Kemi | P, towards the hall doorway | Half out of her chair: hips off the seat, knees bent, torso leaning forward, both arms open wide | | Usual |
-| Hanne | F/B, into the room from the hall doorway | Mid-step forward, one arm back pulling the roller bag behind her | Roller bag (separate prop, aeroplane sticker to the vantage) | Uniform and cap, winged badge on the cap |
+| Hanne | F/B, into the room from the hall doorway | Mid-step forward, one arm back pulling the roller bag behind her | Roller bag (separate prop, aeroplane sticker to the vantage) | Uniform and cap, silver wings on the cap |
 | Veto | P, towards the candle | Standing on the table, one forepaw on the toppling candle | | |
 | Tamsin | Reuse G1 | | | |
 | Dev | Reuse G1 | | | |
@@ -793,7 +797,7 @@ sawdust.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Saoirse | P, towards the drum kit | Two strides inside the door, leaning over the kick drum, one hand peeling a sticker off its head | Flame sticker, half peeled | Scrubs and boots; lanyard with badge and flame sticker (separate prop) |
+| Saoirse | P, towards the drum kit | Two strides inside the door, leaning over the kick drum, one hand peeling a sticker off its head | Flame sticker, half peeled | Scrubs and boots; lanyard with hospital staff ID, no sticker (separate prop) |
 | Tamsin | P, towards Nacho, in the doorway | Standing, one arm extended holding a bin bag out towards Nacho | Bin bag, the denim vest hanging out | Usual, trainers |
 | Nacho | F/B, behind the kit, facing the door | Seated on the drum stool, both sticks raised above his head | Drumsticks | T-shirt, no vest; headphones on his ears |
 
@@ -833,7 +837,7 @@ The Kemi-and-Fitz card counts as two figures.
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Jules | P, facing forward in the cab | Seated, both hands on the steering wheel (seen through the truck's side window) | | Usual, helmet on |
-| Bart | P, towards the truck | Standing, feet braced, both arms holding the arch upright at the far end of the tow rope | Arch | Usual |
+| Bart | P, towards the truck | Standing, feet braced, bent to the weight, both arms dragging the scorched arch clear of the pergola by hand, head turned to the crash | Arch | Usual |
 | Saoirse | P, down the roof slope | On the roof, leaning back against a rope tied to the chimney, feet braced on the slope, one arm round Pip | Rope | Climbing gear with a climbing harness |
 | Pip | P, down the roof slope | Half-sitting on the roof slope beside Saoirse, one hand on the roof | | Hoodie |
 | Firefighter | P, towards Nacho | Standing, one hand out taking a card | | Turnout gear, white helmet |
@@ -877,7 +881,7 @@ is in a vehicle.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Hanne | P, facing forward in the estate car | Seated at the wheel, both hands on it, looking straight ahead | | Uniform and cap (winged badge) |
+| Hanne | P, facing forward in the estate car | Seated at the wheel, both hands on it, looking straight ahead | | Uniform and cap (silver wings) |
 | Jules | F/B, standing on the truck's tailgate, facing the drive | Standing, both arms still straight out forward and down, as after a push | | Usual, no helmet |
 | Dev | P, towards Margo | Standing, one arm out pressing a key into Margo's hand | Door key on a mushroom-sticker fob | Usual |
 | Tamsin | P, towards Margo, behind Dev | Standing close behind Dev, chin resting on his shoulder | | Usual |
@@ -938,14 +942,14 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
 | 1 | Sticker sheet (twelve) | Throughout | Done |
-| 2 | Winged badge | 1 (printed on an envelope), G2, 10, 10a, 12, 13 (on Hanne's cap) | One decal: spread wings round a small round boss, dull brass. Not the aeroplane |
+| 2 | Cap wings | G2, 10, 10a, 12, 13 (on Hanne's cap) | One decal: a uniform badge, silver spread wings round a small navy roundel, no cream border. Not gold (not the star), not the aeroplane. Not on any post |
 | 3 | House binder | 1 (open, Margo), 6 (dropped at her feet), 13 (on the hatchback's dashboard) | Cream, ring-bound. Closed and open. Sticker: gold star (1, 13) |
 | 4 | Wedding photograph, Margo and Bart | 1 | Framed, on the hall wall: the tallest figure in a headwrap and the widest figure with a beard, in wedding clothes |
 | 5 | Wedding photograph, Kemi and Remi | 8 | Framed, outside their door: the afro-puff figure and the round figure in a cap |
 | 6 | Banner | 1 | Hand-painted paper banner across the hall. Lettering |
 | 7 | Name strip | 1 | A strip of the same painted paper on the pantry door. Lettering |
 | 8 | Post | 1 (piles at the foot of the stairs; the tallest pile has several parcels), 8 (two door piles; two parcels), 9 (on the basement floor) | One sheet of envelopes, padded envelopes and small parcels with blank labels. Lettering on named items only; the others turned away or blank |
-| 9 | Parcel logos | 8 | Two decals: a potter's wheel; a wool skein with crossed needles (not a ball with a tail) |
+| 9 | Parcel senders | 8 | Two printed sender marks, words first: KILN & CLAY SUPPLY CO under a small potter's wheel; THE WOOL BARN under a small ball of wool with crossed needles (not a ball with a tail). Never sticker art |
 | 10 | Character sheet | G1 (six) | See "Blank props". Lettering |
 | 11 | Party roster | G1 | On the fridge, seen through the kitchen door. Seven rows. Lettering and stickers |
 | 12 | Game screen | G1, G2, 13 (in the camper van's back window) | Folded three-panel cardboard screen, dragon and castle doodles. Sticker: die, on the outside |
@@ -955,7 +959,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 16 | House agreements poster | 3 (kitchen), 14 (basement) | Lettering: rules 4 and 7 in 3; rule 7 in 14 |
 | 17 | Phone | 6 (raised), 7 (held out, screen lit), 8 (in Margo's cardigan pocket) | Ink brown. In 7 the screen shows the patio view from 6: a screenshot of the engine from the patio vantage |
 | 18 | Key on a tag | 8 | One key on a cream tag. Lettering |
-| 19 | Hospital badge and lanyard | 9 | Clip-on ID card with a tiny portrait of Saoirse and a blank name space; a flat sticker space on the lanyard above it. Lettering; sticker: flame |
+| 19 | Hospital staff ID and lanyard | 9 | Clip-on staff ID card: a photo square, ST BRIDE'S HOSPITAL, S. QUINN RN. No sticker on the card or the lanyard. Lettering |
 | 20 | Gig poster | 9 | On the basement door: blank title band, abstract graphic, no sticker shapes. Lettering |
 | 21 | Tutor book | 9 | On the music stand, cover facing out. Lettering |
 | 22 | Notice slip | 10 (in Margo's hand), 12 (face down under her hand) | Printed form with a handwritten line. Lettering in 10; blank back in 12 |
@@ -975,7 +979,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
-| 34 | Arch | 6 (a plank on trestles), 9 (tall, under a dust sheet), 10 (finished), 11 (dragged clear on a tow rope), 12 and 13 (scorched) | The size of a bed's headboard on two posts. Carving (M & B, XX YEARS) added as carved-look lettering in code. In 9 only "& B" and "XX" show, from behind the sheet. Scorched state: charred flat tones on one side |
+| 34 | Arch | 6 (a plank on trestles), 9 (tall, under a dust sheet), 10 (finished), 11 (dragged clear by hand, scorched), 12 and 13 (scorched) | The size of a bed's headboard on two posts. Carving (M & B, XX YEARS) added as carved-look lettering in code. In 9 only "& B" and "XX" show, from behind the sheet. Scorched state: charred flat tones on one side |
 | 35 | Dust sheet | 9 | Draped over the arch; open at the back |
 | 36 | Toolbox | 2 (open, Bart kneels at it), 13 (in the truck) | Sticker: acorn on the lid |
 | 37 | Handsaw | 2 | |
@@ -1030,7 +1034,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 71 | Lighter | 10 | Lit |
 | 72 | Shed door | 10a | Held off its frame |
 | 73 | Kiln, potter's wheel, shelf of dice | 10a (inside the shed); the wheel also 13 (in the camper van) | Sticker: chilli on the wheel |
-| 74 | Tow rope | 11 | Taut, truck to arch |
+| 74 | (Tow rope: removed) | | No rope in 11: the truck is being moved out of the fire engine's way |
 | 75 | Flattened fence | 11 | Side fence panels, flattened |
 | 76 | Climbing kit | 1 (rope coil; climbing helmet in hand), 11 (harness; rope to the chimney), 13 (climbing helmet in the estate car) | Helmet cream; sticker: flame on it in 13 |
 | 77 | Firefighter's ladder | 11 | Short of the roof |
@@ -1052,7 +1056,7 @@ pieces so they can stand open in 13.
 
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
-| 83 | Truck | 11 (backing over the fence, then pulling forward; doors shut; Jules in the cab), 13 (doors open; the arch roped down in the back; tailgate down) | Door lettering in code. Before: LINDQVIST JOINERY. After: LINDQVIST & ABERNATHY JOINERY, the last two words in fresh paint (brighter, slightly uneven) |
+| 83 | Truck | 11 (reversed through the side fence to clear the drive for the fire engine: tail in the garden, front wheels on the drive, reversing lights on, driver's door ajar; Jules in the cab looking back), 13 (doors open; the arch roped down in the back; tailgate down) | Door lettering in code. Before: LINDQVIST JOINERY. After: LINDQVIST & ABERNATHY JOINERY, the last two words in fresh paint (brighter, slightly uneven) |
 | 84 | Hatchback | 13 | Boxes, the binder on the dashboard |
 | 85 | Small car | 13 | The new jar belted into the back seat; a skull sticker on the seat where the carrier goes |
 | 86 | Estate car | 13 | Reversed over the wardrobe into the snapped gatepost. Roller bag, knitting bag, climbing helmet; photo strip in the visor; shift rota on the mirror |
@@ -1094,7 +1098,7 @@ Lettering by moment, verbatim from the Facts:
 |---|---|---|
 | 1 | Banner, hand-painted | WELCOME JULES |
 | 1 | Strip on the pantry door | JULES |
-| 1 | Post, tallest pile at the foot of the stairs | J. BRANDT (top envelope also bears the winged badge) |
+| 1 | Post, tallest pile at the foot of the stairs | NORDWIND AIRWAYS / CREW ROSTERING (printed sender line), then J. BRANDT and the address |
 | G1 | Character sheets, clockwise from Fitz | SIR PURL (Remi), BRICK (Kemi), GRAVEDIGGER NAN (Tamsin), BROTHER CRUMB (Dev), POCKET (Jules), MOSS (Wen) |
 | G1 | Party roster on the fridge, seven lines, each a name and a sticker, no other words | SIR PURL / BRICK / GRAVEDIGGER NAN / BROTHER CRUMB / POCKET / MOSS / DM |
 | 3 | Oven clock | 6:40 |
@@ -1109,13 +1113,14 @@ Lettering by moment, verbatim from the Facts:
 | 8 | Parcels outside another door, one pile | K. ADEYEMI (potter's-wheel logo) / R. ADEYEMI (ball-of-wool logo) |
 | 8 | Key tag in Nacho's hand | BASEMENT |
 | 9 | Wall clock | 7:05 |
-| 9 | Hospital badge on the lanyard | S. QUINN RN |
+| 9 | Hospital staff ID on the lanyard | ST BRIDE'S HOSPITAL / S. QUINN / RN, beside a photo square |
+| 8 | Parcel senders | KILN & CLAY SUPPLY CO; THE WOOL BARN |
 | 9 | Post on the floor inside the door | I. BELTRÁN |
 | 9 | Gig poster on the door | IGNACIO BELTRÁN TRIO |
 | 9 | Tutor book on the music stand | BACKBEAT |
 | 9 | Carving, seen from behind the dust sheet only | & B / XX |
 | 10 | The arch, carved | M & B / XX YEARS |
-| 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: TUESDAYS |
+| 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: HIS TUESDAYS |
 | 10 | Card on the roof | LIGHT WHEN SHE SAYS YES |
 | 11 | Truck door | LINDQVIST JOINERY |
 | 11 | Card Nacho hands the firefighter | BACKBEAT PROPERTIES LTD |
@@ -1130,7 +1135,7 @@ Lettering by moment, verbatim from the Facts:
 | 14 | Instruction letter | Signed in the same hand as the lessor's line on the lease |
 | 14 | House agreements poster | Rule 7 readable: 7. NOBODY DATES THE LANDLORD |
 | 14 | Desk tray label | HOLD |
-| 14 | Sheet in the tray | NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: TUESDAYS, dated week 6, no countersignature |
+| 14 | Sheet in the tray | NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: HIS TUESDAYS, dated week 6, no countersignature |
 
 Carved letters (9, 10, and on the scorched arch in 12 and 13 if they show)
 are drawn in code as cut shapes with one darker flat tone inside; check
@@ -1159,7 +1164,6 @@ in-engine step of the sticker acceptance test.
 | 8 | Front edge of the shelf Wen holds | Acorn |
 | 8 | Dropped tin of wood stain | Acorn |
 | 9 | Kick drum | Lightning, and beside it flame (half peeled, in Saoirse's fingers) |
-| 9 | Saoirse's lanyard | Flame |
 | 10a | Potter's wheel in the shed | Chilli |
 | 12 | Jar lid in Dev's hand | Mushroom |
 | 12 | Calendar, week 7 | See "The calendar" |
@@ -1230,7 +1234,7 @@ the firefighter's or the costume sheets.
 - Tamsin: trainers, not boots.
 - Jules: a sketchbook sticking out of the tote (or leave the tote plain on
   the sheet and add the sketchbook as a prop).
-- Hanne: keep the prompt's ban on badges and wings; the winged badge is a
+- Hanne: keep the prompt's ban on badges and wings; the silver cap wings are a
   decal added afterwards. Draw the cap front plain.
 - The pairs table there lists Jules and Pip as "close in height"; they are
   now a head apart.

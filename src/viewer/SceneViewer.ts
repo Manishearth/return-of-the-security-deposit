@@ -18,15 +18,15 @@ import {
   type Vec3,
 } from "../game/types";
 import { CardBuilder, Kit } from "./card";
-import { decalMesh, markReady, marksOn, whenMarkReady } from "./decals";
+import { decalMesh, markReady, marksOn, stickerMaterial, stickerMesh, stickerOf, whenMarkReady } from "./decals";
 import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
-import { shellOf } from "./shell";
 import { Shaper } from "./shapes";
 import type { Part } from "./shapes/model";
 import { paintedDetail } from "./surfaces";
+import { shellOf } from "./shell";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
 const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
@@ -360,9 +360,14 @@ export class SceneViewer {
     const damage = new Map<Id, THREE.Mesh[]>();
     const tags = new Map<Id, THREE.Mesh>();
     for (const room of scene.rooms) group.add(this.buildRoom(room));
-    for (const prop of scene.props) {
+    for (const given of scene.props) {
       // Painted marks are the card look's; the plain look keeps the boxes that stand in for them.
-      if (prop.decal || replacedByFigure(prop)) continue;
+      if (given.decal || replacedByFigure(given)) continue;
+      // A sticker is drawn over what it is stuck to, which is drawn as if it had none.
+      const stuck = stickerOf(given);
+      for (const s of stuck?.spots ?? []) group.add(stickerMesh(s, stickerMaterial(null, s.name, false)));
+      if (stuck?.alone) continue;
+      const prop = stuck ? { ...given, mark: undefined } : given;
       const mesh = this.buildProp(prop, faces);
       group.add(mesh);
       if (prop.damage) {
@@ -412,7 +417,15 @@ export class SceneViewer {
     };
     // Props drawn as shapes, strands, or not at all (covered), where shapes are on.
     const shaper = this.switches.shape ? new Shaper(scene.props, this.quality === "low" ? 0.5 : 1) : null;
-    for (const prop of scene.props) {
+    for (const given of scene.props) {
+      // A sticker is a decal of its own over what it is stuck to, which is drawn as if it had none.
+      const stuck = stickerOf(given);
+      if (stuck) {
+        const outdoor = !card.indoor(...given.position);
+        for (const s of stuck.spots) group.add(stickerMesh(s, stickerMaterial(kit, s.name, outdoor)));
+        if (stuck.alone) continue;
+      }
+      const prop = stuck ? { ...given, mark: undefined } : given;
       if (prop.decal) {
         if (marksOn()) keep(prop, decalMesh(prop, kit, !card.indoor(...prop.position)));
         continue;

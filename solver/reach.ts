@@ -99,9 +99,10 @@ const ALLOW: Record<string, Record<string, string>> = {
   m12: {
     "shed-door": "the shed door lying on the far lawn after 10a, set dressing for the garden; not a fact of 12",
     "shed-hinge": "its hinge, as above",
+    "fence-down-*": "the side fence as the truck left it in 11 (its panel pressed flat), set dressing for the garden; not a fact of 12",
   },
   m13: {
-    "fence-down": "the side fence lying flat behind the house after 11, seen only by walking up the drive; not a fact of 13",
+    "fence-down-*": "the side fence as the truck left it in 11, behind the house, seen only by walking up the drive; not a fact of 13",
   },
 };
 const allowed = (m: string, id: string): string | undefined => {
@@ -126,7 +127,7 @@ const B = (h: number): number => H.BASEMENT + h;
 const WITNESSES: Record<string, Witness[]> = {
   m1: [
     { fact: "wedding photograph, from the foot of the stairs", feet: [4.3, 0, 9.55], target: "wedding-photo" },
-    { fact: "J. BRANDT post with the winged badge", feet: [3.7, 0, 9.7], target: "post-brandt" },
+    { fact: "J. BRANDT post from the airline (printed sender)", feet: [3.7, 0, 9.7], target: "post-brandt" },
     { fact: "the gold star on the binder's cover, from the newcomer's side", feet: [3.9, 0, 5.0], target: "binder-front" },
     { fact: "the gold star on the binder's cover, from the gallery", feet: [4.0, H.S, 4.95], target: "binder-front" },
     { fact: "the cat on the stairs", feet: [4.3, 0, 9.55], target: { face: "cat", up: 0.3 } },
@@ -136,11 +137,12 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "inside the wardrobe: the torch", feet: [1.3, 0, 6.6], target: "wardrobe-torch" },
   ],
   g1: [
-    { fact: "the roster on the fridge, through the glazed doorway", feet: [1.05, 0, 0.95], target: "roster" },
+    { fact: "the party notes behind the game screen, from the DM's side of the table", feet: [0.86, 0, 1.79], target: "roster" },
     { fact: "the handprint on the back of the gown, from behind the screen", feet: [1.05, 0, 0.95], target: { face: "olive", up: 1.2 } },
   ],
   g2: [
-    { fact: "the winged badge on the cap in the hall doorway", feet: [2.4, 0, 2.4], target: { face: "sky", up: 1.6 } },
+    { fact: "the party notes still behind the game screen, from the DM's side of the table", feet: [1.1, 0, 1.6], target: "roster" },
+    { fact: "the airline uniform (cap with silver wings) in the hall doorway", feet: [2.4, 0, 2.4], target: { face: "sky", up: 1.6 } },
     { fact: "the aeroplane sticker on the roller bag", feet: [1.9, 0, 3.6], target: "roller-bag" },
   ],
   m3: [
@@ -179,7 +181,7 @@ const WITNESSES: Record<string, Witness[]> = {
   m9: [
     { fact: "'& B' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-head-s" },
     { fact: "'XX' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
-    { fact: "the hospital badge", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
+    { fact: "the hospital staff ID", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
     { fact: "I. BELTRÃN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-nacho-0" },
     { fact: "the wall clock", feet: [0.5, H.BASEMENT, -0.8], target: "wall-clock" },
   ],
@@ -197,9 +199,14 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
   m11: [
     { fact: "the card handed to the firefighter", feet: [11.2, 0, -3.25], target: "company-card" },
-    { fact: "LINDQVIST JOINERY on the truck door, from the drive", feet: [11.6, 0, -6.0], target: "truck-door-1" },
-    { fact: "the climber on the east wing roof, from the garden", feet: [6.7, 0, -5.4], target: { face: "red", up: 1.2 } },
-    { fact: "the boy on the roof, from the garden", feet: [6.7, 0, -5.4], target: { face: "grey", up: 0.6 } },
+    { fact: "LINDQVIST JOINERY on the truck's open door, from the drive", feet: [10.08, 0, -4.0], target: "truck-door-r" },
+    { fact: "LINDQVIST JOINERY on the truck's far door, from the top of the drive", feet: [10.4, 0, -11.36], target: "truck-door-l" },
+    { fact: "the driver at the wheel looking back through the rear window, from the lawn", feet: [5.28, 0, -10.0], target: { face: "yellow", up: 0.7 } },
+    { fact: "the fire engine's nose where the truck stood, from the top of the drive", feet: [10.4, 0, -11.36], target: "engine-bumper" },
+    { fact: "the arch dragged clear by the bearded one, from the lawn", feet: [5.12, 0, -3.52], target: { face: "rust", up: 1.4 } },
+    { fact: "the grass scored where the arch was dragged, from the lawn", feet: [5.12, 0, -3.52], target: "arch-drag-0" },
+    { fact: "the climber on the east wing roof, from the garden", feet: [7.3, 0, -5.1], target: { face: "red", up: 1.2 } },
+    { fact: "the boy on the roof, from the garden", feet: [6.0, 0, -5.4], target: { face: "grey", up: 0.6 } },
   ],
   m12: [
     { fact: "the calendar, week 7, from the kitchen side of the glazed doorway", feet: [0.9, 0, -0.25], target: "calendar" },
@@ -264,6 +271,64 @@ const RESTRICTED: Record<string, Restricted[]> = {
     { fact: "the card in the hand on the ridge, from the roof only", target: "roof-card", from: (p, t) => p[1] > H.S + H.UP || Math.hypot(p[0] - t[0], p[1] + T.EYE_HEIGHT - t[1], p[2] - t[2]) > 4 },
   ],
 };
+
+/**
+ * Lettering lying flat behind something standing on the same table, read only from its own side ("the player has to
+ * come round the back of the screen"): from every place the player can walk to, on the other side (in z) of the
+ * first of `screens` and within `read` metres of it, one of the screens' boxes (turned as they are: a game screen's
+ * middle panel and its two wings) must cross the line from the eye to its middle and to each corner of its lettering. People
+ * and the lamp are not modelled, so this errs strict. `read`: the notes' lettering is about 2.8 cm high.
+ */
+interface Screened { fact: string; target: string; screens: string[]; read: number }
+const NOTES: Screened = { fact: "the party notes behind the game screen", target: "roster", screens: ["game-screen", "game-screen-wing-w", "game-screen-wing-e"], read: 1.8 };
+const SCREENED: Record<string, Screened[]> = { g1: [NOTES], g2: [NOTES] };
+
+/** Whether the segment from a to b passes through a prop's box, turned as it is (Prop.turn, about its centre). */
+function crossesProp(a: Vec, b: Vec, p: Prop): boolean {
+  const t = (-(p.turn ?? 0) * Math.PI) / 180;
+  const c = p.position;
+  // Into the box's own frame: undo the turn about its centre.
+  const local = (q: Vec): Vec => {
+    const [dx, dz] = [q[0] - c[0], q[2] - c[2]];
+    return [c[0] + dx * Math.cos(t) - dz * Math.sin(t), q[1], c[2] + dx * Math.sin(t) + dz * Math.cos(t)];
+  };
+  return crosses(local(a), local(b), c, p.size);
+}
+
+/** Whether the segment from a to b passes through an axis-aligned box (centre c, size s). */
+function crosses(a: Vec, b: Vec, c: Vec, s: Vec): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = b[i] - a[i];
+    const lo = c[i] - s[i] / 2;
+    const hi = c[i] + s[i] / 2;
+    if (Math.abs(d) < 1e-9) {
+      if (a[i] < lo || a[i] > hi) return false;
+      continue;
+    }
+    let u = (lo - a[i]) / d;
+    let v = (hi - a[i]) / d;
+    if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u);
+    t1 = Math.min(t1, v);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** A flat prop's middle and the four corners of the lettering on its top (85% of it each way), turned as it is. */
+function topPoints(p: Prop): Vec[] {
+  const t = ((p.turn ?? 0) * Math.PI) / 180;
+  const y = p.position[1] + p.size[1] / 2;
+  const k = 0.85;
+  const out: Vec[] = [[p.position[0], y, p.position[2]]];
+  for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const [du, dw] = [(k * u * p.size[0]) / 2, (k * w * p.size[2]) / 2];
+    out.push([p.position[0] + du * Math.cos(t) - dw * Math.sin(t), y, p.position[2] + du * Math.sin(t) + dw * Math.cos(t)]);
+  }
+  return out;
+}
 
 /** Where a witness's target is in moment `m`. */
 function targetOf(m: Moment, t: Witness["target"]): Vec | null {
@@ -550,6 +615,23 @@ for (const m of moments) {
     const was = Math.min(Infinity, ...before.map(sees).filter((d): d is number => d !== null));
     const nearer = added.filter((p) => (sees(p) ?? Infinity) < was - 0.25);
     ok(!nearer.length, `${m.id}: ${x.fact}: no place the fuzzy edge adds sees it nearer than ${was === Infinity ? "never" : `${f2(was)} m`}${nearer.length ? ` (seen from ${nearer.length}, e.g. ${at(nearer[0])} at ${f2(sees(nearer[0])!)} m)` : ""}`);
+  }
+  for (const x of SCREENED[m.id] ?? []) {
+    const p = m.props.find((q) => q.id === x.target);
+    const screens = x.screens.map((id) => m.props.find((q) => q.id === id));
+    ok(!!p && screens.every(Boolean), `${m.id}: "${x.fact}" and ${x.screens.join(", ")} exist`);
+    if (!p || !screens.every(Boolean)) continue;
+    const s = screens[0]!;
+    const own = Math.sign(p.position[2] - s.position[2]);
+    const points = topPoints(p);
+    // Every place walked (the fuzzy edge's too) on the players' side, near enough to read it, has the screen in the way.
+    const open = nodes.filter((q) => {
+      if (Math.sign(q[2] - s.position[2]) === own) return false;
+      const eye: Vec = [q[0], q[1] + T.EYE_HEIGHT, q[2]];
+      return points.some((t) => Math.hypot(eye[0] - t[0], eye[1] - t[1], eye[2] - t[2]) <= x.read && !blocked(m.rooms, eye, t) && !screens.some((w) => crossesProp(eye, t, w!)));
+    });
+    const near = nodes.filter((q) => Math.sign(q[2] - s.position[2]) === own && Math.hypot(q[0] - p.position[0], q[2] - p.position[2]) <= x.read);
+    ok(!open.length && near.length > 0, `${m.id}: ${x.fact}: read within ${x.read} m only from its own side of the screen (${near.length} places there)${open.length ? `; also from ${open.length} on the other side, e.g. ${at(open[0])}` : ""}`);
   }
 
   // The table.

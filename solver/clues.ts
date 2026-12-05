@@ -139,7 +139,7 @@ export type Obs = B & (
   | { k: 'heldOut'; who: string; obj: string; to: string }       // holds an object out towards someone
   | { k: 'mark'; obj: string; sticker: string }                  // a sticker on an object
   | { k: 'rota'; surname: string; sticker: string }              // bin rota row
-  | { k: 'roster'; character: string; sticker: string }          // party roster row
+  | { k: 'roster'; character: string; sticker: string }          // a row of the DM's party notes, behind the game screen
   | { k: 'nameBadge'; who: string; text: string }                // name badge on what the figure wears
   | { k: 'sheet'; who: string; character: string }               // character sheet in front of a seated player
   | { k: 'screen'; who: string }                                 // stands behind the game screen
@@ -148,8 +148,8 @@ export type Obs = B & (
   | { k: 'postAt'; lease: string; room: string }                 // post lying at / inside a room's door
   | { k: 'kitIn'; who: string; room: string }                    // the figure's kit fills the room
   | { k: 'atDoor'; who: string; room: string }                   // the figure stands at the room's door
-  | { k: 'envelopeBadge'; lease: string; badge: string }         // an envelope addressed to the line bears the badge
-  | { k: 'capBadge'; who: string; badge: string }                // the figure's cap bears the badge
+  | { k: 'envelopeSender'; lease: string; sender: string }       // an envelope addressed to the line, its sender printed on it
+  | { k: 'uniform'; who: string; of: string }                    // the figure wears that kind of employer's uniform
   | { k: 'parcel'; lease: string; logo: string }
   | { k: 'clayArms'; who: string }
   | { k: 'knits'; who: string }
@@ -214,7 +214,8 @@ export const OBS: Obs[] = [
   // "A strip of the same painted paper on the pantry door reads JULES."
   { m: '1', id: 'pantry-strip', k: 'doorName', room: 'pantry room', name: 'JULES' },
   { m: '1', id: 'climbing-helmet', k: 'holds', who: 'face:braid', obj: 'climbing helmet', how: 'holds' }, // "a climbing helmet in her hand"; its flame sticker is seen in 13
-  { m: '1', id: 'envelope', k: 'envelopeBadge', lease: 'J. Brandt', badge: 'winged' },
+  // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRWAYS, CREW ROSTERING (printed sender line).
+  { m: '1', id: 'envelope', k: 'envelopeSender', lease: 'J. Brandt', sender: 'airline' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
   { m: '1', id: 'sock', k: 'scene', text: 'a grey sock caught in the wardrobe door; Jules points at the pantry door; Nacho "in his denim vest"' },
@@ -246,7 +247,8 @@ export const OBS: Obs[] = [
   cause('G2', 'cat'),
   { m: 'G2', id: 'bag', k: 'holds', who: 'face:lowbun', obj: 'roller bag', how: 'pulls' },
   { m: 'G2', id: 'bag-plane', k: 'mark', obj: 'roller bag', sticker: 'aeroplane' },
-  { m: 'G2', id: 'cap', k: 'capBadge', who: 'face:lowbun', badge: 'winged' },
+  // Airline uniform: jacket, neck scarf, cap with silver wings (a uniform badge, not a sticker); the roller bag.
+  { m: 'G2', id: 'uniform', k: 'uniform', who: 'face:lowbun', of: 'airline' },
   { m: 'G2', id: 'measure', k: 'measure', who: 'face:round', obj: 'olive knitting', on: 'face:longhair' },
   { m: 'G2', id: 'arms', k: 'scene', text: 'Kemi half out of her chair towards Hanne, arms open' },
 
@@ -296,6 +298,7 @@ export const OBS: Obs[] = [
   { m: '8', id: 'tin', k: 'holds', who: 'face:widest', obj: 'stain tin', how: 'dropped at feet' },
   { m: '8', id: 'tin-acorn', k: 'mark', obj: 'stain tin', sticker: 'acorn' },
   { m: '8', id: 'photo', k: 'photo', a: 'face:afro', b: 'face:round' },
+  // Printed senders on the boxes, in words with a small picture: KILN & CLAY SUPPLY CO (a wheel), THE WOOL BARN (wool).
   { m: '8', id: 'parcel-K', k: 'parcel', lease: 'K. Adeyemi', logo: "potter's wheel" },
   { m: '8', id: 'parcel-R', k: 'parcel', lease: 'R. Adeyemi', logo: 'ball of wool' },
   { m: '8', id: 'zhao-post', k: 'postAt', lease: 'M. Zhao', room: 'sunroom' },
@@ -306,9 +309,9 @@ export const OBS: Obs[] = [
 
   // ---- 9. Basement door off its hinges ----
   cause('9', 'face:braid'), // boot print on the swinging door; she is inside, in boots
+  // Her hospital staff ID on its lanyard: photo, ST BRIDE'S HOSPITAL, then the name. No sticker on it.
   { m: '9', id: 'badge', k: 'nameBadge', who: 'face:braid', text: 'S. QUINN RN' },
   { m: '9', id: 'lanyard', k: 'holds', who: 'face:braid', obj: 'lanyard', how: 'wears' },
-  { m: '9', id: 'lanyard-flame', k: 'mark', obj: 'lanyard', sticker: 'flame' },
   { m: '9', id: 'kick', k: 'holds', who: 'face:lanky', obj: 'kick drum', how: 'plays' },
   { m: '9', id: 'kick-lightning', k: 'mark', obj: 'kick drum', sticker: 'lightning' },
   { m: '9', id: 'kick-flame', k: 'mark', obj: 'kick drum', sticker: 'flame', variant: 'peeled-flame' },
@@ -329,7 +332,7 @@ export const OBS: Obs[] = [
   { m: '10', id: 'carving', k: 'carved', obj: 'arch', initials: ['M', 'B'] },
   { m: '10', id: 'kiss', k: 'kiss', a: 'face:afro', b: 'face:longhair' },
   knits('10'),
-  { m: '10', id: 'hands', k: 'scene', text: "the tallest figure's left hand holds the shortest's; notice slip TUESDAYS" },
+  { m: '10', id: 'hands', k: 'scene', text: "the tallest figure's left hand holds the shortest's; notice slip HIS TUESDAYS" },
 
   // ---- 10a. Shed door off its hinges ----
   cause('10a', 'face:round'),
@@ -341,7 +344,7 @@ export const OBS: Obs[] = [
   // ---- 11. Side fence flattened ----
   cause('11', 'face:curly'),
   { m: '11', id: 'card', k: 'company', obj: 'card', who: 'face:lanky' },
-  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST JOINERY truck pulling forward, the curly figure at the wheel, the widest holding the arch; the braid figure in a harness brings the teen down the roof' },
+  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST JOINERY truck reversed through the side fence out of the fire engine\'s way, the curly figure in the bike helmet at the wheel looking back, mouth open; the widest drags the scorched arch clear of the pergola by hand; the braid figure in a harness brings the teen down the roof' },
 
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
@@ -392,7 +395,7 @@ export const OBS: Obs[] = [
   { m: '14', id: 'plate', k: 'company', obj: 'plate', who: 'face:lanky' },
   { m: '14', id: 'letter', k: 'company', obj: 'instruction letter', who: 'face:lanky' }, // on his desk; he is alone
   { m: '14', id: 'envelopes', k: 'scene', text: "twelve deposit envelopes; I. BELTRÁN's reads LESS FRONT HALL GOUGE" },
-  { m: '14', id: 'hold', k: 'scene', text: 'HOLD tray: NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: TUESDAYS, week 6, never countersigned' },
+  { m: '14', id: 'hold', k: 'scene', text: 'HOLD tray: NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: HIS TUESDAYS, week 6, never countersigned' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -447,9 +450,9 @@ export const SOFT: Soft[] = [
   { id: '14.deduction', group: 'identity', ms: ['1', '14'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
     soft: 'LESS FRONT HALL GOUGE on BELTRÁN\'s envelope read as Beltrán having caused 1 (a deduction shows liability, not agency)' },
   { id: '11.truck', group: 'identity', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
-    soft: 'LINDQVIST JOINERY on the truck read as the surname of the man holding the arch (the driver is someone else)' },
+    soft: 'LINDQVIST JOINERY on the truck read as the surname of the man dragging the arch (the driver is someone else)' },
   { id: '14.hold-notice', group: 'identity', ms: ['10', '14'], c: [{ c: 'same', a: 'lease:M. Okafor', b: 'face:tallest' }],
-    soft: 'the NOTICE TO QUIT, M. OKAFOR, TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
+    soft: 'the NOTICE TO QUIT, M. OKAFOR, HIS TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
   { id: '3.kiln', group: 'identity', ms: ['3'], c: [{ c: 'activity', who: 'sticker:chilli', activity: 'pottery' }],
     soft: 'the chilli\'s Thursday entry KILN read as the chilli owner doing pottery' },
   { id: '2.helmet-worn', group: 'identity', ms: ['1', '2'], c: [{ c: 'same', a: 'sticker:rainbow', b: 'face:curly' }],

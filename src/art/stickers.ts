@@ -1,6 +1,6 @@
 // Placeholder sticker art (docs/art-brief.md, "Calendar stickers"): twelve
-// ink-brown die-cut shapes with a cream border, told apart by outline alone,
-// plus the gold winged badge. Paths are in a 100 x 100 box.
+// ink-brown die-cut shapes with a cream border, told apart by outline alone
+// (the star in gold). Paths are in a 100 x 100 box.
 
 const INK = "#3a2618";
 const CREAM = "#efe3c8";
@@ -25,7 +25,6 @@ const SHAPES: Record<string, string> = {
   aeroplane: "M46 6 Q50 0 54 6 V38 L94 58 V68 L54 56 V78 L68 88 V96 L50 90 L32 96 V88 L46 78 V56 L6 68 V58 L46 38 Z",
   leaf: "M50 4 Q90 38 54 80 V96 H46 V80 Q10 38 50 4 Z",
   rainbow: "M4 82 A46 46 0 0 1 96 82 H74 A24 24 0 0 0 26 82 Z",
-  wings: "M50 30 Q34 22 4 24 Q16 34 24 38 Q12 40 6 44 Q26 52 40 50 Q44 64 50 70 Q56 64 60 50 Q74 52 94 44 Q88 40 76 38 Q84 34 96 24 Q66 22 50 30 Z",
 };
 
 /** Interior lines that help but never carry the identity alone. */
@@ -39,6 +38,17 @@ const DETAIL: Record<string, string> = {
 export const isSticker = (name: string): boolean => name in SHAPES;
 
 const PENCIL = "#55504a";
+
+/** Two lines of a sender's name printed in the lower half of the 100 x 100 box, in the current fill colour. */
+function printed(g: CanvasRenderingContext2D, lines: [string, string]): void {
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = "700 20px system-ui, sans-serif";
+  const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+  const size = Math.min(20, (20 * 96) / widest);
+  g.font = `700 ${size}px system-ui, sans-serif`;
+  lines.forEach((l, i) => g.fillText(l, 50, 60 + i * size * 1.15));
+}
 
 /**
  * Marks that are not stickers: drawings, printed logos, a print. Drawn in the
@@ -76,41 +86,104 @@ const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
     g.lineTo(74, 99);
     g.stroke();
   },
-  // A printed potter's-wheel logo: a wheel head on a column, seen side-on.
+  // A supplier's printed sender mark, in words first: KILN & CLAY SUPPLY CO, a small potter's wheel above the name.
   wheel: (g) => {
     g.strokeStyle = "#7a3b22";
     g.fillStyle = "#7a3b22";
-    g.lineWidth = 6;
+    g.lineWidth = 3.5;
     g.beginPath();
-    g.ellipse(50, 34, 36, 10, 0, 0, Math.PI * 2);
+    g.ellipse(50, 18, 18, 5, 0, 0, Math.PI * 2);
     g.stroke();
-    g.fillRect(44, 40, 12, 36);
-    g.fillRect(20, 76, 60, 10);
+    g.fillRect(47, 22, 6, 14);
+    g.fillRect(36, 36, 28, 5);
     g.beginPath();
-    g.moveTo(38, 30);
-    g.quadraticCurveTo(50, 2, 62, 30);
+    g.moveTo(44, 16);
+    g.quadraticCurveTo(50, 2, 56, 16);
     g.fill();
+    printed(g, ["KILN & CLAY", "SUPPLY CO"]);
   },
-  // A printed ball-of-wool logo with two needles through it (not the yarn sticker).
+  // A wool shop's printed sender mark, in words first: THE WOOL BARN, a small ball of wool with needles above it.
   wool: (g) => {
     g.strokeStyle = "#7d3a5a";
-    g.lineWidth = 5;
-    g.beginPath();
-    g.arc(50, 56, 30, 0, Math.PI * 2);
-    g.stroke();
+    g.fillStyle = "#7d3a5a";
     g.lineWidth = 3;
-    for (const t of [-0.9, -0.3, 0.3, 0.9]) {
+    g.beginPath();
+    g.arc(50, 24, 15, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 2;
+    for (const t of [-0.6, 0.6]) {
       g.beginPath();
-      g.ellipse(50, 56, 30, 30 * Math.abs(t), t > 0 ? 0.6 : -0.6, 0, Math.PI * 2);
+      g.ellipse(50, 24, 15, 15 * Math.abs(t), t > 0 ? 0.6 : -0.6, 0, Math.PI * 2);
       g.stroke();
     }
-    g.lineWidth = 4;
+    g.lineWidth = 2.5;
     g.beginPath();
-    g.moveTo(14, 8);
-    g.lineTo(62, 70);
-    g.moveTo(86, 8);
-    g.lineTo(38, 70);
+    g.moveTo(32, 4);
+    g.lineTo(56, 36);
+    g.moveTo(68, 4);
+    g.lineTo(44, 36);
     g.stroke();
+    printed(g, ["THE WOOL", "BARN"]);
+  },
+  // A uniform cap badge, not a sticker: a pair of silver wings spread either side of a navy roundel, feathers lined
+  // in navy, no cream border. Wide and shallow, unlike any sticker.
+  wings: (g) => {
+    const SILVER = "#c9ced6";
+    const NAVY = "#22304a";
+    g.lineJoin = "round";
+    g.strokeStyle = NAVY;
+    g.fillStyle = SILVER;
+    for (const k of [-1, 1]) {
+      g.save();
+      g.translate(50, 50);
+      g.scale(k, 1);
+      g.beginPath();
+      g.moveTo(8, -6);
+      g.quadraticCurveTo(28, -20, 49, -16);
+      g.lineTo(44, -9);
+      g.lineTo(47, -8);
+      g.lineTo(41, -1);
+      g.lineTo(43, 0);
+      g.lineTo(34, 7);
+      g.quadraticCurveTo(18, 10, 8, 6);
+      g.closePath();
+      g.lineWidth = 4;
+      g.fill();
+      g.stroke();
+      g.lineWidth = 2.2;
+      g.beginPath();
+      for (const [y0, x1, y1] of [[-3, 42, -11], [0, 38, -4], [3, 32, 3]]) {
+        g.moveTo(12, y0);
+        g.lineTo(x1, y1);
+      }
+      g.stroke();
+      g.restore();
+    }
+    g.fillStyle = NAVY;
+    g.beginPath();
+    g.arc(50, 50, 10, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = SILVER;
+    g.beginPath();
+    g.arc(50, 50, 4.5, 0, Math.PI * 2);
+    g.fill();
+  },
+  // The passport-style photo printed on a staff ID card: head and shoulders on a pale blue ground, a thin frame.
+  idphoto: (g) => {
+    g.fillStyle = "#cfe0ee";
+    g.fillRect(14, 4, 72, 92);
+    g.strokeStyle = "#55606a";
+    g.lineWidth = 3;
+    g.strokeRect(14, 4, 72, 92);
+    g.fillStyle = "#6a7480";
+    g.beginPath();
+    g.arc(50, 40, 17, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(20, 96);
+    g.quadraticCurveTo(22, 64, 50, 62);
+    g.quadraticCurveTo(78, 64, 80, 96);
+    g.fill();
   },
   // A muddy boot print.
   boot: (g) => {
@@ -181,7 +254,7 @@ export function drawSticker(g: CanvasRenderingContext2D, name: string, x: number
   g.strokeStyle = CREAM;
   g.lineWidth = 16;
   g.stroke(path);
-  g.fillStyle = name === "star" || name === "wings" ? GOLD : INK;
+  g.fillStyle = name === "star" ? GOLD : INK;
   g.fill(path, "nonzero");
   if (DETAIL[name]) {
     g.lineWidth = 4;

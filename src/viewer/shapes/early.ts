@@ -148,6 +148,38 @@ function shadeParts(s: ShapeInput, R: number, H: number): Part[] {
 }
 
 export const EARLY: Record<string, Shape> = {
+  /** Broad cloth gathered upward into a hooked hem, with width visible from either side. */
+  "caught-gown": (s) => {
+    const [X, Y, Z] = s.size;
+    const rows = [[0, 0.0, 0.95], [0.3, 0.22, 1], [0.67, 0.48, 0.65], [0.91, 0.72, 0.42], [1, 0.92, 0.36], [0.94, 1, 0.36]];
+    const rings = rows.map(([h, z, w]) => {
+      const cy = -Y / 2 + h * Y;
+      const cz = -Z / 2 + z * Z;
+      return [v3(-X * w / 2, cy, cz - 0.012), v3(X * w / 2, cy + 0.025, cz - 0.012), v3(X * w / 2, cy + 0.025, cz + 0.012), v3(-X * w / 2, cy, cz + 0.012)];
+    });
+    return [part(s.color, loft(rings, { start: true, end: true }))];
+  },
+  /** A single soft mattress bends up at its leading end; ticking follows the same curve. */
+  "dragged-mattress": (s) => {
+    const [X, Y, Z] = s.size;
+    const path = [v3(0, Y / 2 - 0.08, -Z / 2 + 0.05), v3(0, Y * 0.08, -Z * 0.26), v3(0, -Y / 2 + 0.09, Z * 0.08), v3(0, -Y / 2 + 0.09, Z / 2 - 0.05)];
+    const body = ribbon(path, X * 0.97, 0.16, 16, v3(1, 0, 0));
+    const stripes = [-0.38, -0.19, 0, 0.19, 0.38].map((x) => ribbon(path.map((p) => p.clone().add(v3(x * X, 0.083, 0))), X * 0.055, 0.003, 16, v3(1, 0, 0)));
+    return [part(s.color, body), barePart("#b8c4d8", ...stripes)];
+  },
+  /** Open metal stain can, liquid surface and brush built in one frame so the brush stays inside. */
+  "stain-can-brush": (s) => {
+    const [X, Y, Z] = s.size;
+    const r = Math.min(X, Z) * 0.46;
+    const y0 = -Y / 2;
+    const top = y0 + Y * 0.55;
+    const n = seg(s, 16, 10);
+    const shell = lathe([[0, y0], [r, y0], [r, top], [r * 0.88, top], [r * 0.88, y0 + 0.02]], n);
+    const liquid = rod(v3(0, top - 0.015, 0), v3(0, top - 0.01, 0), r * 0.87, r * 0.87, n);
+    const handle = roundBox([X * 0.13, Y * 0.4, Z * 0.13], 0.007, 1).translate(0, Y * 0.28, 0);
+    const ferrule = block([X * 0.42, Y * 0.09, Z * 0.21]).translate(0, top + Y * 0.05, 0);
+    return [part(s.color, shell, ferrule), barePart("#4a2e18", liquid), part("#b88b58", handle)];
+  },
   /**
    * A soft canvas tote hanging full: its broad sides face across the box's thinner side, a little fuller low down
    * and pinched in at the open mouth, the inside of the mouth in shadow (colors[0], default a darker canvas). The
@@ -580,7 +612,7 @@ export const EARLY: Record<string, Shape> = {
     }
     const shine = [0.75, 2.35].map((a) => ribbon([v3(Math.cos(a) * R * 1.01, -h + Y * 0.14, Math.sin(a) * R * 1.01), v3(Math.cos(a) * R * 1.01, h - Y * 0.46, Math.sin(a) * R * 1.01)],
       R * 0.2, 0.002, 2, v3(-Math.sin(a), 0, Math.cos(a))));
-    return [part(s.color, outside, lip), part(tone(s.color, 0.8), inside), part(extra(s, 0, "#a9bfc6"), ...streaks), part(extra(s, 1, "#f6fafb"), ...shine)];
+    return [part(s.color, outside, lip), barePart(tone(s.color, 0.92), inside), barePart(extra(s, 0, "#a9bfc6"), ...streaks), barePart(extra(s, 1, "#f6fafb"), ...shine)];
   },
 
   /**
@@ -787,7 +819,7 @@ export const EARLY: Record<string, Shape> = {
   pancakes: (s) => {
     const [X, Y, Z] = s.size;
     const R = Math.min(X, Z) / 2 * 0.9;
-    const t = 0.015;
+    const t = 0.035;
     const n = Math.max(1, Math.floor(Y / t));
     const sides = seg(s, 14, 8);
     const a: THREE.BufferGeometry[] = [];
@@ -798,7 +830,7 @@ export const EARLY: Record<string, Shape> = {
       g.translate((s.rand() - 0.5) * (R * 0.1), -Y / 2 + i * (Y / n), (s.rand() - 0.5) * (R * 0.1));
       (i % 2 ? a : b2).push(g);
     }
-    return [part(s.color, ...a), part(tone(s.color, 0.85), ...b2)];
+    return [...(a.length ? [barePart(s.color, ...a)] : []), ...(b2.length ? [barePart(tone(s.color, 0.93), ...b2)] : [])];
   },
 
   /** A low soft heap (sawdust, a clod, spoil, crumbs): a mound with a wandering edge, on the box's floor. */
@@ -1088,18 +1120,126 @@ export const EARLY: Record<string, Shape> = {
     const inside = lathe([[R * 0.8, h], [R * 0.95, -h + Y * 0.72], [R * 0.6, -h + Y * 0.55], [0, -h + Y * 0.5]], n);
     const wineTop = -h + Y * 0.72;
     const wine = lathe([[R * 0.62, -h + Y * 0.58], [R * 0.9, wineTop], [0, wineTop]], n);
-    const tip = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateZ(-38 * (Math.PI / 180));
+    const tip = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateZ(-62 * (Math.PI / 180));
     return [part(s.color, tip(outside)), part(tone(s.color, 0.85), tip(inside)), part(extra(s, 0, "#6a1028"), tip(wine))];
   },
 
-  /** A closed pizza box (thin along y): the base tray, the lid over it a touch bigger, the lid's front tab line. */
+  /**
+   * An open pizza box, held tipped a little towards +x so the pizza shows: the shallow tray (`color`, cardboard) at
+   * the bottom of the box, square in z, its -x edge at the box's -x side plus the lid's lean; the lid hinged up off
+   * that edge, standing a touch past upright, its inside grease-spotted. In the tray the pizza (crust colors[0], cheese
+   * colors[1], tomato colors[2], pepperoni colors[3]) cut in eight, two slices gone, the tray showing where they were,
+   * a grease ring there too. Plain cardboard: no lettering.
+   */
   "pizza-box": (s) => {
     const [X, Y, Z] = s.size;
-    const base = block([X - 0.008, Y * 0.7, Z - 0.008]).translate(0, -Y * 0.15, 0);
-    const lid = roundBox([X, Y * 0.32, Z], 0.004, 1).translate(0, Y / 2 - Y * 0.16, 0);
-    const tab = block([X * 0.4, Y * 0.45, 0.004]).translate(0, Y / 2 - Y * 0.3, Z / 2 + 0.001);
-    const vents = [-1, 1].map((k) => block([0.03, Y * 0.3, 0.004]).translate(k * X * 0.32, 0, Z / 2 + 0.001));
-    return [part(s.color, base, lid), part(tone(s.color, 0.72), tab, ...vents)];
+    const W = Z;
+    const lean = 12 * (Math.PI / 180);
+    const tip = -10 * (Math.PI / 180);
+    const tH = 0.04;
+    const t = 0.004;
+    // The tray, open-topped, its -x edge (the hinge) at x0, its floor at y0.
+    const x0 = X / 2 - W;
+    const y0 = -Y / 2 + 0.03;
+    const cx = x0 + W / 2;
+    const card = s.color;
+    const inner = tone(card, 1.08);
+    const grease = tone(card, 0.72);
+    const tray = [
+      block([W, t, W]).translate(cx, y0 + t / 2, 0),
+      block([t, tH, W]).translate(x0 + t / 2, y0 + tH / 2, 0),
+      block([t, tH, W]).translate(x0 + W - t / 2, y0 + tH / 2, 0),
+      block([W, tH, t]).translate(cx, y0 + tH / 2, -W / 2 + t / 2),
+      block([W, tH, t]).translate(cx, y0 + tH / 2, W / 2 - t / 2),
+    ];
+    // The lid: from the hinge up, leaning back (towards -x) by `lean` past upright, its inside towards +x.
+    const L = W;
+    const lid = block([t, L, W]).translate(0, L / 2, 0).rotateZ(lean).translate(x0, y0 + tH, 0);
+    // Grease on the lid's inside: a few soft blots, flat on it just proud of the card.
+    const spots: THREE.BufferGeometry[] = [];
+    for (const [u, v, r] of [[0.3, -0.18, 0.035], [0.55, 0.12, 0.05], [0.72, -0.05, 0.028], [0.2, 0.25, 0.03], [0.45, 0.3, 0.022]] as Vec3[]) {
+      const g = ring(0, r, seg(s, 10, 6)).scale(1, 1, 0.75 + 0.3 * Math.abs(v));
+      g.rotateZ(-Math.PI / 2).translate(t / 2 + 0.0015, u * L, v * W).rotateZ(lean).translate(x0, y0 + tH, 0);
+      spots.push(g);
+    }
+    // The pizza: eight slices, two gone (between angles a0 and a0 + 270 degrees it is there).
+    const R = W / 2 - 0.02;
+    const pc = v3(cx, y0 + t, 0);
+    const a0 = Math.PI * 0.25;
+    const arc = Math.PI * 1.5;
+    const n = seg(s, 18, 9);
+    const base = new THREE.CylinderGeometry(R - 0.01, R - 0.01, 0.008, n, 1, false, a0, arc).translate(pc.x, pc.y + 0.004, pc.z);
+    const cheese = new THREE.CylinderGeometry(R - 0.022, R - 0.022, 0.004, n, 1, false, a0, arc).translate(pc.x, pc.y + 0.01, pc.z);
+    const crust = new THREE.TorusGeometry(R - 0.012, 0.011, 6, n, arc).rotateX(-Math.PI / 2).rotateY(a0 - Math.PI / 2).translate(pc.x, pc.y + 0.01, pc.z);
+    // The cuts, and the bare cut faces where the slices were taken.
+    const cuts: THREE.BufferGeometry[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const a = a0 + (k * Math.PI) / 4;
+      const end = k === 0 || k === 6;
+      // (three's cylinder angle runs from +z towards +x.)
+      const d = v3(Math.sin(a), 0, Math.cos(a));
+      cuts.push(block([end ? 0.004 : 0.003, end ? 0.012 : 0.003, R - 0.02]).rotateY(a).translate(pc.x + d.x * (R - 0.02) / 2, pc.y + (end ? 0.007 : 0.0125), pc.z + d.z * (R - 0.02) / 2));
+    }
+    // Pepperoni, a few to a slice.
+    const pep: THREE.BufferGeometry[] = [];
+    for (let k = 0; k < 6; k++) {
+      for (const [f, da] of [[0.62, 0.35], [0.35, 0.6]] as [number, number][]) {
+        const a = a0 + (k + da) * (Math.PI / 4);
+        pep.push(new THREE.CylinderGeometry(0.019, 0.019, 0.003, seg(s, 10, 6)).translate(pc.x + Math.sin(a) * R * f, pc.y + 0.0135, pc.z + Math.cos(a) * R * f));
+      }
+    }
+    // Where the two slices were: a grease ring on the tray floor.
+    const gone = a0 - Math.PI / 4;
+    const blot = ring(0, 0.05, seg(s, 12, 6)).scale(1.2, 1, 0.9).translate(pc.x + Math.sin(gone) * R * 0.5, pc.y + 0.0012, pc.z + Math.cos(gone) * R * 0.5);
+    const parts = [
+      part(card, ...tray, lid),
+      barePart(inner, block([W - 0.012, 0.001, W - 0.012]).translate(cx, y0 + t + 0.0006, 0)),
+      barePart(grease, ...spots, blot),
+      part(extra(s, 0, "#c9873a"), base, crust),
+      part(extra(s, 1, "#f2cf6a"), cheese),
+      part(extra(s, 2, "#c0452e"), ...cuts),
+      part(extra(s, 3, "#a3302a"), ...pep),
+    ];
+    // Tipped towards +x about the tray's middle.
+    for (const p of parts) p.geometry.translate(-cx, -y0, 0).rotateZ(tip).translate(cx, y0, 0);
+    return parts;
+  },
+
+  /**
+   * One slice of pizza held up by its crust, on its way to a mouth: the crust across the low -x end (colors[0]), the
+   * slice rising to its point at the top of the +x end and drooping a little on the way, cheese on top (colors[1]), a
+   * pepperoni or two (colors[2]). The box is the slice's run (x), its rise (y) and its width at the crust (z).
+   */
+  "pizza-slice": (s) => {
+    const [X, Y, Z] = s.size;
+    const n = 6;
+    const droop = 0.02;
+    const rise = Math.max(0, Y - 0.032);
+    const yAt = (f: number): number => -Y / 2 + 0.016 + (rise + droop) * f - droop * f * f;
+    const slope = (f: number): number => Math.atan2(rise + droop - 2 * droop * f, X - 0.014);
+    const rings: V3[][] = [];
+    const top: V3[][] = [];
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const x = -X / 2 + 0.012 + (X - 0.014) * f;
+      const a = Math.max(0.003, (Z / 2) * (1 - f));
+      const y = yAt(f);
+      const k = 10;
+      rings.push(Array.from({ length: k }, (_, j) => {
+        const th = (-j / k) * Math.PI * 2;
+        return v3(x, y + 0.005 * Math.sin(th), a * Math.cos(th));
+      }));
+      top.push(Array.from({ length: k }, (_, j) => {
+        const th = (-j / k) * Math.PI * 2;
+        return v3(x, y + 0.0055 + 0.0012 * Math.sin(th), a * 0.86 * Math.cos(th));
+      }));
+    }
+    const dough = loft(rings, { start: true, end: true });
+    const cheese = loft(top.slice(0, n), { start: true, end: true });
+    const crust = rod(v3(-X / 2 + 0.012, yAt(0), -Z / 2), v3(-X / 2 + 0.012, yAt(0), Z / 2), 0.012, 0.012, seg(s, 8, 5));
+    const pep = [[0.25, 0.25], [0.55, -0.15]].map(([f, w]) =>
+      new THREE.CylinderGeometry(0.017, 0.017, 0.003, seg(s, 10, 6)).translate(0, 0.009, 0).rotateZ(slope(f)).translate(-X / 2 + 0.012 + (X - 0.014) * f, yAt(f), w * Z * (1 - f)));
+    return [part(extra(s, 0, "#c9873a"), dough, crust), part(extra(s, 1, "#f2cf6a"), cheese), part(extra(s, 2, "#a3302a"), ...pep)];
   },
 
   /**

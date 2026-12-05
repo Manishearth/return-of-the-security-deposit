@@ -85,6 +85,11 @@ export interface Pose {
    * to the body and the elbow must go out to the side (spraying, holding something to the chest).
    */
   pole?: [Vec3 | null, Vec3 | null];
+  /**
+   * The way each hand's palm faces, in the figure's frame (its left +x, up +y, front +z), left then right: (0, 1, 0)
+   * held out palm up to take something, (0, -1, 0) palm down over it. Default: the back of the hand outward.
+   */
+  palm?: [Vec3 | null, Vec3 | null];
   /** Filled in from the scene data, never set in the tables. */
   hands?: HandData;
 }

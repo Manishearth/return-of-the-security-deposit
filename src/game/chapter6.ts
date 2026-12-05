@@ -1,6 +1,7 @@
 import type { BodyPart, Figure, Moment, Prop, Room, Vec3 } from "./types";
 import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, strung, vantages } from "./house";
 import { LETTER, openPaddedDoor } from "./present";
+import { fenceDown } from "./chapter5";
 import { box, floorArea, seenIn, walkIn } from "./reach";
 
 // Chapter 6 (moment 13, move-out, the front lawn, the drive and the street)
@@ -200,17 +201,21 @@ const estateLoad = (): Prop[] => {
   const L2 = ESTATE.L / 2;
   // West faces (towards the open rear door and the side window on the left) carry the stickers.
   const bag = P(-L2 + 0.32, 0.72, -0.5);
-  const knit = P(estate.seat.rear + 0.15, estate.seat.top + 0.18, -0.3);
-  const helmet = P(estate.seat.rear - 0.15, estate.seat.top + 0.09, -0.5);
+  // The knitting bag slumped on the bench, balls of wool and the new pink knitting on its needles out of the top.
+  const knit = P(estate.seat.rear + 0.1, estate.seat.top + 0.23, -0.3);
+  // The climbing helmet dropped on the bench behind it, rocked back on its rim against the seat back.
+  const helmet = P(estate.seat.rear - 0.13, estate.seat.top + 0.1325, -0.52);
   return [
     at("roller-bag", bag, [0.22, 0.6, 0.36], "#4a3a2e", { shape: "suitcase" }),
     at("roller-bag-handle", [bag[0], bag[1] + 0.42, bag[2]], [0.03, 0.24, 0.2], INK, { shape: "trolley-handle" }),
-    sticker("roller-bag-sticker", [bag[0] - 0.114, bag[1] + 0.12, bag[2]], "aeroplane", "x", 0.14),
-    at("knitting-bag", knit, [0.24, 0.36, 0.22], "#c9b08a", { shape: "round" }),
-    sticker("knitting-bag-sticker", [knit[0] - 0.124, knit[1], knit[2]], "yarn", "x", 0.12),
-    ...strung(chain("knitting-bag-needles", [knit[0], knit[1] + 0.18, knit[2] - 0.05], [knit[0] + 0.05, knit[1] + 0.32, knit[2] + 0.02], 4, 0.012, [STEEL]), { profile: "round" }),
-    at("climbing-helmet", helmet, [0.22, 0.18, 0.24], "#e8e1d0", { shape: "dome" }),
-    sticker("climbing-helmet-sticker", [helmet[0] - 0.114, helmet[1], helmet[2]], "flame", "x", 0.1),
+    // High on the side, between two of the shell's ribs.
+    sticker("roller-bag-sticker", [bag[0] - 0.111, bag[1] + 0.17, bag[2] + 0.045], "aeroplane", "x"),
+    at("knitting-bag", knit, [0.17, 0.42, 0.32], "#c9b08a", { shape: "knitting-bag" }),
+    // Low on its side towards the door, off to one end (the bag's side is 7.65 cm out from its middle there).
+    sticker("knitting-bag-sticker", [knit[0] - 0.0775, knit[1] - 0.1, knit[2] - 0.06], "yarn", "x"),
+    at("climbing-helmet", helmet, [0.22, 0.225, 0.28], "#3b4148", { shape: "climbing-helmet" }),
+    // On the side of the shell above the rim, leaning back with it (the shell's slope there is 14 degrees).
+    sticker("climbing-helmet-sticker", [helmet[0] - 0.1035, helmet[1] + 0.0252, helmet[2] + 0.0128], "flame", "x", 0.055, 14),
   ];
 };
 
@@ -243,15 +248,15 @@ const hatchLoad = (): Prop[] => {
   const L2 = HATCH.L / 2;
   const box = (i: number, p: Vec3, s: number): Prop[] => [
     at(`hatch-box-${i}`, p, [s, s * 0.85, s], CARDBOARD, { shape: "packing-box" }),
-    // Heading east, the kerb side is north: the sticker on the north face.
-    sticker(`hatch-box-sticker-${i}`, [p[0], p[1], p[2] - s / 2 - 0.004], "leaf", "z", 0.1),
+    // Heading east, the kerb side is north: the sticker on the north face, up towards one top corner.
+    sticker(`hatch-box-sticker-${i}`, [p[0] + (i % 2 ? 0.24 : -0.24) * s, p[1] + 0.2 * s, p[2] - s / 2 - 0.001], "leaf", "z"),
   ];
   return [
     ...box(0, P(hatch.seat.rear, hatch.seat.top + 0.18, -0.38), 0.42),
     ...box(1, P(hatch.seat.rear + 0.05, hatch.seat.top + 0.15, 0.36), 0.36),
     ...box(2, P(-L2 + 0.4, 0.42 + 0.2, -0.4), 0.46),
     ...box(3, P(-L2 + 0.42, 0.42 + 0.56, -0.38), 0.34),
-    at("binder", P(L2 - 1.07, 1.02, -0.38), [0.32, 0.04, 0.25], CREAM, { mark: "star", oneSide: true }),
+    at("binder", P(L2 - 1.07, 1.02, -0.38), [0.32, 0.04, 0.25], CREAM, { mark: "star", oneSide: true, shape: "ring-binder" }),
   ];
 };
 
@@ -266,9 +271,9 @@ const smallLoad = (): Prop[] => {
   const jar = P(small.seat.rear, small.seat.top + 0.12, -0.38);
   return [
     at("new-jar", jar, [0.16, 0.22, 0.16], GLASS, { shape: "glass-jar" }),
-    at("new-jar-lid", [jar[0], jar[1] + 0.13, jar[2]], [0.18, 0.04, 0.18], STEEL, { mark: "mushroom", oneSide: true }),
+    at("new-jar-lid", [jar[0], jar[1] + 0.125, jar[2]], [0.14, 0.03, 0.14], STEEL, { mark: "mushroom", oneSide: true, markAt: { at: [0.012, -0.01] }, shape: "disc" }),
     ...strung(chain("seat-belt", P(small.seat.rear - 0.25, 1.05, -0.72), P(small.seat.rear + 0.05, 0.6, -0.1), 8, 0.035, [INK]), { profile: "flat", width: 0.045, thick: 0.008 }),
-    at("seat-skull", P(small.seat.rear, 0.555, 0.38), [0.13, 0.004, 0.13], CREAM, { mark: "skull", oneSide: true }),
+    sticker("seat-skull", P(small.seat.rear, 0.551, 0.38), "skull", "y"),
   ];
 };
 
@@ -399,13 +404,16 @@ const truckLoad = (): Prop[] => {
     // Two ropes over it, tied to the sides.
     part("rope-a", -1.85, -1.8, y + 0.14, y + 0.18, -1.0, 1.0, "#d8c8a0", { shape: "cylinder" }),
     part("rope-b", -0.55, -0.5, y + 0.16, y + 0.2, -1.0, 1.0, "#d8c8a0", { shape: "cylinder" }),
-    // The toolbox, acorn on its lid.
+    // The toolbox, acorn on its lid by a corner (the lid's box takes in its carry handle, 5 cm over the lid).
     part("toolbox", -0.15, 0.4, y, y + 0.22, -0.55, -0.25, "#4f5a55", { shape: "round" }),
-    part("toolbox-lid", -0.15, 0.4, y + 0.22, y + 0.24, -0.55, -0.25, "#4f5a55", { mark: "acorn", oneSide: true, shape: "slab" }),
+    part("toolbox-lid", -0.15, 0.4, y + 0.22, y + 0.29, -0.55, -0.25, "#4f5a55", { mark: "acorn", oneSide: true, markAt: { lift: -0.05 }, shape: "toolbox-lid" }),
     // The sleeping bag, rolled.
     part("sleeping-bag", -0.15, 0.4, y, y + 0.26, 0.2, 0.55, PIP_GREY, { shape: "capsule" }),
-    // The bike helmet, rainbow on top.
-    at("bike-helmet", P(-0.05, y + 0.33, 0.38), [0.26, 0.14, 0.22], "#f3eab6", { mark: "rainbow", oneSide: true, turn: TRUCK.heading - 90, shape: "round" }),
+    // The bike helmet on the sleeping bag, rainbow on its side towards the lawn (local +z is north): on the shell's
+    // slope 18 degrees up from its widest, where bike-helmet draws it 1 cm in from the box and leaning back 20 degrees.
+    at("bike-helmet", P(-0.05, y + 0.325, 0.38), [0.28, 0.15, 0.22], "#f3eab6", {
+      mark: "rainbow", oneSide: true, markAt: { face: "+z", at: [0.03, 0.006], lift: -0.0102, tilt: 20 }, turn: TRUCK.heading - 90, shape: "bike-helmet",
+    }),
   ];
   // A bicycle laid flat on the arch: two wheels, a frame, handlebars.
   const by = y + 0.2;
@@ -462,7 +470,8 @@ const camper = (): Prop[] => {
     at("game-screen", screen, [0.03, 0.34, 0.74], "#a8845a", { shape: "slab" }),
     at("game-screen-wing-a", P(-2.32, 1.5, 0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 + 30, shape: "slab" }),
     at("game-screen-wing-b", P(-2.32, 1.5, -0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 - 30, shape: "slab" }),
-    sticker("game-screen-sticker", [screen[0] + 0.018, screen[1], screen[2]], "die", "x", 0.14),
+    // Up in the corner of the screen's back towards the pavement (north, -z).
+    sticker("game-screen-sticker", [screen[0] + 0.016, screen[1] + 0.08, screen[2] - 0.22], "die", "x"),
   );
   // The potter's wheel, on the floor inside the sliding door.
   const wheel = P(-0.25, 0.5 + 0.22, 0.25);
@@ -471,7 +480,7 @@ const camper = (): Prop[] => {
     at("potters-wheel-head", [wheel[0], wheel[1] + 0.25, wheel[2]], [0.36, 0.04, 0.36], "#a8a8a8", { shape: "disc" }),
     at("potters-wheel-tray", [wheel[0], wheel[1] + 0.22, wheel[2]], [0.56, 0.04, 0.56], "#6a6a6a", { shape: "disc" }),
     // Kerb side is north.
-    sticker("potters-wheel-sticker", [wheel[0], wheel[1], wheel[2] - 0.254], "chilli", "z", 0.13),
+    sticker("potters-wheel-sticker", [wheel[0] + 0.12, wheel[1] + 0.08, wheel[2] - 0.251], "chilli", "z"),
   );
   return out;
 };
@@ -480,7 +489,7 @@ const camper = (): Prop[] => {
 
 const DEV13: Vec3 = [1.0, 0, 13.2];
 const MARGO13: Vec3 = [0.12, 0, 13.2];
-const TAMSIN13: Vec3 = [1.28, 0, 12.98];
+const TAMSIN13: Vec3 = [1.22, 0, 13.0];
 const WEN13: Vec3 = [-0.05, 0, 13.85];
 const WEN13_FACING = 15;
 const BART13: Vec3 = [6.2, 0, 12.4];
@@ -492,16 +501,20 @@ const PIP13: Vec3 = [11.0, 0, 8.6];
 /** How far back up the side of the house the memory of 13 reaches: a little behind the boy in the hood, in the drive. */
 const SIDE = PIP13[2] - 1.6;
 
-/** The key Dev presses into Margo's hand, on a fob with a mushroom sticker. */
-const KEY: Vec3 = [0.6, 1.02, 13.12];
+/**
+ * The key Dev sets into Margo's hand: lying in her upturned palm, its bow towards him, his thumb and fingers still on
+ * it from above; a ring through the bow and a leather tag hanging from it, the mushroom sticker on the tag.
+ */
+const KEY: Vec3 = [0.55, 0.985, 13.12];
 
 const lawn = (): Prop[] => [
-  // Dev's arm out to Margo's palm; the key between them, its fob hanging.
-  ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.02, KEY[2]], MUSTARD, 6, handOf("mustard", "right")),
-  ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.06, KEY[1] - 0.05, KEY[2]], "#9ed0d4", 6, handOf("teal", "left")),
-  b("margo13-palm", [KEY[0] - 0.12, KEY[1] - 0.075, KEY[2] - 0.05], [KEY[0] + 0.02, KEY[1] - 0.055, KEY[2] + 0.05], SKIN, { body: true }),
-  b("door-key", [KEY[0] - 0.05, KEY[1] - 0.04, KEY[2] - 0.012], [KEY[0] + 0.03, KEY[1] - 0.02, KEY[2] + 0.012], BRASS, { shape: "brass-key" }),
-  sticker("key-fob", [KEY[0] - 0.01, KEY[1] - 0.1, KEY[2]], "mushroom", "z", 0.08),
+  // Dev's hand palm down over the key's bow, Margo's palm up under the key (the poses turn the hands).
+  ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.022, KEY[2]], MUSTARD, 6, handOf("mustard", "right")),
+  ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.02, KEY[1] - 0.028, KEY[2]], "#9ed0d4", 6, handOf("teal", "left")),
+  b("margo13-palm", [KEY[0] - 0.09, KEY[1] - 0.055, KEY[2] - 0.05], [KEY[0] + 0.01, KEY[1] - 0.035, KEY[2] + 0.05], SKIN, { body: true }),
+  b("door-key", [KEY[0] - 0.04, KEY[1] - 0.007, KEY[2] - 0.012], [KEY[0] + 0.04, KEY[1] + 0.007, KEY[2] + 0.012], BRASS, { shape: "brass-key" }),
+  at("key-ring", [KEY[0] + 0.048, KEY[1] - 0.017, KEY[2]], [0.026, 0.026, 0.004], STEEL, { shape: "band" }),
+  at("key-fob", [KEY[0] + 0.055, KEY[1] - 0.065, KEY[2]], [0.055, 0.07, 0.006], "#7a4a2a", { mark: "mushroom", markAt: { size: 0.05 }, shape: "slab" }),
   // Margo's other hand holds Wen's, whose cardigan sleeve is teal.
   ...arm("margo13-hold", near(MARGO13, 90, [0.02, 1.15, 0.2]), [0.05, 0.86, 13.55], "#9ed0d4", 4, handOf("teal", "right")),
   ...limb(chain("wen13-arm", near(WEN13, WEN13_FACING, [0.02, 1.0, 0.2]), [0.02, 0.86, 13.6], 4, 0.08, [TEAL]), handOf("green", "right")),
@@ -617,7 +630,8 @@ const julesPush = (): Prop[] => {
 /** The garden behind the house, as it is after the big night (seen only by walking up the drive). */
 const gardenAfter = (): Prop[] => [
   ...pergola(true),
-  b("fence-down", [7.7, 0, -9], [9.5, 0.06, -7], "#7a6248", { enlarge: "built", shape: "fence-panel" }),
+  // The side fence as the truck left it in 11 (the posts leaning, the panel pressed flat, the ruts in the lawn).
+  ...fenceDown({}, "fence-down", false),
 ];
 
 /** The street in front of the house, walkable in this moment so the vehicles at the kerb can be walked round. */
@@ -771,7 +785,7 @@ const desk = (): Prop[] => {
     b("hold-tray-lip-s", [-1.72, top, tz + 0.15], [-1.4, top + 0.05, tz + 0.17], "#6a6a6a", { shape: "slab" }),
     b("hold-tray-label", [-1.4, top, tz - 0.12], [-1.39, top + 0.055, tz + 0.12], CREAM, { text: "HOLD", shape: "slab" }),
     at("hold-notice", [-1.56, top + 0.018, tz], [0.28, 0.003, 0.25], PAPER, {
-      text: "NOTICE TO QUIT\nM. OKAFOR\nREASON FOR LEAVING: TUESDAYS\n22 MAY 2024\n______________", oneSide: true, turn: READ, shape: "slab",
+      text: "NOTICE TO QUIT\nM. OKAFOR\nREASON FOR LEAVING: HIS TUESDAYS\n22 MAY 2024\n______________", oneSide: true, turn: READ, shape: "slab",
     }),
   );
   return out;

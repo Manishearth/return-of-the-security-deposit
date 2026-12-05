@@ -142,7 +142,7 @@ In lease order. The lease shows legal initials, not the names people use.
 | I. Beltrán | 7th | Nacho | he | Navy | Lanky, shaggy hair | Denim vest, headphones on neck | Lightning bolt |
 | T. Marchetti | 8th | Fitz | he | Olive | Slight, hair past the shoulders | Floor-length dressing gown as a cloak | Twenty-sided die |
 | S. Quinn | 9th | Saoirse | she | Red | Waist-length braid | Scrubs, or climbing gear | Flame |
-| J. Brandt | 10th | Hanne | she | Sky blue | Upright, low blonde bun | Airline uniform, cap with a winged badge | Aeroplane |
+| J. Brandt | 10th | Hanne | she | Sky blue | Upright, low blonde bun | Airline uniform, cap with silver wings | Aeroplane |
 | M. Zhao | 11th | Wen | she | Green | Shortest adult; bob | Huge jumper, usually a plant | Leaf |
 | J. Abernathy | 12th | Jules | they | Yellow | Slight, curly hair | Raincoat, bike helmet, tote bag with a sketchbook in it | Rainbow |
 
@@ -165,12 +165,12 @@ line takes different objects in different moments.
 | Lease line | Route | Steps |
 |---|---|---|
 | J. Abernathy | The banner names the newcomer; chapter 1's date on the checklist is the last move-in date on the lease | 2 |
-| S. Quinn | Hospital badge on her lanyard (9) | 1 |
+| S. Quinn | Hospital staff ID on her lanyard (9): photo, ST BRIDE'S HOSPITAL, S. QUINN RN; no sticker on it | 1 |
 | M. Okafor | Bin rota: OKAFOR, gold star (3). Gold star on the binder she holds (1) | 2 |
-| D. Raghunathan | Bin rota: RAGHUNATHAN, mushroom (3). Roster: BROTHER CRUMB, mushroom; that sheet is at his seat (G1) | 3 |
+| D. Raghunathan | Bin rota: RAGHUNATHAN, mushroom (3). Roster (the DM's party notes): BROTHER CRUMB, mushroom; that sheet is at his seat (G1) | 3 |
 | T. Vale | Bin rota: VALE, skull. Roster and seat, as above | 3 |
 | M. Zhao | Bin rota: ZHAO, leaf. Roster and seat, as above. Post at the sunroom door confirms (8) | 3 |
-| J. Brandt | Envelope in the tallest post pile bears a winged badge (1); the same badge is on her cap (G2) | 2 |
+| J. Brandt | The envelope on the tallest post pile is from an airline's crew rostering (1); she is the one in airline uniform (G2) | 2 |
 | I. Beltrán | Post inside the basement door: I. BELTRÁN (9); he is the one whose kit is down there. The poster gives the first name | 2 |
 | K. Adeyemi, R. Adeyemi | One post pile, two parcels (8): K. ADEYEMI's has a potter's-wheel logo, R. ADEYEMI's a ball-of-wool logo. One of that room's two occupants has clay to the elbows (G1); the other knits | 2 |
 | B. Lindqvist | The arch is carved M & B; its builder kneels in front of it (10); only one B on the lease. The truck confirms (11, 13) | 2 |
@@ -269,7 +269,10 @@ Facts:
 - On the wall, a framed wedding photograph: the tallest figure in a
   headwrap and the widest figure with a beard.
 - Post in piles at the foot of the stairs. The tallest pile is addressed
-  J. BRANDT; its top envelope bears a winged badge.
+  J. BRANDT; its top envelope is a large letter from an airline, the
+  sender printed above the address: NORDWIND AIRWAYS, CREW ROSTERING (no
+  emblem, no sticker). The two smaller piles
+  are topped with junk mail, one to THE OCCUPIER, one TO THE HOUSEHOLDER.
 Trap: blaming the wardrobe's owner, or whatever is inside it.
 
 **2. Door frame sawn, pantry room.** Cause: Bart.
@@ -287,18 +290,24 @@ Facts:
 **G1. Ceiling light pulled down.** Cause: Fitz.
 Facts:
 - Present: Fitz, Remi, Kemi, Tamsin, Dev, Jules, Wen.
-- Fitz stands on his chair behind a cardboard game screen, the hem of his
-  gown wrapped round the pendant lamp, which is leaving the ceiling. Die
-  sticker on the outside of the screen.
+- Fitz is up off his chair behind a three-sided cardboard game screen, both
+  arms flung up, head turned up. The pendant lamp's flex is wound round his
+  raised left wrist: the shade hangs off plumb, pulled towards him, the
+  cord taut on the diagonal to a ceiling rose torn half out of a ragged
+  hole (lath showing, two wires). Plaster falls in mid-air and lies on the
+  table and the sheets. Die sticker on the outside of the screen.
 - Six players sit round the table. In front of each, a character sheet
-  with one name in large letters, readable from behind that chair.
+  lies flat, a little askew: a header band with one name in large letters,
+  facing that player (readable from behind that chair), and blank form
+  boxes and lines below; dice and pencils on some. No stickers on them.
   Clockwise from Fitz: Remi, SIR PURL. Kemi, BRICK. Tamsin, GRAVEDIGGER
   NAN. Dev, BROTHER CRUMB. Jules, POCKET. Wen, MOSS.
 - Kemi's forearms are grey with dried clay to the elbows.
-- Through the kitchen door, on the fridge: the party roster. Each line is
-  a character name and a sticker, no other words. SIR PURL, yarn. BRICK,
-  chilli. GRAVEDIGGER NAN, skull. BROTHER CRUMB, mushroom. POCKET,
-  rainbow. MOSS, leaf. Last line: DM, die.
+- Lying flat on the table behind the game screen, facing the DM's side
+  (readable only from that side): the DM's party notes, a pad headed
+  THE PARTY. Each line is a character name and a sticker, no other words.
+  SIR PURL, yarn. BRICK, chilli. GRAVEDIGGER NAN, skull. BROTHER CRUMB,
+  mushroom. POCKET, rainbow. MOSS, leaf. Last line: DM, die.
 - Remi's knitting is a forearm long.
 - From behind the game screen only: on the back of Fitz's olive gown,
   between the shoulders, a clay handprint.
@@ -309,8 +318,12 @@ Facts:
 - Present: the same seven, Hanne, Veto.
 - The lamp is on the table. Veto is on the table with one paw on a
   toppling candle; the map under it is alight.
-- Hanne in the hall doorway in uniform and cap, pulling a roller bag. A
-  winged badge on the cap. An aeroplane sticker on the bag.
+- As in G1, still on the table: the game screen with the party notes
+  behind it, the character sheets, and plaster. A wire hangs from the
+  ragged hole where the rose was.
+- Hanne in the hall doorway in airline uniform and cap, pulling a roller
+  bag. Silver wings on the cap (a uniform badge, not a sticker, and not
+  gold). An aeroplane sticker on the bag.
 - Kemi is half out of her chair towards Hanne, arms open. Remi is turned
   towards Fitz, holding the knitting up against Fitz's shoulders as if
   measuring.
@@ -398,9 +411,11 @@ Facts:
 - Present: Margo, Wen, Bart, Dev, Jules, Remi, Tamsin, Saoirse, Nacho.
 - Margo drags a mattress out of the big bedroom, her back to Bart; the
   marks follow it. Her phone is in her cardigan pocket. Post at that
-  bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST.
+  bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST (under them, a
+  mailshot TO THE HOUSEHOLDER).
 - Wen, at the sunroom door, holds out a handmade shelf, empty, towards
-  Bart. Acorn sticker on its front edge. Post at her feet: M. ZHAO.
+  Bart. Acorn sticker on its front edge. Post at her feet: M. ZHAO, a
+  parcel (under it, a mailshot to THE OCCUPIER).
 - Dev, at his door, holds out a cardboard box towards Jules; a yellow
   raincoat sleeve hangs out of it. Jules's hand is on the box flap,
   pushing down a grey sock.
@@ -409,8 +424,11 @@ Facts:
   of a ring box shows in his bib pocket. Jules behind him.
 - Outside another door: a framed wedding photograph of the afro-puff
   figure and the round figure in a cap, and one pile of post. Two parcels:
-  K. ADEYEMI, with a potter's-wheel logo; R. ADEYEMI, with a ball-of-wool
-  logo.
+  K. ADEYEMI, from KILN & CLAY SUPPLY CO (printed, with a small
+  potter's-wheel logo); R. ADEYEMI, from THE WOOL BARN (printed, with a
+  small ball-of-wool logo). Neither logo is sticker art. Half under the parcels, an older, yellowed letter to R. OYELARAN,
+  the surname struck through and ADEYEMI typed under it (colour only:
+  see the note on post under Intended inferences).
 - Remi on the landing by that door, knitting; the olive knitting reaches
   the floor.
 - On the stairs below: Tamsin and Saoirse, both turned to Nacho, who
@@ -423,13 +441,14 @@ Facts:
 - The door hangs from one hinge, still swinging, a boot print in the
   middle of it. Saoirse, in scrubs and boots, is two strides inside,
   peeling a flame sticker off the kick drum, where it sat beside a
-  lightning sticker. On her lanyard: a hospital badge, S. QUINN RN, and a
-  flame sticker.
+  lightning sticker. On her lanyard: a hospital staff ID on a clip, a
+  photo, ST BRIDE'S HOSPITAL and S. QUINN RN (no sticker on it).
 - Tamsin in the doorway in trainers, holding out a bin bag towards Nacho;
   a denim vest hangs out of it.
 - Nacho sits behind the drum kit in a T-shirt, sticks raised, headphones
   on.
-- Post on the floor inside the door: I. BELTRÁN.
+- Post on the floor inside the door: I. BELTRÁN, a padded envelope; with
+  it a rolled magazine and a mailshot to THE OCCUPIER.
 - Gig poster on the door: IGNACIO BELTRÁN TRIO.
 - A tutor book on the music stand: BACKBEAT.
 - Behind the kit, something tall under a dust sheet.
@@ -447,8 +466,14 @@ Facts:
   holding the sketchbook open at the same drawing.
 - Margo faces him. Her left hand holds Wen's. Her right holds a slip:
   NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR
-  LEAVING, in handwriting: TUESDAYS.
-- A smoke trail from the roof ridge to the pergola, which is alight.
+  LEAVING, in handwriting: HIS TUESDAYS.
+- A smoke trail from the roof ridge to the pergola, which is alight: a
+  firework rocket's, gone up from a bottle on the ridge by Pip (a scorch
+  on the tiles round it) and come down in an arc into the pergola, where
+  its stick and spent case are lodged in the slats, sparks still falling.
+  The trail is thin and lit warm by the fire where it came down, wider,
+  paler and breaking up back towards the ridge. In 10a it is a minute
+  older and softer; in 11 only a broken haze high up.
 - On the roof: Pip, a lighter, a card reading LIGHT WHEN SHE SAYS YES.
 - The flash lights the shed window: two figures kissing, one with an afro
   puff, one with hair past the shoulders.
@@ -474,13 +499,24 @@ Trap: a door off its hinges is not how anything ended.
 **11. Side fence flattened.** Cause: Jules.
 Facts:
 - Present: all twelve tenants, Pip, a firefighter.
-- A truck, LINDQVIST JOINERY on the door, has come in backwards through
-  the fence and is now pulling forward over it. Jules at the wheel,
-  helmet on. A taut tow rope runs from the truck to the arch, which has
-  been dragged clear of the burning pergola. Bart holds the arch upright
-  at the other end.
-- A fire engine's nose in the drive.
-- Nacho hands the firefighter a card: BACKBEAT PROPERTIES LTD.
+- A fire engine has just pulled into the drive; the truck, LINDQVIST
+  JOINERY on the door, was parked in its way. Jules has jumped in to move
+  it and reversed it, wheels hard over, straight through the side fence:
+  its bed and tailgate in the garden, its cab and front wheels still on
+  the drive, the engine's nose where it stood, reversing lights on. Seen
+  along the drive, in a line: the engine, the gap, the truck, the fence.
+- The fence has just broken: the posts either side snapped and leaning
+  in, a rail still on each, one panel folded flat under the rear wheels,
+  the next shoved along and riding up the tailgate, boards in the bed,
+  splinters in the air. Ruts behind the wheels only, back down the drive.
+- Jules at the wheel in her bike helmet, the driver's door ajar, twisted
+  round to look back over her shoulder through the rear window, mouth
+  open, one hand flung up off the wheel.
+- Bart, on his own, drags the scorched arch clear of the burning pergola
+  by its post, leaning back under its weight, looking round at the crash.
+  The grass is scored from where it stood.
+- The firefighter waves the truck back with one arm; Nacho hands the
+  firefighter a card: BACKBEAT PROPERTIES LTD.
 - Saoirse, in a climbing harness, roped to the chimney, is bringing Pip
   down the roof. The firefighter's ladder has not reached them yet.
 Trap: the name on the truck is not the driver.
@@ -564,7 +600,7 @@ Facts:
   lessor's line on the lease.
 - The house agreements poster, rule 7 readable.
 - A desk tray labelled HOLD. In it, one sheet: NOTICE TO QUIT, M. OKAFOR,
-  REASON FOR LEAVING: TUESDAYS, dated week 6 and never countersigned.
+  REASON FOR LEAVING: HIS TUESDAYS, dated week 6 and never countersigned.
   He sat on it, betting the arch would save his house.
 
 ### Closing questions
@@ -601,8 +637,20 @@ Identity:
 - Post lying at a room's door is addressed to someone who lives in that
   room. A room with one person's kit set up in it, and one name on its
   post and its poster, is that one person's room.
-- A badge printed on an envelope and worn on a cap belongs to one person.
-- A parcel's logo says what is in it. Clay on the arms means the potter;
+  (Not a rule, a note on how post is drawn: a small untidy pile of real
+  size, plain envelopes underneath and the named piece on top, its name
+  typed on a pale label or on the envelope. Some piles also hold junk
+  mail addressed THE OCCUPIER or TO THE HOUSEHOLDER: it names nobody, is
+  never the top piece of a pile whose name is a clue, and puts no one in
+  a room. One letter in the Adeyemis' pile (8) is addressed R. OYELARAN,
+  the surname struck through and ADEYEMI typed under it: post
+  redirected after a marriage, the same person as the lease's R. Adeyemi.
+  It is colour only; no deduction needs it, and it is not a thirteenth
+  name.)
+- A letter from an airline's crew office is for the one person in that
+  airline's uniform. (Post and ID cards are printed by outside bodies:
+  they carry words, never a house sticker.)
+- A parcel's printed sender says what is in it. Clay on the arms means the potter;
   knitting in the hands means the knitter.
 - The person who made the arch is the B of its two initials, and is
   kneeling to the other.
@@ -702,7 +750,8 @@ Households and closing:
   player anything.
 - Schedule C is safe from blind guessing (about 97,000 submissions).
 - The lease rests on single facts in two places: S. Quinn on the name
-  badge alone (9), and J. Brandt on the envelope (1) and the cap (G2).
+  badge alone (9), and J. Brandt on the airline's envelope (1) and the
+  airline uniform (G2).
 - The relationship web is cramped at sidebar width in the mockup.
 - "Casual" as a fourth kind was suggested and left out for now; nothing
   in the plot needs it.

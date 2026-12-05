@@ -277,20 +277,23 @@ const m10a: Score = {
   ],
 };
 
-/** m11, the side fence: the fire ablaze, a truck's engine revving, wheels on wet grass, fence boards breaking, the tow rope snapping taut, the arch dragged. */
+/** m11, the side fence: the fire ablaze, a fire engine pulling in, a truck revved hard in reverse off the gravel and across wet grass, fence posts cracking and boards splintering, a panel scraping up the tailgate; under it all, the arch dragged over the lawn by hand. */
 const m11: Score = {
   id: "m11",
   freeze: 3.6,
   seed: 11,
   cues: [
     { at: 0.0, what: "the pergola ablaze", play: (m, t) => fire(m, t, 4.2, { size: 1, size2: 1, gain: 0.22, pan: -0.3 }) },
-    { at: 0.0, what: "a fire engine's diesel idling in the drive", play: (m, t) => engine(m, t, 4.2, { rpm: [[0, 650]], cyl: 6, size: 1.6, gain: 0.1, pan: 0.6, muffle: 900 }) },
-    { at: 0.0, what: "the truck's engine: idle, then revving to pull forward", play: (m, t) => engine(m, t, 4.2, { rpm: [[0, 800], [0.6, 850], [1.1, 2600], [1.6, 2300], [2.2, 2900], [2.7, 2500], [3.6, 2800]], cyl: 4, size: 1.2, gain: 0.12, pan: 0.15 }) },
-    { at: 0.9, what: "wheels spinning on wet grass", play: (m, t) => tyres(m, t, 3.3, { surface: "grass", speed: [[0, 0.3], [0.4, 0.9], [1.5, 0.7], [2.5, 0.9]], gain: 0.22, pan: 0.15 }) },
-    { at: 1.45, what: "fence boards break under the wheels", play: (m, t) => { splinter(m, t, { size: 1.4, gain: 0.4, pan: 0.2 }); creak(m, t + 0.05, 0.3, { f: 40, f2: 25, gain: 0.15, pan: 0.2 }); } },
-    { at: 1.85, what: "the tow rope snaps taut", play: (m, t) => twang(m, t, { f: 70, decay: 0.35, drop: 0.03, gain: 0.4, pan: -0.1 }) },
-    { at: 1.95, what: "the arch dragged across the grass", play: (m, t) => scrape(m, t, 1.8, { f: 380, f2: 260, q: 0.9, grit: 0.8, gain: 0.34, pan: -0.2 }) },
-    { at: 2.6, what: "another board goes", play: (m, t) => splinter(m, t, { size: 1.2, gain: 0.3, pan: 0.25 }) },
+    { at: 0.0, what: "the fire engine pulls in and settles to an idle", play: (m, t) => engine(m, t, 4.2, { rpm: [[0, 1500], [0.5, 1100], [1.0, 650]], cyl: 6, size: 1.6, gain: 0.13, pan: 0.6, muffle: 900 }) },
+    { at: 0.15, what: "its tyres on the gravel, stopping", play: (m, t) => tyres(m, t, 0.8, { surface: "gravel", speed: [[0, 0.6], [0.8, 0]], gain: 0.16, pan: 0.6 }) },
+    { at: 0.0, what: "the arch dragged across the lawn, in heaves", play: (m, t) => { scrape(m, t + 0.2, 0.9, { f: 380, f2: 300, q: 0.9, grit: 0.8, gain: 0.2, pan: -0.35 }); scrape(m, t + 1.6, 1.0, { f: 360, f2: 280, q: 0.9, grit: 0.8, gain: 0.2, pan: -0.35 }); } },
+    { at: 0.9, what: "the truck's engine: started, then revved hard in reverse", play: (m, t) => engine(m, t, 3.3, { rpm: [[0, 800], [0.3, 900], [0.7, 3200], [1.3, 2800], [1.9, 3400], [2.7, 3000]], cyl: 4, size: 1.2, gain: 0.14, pan: 0.15 }) },
+    { at: 1.4, what: "wheels spinning on the gravel", play: (m, t) => tyres(m, t, 0.8, { surface: "gravel", speed: [[0, 0.4], [0.3, 1], [0.8, 0.9]], gain: 0.22, pan: 0.2 }) },
+    { at: 2.15, what: "then tearing wet grass", play: (m, t) => tyres(m, t, 1.5, { surface: "grass", speed: [[0, 0.9], [1.5, 0.8]], gain: 0.22, pan: 0.1 }) },
+    { at: 2.45, what: "a fence post cracks", play: (m, t) => { snap(m, t, { f: 180, gain: 0.4, pan: 0.15 }); creak(m, t + 0.03, 0.25, { f: 40, f2: 25, gain: 0.15, pan: 0.15 }); } },
+    { at: 2.7, what: "boards splinter as the tail goes through", play: (m, t) => splinter(m, t, { size: 1.4, gain: 0.42, pan: 0.1 }) },
+    { at: 2.95, what: "another post", play: (m, t) => { snap(m, t, { f: 150, gain: 0.32, pan: 0.05 }); splinter(m, t + 0.05, { size: 1.0, gain: 0.26, pan: 0.05 }); } },
+    { at: 3.15, what: "a panel scrapes up the tailgate", play: (m, t) => scrape(m, t, 0.45, { f: 900, f2: 500, q: 1.4, grit: 0.7, gain: 0.3, pan: 0.05 }) },
   ],
 };
 

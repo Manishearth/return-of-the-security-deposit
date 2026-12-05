@@ -360,21 +360,130 @@ const STEP = { x0: 4.5, x1: 5.5, bottom: 9.4, rise: 0.2, run: 0.3, n: 14 };
 export const tread = (z: number): number =>
   (Math.min(STEP.n - 1, Math.floor((STEP.bottom - z) / STEP.run)) + 1) * STEP.rise;
 
-/** A pile of post on a surface at height y: `blanks` unlabelled items, then `names` laid side by side on top. */
-export function post(id: string, x: number, y: number, z: number, names: string[], blanks = 0): Prop[] {
-  const item = (i: number, h: number, dz: number, text?: string): Prop =>
-    b(`${id}-${i}`, [x - 0.17, h, z - 0.1 + dz], [x + 0.17, h + 0.03, z + 0.1 + dz], i % 2 ? "#e9dcc0" : "#ffffff", text ? { text, shape: "slab" } : { shape: "slab" });
-  return [
-    ...Array.from({ length: blanks }, (_, i) => item(i, y + i * 0.03, (i % 3) * 0.02)),
-    ...names.map((name, j) => item(blanks + j, y + blanks * 0.03, j * 0.21, name)),
-  ];
+/**
+ * A piece of post on a pile (post()), lettered: what it is, what is typed on it, where it lies.
+ * - "letter": an envelope 22 x 11 cm, stamped, the address typed on it.
+ * - "old": the same, yellowed with age.
+ * - "large": a large letter 32 x 23 cm, franked, the sender's printed name and the address on it.
+ * - "flyer": a mailshot 22 x 11 cm in a bright envelope, franked: junk addressed to nobody in particular.
+ * - "padded": a padded envelope 27 x 19 cm, franked, a pale address label on it.
+ * - "parcel": a small cardboard parcel, taped and franked, a pale address label on it.
+ */
+export interface Piece {
+  /** The lettered part: the envelope itself, or the label on a padded envelope or a parcel. */
+  id: string;
+  kind: "letter" | "old" | "large" | "flyer" | "padded" | "parcel";
+  /** As typed: the name, then a line of "~" for the rest of the address. */
+  text: string;
+  /** A printed picture beside the address, on the label or the envelope (never a house sticker). */
+  mark?: string;
+  /** A parcel's or a padded envelope's printed logo: on the carrier, to the right of the label (`${pile id}-logo-<i>`). */
+  logo?: string;
+  /** Its centre, metres from the pile's on plan. */
+  at?: [x: number, z: number];
+  /** Degrees clockwise. The typing reads upright to someone standing on the side away from where 0 points (north). */
+  turn?: number;
+  /** A parcel's box, or a padded envelope's: width, height, depth. */
+  size?: Vec3;
+  /** The address label on a parcel or a padded envelope: width and depth. */
+  label?: [w: number, d: number];
+  color?: string;
+  /**
+   * A line struck through part of the typing, in the piece's own frame as it reads: its middle `u` right and `v` down
+   * from the piece's centre, `w` long.
+   */
+  strike?: { u: number; v: number; w: number };
 }
 
-/** A thin square plate carrying one sticker, its faces across `axis`: for stickers on a jar, a lid rim, a bag side. */
-export function sticker(id: string, at: Vec3, mark: string, axis: "x" | "z", size = 0.08): Prop {
+const LABEL = "#f8f5ec";
+const POST_COLOR: Record<Piece["kind"], string> = {
+  letter: "#f4f1ea", old: "#e4d6a6", large: "#f4f1ea", flyer: "#f1d66a", padded: "#d8b878", parcel: "#c39a66",
+};
+const POST_SIZE: Record<Piece["kind"], Vec3> = {
+  letter: [0.22, 0.004, 0.11], old: [0.22, 0.004, 0.11], large: [0.32, 0.005, 0.23], flyer: [0.22, 0.003, 0.11],
+  padded: [0.27, 0.022, 0.19], parcel: [0.3, 0.12, 0.22],
+};
+
+/**
+ * Post lying on a surface at height y, centred on (x, z): an untidy pile of plain envelopes (one shape, `pile`: its
+ * width, height and depth; `turn` it askew), then `pieces` on and round it in order, each on whatever is under it.
+ * Ids: `${id}-pile`, a carrier under a label `${id}-bag-<i>` or `${id}-box-<i>`, a struck line `${id}-strike-<i>`, a
+ * rolled magazine (`rolls`: centre from the pile's and turn) `${id}-roll-<i>`; every lettered piece has its own id.
+ */
+export function post(
+  id: string, x: number, y: number, z: number,
+  o: { pile?: Vec3; turn?: number; pieces?: Piece[]; rolls?: [x: number, z: number, turn: number][] } = {},
+): Prop[] {
+  const [pw, ph, pd] = o.pile ?? [0.4, 0.025, 0.32];
+  const out: Prop[] = [];
+  /** Footprints laid so far (axis-aligned, round their turn) and their tops. */
+  const laid: { x0: number; x1: number; z0: number; z1: number; top: number }[] = [];
+  const lay = (p: Prop): void => {
+    const t = ((p.turn ?? 0) * Math.PI) / 180;
+    const [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
+    const hx = (c * p.size[0] + s * p.size[2]) / 2;
+    const hz = (s * p.size[0] + c * p.size[2]) / 2;
+    laid.push({ x0: p.position[0] - hx, x1: p.position[0] + hx, z0: p.position[2] - hz, z1: p.position[2] + hz, top: p.position[1] + p.size[1] / 2 });
+    out.push(p);
+  };
+  /** The height something lands at, centred on (cx, cz), `w` by `d` turned `turn`: the top of whatever its middle half is over. */
+  const under = (cx: number, cz: number, w: number, d: number, turn: number): number => {
+    const t = (turn * Math.PI) / 180;
+    const [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
+    const hx = (c * w + s * d) / 4;
+    const hz = (s * w + c * d) / 4;
+    return laid.filter((l) => l.x0 < cx + hx && l.x1 > cx - hx && l.z0 < cz + hz && l.z1 > cz - hz).reduce((h, l) => Math.max(h, l.top), y);
+  };
+  if (ph > 0) lay({ id: `${id}-pile`, position: [x, y + ph / 2, z], size: [pw, ph, pd], color: "#f4f1ea", turn: o.turn, shape: "post-pile" });
+  (o.pieces ?? []).forEach((q, i) => {
+    const [dx, dz] = q.at ?? [0, 0];
+    const [cx, cz] = [x + dx, z + dz];
+    const turn = q.turn ?? 0;
+    const size = q.size ?? POST_SIZE[q.kind];
+    const color = q.color ?? POST_COLOR[q.kind];
+    const base = under(cx, cz, size[0], size[2], turn);
+    let top = base + size[1];
+    /** A point on the piece, `u` right and `v` down from its middle as it reads, at height h. */
+    const on = (u: number, v: number, h: number): Vec3 => {
+      const t = (turn * Math.PI) / 180;
+      return [cx + u * Math.cos(t) - v * Math.sin(t), h, cz + u * Math.sin(t) + v * Math.cos(t)];
+    };
+    if (q.kind === "padded" || q.kind === "parcel") {
+      lay({ id: `${id}-${q.kind === "parcel" ? "box" : "bag"}-${i}`, position: [cx, base + size[1] / 2, cz], size, color, turn, shape: q.kind === "parcel" ? "parcel-small" : "padded-envelope" });
+      const [lw, ld] = q.label ?? [size[0] * 0.6, size[2] * 0.55];
+      const m = 0.02;
+      // With a logo printed on the carrier, the label goes to its left and the logo to its lower right.
+      const ls = Math.min(size[2] * 0.5, size[0] - lw - 3 * m, 0.13);
+      lay({ id: q.id, position: on(q.logo ? -size[0] / 2 + m + lw / 2 : 0, 0, top + 0.0005), size: [lw, 0.001, ld], color: LABEL, turn, text: q.text, mark: q.mark, oneSide: true, shape: "slab" });
+      if (q.logo) lay({ id: `${id}-logo-${i}`, position: on(size[0] / 2 - m - ls / 2, size[2] / 2 - m - ls / 2, top + 0.0005), size: [ls, 0.001, ls], color, turn, mark: q.logo, oneSide: true });
+      top += 0.001;
+    } else {
+      const shape = q.kind === "large" || q.kind === "flyer" ? "envelope-franked" : "envelope";
+      lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });
+    }
+    if (q.strike) {
+      const { u, v, w } = q.strike;
+      out.push({ id: `${id}-strike-${i}`, position: on(u, v, top + 0.0025), size: [w, 0.001, 0.0025], color: INK, turn });
+    }
+  });
+  // Magazines rolled in their wrappers, on top.
+  (o.rolls ?? []).forEach(([dx, dz, turn], i) => {
+    const base = under(x + dx, z + dz, 0.3, 0.065, turn);
+    lay({ id: `${id}-roll-${i}`, position: [x + dx, base + 0.0325, z + dz], size: [0.3, 0.065, 0.065], color: "#7f93a8", turn, shape: "post-roll" });
+  });
+  return out;
+}
+
+/**
+ * One sticker on its own, `size` across, centred on `at` on a surface facing along `axis` (either way): for stickers
+ * on a jar, a bag side, a drum head. Only the sticker is drawn (MarkAt.alone); `at` should be on the surface. `tilt`
+ * leans it back (MarkAt.tilt), for the upper slope of something round.
+ */
+export function sticker(id: string, at: Vec3, mark: string, axis: "x" | "y" | "z", size = 0.085, tilt = 0): Prop {
   const h = size / 2;
-  const [dx, dz] = axis === "x" ? [0.003, h] : [h, 0.003];
-  return b(id, [at[0] - dx, at[1] - h, at[2] - dz], [at[0] + dx, at[1] + h, at[2] + dz], CREAM, { mark });
+  const t = 0.001;
+  const [dx, dy, dz] = axis === "x" ? [t, h, h] : axis === "y" ? [h, t, h] : [h, h, t];
+  return b(id, [at[0] - dx, at[1] - dy, at[2] - dz], [at[0] + dx, at[1] + dy, at[2] + dz], CREAM, { mark, markAt: tilt ? { alone: true, tilt } : { alone: true } });
 }
 
 // ---------------------------------------------------------------- fixtures

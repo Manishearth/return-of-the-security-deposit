@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Prop } from "../../game/types";
 import { seeded } from "../build";
+import { CAR_LOADS } from "./car-loads";
 import { CORE } from "./core";
 import { EARLY } from "./early";
 import { HALL_CLUTTER } from "./hall-clutter";
@@ -11,6 +12,11 @@ import { withDetail, type Part, type Shape } from "./model";
 import { OUTDOOR } from "./outdoor";
 import { ROOM_THINGS } from "./room-things";
 import { SOFT_GOODS } from "./soft-goods";
+import { SMOKE } from "./smoke";
+import { FITTINGS } from "./fittings";
+import { POST } from "./post";
+import { TABLE } from "./table";
+import { WET } from "./wet";
 import { findStrands, plainLink, strandPieces } from "./strand";
 
 // Every shape by name (Prop.shape), and how a scene's props are drawn once
@@ -23,7 +29,7 @@ import { findStrands, plainLink, strandPieces } from "./strand";
 // CATALOGUE.md), with the helpers in model.ts, and set
 // `shape: "<name>"` on the prop in the game data.
 
-export const SHAPES: Record<string, Shape> = { ...CORE, ...EARLY, ...LATE, ...HOME, ...HALL_CLUTTER, ...KITCHENWARE, ...SOFT_GOODS, ...ROOM_THINGS, ...OUTDOOR };
+export const SHAPES: Record<string, Shape> = { ...CORE, ...EARLY, ...LATE, ...HOME, ...HALL_CLUTTER, ...KITCHENWARE, ...SOFT_GOODS, ...ROOM_THINGS, ...OUTDOOR, ...SMOKE, ...FITTINGS, ...POST, ...TABLE, ...WET, ...CAR_LOADS };
 
 /** A shape by name, if there is one. */
 export const shapeNamed = (name: string): Shape | undefined => (Object.hasOwn(SHAPES, name) ? SHAPES[name] : undefined);

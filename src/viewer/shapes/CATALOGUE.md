@@ -91,6 +91,22 @@ another box), `?q=low`, `?view=front|34|top|side|back`, `?fixed` (one scale, nat
 | empty-pots | 0.60 x 0.30 x 0.35 | #b5673e | none | patio, shed, greenhouse | 576 / 288 |
 | broom | 0.35 x 1.30 x 0.25 | #66503b handle | [0] stock #c9a978; [1] bristles #35302b | kitchen corner, porch, shed; leans back to the wall (-z) | 120 / 72 |
 
+## Post (post.ts)
+
+Real sizes. Stamps and franking are plain blocks of colour, never lettering, numbers or a picture. Usually placed by
+house.ts `post()`, which lays a lettered address (an envelope's own face, or a pale label prop) on top: `envelope` and
+`envelope-franked` keep the box's top flat, so they suit lettered props (the stamp sits a hair above it, top right as the
+lettering reads: +x, -z).
+
+| name | box (w x h x d) | natural colour | colours | room | tris full / low |
+|---|---|---|---|---|---|
+| post-pile | 0.40 x 0.025 x 0.34 | #f4f1ea white envelopes | [0] manila #d9bf8c; [1] magazine #7f93a8; [2] a card's envelope #e6d3c6 | doormat, floor by a door, hall table. As many pieces as the box is tall (about one per 7.5 mm, up to 22), askew and overlapping; the top four stamped or franked, one with a window | 60 / 60 (12 a piece, more with height) |
+| envelope | 0.22 x 0.004 x 0.11 | #f4f1ea | [0] stamp #a8473f | on a pile; lettered | 16 / 16 |
+| envelope-franked | 0.32 x 0.005 x 0.23 | #f4f1ea | none (red franking) | on a pile; lettered: a large letter, a mailshot | 26 / 26 |
+| padded-envelope | 0.27 x 0.022 x 0.19 | #d8b878 | [0] sealed flap band #c9ad78 | on a pile, a label on top | 124 / 28 |
+| parcel-small | 0.30 x 0.12 x 0.22 | #c39a66 cardboard | [0] tape #b48a52 | floor by a door, a label on top | 64 / 32 |
+| post-roll | 0.30 x 0.065 x 0.065 | #7f93a8 magazine | [0] paper wrapper #efe8d8 | on a pile, lying along x | 72 / 36 |
+
 ## The house's own fixtures (home.ts), for reference
 
 In every moment already; listed so their cost is known. Sizes and colours as house.ts sets them.

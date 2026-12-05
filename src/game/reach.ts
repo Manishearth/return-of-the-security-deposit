@@ -105,7 +105,7 @@ export function opening(room: Room, wall: Opening["wall"], n = 0): Opening {
 
 // ---- pieces of the house used by more than one moment ----
 
-const { stairwell, hall, kitchen, dining, upHall, garden, shed } = ROOMS;
+const { stairwell, hall, kitchen, upHall, garden, shed } = ROOMS;
 
 /** The main stair's footprint (house.ts STEP, not exported): x 4.5 to 5.5, from the gallery's edge to the bottom step. */
 export const MAIN_STAIR: Rect = [4.5, 5.2, stairwell.max[0], 9.4];
@@ -150,12 +150,6 @@ export const calendarWall = (): Area => seenIn(kitchen, [kitchen.min[0], kitchen
 export const kitchenFromHall = (): Area => {
   const d = opening(kitchen, "e", 0);
   return seenIn(kitchen, [kitchen.min[0], d.from, kitchen.max[0], d.to]);
-};
-
-/** The kitchen as seen through the glazed doorway from the dining room: the band in line with it, to the fridge. */
-export const kitchenFromDining = (): Area => {
-  const d = opening(dining, "n", 0);
-  return seenIn(kitchen, [d.from, kitchen.min[1], d.to, kitchen.max[1]]);
 };
 
 /** The garden from the shed's front to the house, wall to fence. */

@@ -188,8 +188,14 @@ export interface Prop {
    * inline, and a line of "~" is an unreadable smudge.
    */
   text?: string;
-  /** One sticker (or badge) on the prop, beside the text: "mushroom", "wings". */
+  /**
+   * One sticker or printed picture on the prop, beside the text: "mushroom", "idphoto". Never a house sticker on
+   * anything printed by an outside body (post, ID cards): they carry words. Where there is no text and it is one of
+   * the house's stickers (src/art/stickers.ts), it is drawn as a small die-cut sticker stuck on the prop: see markAt.
+   */
   mark?: string;
+  /** Where a sticker `mark` is stuck, and how big it is. */
+  markAt?: MarkAt;
   /** Lettering laid out as a grid `cols` wide under `text`; the first row is column headings. */
   cells?: string[];
   cols?: number;
@@ -313,6 +319,29 @@ export interface Decal {
   crop?: [number, number, number, number];
   /** A colour the painting is multiplied by (pale lines painted for dark glass, shown on pale glass). */
   tint?: string;
+}
+
+/**
+ * A sticker on a prop (Prop.mark, with no text): a die-cut vinyl sticker, a little askew (by its prop's id), flat on
+ * a face of the prop's box. By default 6 cm across, towards a corner of the lettered face(s) (the two largest, or the
+ * positive one with `oneSide`), centred where the face is too small for a corner.
+ */
+export interface MarkAt {
+  /**
+   * The prop is the sticker itself (house.ts `sticker()`): its box is never drawn, only the sticker, as big as the
+   * box's faces across its thinnest side, on both of them (the one against the thing it is stuck to is never seen).
+   */
+  alone?: true;
+  /** The face it is stuck on, before `turn`. */
+  face?: Decal["face"];
+  /** Its centre on that face: metres right and up from the face's middle, as the face is seen (see Decal.face). */
+  at?: [number, number];
+  /** Metres across. */
+  size?: number;
+  /** Metres out from the box's face (negative: in, onto a shape that falls short of its box). */
+  lift?: number;
+  /** Degrees it leans back, its face turned from the box's face towards its up: on the upper slope of a dome. */
+  tilt?: number;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */

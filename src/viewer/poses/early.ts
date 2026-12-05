@@ -13,8 +13,6 @@ const TO_FACE: Arm = { fwd: 25, out: 8, elbow: 140, turn: 30 };
 const STRAP: Arm = { fwd: 6, out: 10, elbow: 110, turn: 30 };
 /** Hands thrown up, recoiling. */
 const RECOIL: Arm = { fwd: 70, out: 24, elbow: 80, turn: -20 };
-/** Eating with one hand: up at the mouth. */
-const EAT: Arm = { fwd: 30, out: 10, elbow: 135, turn: 35 };
 
 /** Moments m1 to m4 and the two game nights. */
 export const EARLY: PoseTable = {
@@ -40,21 +38,24 @@ export const EARLY: PoseTable = {
     green: { head: 10, arms: [CLAP, CLAP] },
     // At the gallery edge, leaning to look down, clapping.
     violet: { lean: 14, head: -35, arms: [{ ...CLAP, withBody: true }, { ...CLAP, withBody: true }] },
-    // Just in from the porch, climbing helmet in her hand.
-    red: { head: 4, reach: [null, [3.92, 0.9, 10.38]] },
+    // Just outside the doorway, the climbing helmet carried in her right hand by its rim (data), fingers over the top.
+    red: { head: 4, reach: [null, [3.54, 0.86, 10.29]], palm: [null, [0, -1, 0]] },
   },
   m2: {
-    // Down on one knee at the door frame, sawing: right hand on the saw, left steadying the frame.
-    rust: { kind: "stand", kneel: "right", lean: 28, head: -20, reach: [[3.06, 0.9, 5.93], [3.075, 0.69, 5.55]] },
+    // Down on one knee, both hands around the saw handle, eyes on the cut.
+    rust: { kind: "stand", kneel: "both", lean: 15, head: -20, reach: [[3.075, 0.77, 5.44], [3.075, 0.68, 5.39]] },
     // A hand on the wardrobe door (in the data), peering at it.
     yellow: { lean: 12, head: -10, roll: 8 },
     // Curled up inside on the floor, knees drawn up and hugged, head down on them.
     grey: { floor: "up", lean: 22, head: -30, arms: [HUG, HUG] },
   },
   g1: {
-    // On his chair, knees bent, both arms flung up and out (the left is the hand reaching for the lamp in the data),
-    // head thrown back from the lamp swinging at his face.
-    olive: { knees: 18, head: 35, lean: -8, tilt: { back: 6 }, arms: [FLUNG, FLUNG] },
+    // On his chair, knees bent, both arms flung up: the left straight up a little forward, the lamp's flex wound round
+    // that wrist (in the data), the right up and out; head thrown back and turned up to the lamp and the torn rose.
+    olive: {
+      knees: 16, head: 40, yaw: 18, lean: -6, tilt: { back: 5 }, arms: [FLUNG, FLUNG],
+      reach: [[0.74, 2.22, 2.22], null], pole: [[1, -0.4, 0.2], null],
+    },
     pink: { head: 25, arms: [KNIT, KNIT] },
     stripes: { head: 30, lean: -12, arms: [TABLE, TABLE] },
     violet: { head: 30, lean: -14, arms: [RECOIL, RECOIL] },
@@ -90,8 +91,8 @@ export const EARLY: PoseTable = {
     teal: { lean: 2, head: -30, twist: 14, pole: [[1, -0.7, -0.1], [-1, -0.8, -0.2]] },
   },
   m4: {
-    // At the counter over the griddle: one hand on the counter by it, the other up at the mouth, eating.
-    grey: { lean: 18, head: -18, reach: [[-1.48, 0.96, -1.0], null], arms: [TABLE, EAT] },
+    // Turning a pancake on the griddle, another pancake visible in the other hand.
+    grey: { lean: 12, head: -24, reach: [[-1.31, 0.99, -1.18], [-1.15, 1.08, -1.38]] },
     // In the doorway, both hands over the mouth (one box in the data), recoiling.
     yellow: { head: -10, tilt: { back: 6 }, reach: [[2.99, 1.36, 0.06], [2.99, 1.36, -0.06]] },
   },

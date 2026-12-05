@@ -69,9 +69,11 @@ export const RULES: Rule[] = [
       }
       return out;
     } },
-  { name: 'winged-badge', group: 'identity', text: 'A badge printed on an envelope and worn on a cap belongs to one person.',
-    apply: obs => of(obs, 'envelopeBadge').flatMap(e => of(obs, 'capBadge').filter(c => c.badge === e.badge)
-      .map(c => ({ c: 'same', a: 'lease:' + e.lease, b: c.who }) as Con)) },
+  { name: 'airline-letter', group: 'identity', text: "A letter from an airline's crew office is for the one person in that airline's uniform.",
+    apply: obs => of(obs, 'envelopeSender').flatMap(e => {
+      const wearers = [...new Set(of(obs, 'uniform').filter(u => u.of === e.sender).map(u => u.who))];
+      return wearers.length === 1 ? [{ c: 'same', a: 'lease:' + e.lease, b: wearers[0] } as Con] : [];
+    }) },
   { name: 'parcel-logo', group: 'identity', text: "A parcel's logo says what is in it.",
     apply: obs => of(obs, 'parcel').filter(p => LOGO[p.logo]).map(p => ({ c: 'parcelFor', lease: p.lease, activity: LOGO[p.logo] })) },
   { name: 'clay-knitting', group: 'identity', text: 'Clay on the arms means the potter; knitting in the hands means the knitter.',

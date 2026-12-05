@@ -37,8 +37,13 @@ const CLAY = "#8f7f76";
 const WHITE = "#ffffff";
 const FLOUR = "#f6f2e8";
 const SAWDUST = "#e2cf9e";
-const ROPE = "#d9b23a";
-const STRAP = "#2b2724";
+// A climbing rope: an orange sheath with a grey fleck, clear of every figure's colour (and of the yellow figure's).
+const ROPE = "#e0812e";
+const ROPE_FLECK = "#8e939a";
+// Harness webbing: dark grey, edged in a lighter grey; carabiners bare aluminium.
+const STRAP = "#3a3f47";
+const STRAP_EDGE = "#9aa0a8";
+const ALLOY = "#c9ccd1";
 const KNIT_OLIVE = "#585A20";
 const KNIT_PINK = "#F0A3C0";
 const DROP = "#e4eef0";
@@ -854,6 +859,16 @@ const isHang = (a: Arm): boolean => a.fwd === HANG.fwd && a.out === HANG.out && 
 /** Head size as a fraction of the height unit (a child's is bigger). */
 const headScale = (b: Build): number => (b.child ? 1.14 : 1);
 
+/**
+ * How heavy-set a build is, 0 to 1, from its limb bulk: 0 up to 1 (every slim build, drawn exactly as before), 1 at
+ * 1.4 and over. A heavy body is built differently, not just wider: shoulders broader than the hips and sloping into a short
+ * thick neck, a flat chest under the bib, the belly carried low and forward (widest at the waistband), thighs set
+ * under the hips and a wider stance, arms hanging out clear of the belly.
+ */
+const heft = (b: Build): number => Math.min(1, Math.max(0, (b.bulk - 1) / 0.4));
+/** The hip joints' half-spread: closer in on a heavy build, so the thighs (thicker) stay under the hips. */
+const hipX = (b: Build): number => b.hw * (0.75 - 0.25 * heft(b));
+
 function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   const u = H / 6;
   const ankleY = 0.07;
@@ -885,7 +900,7 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   if (pose.kind === "sit") {
     pelvis = v3(0, thighR * 0.9, -0.05);
     SIDES.forEach((s, i) => {
-      const hp = v3(s * b.hw * 0.75, pelvis.y, pelvis.z);
+      const hp = v3(s * hipX(b), pelvis.y, pelvis.z);
       hip.push(hp);
       const how: FloorLeg | undefined = Array.isArray(pose.floor) ? pose.floor[i] : pose.floor;
       if (how === "out") {
@@ -931,7 +946,7 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
     pelvis = v3(0, kneeY + Math.sqrt(Math.max(0, thigh * thigh - ahead * ahead)), 0);
     SIDES.forEach((s, i) => {
       const down = kneel === "both" || (kneel === "left" ? i === 0 : i === 1);
-      const hp = v3(s * b.hw * 0.75, pelvis.y, 0);
+      const hp = v3(s * hipX(b), pelvis.y, 0);
       hip.push(hp);
       if (down) {
         const kn = v3(s * b.hw * 0.8, kneeY, ahead);
@@ -950,7 +965,7 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   } else if (pose.kind === "crouch") {
     pelvis = v3(0, ankleY + leg * 0.42, -0.14);
     for (const s of SIDES) {
-      const hp = v3(s * b.hw * 0.75, pelvis.y, pelvis.z);
+      const hp = v3(s * hipX(b), pelvis.y, pelvis.z);
       const [kn, an] = bend(hp, v3(s * b.hw * 0.95, ankleY, 0.06), thigh, shin, v3(s * 0.3, 0, 1));
       hip.push(hp);
       knee.push(kn);
@@ -966,14 +981,15 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
     const reach = leg - drop;
     // Each foot where it stands (on a step, on the slope); the hips over the lower one, the other knee bending more.
     const feet = SIDES.map((s, i) => {
-      const x = s * b.hw * (lie ? 1.25 : 0.85);
+      // (A heavy build stands with its feet further apart.)
+      const x = s * b.hw * (lie ? 1.25 : 0.85 + 0.12 * heft(b));
       const z = (i === 0 ? 1 : -1) * reach * Math.sin(st);
       return v3(x, ankleY + (lie ? 0 : step[i] + ground(x, z)), z);
     });
     const low = Math.min(feet[0].y, feet[1].y) - ankleY;
     pelvis = v3(0, ankleY + reach * Math.cos(st) + low, 0);
     SIDES.forEach((s, i) => {
-      const hp = v3(s * b.hw * 0.75, pelvis.y, 0);
+      const hp = v3(s * hipX(b), pelvis.y, 0);
       const [kn, an] = bend(hp, feet[i], thigh, shin, v3(lie ? s * 0.25 : 0, 0, 1));
       hip.push(hp);
       knee.push(kn);
@@ -1021,8 +1037,10 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
   const wrist: THREE.Vector3[] = [];
   // Posed arms hang from the world's down, or with `withBody` from the torso's.
   const withBody = leanR.clone().premultiply(R);
+  // A heavy build's shoulders stand further out, past the belly, and its arms hang out round it.
+  const hf = heft(b);
   SIDES.forEach((s, i) => {
-    const sh = neck.clone().addScaledVector(up, -0.3 * u).addScaledVector(side, s * b.sw);
+    const sh = neck.clone().addScaledVector(up, -0.3 * u).addScaledVector(side, s * b.sw * (1 + 0.12 * hf));
     shoulder.push(sh);
     const target = pose.reach[i];
     const elbowAt = pose.hands?.elbow[i];
@@ -1044,8 +1062,9 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
       }
     } else {
       const a = lie && isHang(pose.arms[i]) ? LIE_ARM : pose.arms[i];
-      const upperDir = armDir(a.fwd, a.out, s);
-      const foreDir = armDir(a.fwd + a.elbow, a.out, s);
+      const out = a.out + 9 * hf;
+      const upperDir = armDir(a.fwd, out, s);
+      const foreDir = armDir(a.fwd + a.elbow, out, s);
       // The forearm swung in (or out) about the upper arm.
       if (a.turn) foreDir.applyAxisAngle(upperDir, s * a.turn * DEG);
       if (a.withBody) {
@@ -1177,19 +1196,23 @@ function outfit(face: Face, figure: Figure, cues: Cue[], b: Build): Outfit {
     };
   }
   if (has(cues, "bib")) {
-    // Bib overalls with two brass buttons over a cream shirt, sleeves rolled; wide trouser legs.
+    // Bib overalls with two brass buttons over a cream shirt, sleeves rolled; wide trouser legs. On a heavy build the
+    // bib comes up higher on the chest and the waistband sits lower, under the belly.
+    const hf = heft(b);
+    const bibTop = 0.3 - 0.08 * hf;
+    const waist = 0.58 + 0.08 * hf;
     return {
       ...base,
-      torso: painted(`overalls:${g}`, (c) => {
+      torso: painted(`overalls:${g}${hf ? `:${hf.toFixed(2)}` : ""}`, (c) => {
         fill(c, CREAM);
-        fill(c, g, 0.3, 0.3, 0.4, 0.7);
-        fill(c, g, 0, 0.58, 1, 0.42);
-        for (const x of [0.33, 0.67, 0.1, 0.9]) fill(c, g, x - 0.025, 0, 0.05, 0.6);
+        fill(c, g, 0.3, bibTop, 0.4, 1 - bibTop);
+        fill(c, g, 0, waist, 1, 1 - waist);
+        for (const x of [0.33, 0.67, 0.1, 0.9]) fill(c, g, x - 0.025, 0, 0.05, waist + 0.02);
         for (const x of [0.36, 0.64]) {
-          dot(c, BRASS, x, 0.34, 0.03);
-          dot(c, "#8a6e2a", x, 0.34, 0.012);
+          dot(c, BRASS, x, bibTop + 0.04, 0.03);
+          dot(c, "#8a6e2a", x, bibTop + 0.04, 0.012);
         }
-        fill(c, shade(g, 0.78), 0.42, 0.45, 0.16, 0.12);
+        fill(c, shade(g, 0.78), 0.42, bibTop + 0.15, 0.16, 0.12);
       }),
       sleeve: flat(CREAM),
       sleeves: "elbow",
@@ -1499,7 +1522,54 @@ function torsoWidth(t: number, rb: number, rt: number, neckR: number, belly: num
   }
   return neckR;
 }
+/**
+ * The same for a heavy build: hips no wider than they need be, the belly widest low (the waistband), the chest as broad
+ * as the shoulders and held up to them, then a short slope over the shoulders into a thick neck.
+ */
+function torsoWidthHeavy(t: number, rb: number, rt: number, neckR: number, belly: number): number {
+  const keys: [number, number][] = [
+    [0, rb * 0.5], [0.06, rb * 0.9], [0.17, rb * 0.98], [0.3, rb + belly * 0.5], [0.4, rb + belly * 0.55],
+    [0.54, rt * 0.97 + belly * 0.2], [0.7, rt * 0.99], [0.86, rt], [0.92, rt * 0.86], [0.965, rt * 0.55], [1, neckR * 1.2],
+  ];
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) {
+      const [t0, a] = keys[i - 1];
+      const [t1, b] = keys[i];
+      const f = (t - t0) / (t1 - t0);
+      return a + (b - a) * (f * f * (3 - 2 * f));
+    }
+  }
+  return neckR;
+}
 const TORSO_T = [0, 0.03, 0.08, 0.17, 0.27, 0.36, 0.46, 0.56, 0.66, 0.78, 0.86, 0.92, 0.965, 1];
+
+/**
+ * A trouser paint with sawdust worked into it: a pale scatter of fine flecks over the front of the leg, thickest at the
+ * knee and thinning away from it (up the thigh, down the shin). A limb's tile runs round it (the front at u 0.5) and
+ * along it (v 0 at its far end: the knee end of the thigh, the ankle end of the shin).
+ */
+function dust(under: Paint, part: "thigh" | "knee" | "shin"): Paint {
+  return painted(`dust:${part}:${under.t}:${under.c}`, (c) => {
+    if (under.draw) under.draw(c);
+    else fill(c, under.c);
+    let seed = part === "thigh" ? 11 : part === "knee" ? 23 : 37;
+    const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // How thick the dust is at v (along the limb): at the knee end, falling away.
+    const at = (v: number): number => (part === "knee" ? 0.55 : part === "thigh" ? Math.max(0, 1 - v / 0.45) ** 1.6 : Math.max(0, (v - 0.25) / 0.75) ** 1.8);
+    for (let k = 0; k < 420; k++) {
+      const v = rnd();
+      // Mostly on the front, some round the sides.
+      const off = (rnd() - 0.5) * (rnd() < 0.75 ? 0.36 : 0.7);
+      const u = 0.5 + off;
+      if (rnd() > at(v) * (1 - Math.abs(off) * 1.1)) continue;
+      const r = 0.0025 + rnd() * rnd() * 0.009;
+      c.fillStyle = rnd() < 0.3 ? "#f3e6c2" : rnd() < 0.5 ? "#cdb47c" : SAWDUST;
+      c.beginPath();
+      c.ellipse(u, v, r * (1 + rnd()), r, rnd() * Math.PI, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+}
 
 function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Around): void {
   const b = BUILDS[face.id] ?? FALLBACK;
@@ -1513,15 +1583,19 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
   if (around.wet) m.wet = new THREE.Color(0.72, 0.75, 0.82);
 
   // Legs and feet.
-  const thighR = J.thighR * (o.legs ?? 1);
+  const hf = heft(b);
+  // (A heavy build's thighs a little thicker again, set closer under the hips: see hipX.)
+  const thighR = J.thighR * (o.legs ?? 1) * (1 + 0.15 * hf);
   const shinR = 0.18 * u * b.bulk * (o.legs ?? 1);
+  // Sawdust ground into the knees of the trousers and dusted down the shins: painted into the cloth (see dust).
+  const dusty = has(cues, "knees");
   SIDES.forEach((_s, i) => {
     const hp = J.hip[i];
     const kn = J.knee[i];
     const an = J.ankle[i];
-    m.seg(hp, kn, thighR, thighR * 0.8, o.thigh);
-    m.ball(kn, v3(thighR * 0.8, thighR * 0.8, thighR * 0.8), o.thigh);
-    m.seg(kn, an, shinR * 1.12, shinR * (o.legs ? 1 : 0.72), o.shin);
+    m.seg(hp, kn, thighR, thighR * 0.8, dusty ? dust(o.thigh, "thigh") : o.thigh);
+    m.ball(kn, v3(thighR * 0.8, thighR * 0.8, thighR * 0.8), dusty ? dust(o.thigh, "knee") : o.thigh);
+    m.seg(kn, an, shinR * 1.12, shinR * (o.legs ? 1 : 0.72), dusty ? dust(o.shin, "shin") : o.shin);
     // The shoe: a rounded last, flat underneath, toe forward.
     const f = J.toe[i];
     const up = J.instep[i];
@@ -1540,22 +1614,13 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
         if (p.z > 0.6) p.y += (p.z - 0.6) * 0.25;
       },
     });
-    if (has(cues, "knees")) {
-      // Sawdust ground into the knees of the trousers.
-      const out = kn.clone().sub(hp).normalize().add(kn.clone().sub(an).normalize());
-      if (out.lengthSq() < 0.05) out.set(0, 0, 1);
-      out.normalize();
-      const c2 = kn.clone().addScaledVector(out, thighR * 0.8 - 0.006);
-      m.ball(c2, v3(0.075, 0.06, 0.016), kept(SAWDUST), { rot: new THREE.Matrix4().lookAt(v3(), out, Math.abs(out.y) > 0.9 ? v3(0, 0, 1) : v3(0, 1, 0)) });
-      for (const k of [0.3, 0.6]) m.ball(kn.clone().lerp(an, k).addScaledVector(out, shinR * (o.legs ? 1.05 : 0.95)), v3(0.014, 0.014, 0.008), kept(SAWDUST), { geo: shape().bead });
-    }
   });
 
   // The torso, from the crotch to the neck: hips, waist, belly, chest, the shoulders sloping into the neck.
   const baggy = o.baggy ?? 0;
-  const rBottom = b.hw + thighR * 0.55 + baggy;
-  const rTop = b.sw * 0.92 + baggy;
-  const neckR = 0.15 * u * Math.max(1, b.bulk * 0.9);
+  const rBottom = b.hw + thighR * (0.55 - 0.3 * hf) + baggy;
+  const rTop = b.sw * (0.92 + 0.1 * hf) + baggy;
+  const neckR = 0.15 * u * Math.max(1, b.bulk * 0.9) * (1 + 0.25 * hf);
   const crotch = J.pelvis.clone().addScaledVector(J.up, -0.4 * u);
   const torsoLen = J.neck.distanceTo(crotch);
   const belly = b.belly + baggy * 0.5;
@@ -1565,11 +1630,14 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
     const rot = new THREE.Matrix4().makeRotationAxis(J.up, turnAt(t));
     const side = v3(1, 0, 0).applyMatrix4(rot);
     const front = J.front.clone().applyMatrix4(rot);
-    const w = torsoWidth(t, rBottom, rTop, neckR, belly) + grow;
+    const slim = torsoWidth(t, rBottom, rTop, neckR, belly);
+    const w = slim + (torsoWidthHeavy(t, rBottom, rTop, neckR, belly) - slim) * hf + grow;
     const bellyHere = belly * Math.exp(-(((t - 0.4) / 0.16) ** 2));
-    const depth = t > 0.6 ? b.depth + 0.04 : b.depth;
-    const c = crotch.clone().addScaledVector(J.up, t * torsoLen).addScaledVector(front, bellyHere * 0.6);
-    return { c, x: side, z: front, rx: w, rz: w * depth + bellyHere * 0.9 };
+    // A heavy build's chest is flatter front to back (the bib lies flat on it); its depth is in the belly.
+    const d0 = t > 0.6 ? b.depth + 0.04 : b.depth;
+    const depth = d0 + ((t > 0.6 ? 0.62 : 0.66) - d0) * hf;
+    const c = crotch.clone().addScaledVector(J.up, t * torsoLen).addScaledVector(front, bellyHere * (0.6 - 0.1 * hf));
+    return { c, x: side, z: front, rx: w, rz: w * depth + bellyHere * (0.9 - 0.35 * hf) };
   };
   const topT = TORSO_T.slice().reverse();
   if (o.short) {
@@ -1728,7 +1796,9 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
     }
     if (o.sleeves !== "over") {
       // Back of the hand outward, thumb forward (as it hangs).
-      const n = orth(v3(s, 0, 0), along);
+      // (Or the back of the hand away from where the pose turns the palm.)
+      const palm = pose.palm?.[i];
+      const n = palm ? orth(v3(-palm[0], -palm[1], -palm[2]), along) : orth(v3(s, 0, 0), along);
       if (n.lengthSq() < 1e-4) n.copy(orth(v3(0, 0, -1), along));
       n.normalize();
       const thumb = along.clone().cross(n).multiplyScalar(s).normalize();
@@ -1854,31 +1924,76 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       }
     }
     if (has(cues, "rope")) {
-      // A climbing rope across the body, shoulder to hip, front and back.
+      // A climbing rope carried as a mountaineer's coil: five loops over the left shoulder and across the body to the
+      // right hip, front and back, each sagging a little more than the last and spread apart, the rope two-tone (an
+      // orange sheath flecked grey), tied off with turns round the bundle at the hip and a tail hanging from them.
       const chest = torsoAt(0.78);
+      const mid = torsoAt(0.5);
       const hipR = torsoAt(0.2);
-      const rope = flat(ROPE);
-      const a = v3(b.sw * 0.7, neckY - 0.26 * u, 0);
-      const z = (r: Ring, k: number): number => r.rz * k + 0.02;
-      const pts = [v3(a.x, a.y, z(chest, 0.7)), v3(0, neckY * 0.55, z(torsoAt(0.55), 1)), v3(-(hipR.rx + 0.01), 0.02 * u, z(hipR, 0.6))];
-      const backPts = [v3(-(hipR.rx + 0.01), 0.02 * u, -z(hipR, 0.6)), v3(0, neckY * 0.55, -z(torsoAt(0.55), 1)), v3(a.x, a.y, -z(chest, 0.7))];
-      for (const run of [pts, backPts]) for (let k = 0; k + 1 < run.length; k++) m.seg(run[k], run[k + 1], 0.02, 0.02, rope, { front: v3(0, 0, Math.sign(run[k].z) || 1) });
-      m.ball(a.clone().add(v3(0.02, 0.03, 0)), v3(0.05, 0.03, 0.06), rope);
+      const a = v3(b.sw * 0.7, neckY - 0.2 * u, 0);
+      const z = (r: Ring, k: number): number => r.rz * k + 0.022;
+      const loops = 5;
+      for (let k = 0; k < loops; k++) {
+        const s = (k - (loops - 1) / 2) * 0.016;
+        const sag = k * 0.014;
+        const side = -(hipR.rx + 0.035 + k * 0.006);
+        const front = [
+          v3(a.x + s * 0.6, a.y + 0.035, 0),
+          v3(a.x * 0.75 + s * 0.4, a.y - 0.06, z(chest, 0.95)),
+          v3(s * 0.8 - 0.01, neckY * 0.48 + s - sag * 0.4, z(mid, 1.05)),
+          v3(-hipR.rx * 0.7 + s * 0.4, 0.06 * u + s * 0.5 - sag, z(hipR, 0.9)),
+          v3(side, -0.01 * u - sag * 1.1, z(hipR, 0.35)),
+        ];
+        const loop = [...front, ...front.slice(1, -1).reverse().map((p) => v3(p.x, p.y, -p.z)), front[0]];
+        // The two sides at the hip meet round the hip's side, not through it.
+        loop.splice(front.length, 0, v3(side, -0.01 * u - sag * 1.1, -z(hipR, 0.35)));
+        for (let i = 0; i + 1 < loop.length; i++) {
+          const fleck = (i + k) % 3 === 2;
+          m.seg(loop[i], loop[i + 1], 0.0095, 0.0095, flat(fleck ? ROPE_FLECK : ROPE), { front: v3(0, 0, Math.sign(loop[i].z + loop[i + 1].z) || 1) });
+        }
+      }
+      // The tie-off: three turns round the bundle at the right hip, and the tail hanging from them.
+      const tie = v3(-(hipR.rx + 0.05), 0.0, 0);
+      for (let i = 0; i < 3; i++) m.ball(tie.clone().add(v3(0, -0.03 * u - i * 0.022, 0)), v3(0.03, 0.011, 0.07), flat(ROPE_FLECK));
+      m.seg(tie.clone().add(v3(0, -0.1 * u, 0.02)), tie.clone().add(v3(0.01, -0.3 * u, 0.04)), 0.0095, 0.0085, flat(ROPE));
     }
   });
   m.within(J.body, () => {
     if (has(cues, "harness")) {
-      // A climbing harness: the belt, a belay loop down the front, a loop round each thigh.
+      // A climbing harness: a padded waist belt edged in pale grey with a buckle at the front; a leg loop round each
+      // thigh, joined to the belt at the front by a belay loop (the ring the rope ties into); two carabiners clipped to
+      // gear loops on the hips; a chalk bag hanging at the back.
       const w = torsoAt(0.32);
       const strap = flat(STRAP);
+      const edge = flat(STRAP_EDGE);
+      const alloy = flat(ALLOY);
       const y = w.c.clone().sub(J.pelvis).dot(J.up);
-      m.loft([0.025, -0.025].map((dy) => ({ c: v3(0, y + dy, 0), x: v3(1, 0, 0), z: v3(0, 0, 1), rx: w.rx + 0.012, rz: w.rz + 0.012 })), strap, 16);
-      m.seg(v3(0, y - 0.02, w.rz + 0.012), v3(0, y - 0.13, w.rz * 0.6), 0.013, 0.013, strap, { depth: 0.5 });
+      const belt = (dy: number, grow: number) => ({ c: v3(0, y + dy, 0), x: v3(1, 0, 0), z: v3(0, 0, 1), rx: w.rx + grow, rz: w.rz + grow });
+      m.loft([belt(0.032, 0.014), belt(-0.032, 0.014)], strap, 16);
+      for (const dy of [0.034, -0.034]) m.loft([belt(dy + 0.004, 0.016), belt(dy - 0.004, 0.016)], edge, 16);
+      m.box(v3(0, y, w.rz + 0.022), v3(0.05, 0.04, 0.01), alloy);
+      // The leg loops, and the belay loop: from the belt's front down to a ring between the legs' tops, the two leg
+      // loops tied in to it.
+      const legY = -0.17;
+      const ring = v3(0, legY + 0.02, w.rz * 0.75 + 0.02);
       for (const s of SIDES) {
-        const t = v3(s * b.hw * 0.78, -0.18, 0.02);
-        m.loft([0.018, -0.018].map((dy) => ({ c: t.clone().add(v3(0, dy, 0)), x: v3(1, 0, 0), z: v3(0, 0, 1), rx: J.thighR * 1.1, rz: J.thighR * 1.12 })), strap, 12);
+        const t = v3(s * b.hw * 0.78, legY, 0.02);
+        m.loft([0.02, -0.02].map((dy) => ({ c: t.clone().add(v3(0, dy, 0)), x: v3(1, 0, 0), z: v3(0, 0, 1), rx: J.thighR * 1.14, rz: J.thighR * 1.16 })), strap, 12);
+        m.seg(v3(s * b.hw * 0.4, legY + 0.005, J.thighR * 1.1 + 0.02), ring.clone().add(v3(s * 0.012, 0, 0)), 0.011, 0.011, strap);
       }
-      m.ball(v3(b.hw * 0.4, y - 0.05, w.rz + 0.02), v3(0.03, 0.04, 0.012), flat("#b9b9b4"));
+      m.seg(v3(0, y - 0.03, w.rz + 0.016), ring.clone().add(v3(0.018, 0.0, 0.005)), 0.012, 0.012, edge);
+      m.seg(v3(0, y - 0.03, w.rz + 0.016), ring.clone().add(v3(-0.018, 0.0, 0.005)), 0.012, 0.012, edge);
+      m.ball(ring, v3(0.026, 0.014, 0.012), edge);
+      // Carabiners on the gear loops, either hip: a D of bare metal each, hanging.
+      for (const s of SIDES) {
+        const c = v3(s * (w.rx + 0.018), y - 0.075, w.rz * 0.45);
+        const pts = [v3(0, 0.035, 0), v3(0.016 * s, 0.02, 0), v3(0.016 * s, -0.02, 0), v3(0, -0.035, 0), v3(-0.008 * s, 0, 0), v3(0, 0.035, 0)];
+        for (let i = 0; i + 1 < pts.length; i++) m.seg(c.clone().add(pts[i]), c.clone().add(pts[i + 1]), 0.005, 0.005, alloy);
+      }
+      // The chalk bag at the back: a short soft cylinder, its rim turned down in pale grey.
+      const bag = v3(0, y - 0.05, -(w.rz + 0.05));
+      m.seg(bag.clone().add(v3(0, -0.06, 0)), bag.clone().add(v3(0, 0.04, 0)), 0.042, 0.048, flat("#5a4e44"));
+      m.seg(bag.clone().add(v3(0, 0.035, 0)), bag.clone().add(v3(0, 0.055, 0)), 0.05, 0.05, edge);
     }
   });
   if (figure.scarf && figure.scarf > 0) {

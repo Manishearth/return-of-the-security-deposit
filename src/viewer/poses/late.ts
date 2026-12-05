@@ -12,6 +12,8 @@ const CLASP: Arm = { fwd: 30, out: 10, elbow: 80, turn: 60 };
 const SHIELD: Arm = { fwd: 75, out: 10, elbow: 80, turn: 70 };
 /** Hands in the front pocket of a hoodie. */
 const POCKET: Arm = { fwd: 10, out: 10, elbow: 70, turn: 70 };
+/** An arm up overhead, waving someone on. */
+const WAVE: Arm = { fwd: 150, out: 35, elbow: 25 };
 /** A hand flat on the tiles beside the hip. */
 const DOWN: Arm = { fwd: 0, out: 22, elbow: 0 };
 
@@ -38,12 +40,15 @@ export const LATE: PoseTable = {
     // Sitting on the ridge, lighter and card in hand (data), head bent over them.
     grey: { head: -30, lean: 18 },
   },
-  // The pergola ablaze; the truck over the fence, the tow rope to the arch; the roof rescue; the card handed over.
+  // The pergola ablaze; the truck reversed through the fence out of the fire engine's way; the arch dragged clear; the
+  // roof rescue; the card handed over.
   m11: {
-    // At the wheel (hands from data), leaning into it.
-    yellow: { lean: 12, head: 4 },
-    // Holding the arch against the rope's pull (hands from data), leaning back from the ankles, braced.
-    rust: { tilt: { back: 12 }, knees: 24, stride: 30, head: -6 },
+    // At the wheel, right hand flung up off it and left arm over the bench back (data), twisted round to look back over
+    // the left shoulder through the rear window.
+    yellow: { twist: 55, yaw: 70, head: 10, lean: 4 },
+    // Dragging the arch by its post (hands from data): leaning back from the ankles, knees bent, one foot back, bent to
+    // the weight, head turned round to the crash at the fence.
+    rust: { tilt: { back: 14 }, knees: 34, stride: -40, lean: 10, twist: -15, yaw: -55, head: 8 },
     // In each other's clothes by the shed, looking at the fire.
     stripes: { head: 16, arms: [HANG, MOUTH] },
     olive: { head: 14, arms: [FOLD, FOLD] },
@@ -63,8 +68,8 @@ export const LATE: PoseTable = {
     },
     // Sitting on the roof, one hand down on the tiles (data), hugging in, looking up at the rescuer.
     grey: { floor: ["up", "up"], head: 28, yaw: 20, roll: 10, arms: [DOWN, LAP] },
-    // Taking the card (data), looking at it.
-    charcoal: { head: -18, lean: 6 },
+    // Taking the card (data) in one hand, the other arm up waving the truck back, looking round at it.
+    charcoal: { head: 4, yaw: -45, arms: [WAVE, WAVE] },
     // Handing the card over (data).
     navy: { head: -10, lean: 8 },
   },
@@ -73,15 +78,15 @@ export const LATE: PoseTable = {
     // Backing into the glazed door, the left elbow thrust back through the pane (data); the right hand up, warding
     // off; leaning back from the ankles, one foot back.
     stripes: {
-      tilt: { back: 5 }, head: -10, knees: 14, stride: -26, twist: 15,
+      tilt: { back: 3 }, head: 10, yaw: -25, knees: 8, stride: -20, twist: 0,
       arms: [HANG, { fwd: 45, out: 15, elbow: 80, turn: -30 }],
     },
-    // Reaching in at the corner (data), leaning after it.
-    olive: { lean: 18, head: -14, stride: 24 },
+    // Reaching in at the corner (data), upright, head up and turned to the scarf (not doubled over).
+    olive: { lean: 6, head: 2, yaw: 20, stride: 24 },
     // Right hand winding the scarf round the other's neck, left hand open where the ring left it (data); eyes on her.
     pink: { head: -10, roll: -8 },
     // Holding the necklace out to her (data).
-    sky: { head: -10, lean: 6 },
+    sky: { head: -18, lean: 0, pole: [[0.7, -1, 0.2], [-0.7, -1, 0.2]] },
     // In the garden doorway with the scorched arch (data), braced under it.
     rust: { tilt: { back: 8 }, knees: 20, stride: 24, head: -4 },
     // The plate held out (data), looking up at the one with the lid.
@@ -94,7 +99,7 @@ export const LATE: PoseTable = {
     teal: { lean: 10, head: -8, twist: 20, yaw: 30 },
     green: { head: -6, arms: [FOLD, FOLD] },
     // On the chair, twisted round to the corner.
-    violet: { twist: -30, yaw: -40, head: 4, arms: [{ fwd: 30, out: 10, elbow: 40 }, { fwd: 40, out: 20, elbow: 30 }] },
+    violet: { twist: -35, yaw: -60, head: 8, arms: [{ fwd: 30, out: 10, elbow: 40 }, { fwd: 40, out: 20, elbow: 30 }] },
     // Behind the one with the necklace, a hand to the mouth.
     red: { head: -6, arms: [HANG, MOUTH] },
     // Watching from the south end of the room.
@@ -106,10 +111,16 @@ export const LATE: PoseTable = {
     sky: { head: 4, lean: 6 },
     // On the tailgate, arms out after the push (data), looking down at the wardrobe.
     yellow: { lean: 22, head: -26, knees: 16 },
-    // Pressing the key into her palm (data).
-    mustard: { lean: 8, head: -26, roll: 6 },
-    violet: { lean: 8, head: -20, yaw: -10, arms: [CLASP, CLASP] },
-    teal: { head: -26, lean: 6 },
+    // Setting the key into her palm (data), his hand palm down on its bow, looking down at it.
+    mustard: { lean: 10, head: -28, roll: 6, knees: 8, palm: [null, [0, -1, 0]] },
+    // Pressed up behind him, her head at his right shoulder, one arm round his waist and a hand on his arm, looking
+    // past it at the key.
+    violet: {
+      lean: 12, head: -16, yaw: 12, roll: 12,
+      reach: [[0.95, 1.0, 13.33], [0.97, 1.2, 13.0]], pole: [[0.7, -0.4, -0.5], [-0.6, -0.6, -0.4]],
+    },
+    // Her hand held out palm up under the key (data); the other down at her side in the cardigan one's hand (data).
+    teal: { head: -26, lean: 6, palm: [[0, 1, 0], null], pole: [null, [-0.3, -1, 0.1]] },
     green: { head: -14, yaw: 15 },
     // The hand with the ring hanging at the side (data).
     rust: { head: -8 },
