@@ -88,21 +88,21 @@ function arc(id: string, a: Vec3, c: Vec3, lift: number, n: number, s0: number, 
     const t = i / (n - 1);
     const p = [0, 1, 2].map((k) => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * m[k] + t * t * c[k]) as Vec3;
     const s = s0 + (s1 - s0) * t;
-    return at(`${id}-${i}`, p, [s, s, s], colors[i % colors.length], { solid: false });
+    return at(`${id}-${i}`, p, [s, s, s], colors[i % colors.length], { solid: false, shape: "puff" });
   });
 }
 
 /** A tongue of flame standing on `p`. */
 const flame = (id: string, [x, y, z]: Vec3, h = 0.5, w = 0.3): Prop[] => [
-  b(`${id}-a`, [x - w / 2, y, z - w / 2], [x + w / 2, y + h * 0.55, z + w / 2], FIRE[0], { solid: false }),
-  b(`${id}-b`, [x - w * 0.32, y, z - w * 0.32], [x + w * 0.32, y + h, z + w * 0.32], FIRE[1], { solid: false }),
-  b(`${id}-c`, [x - w * 0.14, y + h * 0.35, z - w * 0.14], [x + w * 0.14, y + h * 1.3, z + w * 0.14], FIRE[2], { solid: false }),
+  b(`${id}-a`, [x - w / 2, y, z - w / 2], [x + w / 2, y + h * 0.55, z + w / 2], FIRE[0], { solid: false, shape: "flame" }),
+  b(`${id}-b`, [x - w * 0.32, y, z - w * 0.32], [x + w * 0.32, y + h, z + w * 0.32], FIRE[1], { solid: false, shape: "flame" }),
+  b(`${id}-c`, [x - w * 0.14, y + h * 0.35, z - w * 0.14], [x + w * 0.14, y + h * 1.3, z + w * 0.14], FIRE[2], { solid: false, shape: "flame" }),
 ];
 
 /** Knitting lying on the ground in a line from `a` to `c`, a pink band every forearm. */
 const trailing = (id: string, a: Vec3, c: Vec3): Prop[] => {
   const n = Math.max(2, Math.round(Math.hypot(c[0] - a[0], c[2] - a[2]) / 0.11));
-  return chain(id, a, c, n, 0.11, [OLIVE, OLIVE, OLIVE, PINK]).map((p) => ({ ...p, size: [0.13, 0.03, 0.13] as Vec3, solid: false }));
+  return chain(id, a, c, n, 0.11, [OLIVE, OLIVE, OLIVE, PINK]).map((p) => ({ ...p, size: [0.13, 0.03, 0.13] as Vec3, solid: false, strand: { profile: "flat" as const, width: 0.11, thick: 0.025 } }));
 };
 
 // ---------------------------------------------------------------- the arch
@@ -118,12 +118,12 @@ function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
   const p = (u: number, y: number): Vec3 => turned(c, turn, [u, c[1] + y, 0]);
   const wood = look.scorched ? CHAR : ARCH_WOOD;
   const piece = (part: string, u: number, y: number, size: Vec3, text?: string): Prop[] => {
-    if (!look.scorched) return [at(`${id}-${part}`, p(u, y), size, wood, { turn, ...(text && look.carved ? { text, oneSide: true } : {}) })];
+    if (!look.scorched) return [at(`${id}-${part}`, p(u, y), size, wood, { turn, shape: part.startsWith("post") ? "arch-post" : "round", ...(text && look.carved ? { text, oneSide: true } : {}) })];
     // Scorched: charred flat on the carved side, the wood still showing on the other.
     const half: Vec3 = [size[0], size[1], size[2] / 2];
     return [
-      at(`${id}-${part}-front`, turned(c, turn, [u, c[1] + y, size[2] / 4]), half, CHAR, { turn }),
-      at(`${id}-${part}-back`, turned(c, turn, [u, c[1] + y, -size[2] / 4]), half, "#7a5a3a", { turn }),
+      at(`${id}-${part}-front`, turned(c, turn, [u, c[1] + y, size[2] / 4]), half, CHAR, { turn, shape: "timber-charred" }),
+      at(`${id}-${part}-back`, turned(c, turn, [u, c[1] + y, -size[2] / 4]), half, "#7a5a3a", { turn, shape: "timber" }),
     ];
   };
   return [
@@ -131,6 +131,8 @@ function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
     ...piece("post-e", 0.77, 1.0, [0.14, 2.0, 0.14]),
     ...piece("head", 0, 1.825, [1.68, 0.45, 0.14], "M & B"),
     ...piece("rail", 0, 1.3, [1.4, 0.24, 0.12], "XX YEARS"),
+    // The curved top over the head, as drawn in the sketchbook: drawn only, never in the way.
+    at(`${id}-crest`, p(0, 2.05 + 0.16), [1.68, 0.32, 0.14], wood, { turn, solid: false, shape: look.scorched ? "arch-crest-burnt" : "arch-crest" }),
   ];
 }
 
@@ -162,26 +164,28 @@ function gardenThen(g: GardenState): Prop[] {
       out.push(...flame(`fire-post-${i}`, [x, 0.9, z], 0.8, 0.22));
     }
   } else {
-    out.push(...arc("smoulder", [4.0, 2.7, -7.5], [3.6, 4.6, -7.9], 0.2, 8, 0.12, 0.3, SMOKE));
+    out.push(...arc("smoulder", [4.0, 2.7, -7.5], [3.6, 4.6, -7.9], 0.2, 8, 0.12, 0.3, SMOKE).map((p): Prop => ({ ...p, enlarge: "stretch" })));
   }
   if (g.shed === "shut") {
-    out.push(b("shed-door", [-3.2, 0, -9.63], [-2.4, 2.08, -9.57], "#6f5a3e", { solid: true }));
+    out.push(b("shed-door", [-3.2, 0, -9.63], [-2.4, 2.08, -9.57], "#6f5a3e", { solid: true, shape: "shed-door" }));
   } else {
-    if (g.shed === "off") out.push(b("shed-door", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e"));
-    out.push(b("shed-hinge", [-3.24, 1.6, -9.62], [-3.18, 1.72, -9.56], "#6a6a6a"));
+    // (Off its hinges it is a thing on the grass, at its own size.)
+    if (g.shed === "off") out.push(b("shed-door", [-3.4, 0, -9.3], [-2.5, 0.05, -7.3], "#6f5a3e", { enlarge: "loose", shape: "shed-door" }));
+    out.push(b("shed-hinge", [-3.24, 1.6, -9.62], [-3.18, 1.72, -9.56], "#6a6a6a", { shape: "slab" }));
   }
   if (g.fence === "whole") {
     out.push(b("side-fence-mid", [9.45, 0, -9], [9.55, 1.8, -7], FENCE, { solid: true }));
   } else {
     out.push(
-      b("side-fence-flat", [7.7, 0, -9], [9.5, 0.06, -7], FENCE),
-      ...[-8.7, -7.3].map((z, i) => at(`side-fence-rail-${i}`, [8.8, 0.065, z], [1.6, 0.01, 0.24], "#4a3a2a", { turn: i ? 4 : -3 })),
-      b("side-fence-stump", [9.45, 0, -9.05], [9.55, 0.5, -8.95], "#6a5238"),
+      // (The fence panel as built, lying flat: it grows with the house.)
+      b("side-fence-flat", [7.7, 0, -9], [9.5, 0.06, -7], FENCE, { enlarge: "built", shape: "fence-panel" }),
+      ...[-8.7, -7.3].map((z, i) => at(`side-fence-rail-${i}`, [8.8, 0.065, z], [1.6, 0.01, 0.24], "#4a3a2a", { turn: i ? 4 : -3, enlarge: "built", shape: "slab" })),
+      b("side-fence-stump", [9.45, 0, -9.05], [9.55, 0.5, -8.95], "#6a5238", { enlarge: "built", shape: "post-snapped" }),
     );
   }
   out.push(
-    b("gatepost", [9.35, 0, 15.85], [9.65, 1.2, 16.15], BRICK, { solid: true }),
-    b("gatepost-cap", [9.3, 1.2, 15.8], [9.7, 1.3, 16.2], CONCRETE),
+    b("gatepost", [9.35, 0, 15.85], [9.65, 1.2, 16.15], BRICK, { solid: true, shape: "pier" }),
+    b("gatepost-cap", [9.3, 1.2, 15.8], [9.7, 1.3, 16.2], CONCRETE, { shape: "pier-cap" }),
   );
   return out;
 }
@@ -214,10 +218,10 @@ const proposal = (): Prop[] => {
   return [
     ...arm("bart10-arm-a", near(BART10, h, [0.02, 0.92, -0.24]), near(BART10, h, [0.38, 0.8, -0.07]), RUST, 5, handOf("rust", "left")),
     ...arm("bart10-arm-b", near(BART10, h, [0.02, 0.92, 0.24]), near(BART10, h, [0.38, 0.8, 0.07]), RUST, 5, handOf("rust", "right")),
-    at("ring-box", box, [0.09, 0.05, 0.08], "#8a1c2a", { turn: h }),
-    at("ring-box-lid", near(BART10, h, [0.38, 0.86, 0]), [0.012, 0.07, 0.09], "#8a1c2a", { turn: h }),
-    at("ring-box-cushion", near(BART10, h, [0.43, 0.826, 0]), [0.06, 0.006, 0.06], CREAM, { turn: h }),
-    at("ring", near(BART10, h, [0.43, 0.845, 0]), [0.035, 0.035, 0.012], BRASS, { turn: h + 90 }),
+    at("ring-box", box, [0.09, 0.05, 0.08], "#8a1c2a", { turn: h, shape: "jewel-box" }),
+    at("ring-box-lid", near(BART10, h, [0.38, 0.86, 0]), [0.012, 0.07, 0.09], "#8a1c2a", { turn: h, shape: "slab" }),
+    at("ring-box-cushion", near(BART10, h, [0.43, 0.826, 0]), [0.06, 0.006, 0.06], CREAM, { turn: h, shape: "cushion" }),
+    at("ring", near(BART10, h, [0.43, 0.845, 0]), [0.035, 0.035, 0.012], BRASS, { turn: h + 90, shape: "band" }),
   ];
 };
 
@@ -229,7 +233,7 @@ const margoAndWen = (): Prop[] => {
     ...limb(chain("wen10-right", near(WEN10, WEN10_H, [0.0, 1.05, 0.22]), clasp, 4, 0.07, [GREEN]), handOf("green", "right")),
     ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.28, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
     at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
-      turn: facingTurn(MARGO10_H), oneSide: true,
+      turn: facingTurn(MARGO10_H), oneSide: true, shape: "slab",
       text: "NOTICE TO QUIT\nRECEIVED\nBACKBEAT\nPROPERTIES LTD\nREASON FOR LEAVING:\nTUESDAYS",
     }),
   ];
@@ -240,9 +244,9 @@ const sketchbook10 = (): Prop[] => {
   const h = JULES10_H;
   const t = facingTurn(h);
   return [
-    at("sketchbook-cover", near(JULES10, h, [0.37, 1.15, 0]), [0.44, 0.29, 0.012], "#26303a", { turn: t }),
-    at("sketchbook-left", near(JULES10, h, [0.38, 1.15, -0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t }),
-    at("sketchbook-page", near(JULES10, h, [0.38, 1.15, 0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t, mark: "arch", oneSide: true }),
+    at("sketchbook-cover", near(JULES10, h, [0.37, 1.15, 0]), [0.44, 0.29, 0.012], "#26303a", { turn: t, shape: "slab" }),
+    at("sketchbook-left", near(JULES10, h, [0.38, 1.15, -0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t, shape: "slab" }),
+    at("sketchbook-page", near(JULES10, h, [0.38, 1.15, 0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t, mark: "arch", oneSide: true, shape: "slab" }),
     ...arm("jules10-arm-a", near(JULES10, h, [0.02, 1.22, -0.19]), near(JULES10, h, [0.36, 1.12, -0.2]), YELLOW, 4, handOf("yellow", "left")),
     ...arm("jules10-arm-b", near(JULES10, h, [0.02, 1.22, 0.19]), near(JULES10, h, [0.36, 1.12, 0.2]), YELLOW, 4, handOf("yellow", "right")),
   ];
@@ -252,10 +256,10 @@ const sketchbook10 = (): Prop[] => {
 const pipOnTheRoof = (): Prop[] => [
   ...arm("pip10-arm-a", [PIP10[0] + 0.15, PIP10[1] + 0.55, PIP10[2] - 0.05], LIGHTER10, PIP_GREY, 4, handOf("grey", "right")),
   ...arm("pip10-arm-b", [PIP10[0] - 0.15, PIP10[1] + 0.55, PIP10[2] - 0.05], [CARD10[0] + 0.07, CARD10[1] - 0.1, CARD10[2] - 0.02], PIP_GREY, 4, handOf("grey", "left")),
-  at("lighter", [LIGHTER10[0], LIGHTER10[1] + 0.06, LIGHTER10[2]], [0.03, 0.08, 0.02], "#c8322a"),
-  at("lighter-flame", [LIGHTER10[0], LIGHTER10[1] + 0.14, LIGHTER10[2]], [0.025, 0.07, 0.025], FIRE[2]),
-  at("roof-card", CARD10, [0.22, 0.14, 0.006], PAPER, { text: "LIGHT WHEN\nSHE SAYS YES", oneSide: true }),
-  ...arc("smoke-trail", [LIGHTER10[0] + 0.05, LIGHTER10[1] + 0.2, LIGHTER10[2] - 0.1], [4.0, 2.8, -7.4], 1.8, 34, 0.07, 0.22, SMOKE),
+  at("lighter", [LIGHTER10[0], LIGHTER10[1] + 0.06, LIGHTER10[2]], [0.03, 0.08, 0.02], "#c8322a", { shape: "lighter" }),
+  at("lighter-flame", [LIGHTER10[0], LIGHTER10[1] + 0.14, LIGHTER10[2]], [0.025, 0.07, 0.025], FIRE[2], { shape: "flame" }),
+  at("roof-card", CARD10, [0.22, 0.14, 0.006], PAPER, { text: "LIGHT WHEN\nSHE SAYS YES", oneSide: true, shape: "slab" }),
+  ...arc("smoke-trail", [LIGHTER10[0] + 0.05, LIGHTER10[1] + 0.2, LIGHTER10[2] - 0.1], [4.0, 2.8, -7.4], 1.8, 34, 0.07, 0.22, SMOKE).map((p): Prop => ({ ...p, enlarge: "stretch" })),
 ];
 
 /**
@@ -364,7 +368,7 @@ const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.16, 0]);
 const doorHeld = (): Prop[] => {
   const h = REMI10A_H;
   return [
-    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true }),
+    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: "loose", shape: "shed-door" }),
     ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.36, -0.2]), near(REMI10A, h, [0.38, 1.1, -0.42]), PINK, 5, handOf("pink", "left")),
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.36, 0.2]), near(REMI10A, h, [0.38, 1.1, 0.42]), PINK, 5, handOf("pink", "right")),
     ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [0.0, 1.4, 0.2]), SKY, 5, handOf("sky", "right")),
@@ -376,25 +380,25 @@ const shedInside = (): Prop[] => {
   const dice = ["#f4f1e8", RED, "#2b6cb0", GREEN, MUSTARD, INK, "#f4f1e8", RED];
   return [
     // The kiln in the back west corner: a squat box on legs, lid and a flue.
-    b("kiln-body", [-3.45, 0.18, -11.55], [-2.85, 0.92, -10.95], "#7c7670", { solid: true }),
-    ...[[-3.42, -11.52], [-2.88, -11.52], [-3.42, -10.98], [-2.88, -10.98]].map(([x, z], i) => b(`kiln-leg-${i}`, [x, 0, z], [x + 0.03, 0.18, z + 0.03], STEEL)),
-    b("kiln-lid", [-3.47, 0.92, -11.57], [-2.83, 0.98, -10.93], "#5e5954"),
-    b("kiln-flue", [-3.2, 0.98, -11.3], [-3.1, 1.2, -11.2], STEEL),
-    b("kiln-dial", [-3.2, 0.62, -10.95], [-3.1, 0.72, -10.93], INK),
+    b("kiln-body", [-3.45, 0.18, -11.55], [-2.85, 0.92, -10.95], "#7c7670", { solid: true, shape: "round" }),
+    ...[[-3.42, -11.52], [-2.88, -11.52], [-3.42, -10.98], [-2.88, -10.98]].map(([x, z], i) => b(`kiln-leg-${i}`, [x, 0, z], [x + 0.03, 0.18, z + 0.03], STEEL, { shape: "cylinder-y" })),
+    b("kiln-lid", [-3.47, 0.92, -11.57], [-2.83, 0.98, -10.93], "#5e5954", { shape: "slab" }),
+    b("kiln-flue", [-3.2, 0.98, -11.3], [-3.1, 1.2, -11.2], STEEL, { shape: "cylinder-y" }),
+    b("kiln-dial", [-3.2, 0.62, -10.95], [-3.1, 0.72, -10.93], INK, { shape: "disc" }),
     // The potter's wheel in the middle of the floor, the sticker on the front of its body.
-    at("wheel-body", [-2.8, 0.22, -10.3], [0.42, 0.44, 0.42], "#cfcac0", { solid: true }),
+    at("wheel-body", [-2.8, 0.22, -10.3], [0.42, 0.44, 0.42], "#cfcac0", { solid: true, shape: "round" }),
     sticker("wheel-sticker", [-2.8, 0.26, -10.085], "chilli", "z", 0.13),
-    b("wheel-tray", [-3.06, 0.44, -10.56], [-2.54, 0.5, -10.04], "#a9a49a"),
-    b("wheel-head", [-2.94, 0.5, -10.44], [-2.66, 0.53, -10.16], STEEL),
-    b("wheel-clay", [-2.86, 0.53, -10.36], [-2.74, 0.66, -10.24], CLAY),
-    b("wheel-stool", [-2.3, 0, -10.44], [-2.06, 0.42, -10.16], WOOD),
+    b("wheel-tray", [-3.06, 0.44, -10.56], [-2.54, 0.5, -10.04], "#a9a49a", { shape: "disc" }),
+    b("wheel-head", [-2.94, 0.5, -10.44], [-2.66, 0.53, -10.16], STEEL, { shape: "disc" }),
+    b("wheel-clay", [-2.86, 0.53, -10.36], [-2.74, 0.66, -10.24], CLAY, { shape: "dome" }),
+    b("wheel-stool", [-2.3, 0, -10.44], [-2.06, 0.42, -10.16], WOOD, { shape: "cylinder-y" }),
     // The shelf of dice on the back wall.
     ...[0.95, 1.35].flatMap((y, k) => [
-      b(`dice-shelf-${k}`, [-2.75, y - 0.03, -11.58], [-1.85, y, -11.36], WOOD, { solid: true }),
-      ...dice.map((c, i) => b(`die-${k}-${i}`, [-2.7 + i * 0.105, y, -11.5], [-2.64 + i * 0.105, y + 0.06, -11.44], c)),
+      b(`dice-shelf-${k}`, [-2.75, y - 0.03, -11.58], [-1.85, y, -11.36], WOOD, { solid: true, shape: "slab" }),
+      ...dice.map((c, i) => b(`die-${k}-${i}`, [-2.7 + i * 0.105, y, -11.5], [-2.64 + i * 0.105, y + 0.06, -11.44], c, { shape: "round" })),
     ]),
-    b("dice-shelf-bracket-w", [-2.72, 0.8, -11.58], [-2.69, 1.35, -11.5], STEEL),
-    b("dice-shelf-bracket-e", [-1.91, 0.8, -11.58], [-1.88, 1.35, -11.5], STEEL),
+    b("dice-shelf-bracket-w", [-2.72, 0.8, -11.58], [-2.69, 1.35, -11.5], STEEL, { shape: "slab" }),
+    b("dice-shelf-bracket-e", [-1.91, 0.8, -11.58], [-1.88, 1.35, -11.5], STEEL, { shape: "slab" }),
   ];
 };
 
@@ -457,36 +461,37 @@ function truck(): Prop[] {
   const { x0, cab, x1, z0, z1 } = TRUCK;
   const BODY = "#3f5a6a";
   const out: Prop[] = [
-    b("truck-chassis", [x0 + 0.2, 0.35, z0 + 0.3], [x1 - 0.2, 0.55, z1 - 0.3], INK, { solid: true }),
-    b("truck-bed", [x0, 0.55, z0], [cab - 0.05, 0.7, z1], BODY, { solid: true }),
-    b("truck-bed-side-n", [x0, 0.7, z0], [cab - 0.05, 1.0, z0 + 0.06], BODY),
-    b("truck-bed-side-s", [x0, 0.7, z1 - 0.06], [cab - 0.05, 1.0, z1], BODY),
-    b("truck-tailgate", [x0, 0.7, z0], [x0 + 0.06, 1.0, z1], BODY),
-    b("truck-hook", [x0 - 0.12, 0.5, -8.04], [x0, 0.6, -7.96], STEEL),
+    b("truck-chassis", [x0 + 0.2, 0.35, z0 + 0.3], [x1 - 0.2, 0.55, z1 - 0.3], INK, { solid: true, shape: "chassis" }),
+    b("truck-bed", [x0, 0.55, z0], [cab - 0.05, 0.7, z1], BODY, { solid: true, shape: "slab" }),
+    b("truck-bed-side-n", [x0, 0.7, z0], [cab - 0.05, 1.0, z0 + 0.06], BODY, { shape: "pickup-side" }),
+    b("truck-bed-side-s", [x0, 0.7, z1 - 0.06], [cab - 0.05, 1.0, z1], BODY, { shape: "pickup-side" }),
+    b("truck-tailgate", [x0, 0.7, z0], [x0 + 0.06, 1.0, z1], BODY, { shape: "pickup-tailgate" }),
+    b("truck-hook", [x0 - 0.12, 0.5, -8.04], [x0, 0.6, -7.96], STEEL, { shape: "cylinder-x" }),
     // The cab: solid below the windows, open side windows, a back wall, pillars and a roof.
-    b("cab-floor", [cab, 0.55, z0], [x1, 0.62, z1], BODY, { solid: true }),
-    b("cab-front", [x1 - 0.1, 0.55, z0], [x1, 1.4, z1], BODY),
-    b("cab-side-n", [cab, 0.55, z0], [x1, 0.62, z0 + 0.05], BODY),
-    b("cab-side-s", [cab, 0.55, z1 - 0.05], [x1, 0.62, z1], BODY),
-    b("cab-back", [cab, 0.62, z0], [cab + 0.07, 2.05, z1], BODY),
-    ...[z0, z1 - 0.08].map((z, i) => b(`cab-pillar-${i}`, [x1 - 0.1, 1.4, z], [x1, 2.05, z + 0.08], BODY)),
-    b("cab-roof", [cab, 2.05, z0], [x1, 2.13, z1], BODY),
-    b("seat", [11.05, 0.62, -8.6], [11.5, 0.98, -7.4], "#2a2a2a"),
-    b("seat-back", [10.98, 0.98, -8.6], [11.06, 1.6, -7.4], "#2a2a2a"),
-    b("dashboard", [12.0, 1.1, -8.85], [12.3, 1.3, -7.15], "#2a2a2a"),
-    b("steering-wheel", [11.86, 1.18, -8.17], [11.9, 1.5, -7.85], INK),
+    b("cab-floor", [cab, 0.55, z0], [x1, 0.62, z1], BODY, { solid: true, shape: "slab" }),
+    b("cab-front", [x1 - 0.1, 0.55, z0], [x1, 1.4, z1], BODY, { shape: "pickup-nose" }),
+    b("cab-side-n", [cab, 0.55, z0], [x1, 0.62, z0 + 0.05], BODY, { shape: "slab" }),
+    b("cab-side-s", [cab, 0.55, z1 - 0.05], [x1, 0.62, z1], BODY, { shape: "slab" }),
+    b("cab-back", [cab, 0.62, z0], [cab + 0.07, 2.05, z1], BODY, { shape: "cab-back" }),
+    ...[z0, z1 - 0.08].map((z, i) => b(`cab-pillar-${i}`, [x1 - 0.1, 1.4, z], [x1, 2.05, z + 0.08], BODY, { shape: i ? "pickup-pillar-r" : "pickup-pillar-l" })),
+    b("cab-roof", [cab, 2.05, z0], [x1, 2.13, z1], BODY, { shape: "pickup-roof" }),
+    b("seat", [11.05, 0.62, -8.6], [11.5, 0.98, -7.4], "#2a2a2a", { shape: "cushion" }),
+    b("seat-back", [10.98, 0.98, -8.6], [11.06, 1.6, -7.4], "#2a2a2a", { shape: "seat-back" }),
+    b("dashboard", [12.0, 1.1, -8.85], [12.3, 1.3, -7.15], "#2a2a2a", { shape: "round" }),
+    b("steering-wheel", [11.86, 1.18, -8.17], [11.9, 1.5, -7.85], INK, { shape: "steering-wheel" }),
     b("jules11-hand-a", [11.8, 1.44, -8.14], [11.86, 1.5, -8.06], SKIN, { body: handOf("yellow", "left") }),
     b("jules11-hand-b", [11.8, 1.44, -7.94], [11.86, 1.5, -7.86], SKIN, { body: handOf("yellow", "right") }),
     ...limb(chain("jules11-arm-a", [11.42, 1.55, -8.15], [11.8, 1.47, -8.1], 4, 0.07, [YELLOW])),
     ...limb(chain("jules11-arm-b", [11.42, 1.55, -7.85], [11.8, 1.47, -7.9], 4, 0.07, [YELLOW])),
     // The doors, both sides: a painted sign panel each.
     ...[[z0 - 0.03, z0], [z1, z1 + 0.03]].map(([za, zb], i) =>
-      b(`truck-door-${i}`, [11.0, 0.66, za], [11.85, 1.36, zb], "#e8e1d0", { text: "LINDQVIST\nJOINERY" })),
+      b(`truck-door-${i}`, [11.0, 0.66, za], [11.85, 1.36, zb], "#e8e1d0", { text: "LINDQVIST\nJOINERY", shape: "round" })),
   ];
   // Wheels; the back pair up on the flattened fence.
   for (const [x, y] of [[9.0, 0.06], [11.65, 0]]) {
     for (const [i, z] of [z0 - 0.02, z1 + 0.02].entries()) {
-      out.push(b(`truck-wheel-${x}-${i}`, [x - 0.35, y, z - 0.13], [x + 0.35, y + 0.7, z + 0.13], "#1e1e1e"));
+      // The back wheels place the truck when the house is enlarged: they stay up on the flattened fence.
+      out.push(b(`truck-wheel-${x}-${i}`, [x - 0.35, y, z - 0.13], [x + 0.35, y + 0.7, z + 0.13], "#1e1e1e", { shape: "wheel", ...(y ? { enlarge: "anchor" as const } : {}) }));
     }
   }
   return out;
@@ -496,15 +501,15 @@ function truck(): Prop[] {
 function fireEngine(): Prop[] {
   const ENGINE = "#b8241c";
   const out: Prop[] = [
-    b("engine-body", [9.8, 0.4, -2.3], [12.4, 2.7, 2.4], ENGINE, { solid: true }),
-    b("engine-bumper", [9.75, 0.3, -2.42], [12.45, 0.62, -2.28], STEEL),
-    b("engine-windscreen", [10.0, 1.55, -2.32], [12.2, 2.5, -2.3], "#2a3440"),
-    b("engine-light-a", [10.05, 0.8, -2.33], [10.4, 1.0, -2.3], "#f4f1e8"),
-    b("engine-light-b", [11.8, 0.8, -2.33], [12.15, 1.0, -2.3], "#f4f1e8"),
-    b("engine-beacon", [10.6, 2.7, -2.1], [11.6, 2.85, -1.9], "#3a7ad8"),
+    b("engine-body", [9.8, 0.4, -2.3], [12.4, 2.7, 2.4], ENGINE, { solid: true, shape: "fire-engine" }),
+    b("engine-bumper", [9.75, 0.3, -2.42], [12.45, 0.62, -2.28], STEEL, { shape: "round" }),
+    b("engine-windscreen", [10.0, 1.55, -2.32], [12.2, 2.5, -2.3], "#2a3440", { covered: true }),
+    b("engine-light-a", [10.05, 0.8, -2.33], [10.4, 1.0, -2.3], "#f4f1e8", { covered: true }),
+    b("engine-light-b", [11.8, 0.8, -2.33], [12.15, 1.0, -2.3], "#f4f1e8", { covered: true }),
+    b("engine-beacon", [10.6, 2.7, -2.1], [11.6, 2.85, -1.9], "#3a7ad8", { shape: "light-bar" }),
     ...[-1.6, 1.6].flatMap((z, i) => [
-      b(`engine-wheel-${i}-w`, [9.72, 0, z - 0.45], [9.85, 0.9, z + 0.45], "#1e1e1e"),
-      b(`engine-wheel-${i}-e`, [12.35, 0, z - 0.45], [12.48, 0.9, z + 0.45], "#1e1e1e"),
+      b(`engine-wheel-${i}-w`, [9.72, 0, z - 0.45], [9.85, 0.9, z + 0.45], "#1e1e1e", { shape: "wheel" }),
+      b(`engine-wheel-${i}-e`, [12.35, 0, z - 0.45], [12.48, 0.9, z + 0.45], "#1e1e1e", { shape: "wheel" }),
     ]),
   ];
   // The ladder, leaning on the north end of the east wing's wall, its top well short of the eaves.
@@ -513,20 +518,23 @@ function fireEngine(): Prop[] {
   for (const [i, dz] of [-0.2, 0.2].entries()) {
     const rail = chain(`fire-ladder-rail-${i}`, [foot[0], foot[1] + 0.03, foot[2] + dz], [top[0], top[1], top[2] + dz], 24, 0.05, [STEEL]);
     out.push(...strung(rail, { profile: "flat", upright: true, width: 0.085, thick: 0.03 }).map((p) => ({ ...p, solid: false })));
+    // A rubber foot on each rail.
+    out.push(at(`fire-ladder-foot-${i}`, [foot[0] + 0.01, 0.035, foot[2] + dz], [0.1, 0.07, 0.07], "#2a2826", { solid: false, shape: "ladder-foot" }));
   }
   for (let k = 1; k < 15; k++) {
     const t = k / 15;
     const p: Vec3 = [foot[0] + (top[0] - foot[0]) * t, foot[1] + (top[1] - foot[1]) * t, foot[2]];
     out.push(at(`fire-ladder-rung-${k}`, p, [0.04, 0.04, 0.4], STEEL, { solid: false, shape: "rung" }));
   }
-  return out;
+  // (The ladder is one rigid thing, its top against the wall.)
+  return out.map((p): Prop => (p.id.startsWith("fire-ladder") ? { ...p, enlarge: { with: "fire-ladder" } } : p));
 }
 
 /** Saoirse in a harness, roped to the chimney, leaning back on the slope with an arm round Pip. */
 const roofRescue = (): Prop[] => {
   const harness: Vec3 = [SAOIRSE11[0], SAOIRSE11[1] + 0.95, SAOIRSE11[2] - 0.05];
   return [
-    ...strung(chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]), { profile: "round", width: 0.028 }),
+    ...strung(chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]), { profile: "round", width: 0.028 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.18, PIP11[1] + 0.62, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
     b("pip11-hand", [PIP11[0] - 0.26, PIP11[1], PIP11[2] - 0.05], [PIP11[0] - 0.18, PIP11[1] + 0.05, PIP11[2] + 0.05], SKIN, { body: handOf("grey", "left") }),
   ];
@@ -590,14 +598,15 @@ export const m11: Moment = {
     ...truck(),
     // The taut tow rope from the truck's hook to the arch, and Bart at the other end holding it up.
     ...arch("arch", ARCH11, 90, { carved: true }),
-    ...strung(chain("tow-rope", [TRUCK.x0 - 0.12, 0.56, -8.0], [ARCH11[0] + 0.08, 1.25, -7.98], 14, 0.035, ["#d8c8a0"]), { profile: "round", width: 0.03 }),
+    ...strung(chain("tow-rope", [TRUCK.x0 - 0.12, 0.56, -8.0], [ARCH11[0] + 0.08, 1.25, -7.98], 14, 0.035, ["#d8c8a0"]), { profile: "round", width: 0.03 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     ...arm("bart11-arm-a", near(BART11, 90, [0.02, 1.35, -0.28]), [ARCH11[0] - 0.08, 1.3, -8.62], RUST, 6, handOf("rust", "left")),
     ...arm("bart11-arm-b", near(BART11, 90, [0.02, 1.35, 0.28]), [ARCH11[0] - 0.08, 1.3, -7.28], RUST, 6, handOf("rust", "right")),
     ...fireEngine(),
     // Nacho hands the firefighter a card.
     ...arm("nacho11-arm", near(NACHO11, NACHO11_H, [0.02, 1.38, 0.2]), near(NACHO11, NACHO11_H, [0.38, 1.22, 0.1]), NAVY, 5, handOf("navy", "right")),
     at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LTD", oneSide: true, turn: facingTurn(NACHO11_H) }),
-    ...arm("firefighter-arm", near(FIREFIGHTER, FIREFIGHTER_H, [0.02, 1.38, -0.24]), near(FIREFIGHTER, FIREFIGHTER_H, [0.42, 1.2, -0.06]), CHARCOAL, 5, handOf("charcoal", "left")),
+    // (The two keep their distance when the house is enlarged: the card is between them.)
+    ...arm("firefighter-arm", near(FIREFIGHTER, FIREFIGHTER_H, [0.02, 1.38, -0.24]), near(FIREFIGHTER, FIREFIGHTER_H, [0.42, 1.2, -0.06]), CHARCOAL, 5, handOf("charcoal", "left")).map((p): Prop => ({ ...p, enlarge: { with: "navy" } })),
     ...roofRescue(),
     // Remi's knitting, as in 10.
     ...trailing("knitting-trail", near(REMI11, REMI11_H, [-0.12, 0.015, 0]), near(REMI11, REMI11_H, [-2.1, 0.015, 0.15])),
@@ -641,12 +650,12 @@ const table12 = (): Prop[] => {
   const { x0, x1, z0, z1, top } = TABLE12;
   const xm = (x0 + x1) / 2;
   return [
-    b("table-top-a", [x0, top - 0.04, z0], [xm, top, z1], "#e8e0cc"),
-    b("table-top-b", [xm, top - 0.04, z0], [x1, top, z1], "#e4dcc6"),
+    b("table-top-a", [x0, top - 0.04, z0], [xm, top, z1], "#e8e0cc", { shape: "slab" }),
+    b("table-top-b", [xm, top - 0.04, z0], [x1, top, z1], "#e4dcc6", { shape: "slab" }),
     ...[x0 + 0.2, xm, x1 - 0.2].flatMap((x, i) => [
-      b(`trestle-a-${i}`, [x - 0.03, 0, z0 + 0.05], [x + 0.03, top - 0.04, z0 + 0.11], WOOD),
-      b(`trestle-b-${i}`, [x - 0.03, 0, z1 - 0.11], [x + 0.03, top - 0.04, z1 - 0.05], WOOD),
-      b(`trestle-top-${i}`, [x - 0.05, top - 0.08, z0 + 0.05], [x + 0.05, top - 0.04, z1 - 0.05], WOOD, { solid: true }),
+      b(`trestle-a-${i}`, [x - 0.03, 0, z0 + 0.05], [x + 0.03, top - 0.04, z0 + 0.11], WOOD, { shape: "timber" }),
+      b(`trestle-b-${i}`, [x - 0.03, 0, z1 - 0.11], [x + 0.03, top - 0.04, z1 - 0.05], WOOD, { shape: "timber" }),
+      b(`trestle-top-${i}`, [x - 0.05, top - 0.08, z0 + 0.05], [x + 0.05, top - 0.04, z1 - 0.05], WOOD, { solid: true, shape: "timber" }),
     ]),
     b("table-burn", [x1 - 0.85, top + 0.001, z0 + 0.47], [x1 - 0.5, top + 0.004, z0 + 0.8], "#2a2018"),
   ];
@@ -660,7 +669,7 @@ const table12 = (): Prop[] => {
 const glazedDoor12 = (): Prop[] => {
   const [x0, x1, z0, z1] = [1.62, 2.52, 0.54, 0.58];
   const F = "#c9b08a";
-  const f = (id: string, a: number, ya: number, c: number, yc: number, color = F): Prop => b(`glazed-${id}`, [a, ya, z0], [c, yc, z1], color);
+  const f = (id: string, a: number, ya: number, c: number, yc: number, color = F): Prop => b(`glazed-${id}`, [a, ya, z0], [c, yc, z1], color, { shape: "slab" });
   const out: Prop[] = [
     f("stile-w", x0, 0, x0 + 0.08, 2.05), f("stile-e", x1 - 0.08, 0, x1, 2.05), f("stile-mid", 2.03, 0.9, 2.11, 2.0),
     f("rail-bottom", x0, 0, x1, 0.9), f("rail-top", x0, 1.97, x1, 2.05), f("rail-a", x0, 1.25, x1, 1.31), f("rail-b", x0, 1.62, x1, 1.68),
@@ -685,7 +694,7 @@ const glazedDoor12 = (): Prop[] => {
   );
   // Shards in the air below the elbow.
   for (const [i, [x, y, z]] of [[2.33, 0.86, 0.66], [2.4, 0.74, 0.7], [2.28, 0.62, 0.64], [2.45, 0.5, 0.72], [2.36, 0.35, 0.68]].entries()) {
-    out.push(at(`shard-${i}`, [x, y, z], [0.05, 0.035, 0.008], GLASS, { turn: i * 37 }));
+    out.push(at(`shard-${i}`, [x, y, z], [0.05, 0.035, 0.008], GLASS, { turn: i * 37, shape: "shard" }));
   }
   return out;
 };
@@ -705,22 +714,22 @@ const kemiElbow = (): Prop[] => {
 const ringAndScarf = (): Prop[] => {
   const loop: Prop[] = Array.from({ length: 10 }, (_, i) => {
     const t = (i / 10) * Math.PI * 2;
-    return at(`scarf-loop-${i}`, [SCARF_NECK[0] + Math.cos(t) * 0.13, SCARF_NECK[1] + (i % 2) * 0.03, SCARF_NECK[2] + Math.sin(t) * 0.13], [0.09, 0.09, 0.09], i === 3 ? PINK : OLIVE, { solid: false });
+    return at(`scarf-loop-${i}`, [SCARF_NECK[0] + Math.cos(t) * 0.13, SCARF_NECK[1] + (i % 2) * 0.03, SCARF_NECK[2] + Math.sin(t) * 0.13], [0.09, 0.09, 0.09], i === 3 ? PINK : OLIVE, { solid: false, strand: { profile: "flat", upright: true, width: 0.09, thick: 0.03 } });
   });
   const end: Vec3 = [REMI_RIGHT_HAND[0] - 0.04, 0.55, REMI_RIGHT_HAND[2] + 0.06];
   return [
     ...loop,
-    ...chain("scarf-run", [SCARF_NECK[0] - 0.12, SCARF_NECK[1], SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]),
-    ...chain("scarf-hang", REMI_RIGHT_HAND, end, 7, 0.09, [OLIVE, OLIVE, PINK]),
-    ...[-0.03, 0.0, 0.03].map((dx, i) => b(`scarf-tassel-${i}`, [end[0] + dx - 0.008, end[1] - 0.14, end[2] - 0.008], [end[0] + dx + 0.008, end[1] - 0.04, end[2] + 0.008], OLIVE)),
+    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.12, SCARF_NECK[1], SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.09, thick: 0.03 }),
+    ...strung(chain("scarf-hang", REMI_RIGHT_HAND, end, 7, 0.09, [OLIVE, OLIVE, PINK]), { profile: "flat", width: 0.09, thick: 0.03 }),
+    ...[-0.03, 0.0, 0.03].map((dx, i) => b(`scarf-tassel-${i}`, [end[0] + dx - 0.008, end[1] - 0.14, end[2] - 0.008], [end[0] + dx + 0.008, end[1] - 0.04, end[2] + 0.008], OLIVE, { shape: "cylinder-y" })),
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
     // The left hand, open, fingers spread, bare.
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),
     at("remi12-palm", REMI_LEFT_HAND, [0.09, 0.03, 0.09], SKIN, { turn: REMI12_H, body: handOf("pink", "left") }),
     ...[-0.04, -0.013, 0.013, 0.04].map((d, i) => at(`remi12-finger-${i}`, near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1], d * 1.4]), [0.06, 0.015, 0.015], SKIN, { turn: REMI12_H - 90 + d * 400, body: true })),
     // The ring, in mid-air, on its way to the table in front of Kemi.
-    at("wedding-ring", RING12, [0.05, 0.05, 0.012], BRASS, { turn: 30 }),
-    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: 30 }),
+    at("wedding-ring", RING12, [0.05, 0.05, 0.012], BRASS, { turn: 30, shape: "band" }),
+    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: 30, covered: true }),
   ];
 };
 
@@ -732,14 +741,14 @@ const necklace = (): Prop[] => {
   const beads: Prop[] = Array.from({ length: 11 }, (_, i) => {
     const t = i / 10;
     const p: Vec3 = [handA[0] + (handB[0] - handA[0]) * t, 1.18 - Math.sin(t * Math.PI) * 0.2, handA[2] + (handB[2] - handA[2]) * t];
-    return at(`bead-${i}`, near(p, h, [0.03, p[1], 0]), [0.035, 0.035, 0.035], i % 3 ? CLAY : CREAM, { solid: false });
+    return at(`bead-${i}`, near(p, h, [0.03, p[1], 0]), [0.035, 0.035, 0.035], i % 3 ? CLAY : CREAM, { solid: false, shape: "ball" });
   });
   return [
     ...arm("hanne12-arm-a", near(HANNE12, h, [0.0, 1.38, -0.2]), handA, SKY, 5, handOf("sky", "left")),
     ...arm("hanne12-arm-b", near(HANNE12, h, [0.0, 1.38, 0.2]), handB, SKY, 5, handOf("sky", "right")),
     ...beads,
-    b("clasp-a", [handA[0] - 0.012, 1.15, handA[2] - 0.012], [handA[0] + 0.012, 1.17, handA[2] + 0.012], BRASS),
-    b("clasp-b", [handB[0] - 0.012, 1.15, handB[2] - 0.012], [handB[0] + 0.012, 1.17, handB[2] + 0.012], BRASS),
+    b("clasp-a", [handA[0] - 0.012, 1.15, handA[2] - 0.012], [handA[0] + 0.012, 1.17, handA[2] + 0.012], BRASS, { shape: "cylinder-y" }),
+    b("clasp-b", [handB[0] - 0.012, 1.15, handB[2] - 0.012], [handB[0] + 0.012, 1.17, handB[2] + 0.012], BRASS, { shape: "cylinder-y" }),
   ];
 };
 
@@ -752,10 +761,10 @@ const pancakes = (): Prop[] => {
     at("foil-blanket-fold", near(PIP12, PIP12_H, [0.19, 0.95, 0.12]), [0.02, 0.46, 0.14], "#a3a8ad", { turn: PIP12_H - 90, solid: false, body: true }),
     ...arm("pip12-arm-a", near(PIP12, PIP12_H, [0.12, 0.98, -0.17]), near(PIP12, PIP12_H, [0.36, 0.96, -0.12]), PIP_GREY, 4, handOf("grey", "left")),
     ...arm("pip12-arm-b", near(PIP12, PIP12_H, [0.12, 0.98, 0.17]), near(PIP12, PIP12_H, [0.36, 0.96, 0.12]), PIP_GREY, 4, handOf("grey", "right")),
-    at("plate", plate, [0.26, 0.02, 0.26], "#f4f1ea", { turn: PIP12_H }),
-    at("pancakes", [plate[0], plate[1] + 0.07, plate[2]], [0.17, 0.12, 0.17], "#d9a95a", { turn: PIP12_H }),
+    at("plate", plate, [0.26, 0.02, 0.26], "#f4f1ea", { turn: PIP12_H, shape: "plate" }),
+    at("pancakes", [plate[0], plate[1] + 0.07, plate[2]], [0.17, 0.12, 0.17], "#d9a95a", { turn: PIP12_H, shape: "pancake-stack" }),
     ...arm("dev12-arm", near(DEV12, DEV12_H, [0.02, 1.38, 0.22]), [lid[0], lid[1] - 0.06, lid[2]], MUSTARD, 5, handOf("mustard", "right")),
-    at("jar-lid", lid, [0.1, 0.1, 0.02], STEEL, { mark: "mushroom", turn: facingTurn(DEV12_H) }),
+    at("jar-lid", lid, [0.1, 0.1, 0.02], STEEL, { mark: "mushroom", turn: facingTurn(DEV12_H), shape: "round" }),
   ];
 };
 
@@ -763,9 +772,10 @@ const pancakes = (): Prop[] => {
 const headOfTable = (): Prop[] => {
   const slip: Vec3 = [TABLE12.x0 + 0.22, TABLE12.top + 0.003, 1.86];
   return [
-    at("notice-slip", slip, [0.21, 0.004, 0.29], PAPER, { turn: 10 }),
+    at("notice-slip", slip, [0.21, 0.004, 0.29], PAPER, { turn: 10, shape: "slab" }),
     ...arm("margo12-arm", near(MARGO12, MARGO12_H, [0.0, 1.38, -0.22]), [slip[0] + 0.02, TABLE12.top + 0.04, slip[2] + 0.02], TEAL, 6, handOf("teal", "left")),
-    ...arch("arch", ARCH12, 90, { scorched: true }),
+    // (Bart moves with the arch, which keeps its place in the French windows.)
+    ...arch("arch", ARCH12, 90, { scorched: true }).map((p) => ({ ...p, enlarge: { with: "rust" } })),
     ...arm("bart12-arm-a", near(BART12, 90, [0.02, 1.35, -0.28]), [ARCH12[0] - 0.84, 1.25, ARCH12[2] - 0.1], RUST, 6, handOf("rust", "left")),
     ...arm("bart12-arm-b", near(BART12, 90, [0.02, 1.35, 0.28]), [ARCH12[0] - 0.84, 0.95, ARCH12[2] + 0.1], RUST, 6, handOf("rust", "right")),
   ];
@@ -784,7 +794,7 @@ const wet = (figures: Figure[]): Prop[] =>
 
 /** The kitchen calendar, week 7: the planner page on the kitchen wall, as in 3 and 7. */
 const WEEK7 = b("calendar", [-1.955, 0.95, -2.1], [-1.93, 2.45, 0.42], PAPER, {
-  text: "WEEK OF 27 MAY", cols: 1, cells: [
+  shape: "slab", text: "WEEK OF 27 MAY", cols: 1, cells: [
     "", "MON 27   {star}{leaf}", "TUE 28   {acorn} OUT   {rainbow} LIFE DRAWING", "WED 29   {star}{mushroom}",
     "THU 30   {die} GAME PREP   {chilli} KILN", "FRI 31   {aeroplane}{chilli}", "SAT 1   {chilli}{yarn}", "SUN 2   {yarn}{die}",
   ],

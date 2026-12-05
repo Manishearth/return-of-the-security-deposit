@@ -259,11 +259,11 @@ export function chair(id: string, cx: number, cz: number, k: number): Prop[] {
   const q = (part: string, a: Vec3, c: Vec3, color = WOOD, more: Partial<Prop> = {}): Prop =>
     quarter(`${id}-${part}`, cx, cz, k, a, c, color, more);
   return [
-    q("seat", [-0.21, 0.42, -0.21], [0.21, 0.46, 0.21]),
-    q("back", [-0.21, 0.46, -0.23], [0.21, 0.95, -0.19]),
-    q("rung", [-0.21, 0.2, 0.17], [0.21, 0.24, 0.21]),
+    q("seat", [-0.21, 0.42, -0.21], [0.21, 0.46, 0.21], WOOD, { shape: "slab" }),
+    q("back", [-0.21, 0.46, -0.23], [0.21, 0.95, -0.19], WOOD, { shape: "chair-back" }),
+    q("rung", [-0.21, 0.2, 0.17], [0.21, 0.24, 0.21], WOOD, { shape: "cylinder" }),
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([su, sw], i) =>
-      q(`leg${i}`, [su * 0.17, 0, sw * 0.17], [su * 0.21, 0.42, sw * 0.21])),
+      q(`leg${i}`, [su * 0.17, 0, sw * 0.17], [su * 0.21, 0.42, sw * 0.21], WOOD, { shape: "leg" })),
   ];
 }
 
@@ -275,7 +275,7 @@ export const tread = (z: number): number =>
 /** A pile of post on a surface at height y: `blanks` unlabelled items, then `names` laid side by side on top. */
 export function post(id: string, x: number, y: number, z: number, names: string[], blanks = 0): Prop[] {
   const item = (i: number, h: number, dz: number, text?: string): Prop =>
-    b(`${id}-${i}`, [x - 0.17, h, z - 0.1 + dz], [x + 0.17, h + 0.03, z + 0.1 + dz], i % 2 ? "#e9dcc0" : "#ffffff", text ? { text } : {});
+    b(`${id}-${i}`, [x - 0.17, h, z - 0.1 + dz], [x + 0.17, h + 0.03, z + 0.1 + dz], i % 2 ? "#e9dcc0" : "#ffffff", text ? { text, shape: "slab" } : { shape: "slab" });
   return [
     ...Array.from({ length: blanks }, (_, i) => item(i, y + i * 0.03, (i % 3) * 0.02)),
     ...names.map((name, j) => item(blanks + j, y + blanks * 0.03, j * 0.21, name)),
@@ -299,12 +299,12 @@ function mainStair(): Prop[] {
     const z0 = z1 - STEP.run;
     const top = (i + 1) * STEP.rise;
     out.push(b(`step-${i}`, [STEP.x0, 0, z0], [STEP.x1, top, z1], WOOD, { walk: true }));
-    if (i >= 2) out.push(b(`banister-${i}`, [STEP.x0 - 0.05, top, z0], [STEP.x0, top + 0.9, z1], WOOD, { solid: true }));
+    if (i >= 2) out.push(b(`banister-${i}`, [STEP.x0 - 0.05, top, z0], [STEP.x0, top + 0.9, z1], WOOD, { solid: true, shape: "stair-rail" }));
   }
   out.push(
-    b("newel", [STEP.x0 - 0.08, 0, 8.72], [STEP.x0, 1.25, 8.8], WOOD),
+    b("newel", [STEP.x0 - 0.08, 0, 8.72], [STEP.x0, 1.25, 8.8], WOOD, { shape: "newel" }),
     b("landing", [3, S - 0.2, 3.4], [5.5, S, 5.2], WOOD, { walk: true }),
-    b("gallery-rail", [3, S, 5.17], [STEP.x0, S + 0.95, 5.23], WOOD, { solid: true }),
+    b("gallery-rail", [3, S, 5.17], [STEP.x0, S + 0.95, 5.23], WOOD, { solid: true, shape: "balustrade" }),
   );
   return out;
 }
@@ -323,7 +323,7 @@ function backStair(): Prop[] {
     const top = -k * rise;
     const za = landing + (k - 1) * runDown;
     out.push(b(`bs-down-${k}`, [x0, BASEMENT, za], [xm, top, za + runDown], WOOD, { walk: true }));
-    out.push(b(`bs-down-rail-${k}`, [xm - 0.02, top, za], [xm + 0.02, top + 0.9, za + runDown], WOOD, { solid: true }));
+    out.push(b(`bs-down-rail-${k}`, [xm - 0.02, top, za], [xm + 0.02, top + 0.9, za + runDown], WOOD, { solid: true, shape: "steep-rail" }));
   }
   // Up: 14 risers to the upstairs hall, northwards from the south end of the shaft.
   const up = 13;
@@ -332,18 +332,18 @@ function backStair(): Prop[] {
     const top = k * 0.2;
     const zb = z1 - (k - 1) * runUp;
     out.push(b(`bs-up-${k}`, [xm, top - 0.2, zb - runUp], [x1, top, zb], WOOD, { walk: true }));
-    out.push(b(`bs-up-rail-w-${k}`, [xm - 0.02, top, zb - runUp], [xm + 0.02, top + 0.9, zb], WOOD, { solid: true }));
-    out.push(b(`bs-up-rail-e-${k}`, [x1 - 0.02, top, zb - runUp], [x1 + 0.02, top + 0.9, zb], WOOD, { solid: true }));
+    out.push(b(`bs-up-rail-w-${k}`, [xm - 0.02, top, zb - runUp], [xm + 0.02, top + 0.9, zb], WOOD, { solid: true, shape: "steep-rail" }));
+    out.push(b(`bs-up-rail-e-${k}`, [x1 - 0.02, top, zb - runUp], [x1 + 0.02, top + 0.9, zb], WOOD, { solid: true, shape: "steep-rail" }));
   }
   // At hall level: round the void under the up flight, and across the foot of the down flight.
   out.push(
-    b("bs-rail-landing", [xm, 0, landing - 0.02], [x1, 0.95, landing + 0.02], WOOD, { solid: true }),
-    b("bs-rail-hall", [x1 - 0.02, 0, landing], [x1 + 0.02, 0.95, z1], WOOD, { solid: true }),
-    b("bs-rail-foot", [x0, 0, z1 - 0.02], [xm, 0.95, z1 + 0.02], WOOD, { solid: true }),
+    b("bs-rail-landing", [xm, 0, landing - 0.02], [x1, 0.95, landing + 0.02], WOOD, { solid: true, shape: "balustrade" }),
+    b("bs-rail-hall", [x1 - 0.02, 0, landing], [x1 + 0.02, 0.95, z1], WOOD, { solid: true, shape: "balustrade" }),
+    b("bs-rail-foot", [x0, 0, z1 - 0.02], [xm, 0.95, z1 + 0.02], WOOD, { solid: true, shape: "balustrade" }),
     // Upstairs: round the stairwell.
-    b("bs-rail-up-w", [xm - 0.02, S, landing], [xm + 0.02, S + 0.95, z1], WOOD, { solid: true }),
-    b("bs-rail-up-e", [x1 - 0.02, S, landing], [x1 + 0.02, S + 0.95, z1], WOOD, { solid: true }),
-    b("bs-rail-up-s", [xm, S, z1 - 0.02], [x1, S + 0.95, z1 + 0.02], WOOD, { solid: true }),
+    b("bs-rail-up-w", [xm - 0.02, S, landing], [xm + 0.02, S + 0.95, z1], WOOD, { solid: true, shape: "balustrade" }),
+    b("bs-rail-up-e", [x1 - 0.02, S, landing], [x1 + 0.02, S + 0.95, z1], WOOD, { solid: true, shape: "balustrade" }),
+    b("bs-rail-up-s", [xm, S, z1 - 0.02], [x1, S + 0.95, z1 + 0.02], WOOD, { solid: true, shape: "balustrade" }),
   );
   return out;
 }
@@ -352,16 +352,16 @@ function backStair(): Prop[] {
 function hallStorage(): Prop[] {
   const [z0, z1] = [0.5, 1.95];
   const out: Prop[] = [
-    b("hook-rail", [3.04, 1.58, z0], [3.07, 1.72, z1], WOOD),
-    b("rack-top", [3.04, 0.43, z0], [3.36, 0.46, z1], WOOD),
-    b("rack-mid", [3.04, 0.21, z0], [3.36, 0.24, z1], WOOD),
-    b("rack-base", [3.04, 0, z0], [3.36, 0.04, z1], WOOD),
-    b("post-shelf", [3.04, 1.05, 9.3], [3.3, 1.08, 9.85], WOOD),
+    b("hook-rail", [3.04, 1.58, z0], [3.07, 1.72, z1], WOOD, { shape: "round" }),
+    b("rack-top", [3.04, 0.43, z0], [3.36, 0.46, z1], WOOD, { shape: "slab" }),
+    b("rack-mid", [3.04, 0.21, z0], [3.36, 0.24, z1], WOOD, { shape: "slab" }),
+    b("rack-base", [3.04, 0, z0], [3.36, 0.04, z1], WOOD, { shape: "slab" }),
+    b("post-shelf", [3.04, 1.05, 9.3], [3.3, 1.08, 9.85], WOOD, { shape: "slab" }),
     b("post-shelf-bracket", [3.04, 0.9, 9.55], [3.2, 1.05, 9.6], STEEL),
   ];
   for (let i = 0; i < 12; i++) {
     const z = z0 + 0.06 + i * 0.12;
-    out.push(b(`hook-${i}`, [3.07, 1.6, z - 0.012], [3.13, 1.66, z + 0.012], STEEL));
+    out.push(b(`hook-${i}`, [3.07, 1.6, z - 0.012], [3.13, 1.66, z + 0.012], STEEL, { shape: "hook" }));
   }
   for (let i = 0; i <= 6; i++) {
     const z = z0 + (i * (z1 - z0)) / 6;
@@ -379,29 +379,29 @@ function doors(): Prop[] {
     // Back door: the threshold is two steps above the patio, one above the hall.
     b("back-step-in", [4.4, 0, -3], [5.4, 0.2, -2.65], WOOD, { walk: true }),
     b("back-sill", [4.4, 0, -3.04], [5.4, 0.4, -2.96], WOOD, { walk: true }),
-    b("back-door", [5.33, 0.42, -2.95], [5.38, 2.1, -2.05], DOOR),
-    b("living-door-a", [5.56, 0, -1.4], [6.7, 2.1, -1.36], DOOR),
-    b("living-door-b", [5.56, 0, 0.86], [6.7, 2.1, 0.9], DOOR),
+    b("back-door", [5.33, 0.42, -2.95], [5.38, 2.1, -2.05], DOOR, { shape: "door-panel" }),
+    b("living-door-a", [5.56, 0, -1.4], [6.7, 2.1, -1.36], DOOR, { shape: "door-panel" }),
+    b("living-door-b", [5.56, 0, 0.86], [6.7, 2.1, 0.9], DOOR, { shape: "door-panel" }),
   ];
 }
 
 /** Kitchen fixtures. The oven clock faces into the kitchen; it is blank unless the moment gives a time. */
 export function kitchenFixtures(clock?: string): Prop[] {
   return [
-    b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5"),
-    b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8"),
+    b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5", { shape: "counter-e" }),
+    b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8", { shape: "oven-n" }),
     b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8"),
     b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", clock ? { text: clock } : {}),
-    b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD),
-    b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee"),
+    b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD, { shape: "slab" }),
+    b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee", { shape: "fridge-s" }),
   ];
 }
 
 /** The back stoop: two steps down from the back door to the patio. */
 function stoop(): Prop[] {
   return [
-    b("stoop-top", [4.35, 0, -3.35], [5.45, 0.4, -3.0], WOOD, { walk: true }),
-    b("stoop-low", [4.35, 0, -3.7], [5.45, 0.2, -3.35], WOOD, { walk: true }),
+    b("stoop-top", [4.35, 0, -3.35], [5.45, 0.4, -3.0], WOOD, { walk: true, shape: "round" }),
+    b("stoop-low", [4.35, 0, -3.7], [5.45, 0.2, -3.35], WOOD, { walk: true, shape: "round" }),
   ];
 }
 
@@ -415,13 +415,13 @@ function backYard(): Prop[] {
   const w = WELL;
   const rise = -w / 9;
   return [
-    b("herb-bed", [-2, w, -4], [0, 0.5, -3], "#7a5a3e", { solid: true }),
+    b("herb-bed", [-2, w, -4], [0, 0.5, -3], "#7a5a3e", { solid: true, shape: "round" }),
     b("herb-soil", [-1.95, 0.5, -3.95], [-0.05, 0.52, -3.05], SOIL),
-    b("planter", [1.8, w, -3.4], [3.78, 0.5, -3], "#8a7a68", { solid: true }),
+    b("planter", [1.8, w, -3.4], [3.78, 0.5, -3], "#8a7a68", { solid: true, shape: "round" }),
     b("planter-soil", [1.85, 0.5, -3.35], [3.73, 0.52, -3.05], SOIL),
     // The well's north face, under the lip of the lawn; it never blocks walking.
     b("well-wall", [0, w, -4.06], [3.78, 0, -4.0], CONCRETE, { solid: false }),
-    b("well-lip", [0, -0.02, -4.12], [3.78, 0.03, -3.98], "#b8b0a2", { solid: false }),
+    b("well-lip", [0, -0.02, -4.12], [3.78, 0.03, -3.98], "#b8b0a2", { solid: false, shape: "slab" }),
     ...Array.from({ length: 9 }, (_, i) =>
       b(`well-step-${i}`, [1.8 + i * 0.22, w, -4], [2.02 + i * 0.22, w + rise * (i + 1), -3.4], CONCRETE, { walk: true })),
     b("paving", [0, 0, -6.2], [5.5, 0.01, -4], PAVING),
@@ -455,9 +455,9 @@ function basementWindow(): Prop[] {
     b("frost-shard-b", [hole.x + 0.12, hole.y - 0.03, z - 0.01], [hole.x + 0.2, hole.y, z + 0.01], FROST),
     b("frost-shard-c", [hole.x, lo + 0.03, z - 0.01], [hole.x + 0.03, lo + 0.12, z + 0.01], FROST),
     // Inside: a shelf under the transom and a crate of offcuts under the sill.
-    b("window-shelf", [-0.2, mid - 0.08, z + 0.04], [2.0, mid - 0.05, z + 0.45], WOOD),
+    b("window-shelf", [-0.2, mid - 0.08, z + 0.04], [2.0, mid - 0.05, z + 0.45], WOOD, { shape: "slab" }),
     ...[0.0, 1.6].map((x, i) => b(`shelf-bracket-${i}`, [x, mid - 0.3, z + 0.04], [x + 0.04, mid - 0.08, z + 0.3], STEEL)),
-    b("offcut-crate", [0.2, y(0), z + 0.04], [1.6, y(0.95), z + 0.55], "#7e6248"),
+    b("offcut-crate", [0.2, y(0), z + 0.04], [1.6, y(0.95), z + 0.55], "#7e6248", { shape: "crate" }),
   ];
 }
 
@@ -465,7 +465,7 @@ function basementWindow(): Prop[] {
 export function paddedDoor(): Prop[] {
   const y = (h: number): number => BASEMENT + h;
   return [
-    b("padded-door", [2.96, y(0), 0.2], [3.06, y(2.05), 1.1], "#5a3a3a"),
+    b("padded-door", [2.96, y(0), 0.2], [3.06, y(2.05), 1.1], "#5a3a3a", { shape: "soft" }),
     ...[0.45, 0.85, 1.25, 1.65].map((h, i) => b(`padded-button-${i}`, [3.06, y(h), 0.3], [3.075, y(h + 0.03), 1.0], "#3e2626")),
     b("padded-handle", [3.06, y(1.0), 0.95], [3.11, y(1.06), 1.04], STEEL),
   ];
@@ -473,7 +473,7 @@ export function paddedDoor(): Prop[] {
 
 /** Sunroom: the sill under its window, where Wen's hands go on the glass in 5. */
 function upstairsFixtures(): Prop[] {
-  return [b("sunroom-sill", [-1.6, S2(0.75), -2.98], [2.4, S2(0.8), -2.75], WOOD)];
+  return [b("sunroom-sill", [-1.6, S2(0.75), -2.98], [2.4, S2(0.8), -2.75], WOOD, { shape: "slab" })];
 }
 
 // ---- the roof ----
@@ -537,9 +537,9 @@ function roofs(hatch: boolean): Prop[] {
   }
   const [cx, , cz] = CHIMNEY;
   out.push(
-    b("chimney", [cx - 0.25, EAVES, cz - 0.25], [cx + 0.25, EAST_RIDGE.y + 0.75, cz + 0.25], BRICK, { solid: true }),
-    b("chimney-cap", [cx - 0.3, EAST_RIDGE.y + 0.75, cz - 0.3], [cx + 0.3, EAST_RIDGE.y + 0.83, cz + 0.3], CONCRETE),
-    ...[-0.1, 0.1].map((dx, i) => b(`chimney-pot-${i}`, [cx + dx - 0.06, EAST_RIDGE.y + 0.83, cz - 0.06], [cx + dx + 0.06, EAST_RIDGE.y + 1.03, cz + 0.06], "#a8583a")),
+    b("chimney", [cx - 0.25, EAVES, cz - 0.25], [cx + 0.25, EAST_RIDGE.y + 0.75, cz + 0.25], BRICK, { solid: true, shape: "pier" }),
+    b("chimney-cap", [cx - 0.3, EAST_RIDGE.y + 0.75, cz - 0.3], [cx + 0.3, EAST_RIDGE.y + 0.83, cz + 0.3], CONCRETE, { shape: "slab" }),
+    ...[-0.1, 0.1].map((dx, i) => b(`chimney-pot-${i}`, [cx + dx - 0.06, EAST_RIDGE.y + 0.83, cz - 0.06], [cx + dx + 0.06, EAST_RIDGE.y + 1.03, cz + 0.06], "#a8583a", { shape: "chimney-pot" })),
   );
   return out;
 }
@@ -577,10 +577,10 @@ export function groundsThen(): Prop[] {
   return [
     ...pergola(false),
     // The shed door, open against the shed front.
-    b("shed-door", [-3.24, 0, -9.6], [-3.2, 2.0, -8.8], "#6f5a3e"),
+    b("shed-door", [-3.24, 0, -9.6], [-3.2, 2.0, -8.8], "#6f5a3e", { shape: "shed-door" }),
     panel("side-fence-mid", [9.45, 0, -9], [9.55, 1.8, -7]),
-    b("gatepost", [9.35, 0, 15.85], [9.65, 1.2, 16.15], BRICK, { solid: true }),
-    b("gatepost-cap", [9.3, 1.2, 15.8], [9.7, 1.3, 16.2], CONCRETE),
+    b("gatepost", [9.35, 0, 15.85], [9.65, 1.2, 16.15], BRICK, { solid: true, shape: "pier" }),
+    b("gatepost-cap", [9.3, 1.2, 15.8], [9.7, 1.3, 16.2], CONCRETE, { shape: "pier-cap" }),
   ];
 }
 
@@ -590,16 +590,16 @@ export function pergola(burnt: boolean, damage?: string): Prop[] {
   const more: Partial<Prop> = damage ? { damage } : {};
   const out: Prop[] = [];
   for (const [x, z] of [[2.6, -8.4], [5.4, -8.4], [2.6, -6.6], [5.4, -6.6]]) {
-    out.push(b(`pergola-post-${x}-${z}`, [x - 0.06, 0, z - 0.06], [x + 0.06, 2.4, z + 0.06], c, { solid: true, ...more }));
+    out.push(b(`pergola-post-${x}-${z}`, [x - 0.06, 0, z - 0.06], [x + 0.06, 2.4, z + 0.06], c, { solid: true, shape: burnt ? "timber-charred" : "timber", ...more }));
   }
   out.push(
-    b("pergola-beam-n", [2.4, 2.4, -8.46], [5.6, 2.55, -8.34], c, more),
-    b("pergola-beam-s", [2.4, 2.4, -6.66], [5.6, 2.55, -6.54], c, more),
+    b("pergola-beam-n", [2.4, 2.4, -8.46], [5.6, 2.55, -8.34], c, { shape: burnt ? "rafter-burnt" : "rafter", ...more }),
+    b("pergola-beam-s", [2.4, 2.4, -6.66], [5.6, 2.55, -6.54], c, { shape: burnt ? "rafter-burnt" : "rafter", ...more }),
   );
   for (let i = 0; i < 7; i++) {
     const x = 2.7 + i * 0.45;
     if (burnt && i === 3) continue;
-    out.push(b(`pergola-slat-${i}`, [x - 0.03, 2.55, -8.6], [x + 0.03, 2.65, -6.4], burnt && i % 2 ? "#1e1814" : c, more));
+    out.push(b(`pergola-slat-${i}`, [x - 0.03, 2.55, -8.6], [x + 0.03, 2.65, -6.4], burnt && i % 2 ? "#1e1814" : c, { shape: burnt ? "rafter-burnt" : "rafter", ...more }));
   }
   return out;
 }
@@ -618,17 +618,17 @@ function grounds(): Prop[] {
     // Front: a low wall with a gap for the path, and the far gatepost of the drive.
     panel("front-wall-w", [-4.5, 0, 15.95], [3.3, 0.6, 16.05], BRICK),
     panel("front-wall-e", [4.9, 0, 15.95], [9.35, 0.6, 16.05], BRICK),
-    b("gatepost-far", [12.35, 0, 15.85], [12.65, 1.2, 16.15], BRICK, { solid: true }),
-    b("gatepost-far-cap", [12.3, 1.2, 15.8], [12.7, 1.3, 16.2], CONCRETE),
+    b("gatepost-far", [12.35, 0, 15.85], [12.65, 1.2, 16.15], BRICK, { solid: true, shape: "pier" }),
+    b("gatepost-far-cap", [12.3, 1.2, 15.8], [12.7, 1.3, 16.2], CONCRETE, { shape: "pier-cap" }),
     b("path", [3.5, 0, 11.6], [4.7, 0.012, 15.95], PAVING),
     b("kerb", [-12, -0.2, 18], [24, 0.1, 18.15], CONCRETE, { solid: false }),
     b("road", [-12, -0.25, 18.15], [24, -0.15, 30], "#4a4846", { solid: false }),
     b("road-line", [-12, -0.15, 23.9], [24, -0.14, 24.05], "#d8d4c8", { solid: false }),
     // Shed: its window faces the house.
-    b("shed-roof", [-3.7, 2.3, -11.8], [-0.3, 2.42, -9.4], "#4a4038", { solid: false }),
-    b("shed-sill", [-1.6, 0.97, -9.6], [-0.9, 1.0, -9.52], WOOD),
+    b("shed-roof", [-3.7, 2.3, -11.8], [-0.3, 2.42, -9.4], "#4a4038", { solid: false, shape: "slab" }),
+    b("shed-sill", [-1.6, 0.97, -9.6], [-0.9, 1.0, -9.52], WOOD, { shape: "slab" }),
     // Porch roof.
-    b("porch-roof", [2.9, 2.7, 9.95], [5.6, 2.82, 11.7], "#6a5a4a", { solid: false }),
+    b("porch-roof", [2.9, 2.7, 9.95], [5.6, 2.82, 11.7], "#6a5a4a", { solid: false, shape: "slab" }),
   ];
 }
 

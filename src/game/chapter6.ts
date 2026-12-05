@@ -1,5 +1,5 @@
 import type { BodyPart, Figure, Moment, Prop, Room, Vec3 } from "./types";
-import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, vantages } from "./house";
+import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, strung, vantages } from "./house";
 import { LETTER, openPaddedDoor } from "./present";
 import { box, floorArea, seenIn, walkIn } from "./reach";
 
@@ -100,7 +100,7 @@ type DoorName = "fl" | "fr" | "rl" | "rr";
  * seats, a low tailgate and a load space behind the rear seat. Doors in
  * `open` stand open; the rest are shut.
  */
-function car(v: Frame & { H: number; open: DoorName[] }): { props: Prop[]; P: (u: number, y: number, w: number) => Vec3; seat: { front: number; rear: number; top: number } } {
+function car(v: Frame & { H: number; open: DoorName[]; crushed?: boolean }): { props: Prop[]; P: (u: number, y: number, w: number) => Vec3; seat: { front: number; rear: number; top: number } } {
   const { part, door, P } = framer(v);
   const L2 = v.L / 2;
   const W2 = v.W / 2;
@@ -108,37 +108,37 @@ function car(v: Frame & { H: number; open: DoorName[] }): { props: Prop[]; P: (u
   const out: Prop[] = [];
   for (const su of [1, -1]) {
     for (const sw of [1, -1]) {
-      out.push(part(`wheel-${su}-${sw}`, su * (L2 - 0.95), su * (L2 - 0.35), 0, 0.6, sw * (W2 - 0.24), sw * (W2 - 0.02), TYRE));
+      out.push(part(`wheel-${su}-${sw}`, su * (L2 - 0.95), su * (L2 - 0.35), 0, 0.6, sw * (W2 - 0.24), sw * (W2 - 0.02), TYRE, { shape: "wheel" }));
     }
   }
   out.push(
-    part("floor", -L2 + 0.05, L2 - 0.05, 0.3, 0.42, -W2, W2, TRIM),
-    part("bonnet", L2 - 0.95, L2, 0.42, 0.92, -W2, W2),
-    part("dash", L2 - 1.2, L2 - 0.95, 0.42, 1.0, -W2 + 0.05, W2 - 0.05, "#2e2e2e"),
-    part("roof", -L2 + 0.12, L2 - 1.1, H - 0.06, H, -W2, W2),
-    part("tailgate", -L2, -L2 + 0.06, 0.42, 0.75, -W2, W2),
+    part("floor", -L2 + 0.05, L2 - 0.05, 0.3, 0.42, -W2, W2, TRIM, { shape: "slab" }),
+    part("bonnet", L2 - 0.95, L2, 0.42, 0.92, -W2, W2, v.color, { shape: "car-front" }),
+    part("dash", L2 - 1.2, L2 - 0.95, 0.42, 1.0, -W2 + 0.05, W2 - 0.05, "#2e2e2e", { shape: "slab" }),
+    part("roof", -L2 + 0.12, L2 - 1.1, H - 0.06, H, -W2, W2, v.color, { shape: "car-roof" }),
+    part("tailgate", -L2, -L2 + 0.06, 0.42, 0.75, -W2, W2, v.color, { shape: v.crushed ? "car-tail-crushed" : "car-tail" }),
     // Front seats, the rear bench, their backs.
-    part("seat-r", L2 - 2.0, L2 - 1.5, 0.42, 0.52, 0.12, W2 - 0.1, SEAT),
-    part("seat-l", L2 - 2.0, L2 - 1.5, 0.42, 0.52, -W2 + 0.1, -0.12, SEAT),
-    part("seatback-r", L2 - 2.12, L2 - 2.0, 0.52, 1.12, 0.12, W2 - 0.1, SEAT),
-    part("seatback-l", L2 - 2.12, L2 - 2.0, 0.52, 1.12, -W2 + 0.1, -0.12, SEAT),
-    part("bench", L2 - 2.9, L2 - 2.35, 0.42, 0.55, -W2 + 0.1, W2 - 0.1, SEAT),
-    part("bench-back", L2 - 3.02, L2 - 2.9, 0.55, 1.08, -W2 + 0.1, W2 - 0.1, SEAT),
+    part("seat-r", L2 - 2.0, L2 - 1.5, 0.42, 0.52, 0.12, W2 - 0.1, SEAT, { shape: "cushion" }),
+    part("seat-l", L2 - 2.0, L2 - 1.5, 0.42, 0.52, -W2 + 0.1, -0.12, SEAT, { shape: "cushion" }),
+    part("seatback-r", L2 - 2.12, L2 - 2.0, 0.52, 1.12, 0.12, W2 - 0.1, SEAT, { shape: "seat-back" }),
+    part("seatback-l", L2 - 2.12, L2 - 2.0, 0.52, 1.12, -W2 + 0.1, -0.12, SEAT, { shape: "seat-back" }),
+    part("bench", L2 - 2.9, L2 - 2.35, 0.42, 0.55, -W2 + 0.1, W2 - 0.1, SEAT, { shape: "cushion" }),
+    part("bench-back", L2 - 3.02, L2 - 2.9, 0.55, 1.08, -W2 + 0.1, W2 - 0.1, SEAT, { shape: "seat-back" }),
   );
   for (const sw of [1, -1]) {
     const s = sw > 0 ? "r" : "l";
     out.push(
-      part(`a-pillar-${s}`, L2 - 1.2, L2 - 1.1, 0.92, H, sw * (W2 - 0.06), sw * W2),
-      part(`b-pillar-${s}`, L2 - 2.15, L2 - 2.08, 0.42, H, sw * (W2 - 0.06), sw * W2),
-      part(`c-pillar-${s}`, -L2 + 0.04, -L2 + 0.16, 0.42, H, sw * (W2 - 0.06), sw * W2),
-      part(`rocker-${s}`, L2 - 3.1, L2 - 1.0, 0.3, 0.45, sw * (W2 - 0.06), sw * W2),
+      part(`a-pillar-${s}`, L2 - 1.2, L2 - 1.1, 0.92, H, sw * (W2 - 0.06), sw * W2, v.color, { shape: "car-a-pillar" }),
+      part(`b-pillar-${s}`, L2 - 2.15, L2 - 2.08, 0.42, H, sw * (W2 - 0.06), sw * W2, v.color, { shape: "slab" }),
+      part(`c-pillar-${s}`, -L2 + 0.04, -L2 + 0.16, 0.42, H, sw * (W2 - 0.06), sw * W2, v.color, { shape: "pillar-raked-fwd" }),
+      part(`rocker-${s}`, L2 - 3.1, L2 - 1.0, 0.3, 0.45, sw * (W2 - 0.06), sw * W2, v.color, { shape: "slab" }),
       // Behind the rear door: the rear quarter, low, so the load space shows through the side window.
-      part(`quarter-${s}`, -L2 + 0.04, L2 - 3.05, 0.42, 0.75, sw * (W2 - 0.06), sw * W2),
+      part(`quarter-${s}`, -L2 + 0.04, L2 - 3.05, 0.42, 0.75, sw * (W2 - 0.06), sw * W2, v.color, { shape: v.crushed && sw < 0 ? "car-quarter-crushed" : "car-quarter" }),
     );
     for (const [d, hinge, len] of [["f", L2 - 1.05, 0.95], ["r", L2 - 2.1, 0.9]] as const) {
       const name = `${d}${s}` as DoorName;
-      if (v.open.includes(name)) out.push(door(`door-${name}`, hinge, sw as 1 | -1, len, 0.35, 1.0, sw > 0 ? 62 : 68));
-      else out.push(part(`door-${name}`, hinge - len, hinge, 0.35, 1.0, sw * (W2 - 0.05), sw * W2));
+      if (v.open.includes(name)) out.push(door(`door-${name}`, hinge, sw as 1 | -1, len, 0.35, 1.0, sw > 0 ? 62 : 68, v.color, { shape: "car-door" }));
+      else out.push(part(`door-${name}`, hinge - len, hinge, 0.35, 1.0, sw * (W2 - 0.05), sw * W2, v.color, { shape: "car-door" }));
     }
   }
   return { props: out, P, seat: { front: L2 - 1.75, rear: L2 - 2.62, top: 0.52 } };
@@ -146,8 +146,8 @@ function car(v: Frame & { H: number; open: DoorName[] }): { props: Prop[]; P: (u
 
 // ---- 13: the vehicles, and what is in each ----
 
-const ESTATE: Frame & { H: number; open: DoorName[] } = {
-  id: "estate", c: [10.52, 0, 13.6], heading: 0, L: 4.7, W: 1.8, H: 1.6, color: "#5f6e7a", open: ["fl", "fr", "rl"],
+const ESTATE: Frame & { H: number; open: DoorName[]; crushed?: boolean } = {
+  id: "estate", c: [10.52, 0, 13.6], heading: 0, L: 4.7, W: 1.8, H: 1.6, color: "#5f6e7a", open: ["fl", "fr", "rl"], crushed: true,
 };
 const estate = car(ESTATE);
 /** Hanne at the wheel (right-hand drive), in her cap, looking straight ahead. */
@@ -188,7 +188,7 @@ function shiftRota(c: Vec3): Prop[] {
     return [r("t", 0, 0.025, 0.034, 0.004), r("b", 0, -0.025, 0.034, 0.004), r("l", -0.016, 0, 0.004, 0.05), r("r", 0.016, 0, 0.004, 0.05)];
   };
   return [
-    ...chain("rota-string", [c[0], c[1] + 0.08, c[2]], [c[0], c[1] + 0.2, c[2]], 3, 0.006, ["#d8d0c0"]),
+    ...strung(chain("rota-string", [c[0], c[1] + 0.08, c[2]], [c[0], c[1] + 0.2, c[2]], 3, 0.006, ["#d8d0c0"]), { profile: "round" }),
     at("shift-rota", c, [0.14, 0.16, 0.004], "#ffffff", { cols: 5, cells: Array.from({ length: 20 }, () => "~~") }),
     ...ring(1),
     ...ring(-1),
@@ -203,13 +203,13 @@ const estateLoad = (): Prop[] => {
   const knit = P(estate.seat.rear + 0.15, estate.seat.top + 0.18, -0.3);
   const helmet = P(estate.seat.rear - 0.15, estate.seat.top + 0.09, -0.5);
   return [
-    at("roller-bag", bag, [0.22, 0.6, 0.36], "#4a3a2e"),
-    at("roller-bag-handle", [bag[0], bag[1] + 0.42, bag[2]], [0.03, 0.24, 0.2], INK),
+    at("roller-bag", bag, [0.22, 0.6, 0.36], "#4a3a2e", { shape: "suitcase" }),
+    at("roller-bag-handle", [bag[0], bag[1] + 0.42, bag[2]], [0.03, 0.24, 0.2], INK, { shape: "trolley-handle" }),
     sticker("roller-bag-sticker", [bag[0] - 0.114, bag[1] + 0.12, bag[2]], "aeroplane", "x", 0.14),
-    at("knitting-bag", knit, [0.24, 0.36, 0.22], "#c9b08a"),
+    at("knitting-bag", knit, [0.24, 0.36, 0.22], "#c9b08a", { shape: "round" }),
     sticker("knitting-bag-sticker", [knit[0] - 0.124, knit[1], knit[2]], "yarn", "x", 0.12),
-    ...chain("knitting-bag-needles", [knit[0], knit[1] + 0.18, knit[2] - 0.05], [knit[0] + 0.05, knit[1] + 0.32, knit[2] + 0.02], 4, 0.012, [STEEL]),
-    at("climbing-helmet", helmet, [0.22, 0.18, 0.24], "#e8e1d0"),
+    ...strung(chain("knitting-bag-needles", [knit[0], knit[1] + 0.18, knit[2] - 0.05], [knit[0] + 0.05, knit[1] + 0.32, knit[2] + 0.02], 4, 0.012, [STEEL]), { profile: "round" }),
+    at("climbing-helmet", helmet, [0.22, 0.18, 0.24], "#e8e1d0", { shape: "dome" }),
     sticker("climbing-helmet-sticker", [helmet[0] - 0.114, helmet[1], helmet[2]], "flame", "x", 0.1),
   ];
 };
@@ -219,15 +219,15 @@ const estateCab = (): Prop[] => {
   const L2 = ESTATE.L / 2;
   const wheel = P(L2 - 1.32, 1.02, 0.45);
   return [
-    at("steering-wheel", wheel, [0.3, 0.28, 0.04], INK),
+    at("steering-wheel", wheel, [0.3, 0.28, 0.04], INK, { shape: "steering-wheel" }),
     at("hanne-hand-a", [wheel[0] - 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "left") }),
     at("hanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "right") }),
     // The visor on the passenger side, flipped down, the strip tucked in it.
-    at("visor-l", P(L2 - 1.17, ESTATE.H - 0.14, -0.42), [0.3, 0.14, 0.03], "#8a8478"),
+    at("visor-l", P(L2 - 1.17, ESTATE.H - 0.14, -0.42), [0.3, 0.14, 0.03], "#8a8478", { shape: "slab" }),
     ...photoStrip(P(L2 - 1.19, ESTATE.H - 0.36, -0.42)),
-    at("visor-r", P(L2 - 1.14, ESTATE.H - 0.1, 0.42), [0.3, 0.03, 0.14], "#8a8478"),
+    at("visor-r", P(L2 - 1.14, ESTATE.H - 0.1, 0.42), [0.3, 0.03, 0.14], "#8a8478", { shape: "slab" }),
     // The mirror, and the rota hanging from it.
-    at("mirror", P(L2 - 1.14, ESTATE.H - 0.12, 0), [0.2, 0.06, 0.03], INK),
+    at("mirror", P(L2 - 1.14, ESTATE.H - 0.12, 0), [0.2, 0.06, 0.03], INK, { shape: "slab" }),
     ...shiftRota(P(L2 - 1.17, ESTATE.H - 0.42, 0)),
   ];
 };
@@ -242,7 +242,7 @@ const hatchLoad = (): Prop[] => {
   const { P } = hatch;
   const L2 = HATCH.L / 2;
   const box = (i: number, p: Vec3, s: number): Prop[] => [
-    at(`hatch-box-${i}`, p, [s, s * 0.85, s], CARDBOARD),
+    at(`hatch-box-${i}`, p, [s, s * 0.85, s], CARDBOARD, { shape: "packing-box" }),
     // Heading east, the kerb side is north: the sticker on the north face.
     sticker(`hatch-box-sticker-${i}`, [p[0], p[1], p[2] - s / 2 - 0.004], "leaf", "z", 0.1),
   ];
@@ -265,9 +265,9 @@ const smallLoad = (): Prop[] => {
   const { P } = small;
   const jar = P(small.seat.rear, small.seat.top + 0.12, -0.38);
   return [
-    at("new-jar", jar, [0.16, 0.22, 0.16], GLASS),
+    at("new-jar", jar, [0.16, 0.22, 0.16], GLASS, { shape: "glass-jar" }),
     at("new-jar-lid", [jar[0], jar[1] + 0.13, jar[2]], [0.18, 0.04, 0.18], STEEL, { mark: "mushroom", oneSide: true }),
-    ...chain("seat-belt", P(small.seat.rear - 0.25, 1.05, -0.72), P(small.seat.rear + 0.05, 0.6, -0.1), 8, 0.035, [INK]),
+    ...strung(chain("seat-belt", P(small.seat.rear - 0.25, 1.05, -0.72), P(small.seat.rear + 0.05, 0.6, -0.1), 8, 0.035, [INK]), { profile: "flat", width: 0.045, thick: 0.008 }),
     at("seat-skull", P(small.seat.rear, 0.555, 0.38), [0.13, 0.004, 0.13], CREAM, { mark: "skull", oneSide: true }),
   ];
 };
@@ -276,14 +276,14 @@ const smallLoad = (): Prop[] => {
 const carrier = (): Prop[] => {
   const [x0, x1, z0, z1, h] = [8.0, 8.86, 17.3, 17.82, 0.5];
   const out: Prop[] = [
-    b("carrier-base", [x0, 0, z0], [x1, 0.04, z1], "#efe3c8"),
-    b("carrier-top", [x0, h - 0.04, z0], [x1, h, z1], "#efe3c8"),
-    b("carrier-back", [x0, 0, z1 - 0.03], [x1, h, z1], "#efe3c8"),
-    b("carrier-end-w", [x0, 0, z0], [x0 + 0.03, h, z1], "#efe3c8"),
-    b("carrier-end-e", [x1 - 0.03, 0, z0], [x1, h, z1], "#efe3c8"),
-    b("carrier-handle", [8.38, h, 17.52], [8.48, h + 0.08, 17.6], INK),
+    b("carrier-base", [x0, 0, z0], [x1, 0.04, z1], "#efe3c8", { shape: "slab" }),
+    b("carrier-top", [x0, h - 0.04, z0], [x1, h, z1], "#efe3c8", { shape: "slab" }),
+    b("carrier-back", [x0, 0, z1 - 0.03], [x1, h, z1], "#efe3c8", { shape: "slab" }),
+    b("carrier-end-w", [x0, 0, z0], [x0 + 0.03, h, z1], "#efe3c8", { shape: "slab" }),
+    b("carrier-end-e", [x1 - 0.03, 0, z0], [x1, h, z1], "#efe3c8", { shape: "slab" }),
+    b("carrier-handle", [8.38, h, 17.52], [8.48, h + 0.08, 17.6], INK, { shape: "slab" }),
   ];
-  for (let x = x0 + 0.08; x < x1 - 0.04; x += 0.08) out.push(b(`carrier-bar-${out.length}`, [x - 0.008, 0.04, z0], [x + 0.008, h - 0.04, z0 + 0.016], STEEL));
+  for (let x = x0 + 0.08; x < x1 - 0.04; x += 0.08) out.push(b(`carrier-bar-${out.length}`, [x - 0.008, 0.04, z0], [x + 0.008, h - 0.04, z0 + 0.016], STEEL, { shape: "cylinder-y" }));
   return out;
 };
 
@@ -299,7 +299,7 @@ function cabDoor(side: 1 | -1, open: number): Prop[] {
   const { door } = truckF;
   const name = side > 0 ? "r" : "l";
   const [hinge, len, y0, y1] = [2.35, 1.4, 0.8, 1.62];
-  const slab = door(`cab-door-${name}`, hinge, side, len, y0, y1, open, TRUCK.color, { text: "LINDQVIST\n\nJOINERY", oneSide: true });
+  const slab = door(`cab-door-${name}`, hinge, side, len, y0, y1, open, TRUCK.color, { text: "LINDQVIST\n\nJOINERY", oneSide: true, shape: "round" });
   // The patch sits a few millimetres proud of the door's outer face.
   const t = (slab.turn ?? 0) * DEG;
   const n: [number, number] = [-Math.sin(t), Math.cos(t)];
@@ -310,6 +310,7 @@ function cabDoor(side: 1 | -1, open: number): Prop[] {
     color: "#fdfdf8",
     turn: slab.turn,
     text: "& ABERNATHY",
+    shape: "slab",
     oneSide: true,
   };
   return [slab, patch];
@@ -333,7 +334,7 @@ function staircaseDrawing(): Prop[] {
     b("sketchbook-cover", [cx - 0.19, y - 0.004, cz - 0.125], [cx + 0.19, y, cz + 0.125], "#26303a"),
     b("sketchbook-left", [cx + 0.005, y, cz - 0.115], [cx + 0.18, y + 0.003, cz + 0.115], "#f7f1e1"),
     b("sketchbook-right", [cx - 0.18, y, cz - 0.115], [cx - 0.005, y + 0.003, cz + 0.115], "#f7f1e1"),
-    b("sketchbook-spine", [cx - 0.004, y, cz - 0.12], [cx + 0.004, y + 0.006, cz + 0.12], STEEL),
+    b("sketchbook-spine", [cx - 0.004, y, cz - 0.12], [cx + 0.004, y + 0.006, cz + 0.12], STEEL, { shape: "cylinder-z" }),
   ];
   // Five steps rising to the reader's right.
   for (let i = 0; i < 5; i++) {
@@ -356,27 +357,27 @@ const truck = (): Prop[] => {
   const { part } = truckF;
   const out: Prop[] = [];
   for (const [u0, u1] of [[1.55, 2.25], [-2.25, -1.55]]) {
-    for (const sw of [1, -1]) out.push(part(`wheel-${u0}-${sw}`, u0, u1, 0, 0.75, sw * 0.76, sw * 0.99, TYRE));
+    for (const sw of [1, -1]) out.push(part(`wheel-${u0}-${sw}`, u0, u1, 0, 0.75, sw * 0.76, sw * 0.99, TYRE, { shape: "wheel" }));
   }
   out.push(
-    part("chassis", -2.5, 2.5, 0.45, 0.75, -0.9, 0.9, TRIM),
+    part("chassis", -2.5, 2.5, 0.45, 0.75, -0.9, 0.9, TRIM, { shape: "chassis" }),
     // The cab: front panel and dashboard under an open windscreen, a roof, the back wall, a bench seat.
-    part("cab-front", 2.4, 2.5, 0.75, 1.35, -1.0, 1.0),
-    part("cab-dash", 1.95, 2.4, 0.75, 1.35, -0.95, 0.95, "#2e2e2e"),
-    part("cab-pillar-r", 2.4, 2.5, 1.35, 2.25, 0.92, 1.0),
-    part("cab-pillar-l", 2.4, 2.5, 1.35, 2.25, -1.0, -0.92),
-    part("cab-roof", 0.6, 2.5, 2.2, 2.3, -1.0, 1.0),
-    part("cab-back", 0.6, 0.7, 0.75, 2.2, -1.0, 1.0),
-    part("cab-bench", 1.1, 1.65, 0.75, 1.2, -0.92, 0.92, SEAT),
-    part("cab-bench-back", 0.7, 0.85, 1.2, 1.85, -0.92, 0.92, SEAT),
-    part("cab-step-r", 0.95, 2.35, 0.45, 0.75, 0.9, 1.0, TRIM),
-    part("cab-step-l", 0.95, 2.35, 0.45, 0.75, -1.0, -0.9, TRIM),
+    part("cab-front", 2.4, 2.5, 0.75, 1.35, -1.0, 1.0, TRUCK.color, { shape: "cab-front" }),
+    part("cab-dash", 1.95, 2.4, 0.75, 1.35, -0.95, 0.95, "#2e2e2e", { shape: "slab" }),
+    part("cab-pillar-r", 2.4, 2.5, 1.35, 2.25, 0.92, 1.0, TRUCK.color, { shape: "pillar-raked" }),
+    part("cab-pillar-l", 2.4, 2.5, 1.35, 2.25, -1.0, -0.92, TRUCK.color, { shape: "pillar-raked" }),
+    part("cab-roof", 0.6, 2.5, 2.2, 2.3, -1.0, 1.0, TRUCK.color, { shape: "car-roof" }),
+    part("cab-back", 0.6, 0.7, 0.75, 2.2, -1.0, 1.0, TRUCK.color, { shape: "cab-back" }),
+    part("cab-bench", 1.1, 1.65, 0.75, 1.2, -0.92, 0.92, SEAT, { shape: "cushion" }),
+    part("cab-bench-back", 0.7, 0.85, 1.2, 1.85, -0.92, 0.92, SEAT, { shape: "seat-back" }),
+    part("cab-step-r", 0.95, 2.35, 0.45, 0.75, 0.9, 1.0, TRIM, { shape: "slab" }),
+    part("cab-step-l", 0.95, 2.35, 0.45, 0.75, -1.0, -0.9, TRIM, { shape: "slab" }),
     // The bed: a flat deck with low drop sides, the headboard behind the cab, the tailgate down.
-    part("bed", -2.5, 0.55, 0.75, 0.85, -1.0, 1.0, "#8a7458"),
-    part("bed-side-r", -2.5, 0.55, 0.85, 1.0, 0.95, 1.0),
-    part("bed-side-l", -2.5, 0.55, 0.85, 1.0, -1.0, -0.95),
-    part("bed-head", 0.5, 0.55, 0.85, 1.45, -1.0, 1.0),
-    part("tailgate", -3.05, -2.5, 0.8, 0.85, -1.0, 1.0, TRUCK.color),
+    part("bed", -2.5, 0.55, 0.75, 0.85, -1.0, 1.0, "#8a7458", { shape: "slab" }),
+    part("bed-side-r", -2.5, 0.55, 0.85, 1.0, 0.95, 1.0, TRUCK.color, { shape: "slab" }),
+    part("bed-side-l", -2.5, 0.55, 0.85, 1.0, -1.0, -0.95, TRUCK.color, { shape: "slab" }),
+    part("bed-head", 0.5, 0.55, 0.85, 1.45, -1.0, 1.0, TRUCK.color, { shape: "headboard" }),
+    part("tailgate", -3.05, -2.5, 0.8, 0.85, -1.0, 1.0, TRUCK.color, { shape: "slab" }),
     ...cabDoor(1, 65),
     ...cabDoor(-1, 45),
     ...staircaseDrawing(),
@@ -390,32 +391,32 @@ const truckLoad = (): Prop[] => {
   const y = 0.85;
   const out: Prop[] = [
     // The arch lying on its back, carved face down: two posts, the head, a rail; charred.
-    part("arch-post-a", -2.35, -0.25, y, y + 0.14, -0.78, -0.64, CHAR),
-    part("arch-post-b", -2.35, -0.25, y, y + 0.14, 0.64, 0.78, "#4a3a2c"),
-    part("arch-head", -0.75, -0.25, y + 0.02, y + 0.16, -0.64, 0.64, "#3a2c22"),
-    part("arch-rail", -1.4, -1.2, y + 0.02, y + 0.14, -0.64, 0.64, CHAR),
-    part("arch-wood", -0.6, -0.4, y + 0.161, y + 0.165, -0.3, 0.1, "#b0814e"),
+    part("arch-post-a", -2.35, -0.25, y, y + 0.14, -0.78, -0.64, CHAR, { shape: "timber-charred" }),
+    part("arch-post-b", -2.35, -0.25, y, y + 0.14, 0.64, 0.78, "#4a3a2c", { shape: "timber-charred" }),
+    part("arch-head", -0.75, -0.25, y + 0.02, y + 0.16, -0.64, 0.64, "#3a2c22", { shape: "timber-charred" }),
+    part("arch-rail", -1.4, -1.2, y + 0.02, y + 0.14, -0.64, 0.64, CHAR, { shape: "timber-charred" }),
+    part("arch-wood", -0.6, -0.4, y + 0.161, y + 0.165, -0.3, 0.1, "#b0814e", { shape: "slab" }),
     // Two ropes over it, tied to the sides.
-    part("rope-a", -1.85, -1.8, y + 0.14, y + 0.18, -1.0, 1.0, "#d8c8a0"),
-    part("rope-b", -0.55, -0.5, y + 0.16, y + 0.2, -1.0, 1.0, "#d8c8a0"),
+    part("rope-a", -1.85, -1.8, y + 0.14, y + 0.18, -1.0, 1.0, "#d8c8a0", { shape: "cylinder" }),
+    part("rope-b", -0.55, -0.5, y + 0.16, y + 0.2, -1.0, 1.0, "#d8c8a0", { shape: "cylinder" }),
     // The toolbox, acorn on its lid.
-    part("toolbox", -0.15, 0.4, y, y + 0.22, -0.55, -0.25, "#4f5a55"),
-    part("toolbox-lid", -0.15, 0.4, y + 0.22, y + 0.24, -0.55, -0.25, "#4f5a55", { mark: "acorn", oneSide: true }),
+    part("toolbox", -0.15, 0.4, y, y + 0.22, -0.55, -0.25, "#4f5a55", { shape: "round" }),
+    part("toolbox-lid", -0.15, 0.4, y + 0.22, y + 0.24, -0.55, -0.25, "#4f5a55", { mark: "acorn", oneSide: true, shape: "slab" }),
     // The sleeping bag, rolled.
-    part("sleeping-bag", -0.15, 0.4, y, y + 0.26, 0.2, 0.55, PIP_GREY),
+    part("sleeping-bag", -0.15, 0.4, y, y + 0.26, 0.2, 0.55, PIP_GREY, { shape: "capsule" }),
     // The bike helmet, rainbow on top.
-    at("bike-helmet", P(-0.05, y + 0.33, 0.38), [0.26, 0.14, 0.22], "#f3eab6", { mark: "rainbow", oneSide: true, turn: TRUCK.heading - 90 }),
+    at("bike-helmet", P(-0.05, y + 0.33, 0.38), [0.26, 0.14, 0.22], "#f3eab6", { mark: "rainbow", oneSide: true, turn: TRUCK.heading - 90, shape: "round" }),
   ];
   // A bicycle laid flat on the arch: two wheels, a frame, handlebars.
   const by = y + 0.2;
   for (const [i, u] of [[0, -1.95], [1, -0.95]] as const) {
-    out.push(part(`bike-wheel-${i}`, u - 0.32, u + 0.32, by, by + 0.02, -0.32, 0.32, INK));
-    out.push(part(`bike-hub-${i}`, u - 0.04, u + 0.04, by + 0.02, by + 0.04, -0.04, 0.04, STEEL));
+    out.push(part(`bike-wheel-${i}`, u - 0.32, u + 0.32, by, by + 0.02, -0.32, 0.32, INK, { shape: "wheel" }));
+    out.push(part(`bike-hub-${i}`, u - 0.04, u + 0.04, by + 0.02, by + 0.04, -0.04, 0.04, STEEL, { shape: "disc" }));
   }
   out.push(
-    part("bike-frame-a", -1.95, -0.95, by + 0.03, by + 0.06, -0.02, 0.02, "#c8322a"),
-    part("bike-frame-b", -1.6, -1.2, by + 0.03, by + 0.06, 0.02, 0.22, "#c8322a"),
-    part("bike-bars", -1.0, -0.96, by + 0.05, by + 0.08, -0.25, 0.25, STEEL),
+    part("bike-frame-a", -1.95, -0.95, by + 0.03, by + 0.06, -0.02, 0.02, "#c8322a", { shape: "cylinder" }),
+    part("bike-frame-b", -1.6, -1.2, by + 0.03, by + 0.06, 0.02, 0.22, "#c8322a", { shape: "cylinder" }),
+    part("bike-bars", -1.0, -0.96, by + 0.05, by + 0.08, -0.25, 0.25, STEEL, { shape: "cylinder" }),
   );
   return out;
 };
@@ -430,45 +431,45 @@ const camper = (): Prop[] => {
   const { part, door, P } = camperF;
   const out: Prop[] = [];
   for (const [u0, u1] of [[1.4, 2.0], [-2.1, -1.5]]) {
-    for (const sw of [1, -1]) out.push(part(`wheel-${u0}-${sw}`, u0, u1, 0, 0.65, sw * 0.76, sw * 0.99, TYRE));
+    for (const sw of [1, -1]) out.push(part(`wheel-${u0}-${sw}`, u0, u1, 0, 0.65, sw * 0.76, sw * 0.99, TYRE, { shape: "wheel" }));
   }
   out.push(
-    part("floor", -2.5, 2.5, 0.35, 0.5, -1.0, 1.0, TRIM),
-    part("front", 2.2, 2.5, 0.5, 1.1, -1.0, 1.0),
-    part("dash", 1.95, 2.2, 0.5, 1.15, -0.95, 0.95, "#2e2e2e"),
-    part("pillar-r", 2.1, 2.2, 1.1, 2.3, 0.92, 1.0),
-    part("pillar-l", 2.1, 2.2, 1.1, 2.3, -1.0, -0.92),
-    part("roof", -2.55, 2.2, 2.3, 2.4, -1.0, 1.0),
-    part("seat-r", 1.2, 1.65, 0.5, 0.95, 0.15, 0.85, SEAT),
-    part("seat-l", 1.2, 1.65, 0.5, 0.95, -0.85, -0.15, SEAT),
+    part("floor", -2.5, 2.5, 0.35, 0.5, -1.0, 1.0, TRIM, { shape: "slab" }),
+    part("front", 2.2, 2.5, 0.5, 1.1, -1.0, 1.0, CAMPER.color, { shape: "van-front" }),
+    part("dash", 1.95, 2.2, 0.5, 1.15, -0.95, 0.95, "#2e2e2e", { shape: "slab" }),
+    part("pillar-r", 2.1, 2.2, 1.1, 2.3, 0.92, 1.0, CAMPER.color, { shape: "pillar-raked" }),
+    part("pillar-l", 2.1, 2.2, 1.1, 2.3, -1.0, -0.92, CAMPER.color, { shape: "pillar-raked" }),
+    part("roof", -2.55, 2.2, 2.3, 2.4, -1.0, 1.0, CAMPER.color, { shape: "car-roof" }),
+    part("seat-r", 1.2, 1.65, 0.5, 0.95, 0.15, 0.85, SEAT, { shape: "cushion" }),
+    part("seat-l", 1.2, 1.65, 0.5, 0.95, -0.85, -0.15, SEAT, { shape: "cushion" }),
     // Street side: one long wall. Kerb side: the sliding door's opening, the door slid back outside.
-    part("wall-l", -2.5, 1.1, 0.5, 2.3, -1.0, -0.94),
-    part("wall-r-rear", -2.5, -0.9, 0.5, 2.3, 0.94, 1.0),
-    part("wall-r-front", 0.45, 1.1, 0.5, 2.3, 0.94, 1.0),
-    part("sliding-door", -2.35, -0.95, 0.55, 2.2, 1.02, 1.08),
+    part("wall-l", -2.5, 1.1, 0.5, 2.3, -1.0, -0.94, CAMPER.color, { shape: "van-side" }),
+    part("wall-r-rear", -2.5, -0.9, 0.5, 2.3, 0.94, 1.0, CAMPER.color, { shape: "van-side" }),
+    part("wall-r-front", 0.45, 1.1, 0.5, 2.3, 0.94, 1.0, CAMPER.color, { shape: "van-side" }),
+    part("sliding-door", -2.35, -0.95, 0.55, 2.2, 1.02, 1.08, CAMPER.color, { shape: "van-door" }),
     // The back: a window in the middle.
-    part("back-low", -2.55, -2.5, 0.5, 1.3, -1.0, 1.0),
-    part("back-high", -2.55, -2.5, 1.9, 2.3, -1.0, 1.0),
-    part("back-side-r", -2.55, -2.5, 1.3, 1.9, 0.6, 1.0),
-    part("back-side-l", -2.55, -2.5, 1.3, 1.9, -1.0, -0.6),
+    part("back-low", -2.55, -2.5, 0.5, 1.3, -1.0, 1.0, CAMPER.color, { shape: "slab" }),
+    part("back-high", -2.55, -2.5, 1.9, 2.3, -1.0, 1.0, CAMPER.color, { shape: "slab" }),
+    part("back-side-r", -2.55, -2.5, 1.3, 1.9, 0.6, 1.0, CAMPER.color, { shape: "slab" }),
+    part("back-side-l", -2.55, -2.5, 1.3, 1.9, -1.0, -0.6, CAMPER.color, { shape: "slab" }),
     // Cab doors, open.
-    door("cab-door-r", 2.0, 1, 0.85, 0.5, 1.2, 60),
-    door("cab-door-l", 2.0, -1, 0.85, 0.5, 1.2, 60),
+    door("cab-door-r", 2.0, 1, 0.85, 0.5, 1.2, 60, CAMPER.color, { shape: "car-door" }),
+    door("cab-door-l", 2.0, -1, 0.85, 0.5, 1.2, 60, CAMPER.color, { shape: "car-door" }),
   );
   // The game screen, standing just inside the back window, the die sticker out through it.
   const screen = P(-2.42, 1.5, 0);
   out.push(
-    at("game-screen", screen, [0.03, 0.34, 0.74], "#a8845a"),
-    at("game-screen-wing-a", P(-2.32, 1.5, 0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 + 30 }),
-    at("game-screen-wing-b", P(-2.32, 1.5, -0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 - 30 }),
+    at("game-screen", screen, [0.03, 0.34, 0.74], "#a8845a", { shape: "slab" }),
+    at("game-screen-wing-a", P(-2.32, 1.5, 0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 + 30, shape: "slab" }),
+    at("game-screen-wing-b", P(-2.32, 1.5, -0.45), [0.2, 0.34, 0.03], "#a8845a", { turn: CAMPER.heading - 90 - 30, shape: "slab" }),
     sticker("game-screen-sticker", [screen[0] + 0.018, screen[1], screen[2]], "die", "x", 0.14),
   );
   // The potter's wheel, on the floor inside the sliding door.
   const wheel = P(-0.25, 0.5 + 0.22, 0.25);
   out.push(
-    at("potters-wheel", wheel, [0.5, 0.44, 0.5], "#8a8a8a"),
-    at("potters-wheel-head", [wheel[0], wheel[1] + 0.25, wheel[2]], [0.36, 0.04, 0.36], "#a8a8a8"),
-    at("potters-wheel-tray", [wheel[0], wheel[1] + 0.22, wheel[2]], [0.56, 0.04, 0.56], "#6a6a6a"),
+    at("potters-wheel", wheel, [0.5, 0.44, 0.5], "#8a8a8a", { shape: "round" }),
+    at("potters-wheel-head", [wheel[0], wheel[1] + 0.25, wheel[2]], [0.36, 0.04, 0.36], "#a8a8a8", { shape: "disc" }),
+    at("potters-wheel-tray", [wheel[0], wheel[1] + 0.22, wheel[2]], [0.56, 0.04, 0.56], "#6a6a6a", { shape: "disc" }),
     // Kerb side is north.
     sticker("potters-wheel-sticker", [wheel[0], wheel[1], wheel[2] - 0.254], "chilli", "z", 0.13),
   );
@@ -499,7 +500,7 @@ const lawn = (): Prop[] => [
   ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.02, KEY[2]], MUSTARD, 6, handOf("mustard", "right")),
   ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.06, KEY[1] - 0.05, KEY[2]], "#9ed0d4", 6, handOf("teal", "left")),
   b("margo13-palm", [KEY[0] - 0.12, KEY[1] - 0.075, KEY[2] - 0.05], [KEY[0] + 0.02, KEY[1] - 0.055, KEY[2] + 0.05], SKIN, { body: true }),
-  b("door-key", [KEY[0] - 0.05, KEY[1] - 0.04, KEY[2] - 0.012], [KEY[0] + 0.03, KEY[1] - 0.02, KEY[2] + 0.012], BRASS),
+  b("door-key", [KEY[0] - 0.05, KEY[1] - 0.04, KEY[2] - 0.012], [KEY[0] + 0.03, KEY[1] - 0.02, KEY[2] + 0.012], BRASS, { shape: "brass-key" }),
   sticker("key-fob", [KEY[0] - 0.01, KEY[1] - 0.1, KEY[2]], "mushroom", "z", 0.08),
   // Margo's other hand holds Wen's, whose cardigan sleeve is teal.
   ...arm("margo13-hold", near(MARGO13, 90, [0.02, 1.15, 0.2]), [0.05, 0.86, 13.55], "#9ed0d4", 4, handOf("teal", "right")),
@@ -515,7 +516,7 @@ const bartRing = (): Prop[] => {
   const h = near(BART13, 90, [0, 0.78, -0.36]);
   return [
     at("bart13-hand", h, [0.08, 0.1, 0.08], SKIN, { body: handOf("rust", "left") }),
-    at("bart13-ring", [h[0], h[1] + 0.01, h[2]], [0.1, 0.03, 0.1], BRASS),
+    at("bart13-ring", [h[0], h[1] + 0.01, h[2]], [0.1, 0.03, 0.1], BRASS, { shape: "band" }),
   ];
 };
 
@@ -523,9 +524,9 @@ const bartRing = (): Prop[] => {
 const remiKnitting = (): Prop[] => {
   const c = near(REMI13, 270, [0.06, 1.02, 0]);
   return [
-    at("remi13-knitting", c, [0.02, 0.09, 0.13], PINK, { turn: 0 }),
-    ...chain("remi13-needle-a", near(REMI13, 270, [0.07, 1.12, -0.12]), near(REMI13, 270, [0.07, 1.04, 0.06]), 5, 0.012, [STEEL]),
-    ...chain("remi13-needle-b", near(REMI13, 270, [0.07, 1.12, 0.12]), near(REMI13, 270, [0.07, 1.04, -0.06]), 5, 0.012, [STEEL]),
+    at("remi13-knitting", c, [0.02, 0.09, 0.13], PINK, { turn: 0, shape: "slab" }),
+    ...strung(chain("remi13-needle-a", near(REMI13, 270, [0.07, 1.12, -0.12]), near(REMI13, 270, [0.07, 1.04, 0.06]), 5, 0.012, [STEEL]), { profile: "round", width: 0.008 }),
+    ...strung(chain("remi13-needle-b", near(REMI13, 270, [0.07, 1.12, 0.12]), near(REMI13, 270, [0.07, 1.04, -0.06]), 5, 0.012, [STEEL]), { profile: "round", width: 0.008 }),
   ];
 };
 
@@ -542,12 +543,12 @@ const nachoDoorway = (): Prop[] => {
   const ring = near(NACHO13, h, [0.16, 0.86, -0.25]);
   const out: Prop[] = [
     // The front door, open into the hall.
-    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90 },
+    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, shape: "panel-door" },
     ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
-    at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea"),
-    at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea"),
+    at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea", { shape: "mug-body" }),
+    at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea", { shape: "cup-handle-w" }),
     ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + 0.04, ring[2]], NAVY, 5, handOf("navy", "left")),
-    at("key-ring", ring, [0.07, 0.07, 0.01], STEEL),
+    at("key-ring", ring, [0.07, 0.07, 0.01], STEEL, { shape: "band" }),
   ];
   // Eleven identical keys, each on a plain tag numbered 1 to 11: two rows facing out of the door.
   for (let i = 0; i < 11; i++) {
@@ -558,31 +559,32 @@ const nachoDoorway = (): Prop[] => {
     const yk = ring[1] - 0.06 - row * 0.15;
     const z = ring[2] + 0.02 + row * 0.03;
     out.push(
-      at(`house-key-${i + 1}`, [x, yk, z], [0.02, 0.05, 0.006], BRASS),
+      at(`house-key-${i + 1}`, [x, yk, z], [0.02, 0.05, 0.006], BRASS, { shape: "brass-key" }),
       at(`key-tag-${i + 1}`, [x, yk - 0.075, z], [0.062, 0.08, 0.004], PAPER, { text: `${i + 1}` }),
     );
   }
   // Slippers.
-  for (const s of [-1, 1]) out.push(at(`nacho13-slipper-${s}`, near(NACHO13, h, [0.08, 0.04, s * 0.09]), [0.27, 0.08, 0.11], "#7b4a5e", { turn: h - 90 }));
+  for (const s of [-1, 1]) out.push(at(`nacho13-slipper-${s}`, near(NACHO13, h, [0.08, 0.04, s * 0.09]), [0.27, 0.08, 0.11], "#7b4a5e", { turn: h - 90, shape: "cushion" }));
   return out;
 };
 
 /** The gatepost, snapped at the bumper: the stump, the top still falling towards the pavement, the cap off it, brick dust. */
 const gatepostBreaking = (): Prop[] => [
-  b("gatepost-stump", [9.35, 0, 15.85], [9.65, 0.45, 16.15], BRICK, { solid: true }),
-  b("gatepost-break", [9.35, 0.45, 15.85], [9.65, 0.47, 16.15], "#c89a7a"),
-  ...chain("gatepost-falling", [9.52, 0.68, 16.08], [9.86, 1.0, 16.5], 5, 0.3, [BRICK]),
-  at("gatepost-cap-falling", [10.02, 1.28, 16.72], [0.4, 0.1, 0.4], "#9d978c", { turn: 28 }),
+  // (What is left standing is the gatepost as built: it grows with the house.)
+  b("gatepost-stump", [9.35, 0, 15.85], [9.65, 0.45, 16.15], BRICK, { solid: true, enlarge: "built", shape: "pier-snapped" }),
+  b("gatepost-break", [9.35, 0.45, 15.85], [9.65, 0.47, 16.15], "#c89a7a", { enlarge: "built", shape: "rubble" }),
+  ...strung(chain("gatepost-falling", [9.52, 0.68, 16.08], [9.86, 1.0, 16.5], 5, 0.3, [BRICK]), { profile: "flat", width: 0.3, thick: 0.3 }),
+  at("gatepost-cap-falling", [10.02, 1.28, 16.72], [0.4, 0.1, 0.4], "#9d978c", { turn: 28, shape: "pier-cap" }),
   ...[[9.7, 0.55, 15.98], [9.78, 0.7, 15.92], [9.44, 0.62, 16.25], [9.9, 0.48, 16.2], [9.62, 0.82, 16.32]].map(([x, y, z], i) =>
-    at(`brick-dust-${i}`, [x, y, z], [0.05, 0.05, 0.05], i % 2 ? "#c89a7a" : BRICK, { turn: i * 37 })),
+    at(`brick-dust-${i}`, [x, y, z], [0.05, 0.05, 0.05], i % 2 ? "#c89a7a" : BRICK, { turn: i * 37, shape: "rubble" })),
 ];
 
 /** The wardrobe, flat and split under the estate car between its axles; its door burst off on the drive. */
 const crushedWardrobe = (): Prop[] => [
-  at("wardrobe-crushed", [9.3, 0.16, 13.9], [1.9, 0.32, 1.0], WARDROBE, { turn: 8 }),
-  at("wardrobe-split", [9.35, 0.321, 13.9], [1.7, 0.004, 0.05], "#3a2a1e", { turn: 14 }),
-  at("wardrobe-door-off", [8.75, 0.03, 15.05], [0.9, 0.04, 0.5], "#8b6b45", { turn: -25 }),
-  at("wardrobe-splinters", [8.6, 0.33, 13.7], [0.4, 0.05, 0.12], "#e0c898", { turn: -20 }),
+  at("wardrobe-crushed", [9.3, 0.16, 13.9], [1.9, 0.32, 1.0], WARDROBE, { turn: 8, shape: "wardrobe-crushed" }),
+  at("wardrobe-split", [9.35, 0.321, 13.9], [1.7, 0.004, 0.05], "#3a2a1e", { turn: 14, shape: "slab" }),
+  at("wardrobe-door-off", [8.75, 0.03, 15.05], [0.9, 0.04, 0.5], "#8b6b45", { turn: -25, shape: "panel-door" }),
+  at("wardrobe-splinters", [8.6, 0.33, 13.7], [0.4, 0.05, 0.12], "#e0c898", { turn: -20, shape: "splinters" }),
   // Tyre marks across the lawn edge.
   at("tyre-mark-a", [9.75, 0.004, 12.9], [0.2, 0.004, 1.4], "#3a3026"),
   at("tyre-mark-b", [9.75, 0.004, 15.3], [0.2, 0.004, 1.0], "#3a3026"),
@@ -600,11 +602,14 @@ const julesPush = (): Prop[] => {
 /** The garden behind the house, as it is after the big night (seen only by walking up the drive). */
 const gardenAfter = (): Prop[] => [
   ...pergola(true),
-  b("fence-down", [7.7, 0, -9], [9.5, 0.06, -7], "#7a6248"),
+  b("fence-down", [7.7, 0, -9], [9.5, 0.06, -7], "#7a6248", { enlarge: "built", shape: "fence-panel" }),
 ];
 
 /** The street in front of the house, walkable in this moment so the vehicles at the kerb can be walked round. */
 const street: Room = { id: "street", min: [-4.5, 18], max: [12.5, 23.8], height: 1.2, walls: "", sky: true, floor: "#4a4846", y: STREET };
+
+/** Props that move with a vehicle as one rigid thing when the house is enlarged (Prop.enlarge). */
+const vehicle = (key: string, props: Prop[]): Prop[] => props.map((p) => ({ ...p, enlarge: { with: key } }));
 
 const figures13: Figure[] = [
   fig("sky", HANNE13, 0, { sitting: true }),
@@ -662,19 +667,14 @@ export const m13: Moment = {
     ...houseFixtures({ now: true }),
     ...gardenAfter(),
     ...gatepostBreaking(),
-    ...crushedWardrobe(),
-    ...estate.props,
-    ...estateCab(),
-    ...estateLoad(),
-    ...truck(),
-    ...truckLoad(),
-    ...julesPush(),
-    ...hatch.props,
-    ...hatchLoad(),
-    ...small.props,
-    ...smallLoad(),
+    // (Each vehicle moves as one thing with what is in it, and not with the one it touches; the wardrobe is under the
+    // estate, Jules on the truck's tailgate.)
+    ...vehicle("estate", [...crushedWardrobe(), ...estate.props, ...estateCab(), ...estateLoad()]),
+    ...vehicle("truck", [...truck(), ...truckLoad(), ...julesPush()]),
+    ...vehicle("hatch", [...hatch.props, ...hatchLoad()]),
+    ...vehicle("small", [...small.props, ...smallLoad()]),
     ...carrier(),
-    ...camper(),
+    ...vehicle("camper", camper()),
     ...lawn(),
     ...bartRing(),
     ...remiKnitting(),
@@ -696,21 +696,22 @@ const READ = -90;
 
 /** The brass plate on the south wall, three screws in and the fourth being drilled. */
 const plate = (): Prop[] => [
-  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "BACKBEAT PROPERTIES LTD\nREGISTERED OFFICE" }),
-  ...[[1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h], i) => b(`plate-screw-${i}`, [x - 0.012, B(h) - 0.012, 1.432], [x + 0.012, B(h) + 0.012, 1.44], STEEL)),
+  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "BACKBEAT PROPERTIES LTD\nREGISTERED OFFICE", shape: "round" }),
+  ...[[1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h], i) => b(`plate-screw-${i}`, [x - 0.012, B(h) - 0.012, 1.432], [x + 0.012, B(h) + 0.012, 1.44], STEEL, { shape: "disc" })),
 ];
 
 /** Nacho with the drill to the wall at chest height, the bit in the plate's last corner, dust coming off it. */
 const drilling = (): Prop[] => {
   const body = near(NACHO14, NACHO14_FACING, [0.3, B(1.36), 0.05]);
   return [
-    ...chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]),
-    b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK),
-    ...chain("drill-bit", [BIT[0] - 0.03, BIT[1] - 0.01, BIT[2] - 0.09], BIT, 4, 0.012, [STEEL]),
+    ...strung(chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]), { profile: "round", width: 0.075 }),
+    b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK, { shape: "drill-grip" }),
+    at("drill-battery", [body[0], body[1] - 0.225, body[2]], [0.08, 0.05, 0.09], "#2a6a8a", { solid: false, shape: "drill-battery" }),
+    ...strung(chain("drill-bit", [BIT[0] - 0.03, BIT[1] - 0.01, BIT[2] - 0.09], BIT, 4, 0.012, [STEEL]), { profile: "round", width: 0.01 }),
     ...arm("nacho14-arm-a", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5, handOf("navy", "left")),
     ...arm("nacho14-arm-b", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), 0.18]), [body[0] + 0.05, body[1] + 0.03, body[2] + 0.05], NAVY, 5, handOf("navy", "right")),
     ...[[0.03, 0.02, -0.02], [-0.03, 0.04, -0.03], [0.05, -0.03, -0.04], [-0.02, -0.05, -0.02], [0.0, 0.06, -0.05]].map(([dx, dy, dz], i) =>
-      at(`drill-dust-${i}`, [BIT[0] + dx, BIT[1] + dy, BIT[2] + dz], [0.015, 0.015, 0.015], "#e8e2d4")),
+      at(`drill-dust-${i}`, [BIT[0] + dx, BIT[1] + dy, BIT[2] + dz], [0.015, 0.015, 0.015], "#e8e2d4", { shape: "puff" })),
   ];
 };
 
@@ -723,37 +724,37 @@ const ENVELOPES: [string, string][] = [
 const desk = (): Prop[] => {
   const { x0, x1, z0, z1, top } = DESK;
   const out: Prop[] = [
-    b("desk-top", [x0, top - 0.04, z0], [x1, top, z1], WOOD),
+    b("desk-top", [x0, top - 0.04, z0], [x1, top, z1], WOOD, { shape: "slab" }),
     ...[[x0 + 0.03, z0 + 0.03], [x1 - 0.07, z0 + 0.03], [x0 + 0.03, z1 - 0.07], [x1 - 0.07, z1 - 0.07]].map(([x, z], i) =>
-      b(`desk-leg-${i}`, [x, BASEMENT, z], [x + 0.04, top - 0.04, z + 0.04], WOOD)),
+      b(`desk-leg-${i}`, [x, BASEMENT, z], [x + 0.04, top - 0.04, z + 0.04], WOOD, { shape: "timber" })),
   ];
   // Two columns of six, a name and a pencilled deduction on each; only one deduction is legible.
   ENVELOPES.forEach(([name, less], i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
     const p: Vec3 = [-1.72 + col * 0.3, top + 0.003, -1.42 + row * 0.33];
-    out.push(at(`envelope-${i}`, p, [0.3, 0.006, 0.19], "#efe2c2", { text: `${name}\n${less || "~~~~~~~~~~~"}`, oneSide: true, turn: READ }));
+    out.push(at(`envelope-${i}`, p, [0.3, 0.006, 0.19], "#efe2c2", { text: `${name}\n${less || "~~~~~~~~~~~"}`, oneSide: true, turn: READ, shape: "slab" }));
   });
   // The instruction letter: the company, the three printed lines, a signature.
   const lx = -1.53;
   const lz = 0.75;
   out.push(
-    at("instruction-letter", [lx, top + 0.003, lz], [0.21, 0.004, 0.297], PAPER, { turn: READ }),
+    at("instruction-letter", [lx, top + 0.003, lz], [0.21, 0.004, 0.297], PAPER, { turn: READ, shape: "slab" }),
     at("instruction-letter-text", [lx - 0.03, top + 0.0055, lz], [0.2, 0.002, 0.2], PAPER, {
-      text: ["BACKBEAT PROPERTIES LTD", "", ...LETTER].join("\n"), oneSide: true, turn: READ,
+      text: ["BACKBEAT PROPERTIES LTD", "", ...LETTER].join("\n"), oneSide: true, turn: READ, shape: "slab",
     }),
     ...signature(lx + 0.09, top + 0.0065, lz),
   );
   // The HOLD tray, its label to the room; one sheet in it, never countersigned.
   const tz = 1.12;
   out.push(
-    b("hold-tray", [-1.72, top, tz - 0.17], [-1.4, top + 0.015, tz + 0.17], "#6a6a6a"),
-    b("hold-tray-lip-w", [-1.72, top, tz - 0.17], [-1.7, top + 0.05, tz + 0.17], "#6a6a6a"),
-    b("hold-tray-lip-n", [-1.72, top, tz - 0.17], [-1.4, top + 0.05, tz - 0.15], "#6a6a6a"),
-    b("hold-tray-lip-s", [-1.72, top, tz + 0.15], [-1.4, top + 0.05, tz + 0.17], "#6a6a6a"),
-    b("hold-tray-label", [-1.4, top, tz - 0.12], [-1.39, top + 0.055, tz + 0.12], CREAM, { text: "HOLD" }),
+    b("hold-tray", [-1.72, top, tz - 0.17], [-1.4, top + 0.015, tz + 0.17], "#6a6a6a", { shape: "slab" }),
+    b("hold-tray-lip-w", [-1.72, top, tz - 0.17], [-1.7, top + 0.05, tz + 0.17], "#6a6a6a", { shape: "slab" }),
+    b("hold-tray-lip-n", [-1.72, top, tz - 0.17], [-1.4, top + 0.05, tz - 0.15], "#6a6a6a", { shape: "slab" }),
+    b("hold-tray-lip-s", [-1.72, top, tz + 0.15], [-1.4, top + 0.05, tz + 0.17], "#6a6a6a", { shape: "slab" }),
+    b("hold-tray-label", [-1.4, top, tz - 0.12], [-1.39, top + 0.055, tz + 0.12], CREAM, { text: "HOLD", shape: "slab" }),
     at("hold-notice", [-1.56, top + 0.018, tz], [0.28, 0.003, 0.25], PAPER, {
-      text: "NOTICE TO QUIT\nM. OKAFOR\nREASON FOR LEAVING: TUESDAYS\n22 MAY 2024\n______________", oneSide: true, turn: READ,
+      text: "NOTICE TO QUIT\nM. OKAFOR\nREASON FOR LEAVING: TUESDAYS\n22 MAY 2024\n______________", oneSide: true, turn: READ, shape: "slab",
     }),
   );
   return out;
@@ -769,6 +770,7 @@ function signature(x: number, y: number, z: number): Prop[] {
 /** The house agreements on the north wall: everything smudged but rule 7. */
 const agreements = (): Prop =>
   b("agreements-basement", [-1.85, B(0.95), -2.955], [-0.65, B(2.2), -2.94], PAPER, {
+    shape: "slab",
     text: "HOUSE AGREEMENTS\n~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n7. NOBODY DATES THE LANDLORD\n~~~~~~~~~~~~~~~",
   });
 

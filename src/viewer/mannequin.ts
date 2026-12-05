@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { drawSticker } from "../art/stickers";
 import { deposit } from "../game/deposit";
+import { growAt } from "../game/enlarge";
 import { SKIN } from "../game/house";
 import { built, type Cue, type Face, type Figure, type Moment, type Prop, type Vec3 } from "../game/types";
 import type { CardMaterial } from "./figures";
@@ -613,6 +614,15 @@ function momentOf(figure: Figure): Moment | null {
   return owners.get(figure) ?? null;
 }
 
+/**
+ * The pose table's reach for a figure, where the house is built: the table is written on the plan, as the scene data
+ * is, so each point moves with whatever it is put on (src/game/enlarge.ts).
+ */
+function tableReach(moment: Moment, figure: Figure): [Vec3 | null, Vec3 | null] | null {
+  const reach = POSES[moment.id]?.[figure.id]?.reach;
+  return reach ? [reach[0] && growAt(moment.id, reach[0]), reach[1] && growAt(moment.id, reach[1])] : null;
+}
+
 /** The figure's posture: from its flags, then the per-moment postures, then the hands the scene data draws (Prop.body). */
 export function poseOf(figure: Figure): Pose {
   const pose: Pose = { kind: "stand", lean: 0, head: 0, yaw: 0, knees: 4, arms: [HANG, HANG], reach: [null, null] };
@@ -623,6 +633,7 @@ export function poseOf(figure: Figure): Pose {
   const moment = momentOf(figure);
   if (!moment) return pose;
   Object.assign(pose, POSES[moment.id]?.[figure.id] ?? {});
+  pose.reach = tableReach(moment, figure) ?? pose.reach;
   // A reach in the table wins over the data's hand on that side.
   const data = handsIn(moment).get(figure.id);
   if (data) {
@@ -1967,7 +1978,7 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
 
 // ---------------------------------------------------------------- the cat
 
-function cat(m: Mesher, face: Face, penned = false): void {
+function cat(m: Mesher, face: Face, penned = false, paws: (THREE.Vector3 | null)[] = []): void {
   const k = face.height / 0.44;
   const c = flat(face.color);
   const L = face.width * 0.55 * k;
@@ -2005,8 +2016,21 @@ function cat(m: Mesher, face: Face, penned = false): void {
       m.seg(stump.clone().add(v3(0, 0, 0.011 * k)), stump.clone().add(v3(s * 0.004 * k, 0.016 * k, 0.016 * k)), 0.007 * k, 0.002, c, { depth: 0.5 });
     } else m.seg(base, tip, 0.03 * k, 0.002, c, { depth: 0.55, front: v3(s, 0, 0) });
   }
-  for (const s of SIDES)
+  for (const [i, s] of SIDES.entries())
     for (const z of [L * 0.33, -L * 0.33]) {
+      const paw = z > 0 ? paws[i] : null;
+      if (paw) {
+        // Raised and put out: from the chest, the elbow a little low, to the paw on the thing (short of it if too far).
+        const shoulder = v3(s * 0.04 * k, 0.19 * k, z + 0.03 * k);
+        const to = paw.clone().sub(shoulder);
+        to.setLength(Math.min(to.length(), 0.24 * k));
+        const end = shoulder.clone().add(to);
+        const elbow = shoulder.clone().lerp(end, 0.45).add(v3(0, -0.025 * k, 0));
+        m.seg(shoulder, elbow, 0.021 * k, 0.017 * k, c);
+        m.seg(elbow, end, 0.017 * k, 0.014 * k, c);
+        m.ball(end, v3(0.019 * k, 0.014 * k, 0.022 * k), c);
+        continue;
+      }
       m.seg(v3(s * 0.042 * k, 0.17 * k, z), v3(s * 0.04 * k, 0.015, z + 0.01), 0.02 * k, 0.014 * k, c);
       m.ball(v3(s * 0.04 * k, 0.012, z + 0.02), v3(0.016 * k, 0.012, 0.022 * k), c);
     }
@@ -2198,7 +2222,10 @@ export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, po
     const penned = pennedIn(figure, face);
     // Back from the bars, so only the nose comes up to them.
     if (penned) m.frame.makeTranslation(0, 0, -0.03);
-    cat(m, face, penned);
+    // A paw put out to something (the pose table's `reach`, its own left then right): that foreleg raised to it.
+    const moment = momentOf(figure);
+    const paws = (moment ? tableReach(moment, figure) : null) ?? [null, null];
+    cat(m, face, penned, paws.map((p) => (p ? toLocal(figure, p) : null)));
   }
   else {
     const b = BUILDS[face.id] ?? FALLBACK;

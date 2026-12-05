@@ -1,3 +1,4 @@
+import { growPoint } from "../game/enlarge";
 import type { Scene, Vec3 } from "../game/types";
 
 // How each scene is lit in the "card" look, keyed by scene id (the present-day
@@ -105,7 +106,8 @@ const FIRE: Look = {
   ...NIGHT,
   weather: "fire",
   sky: ["#120f1e", "#3a2630", "#1e1a20"],
-  fire: { at: [4, 1.8, -7.5], color: "#ff9a4a" },
+  // The pergola, where the house is built (src/game/enlarge.ts).
+  fire: { at: growPoint([4, 1.8, -7.5]), color: "#ff9a4a" },
   outdoor: [0.3, 0.28, 0.4],
   backdrop: ["#231c28", "#2e2432"],
 };

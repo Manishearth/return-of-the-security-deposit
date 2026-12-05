@@ -31,6 +31,7 @@ const { deposit: game } = await import("../src/game/deposit.ts");
 const T = await import("../src/game/types.ts");
 const H = await import("../src/game/house.ts");
 const { Walkways } = await import("../src/viewer/walk.ts");
+const { growPoint, growAt } = await import("../src/game/enlarge.ts");
 
 type Vec = [number, number, number];
 type Area = import("../src/game/types.ts").Area;
@@ -397,7 +398,10 @@ for (const m of moments) {
   if (!reached(nodes, startFeet)) note(`${m.id}: the start vantage is not reachable on foot from where walking was checked`);
 
   // Indirect facts.
-  for (const w of WITNESSES[m.id] ?? []) {
+  for (const plan of WITNESSES[m.id] ?? []) {
+    // Written in plan metres: the one looking stands where the house put that spot; a point looked at moves with
+    // what it is on (src/game/enlarge.ts).
+    const w: Witness = { ...plan, feet: growPoint(plan.feet), target: Array.isArray(plan.target) ? growAt(m.id, plan.target) : plan.target };
     const eye: Vec = [w.feet[0], w.feet[1] + (w.eye ?? T.EYE_HEIGHT), w.feet[2]];
     let target: Vec | null = null;
     if (typeof w.target === "string") target = m.props.find((p) => p.id === w.target)?.position ?? null;

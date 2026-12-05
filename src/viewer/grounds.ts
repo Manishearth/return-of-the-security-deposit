@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { grow } from "../game/enlarge";
 import type { Prop } from "../game/types";
 import { V, seeded, worldUV, type Batch, type Batches } from "./build";
 import type { Kit } from "./card";
@@ -119,7 +120,7 @@ export function dressGrounds({ kit, batches, props }: GroundParts): void {
     const lawnUV = worldUV("ground-lawn");
     const y = LIFT;
     // Broken where the drive crosses to the road.
-    const runs = [[kerb.x0, 9.4], [12.6, kerb.x1]];
+    const runs = [[kerb.x0, grow(9.4)], [grow(12.6), kerb.x1]];
     for (const [a, b] of runs) batches.quad(verge, V(a, y, kerb.z0 - 0.62), V(0, 0, 0.6), V(b - a, 0, 0), V(0, 1, 0), lawnUV);
     batches.quad(mat("#c3beb2"), V(kerb.x0, kerb.y1 + LIFT, kerb.z0), V(0, 0, kerb.z1 - kerb.z0), V(kerb.x1 - kerb.x0, 0, 0), V(0, 1, 0), uv);
   }
@@ -170,15 +171,16 @@ export function backdrop(kit: Kit, batches: Batches, tones: [near: string, far: 
 
   /** One row of houses: pairs of semis with gaps between, wall and roof as separate cards. */
   const row = (r: Row, depth: 0 | 1): void => {
-    const [ax, az] = r.a;
-    const [bx, bz] = r.b;
+    // The lines are on the plan, grown with the house (src/game/enlarge.ts); the houses on them keep their size.
+    const [ax, az] = r.a.map((v) => grow(v));
+    const [bx, bz] = r.b.map((v) => grow(v));
     const len = Math.hypot(bx - ax, bz - az);
     let x = rnd() * 3;
     while (x < len) {
       const w = r.gables ? 6.5 + rnd() * 1.5 : 9.5 + rnd() * 2.5;
       const x1 = x + w;
       if (x1 > len) break;
-      if (r.gaps?.some(([g0, g1]) => x1 > g0 && x < g1)) {
+      if (r.gaps?.some(([g0, g1]) => x1 > grow(g0) && x < grow(g1))) {
         x += 2;
         continue;
       }
@@ -241,9 +243,10 @@ export function backdrop(kit: Kit, batches: Batches, tones: [near: string, far: 
     s.lineTo(0, 0);
     return s;
   };
-  card(batches, green, hedge(17.6, 2.25), -4.8, -12.5, 12.8, -12.5);
-  card(batches, green, hedge(28, 2.1), -4.95, 16, -4.95, -12.5);
-  card(batches, green, hedge(28, 2.0), 12.95, -12.5, 12.95, 15.5);
+  const g = (v: number): number => grow(v);
+  card(batches, green, hedge(g(17.6), 2.25), g(-4.8), g(-12.5), g(12.8), g(-12.5));
+  card(batches, green, hedge(g(28), 2.1), g(-4.95), g(16), g(-4.95), g(-12.5));
+  card(batches, green, hedge(g(28), 2.0), g(12.95), g(-12.5), g(12.95), g(15.5));
   const tree = (x: number, h: number, r: number): THREE.Shape => {
     const s = new THREE.Shape();
     s.moveTo(x - 0.15, 0);
@@ -254,7 +257,8 @@ export function backdrop(kit: Kit, batches: Batches, tones: [near: string, far: 
     s.lineTo(x - 0.15, 0);
     return s;
   };
-  for (const [ax, az, bx, bz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31, -14, 31, 3]] as const) {
+  for (const [pax, paz, pbx, pbz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31, -14, 31, 3]] as const) {
+    const [ax, az, bx, bz] = [g(pax), g(paz), g(pbx), g(pbz)];
     const len = Math.hypot(bx - ax, bz - az);
     for (let i = 0; i < n; i++) card(batches, green, tree(((i + 0.3 + rnd() * 0.4) / n) * len, 5 + rnd() * 2, 1.6 + rnd() * 1.0), ax, az, bx, bz);
   }
@@ -298,7 +302,12 @@ export function paintedBackdrop(kit: Kit, batches: Batches): void {
   const get = (name: Cutout, far: boolean): Batch => batches.get(kit.backdrop(name, far));
 
   /** A row of houses along a line: cutouts of the given kinds in turn, a gap of a few metres between. */
-  const row = (a: [number, number], b: [number, number], kinds: Cutout[], far: boolean, gaps: [number, number][] = []): void => {
+  // The lines are on the plan, grown with the house (src/game/enlarge.ts); what stands on them keeps its size.
+  const g = (v: number): number => grow(v);
+  const row = (pa: [number, number], pb: [number, number], kinds: Cutout[], far: boolean, pgaps: [number, number][] = []): void => {
+    const a = [g(pa[0]), g(pa[1])];
+    const b = [g(pb[0]), g(pb[1])];
+    const gaps = pgaps.map(([g0, g1]) => [g(g0), g(g1)]);
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     let x = rnd() * 3;
     let i = Math.floor(rnd() * kinds.length);
@@ -332,7 +341,8 @@ export function paintedBackdrop(kit: Kit, batches: Batches): void {
 
   // Hedges just beyond the boundaries: one cutout, repeated along.
   const [hw, hh] = CUTOUTS.hedge;
-  const hedge = (ax: number, az: number, bx: number, bz: number, h: number): void => {
+  const hedge = (pax: number, paz: number, pbx: number, pbz: number, h: number): void => {
+    const [ax, az, bx, bz] = [g(pax), g(paz), g(pbx), g(pbz)];
     const len = Math.hypot(bx - ax, bz - az);
     cutout(batches, get("hedge", false), 0, len, h, ax, az, bx, bz, len / (hw * (h / hh)));
   };
@@ -341,7 +351,8 @@ export function paintedBackdrop(kit: Kit, batches: Batches): void {
   hedge(12.95, -12.5, 12.95, 15.5, 2.0);
 
   // Trees on the lines between the hedges and the rows, and street lamps beyond the far kerb of the road.
-  for (const [ax, az, bx, bz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31.6, -14, 31.6, 3]] as const) {
+  for (const [pax, paz, pbx, pbz, n] of [[-12, -18, 26, -18, 3], [-9, 12, -9, -14, 2], [18, -14, 18, 12, 2], [26, 31.6, -14, 31.6, 3]] as const) {
+    const [ax, az, bx, bz] = [g(pax), g(paz), g(pbx), g(pbz)];
     const len = Math.hypot(bx - ax, bz - az);
     for (let i = 0; i < n; i++) {
       const kind: Cutout = rnd() < 0.5 ? "tree-a" : "tree-b";
@@ -351,5 +362,5 @@ export function paintedBackdrop(kit: Kit, batches: Batches): void {
     }
   }
   const [lw, lh] = CUTOUTS["lamp-post"];
-  for (const x of [-9, 5, 19]) cutout(batches, get("lamp-post", false), 40 - x - lw / 2, lw, lh, 40, 31.2, -30, 31.2);
+  for (const x of [-9, 5, 19]) cutout(batches, get("lamp-post", false), g(40 - x) - lw / 2, lw, lh, g(40), g(31.2), g(-30), g(31.2));
 }

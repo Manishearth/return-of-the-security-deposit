@@ -77,6 +77,8 @@ export const EARLY: PoseTable = {
     yellow: { head: -22, arms: [TABLE, TABLE] },
     // In the doorway, a hand back on the roller bag's handle.
     sky: { head: -8, yaw: 12, reach: [[3.61, 1.0, 2.8], null] },
+    // The cat's right forepaw on the toppling candle (the cat has no other pose: only its paws reach).
+    cat: { reach: [null, [1.0, 0.915, 2.945]] },
   },
   m3: {
     // Hands still open where the jar was (in the data), looking down at it falling.

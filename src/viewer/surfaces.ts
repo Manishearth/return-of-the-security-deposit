@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { grow } from "../game/enlarge";
 import type { Quality } from "./looks";
 
 /**
@@ -63,8 +64,9 @@ export const TILE: Record<Slot, number> = {
 
 /** Where a slot's tile grid starts in the world (x, z), when it has to line up with something. */
 export const ORIGIN: Partial<Record<Slot, [number, number]>> = {
-  // The cracked tile in the kitchen (src/game/present.ts) is the square at x -0.14..0.46, z -1.6..-1.0.
-  "floor-lino": [-0.14, -1.6],
+  // The cracked tile in the kitchen (src/game/present.ts) is the square at x -0.14..0.46, z -1.6..-1.0 on the plan; it
+  // keeps its size and moves with its middle (src/game/enlarge.ts).
+  "floor-lino": [grow(0.16) - 0.3, grow(-1.3) - 0.3],
 };
 
 /** Slots whose texture is multiplied by the surface's own colour (it is painted in light neutrals). */

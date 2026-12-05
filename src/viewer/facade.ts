@@ -1,3 +1,4 @@
+import { grow } from "../game/enlarge";
 import { S } from "../game/house";
 import type { Prop } from "../game/types";
 import { V, worldUV, type Batch, type Batches } from "./build";
@@ -37,24 +38,27 @@ export function dressFacade({ kit, batches, roof, props }: FacadeParts): void {
   const frame = mat(FRAME);
   const lintel = mat("#86574a");
   const has = (id: string): boolean => props.some((p) => p.id === id);
-  const front = 10.05;
+  // Places on the plan are grown with the house (src/game/enlarge.ts); sizes and heights are not. A wall's face is
+  // its grown line plus half its thickness.
+  const g = (v: number): number => grow(v);
+  const front = g(10) + 0.05;
 
   // ---- blind windows, where the front is a blank wall ----
   // Ground floor, the pantry room's front: a window long since bricked up, under Dev's.
   {
-    const [x0, x1, y0, y1] = [1.0, 2.0, 0.8, 2.0];
+    const [x0, x1, y0, y1] = [g(1.0), g(2.0), 0.8, 2.0];
     onZ(batches, batches.get(kit.mat({ slot: "wall-brick", outdoor: true, offset: 2, bright: 0.86 })), x0, x1, y0, y1, front, 1);
     onZ(batches, lintel, x0 - 0.1, x1 + 0.1, y1, y1 + 0.16, front, 1);
     onZ(batches, stone, x0 - 0.07, x1 + 0.07, y0 - 0.08, y0, front, 1);
   }
   // Upstairs, over the front door, and on the east wing's front: windows with their curtains drawn.
-  for (const [x0, x1, z] of [[3.75, 4.75, front], [7.0, 8.0, 2.55]] as const) {
+  for (const [x0, x1, z] of [[g(3.75), g(4.75), front], [g(7.0), g(8.0), g(2.5) + 0.05]] as const) {
     curtained(batches, kit, x0, x1, S + 0.8, S + 2.0, z, stone, frame);
   }
 
   // ---- the front door: surround, step ----
   {
-    const [x0, x1, top] = [3.4, 4.6, 2.1];
+    const [x0, x1, top] = [g(3.4), g(4.6), 2.1];
     const w = 0.15;
     onZ(batches, stone, x0 - w, x0, 0.12, top, front, 1);
     onZ(batches, stone, x1, x1 + w, 0.12, top, front, 1);
@@ -72,18 +76,18 @@ export function dressFacade({ kit, batches, roof, props }: FacadeParts): void {
   // ---- the porch canopy: brackets under it, against the wall ----
   if (has("porch-roof")) {
     const br = batches.get(kit.mat({ color: "#e4ddcf", outdoor: true }), { cast: true });
-    for (const x of [3.02, 5.48]) bracket(batches, br, x, front, 2.7, 0.5, 0.5, 0.05);
+    for (const x of [3.02, 5.48]) bracket(batches, br, g(x), front, 2.7, 0.5, 0.5, 0.05);
   }
 
   // ---- air bricks in the plinth ----
   const air = mat("#4d443d");
-  for (const x of [0.3, 2.45]) onZ(batches, air, x, x + 0.22, 0.12, 0.195, front, 1);
-  for (const x of [5.85, 9.0]) onZ(batches, air, x, x + 0.22, 0.12, 0.195, 2.55, 1);
-  for (const z of [-2.2, 1.0]) onX(batches, air, z, z + 0.22, 0.12, 0.195, 9.55, 1);
-  for (const z of [-2.4, 2.4]) onX(batches, air, z, z + 0.22, 0.12, 0.195, -2.05, -1);
+  for (const x of [0.3, 2.45]) onZ(batches, air, g(x), g(x) + 0.22, 0.12, 0.195, front, 1);
+  for (const x of [5.85, 9.0]) onZ(batches, air, g(x), g(x) + 0.22, 0.12, 0.195, g(2.5) + 0.05, 1);
+  for (const z of [-2.2, 1.0]) onX(batches, air, g(z), g(z) + 0.22, 0.12, 0.195, g(9.5) + 0.05, 1);
+  for (const z of [-2.4, 2.4]) onX(batches, air, g(z), g(z) + 0.22, 0.12, 0.195, g(-2) - 0.05, -1);
 
   // ---- downpipes, from the gutters, on stretches of blank wall ----
-  for (const [x, z] of [[-2.09, -2.88], [-0.09, 9.86], [9.33, 2.6], [9.33, -3.09]] as const) {
+  for (const [x, z] of [[g(-2) - 0.09, g(-2.88)], [g(-0.09), g(9.86)], [g(9.33), g(2.6)], [g(9.33), g(-3.09)]] as const) {
     const top = roof.gutterAt(x, z);
     if (top !== null) roof.downpipe(batches, kit, x, z, top);
   }

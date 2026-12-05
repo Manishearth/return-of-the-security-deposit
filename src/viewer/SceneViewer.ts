@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { drawCutout } from "../art/cutout";
 import { drawSticker } from "../art/stickers";
+import { grow, growPoint } from "../game/enlarge";
 import {
   EYE_HEIGHT,
   ceilingRects,
@@ -27,6 +28,8 @@ import { paintedDetail } from "./surfaces";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
 const TAP_SLOP = { mouse: 6, touch: 12 }; // px of movement before a press counts as a drag
+/** The sun's target: the middle of the site, as built (src/game/enlarge.ts). */
+const SUN_AT = growPoint([4, 0, 2]);
 const MOVE_SECONDS = 0.45;
 const LANDSCAPE_FOV = 62; // vertical degrees
 // The file takes a column of the window, so the scene is often near square: at a fixed vertical angle that is under
@@ -129,7 +132,7 @@ export class SceneViewer {
   onTarget: (item: Id | null) => void = () => {};
 
   private renderer = new THREE.WebGLRenderer({ antialias: true });
-  private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, 120);
+  private camera = new THREE.PerspectiveCamera(LANDSCAPE_FOV, 1, 0.05, grow(120));
   private world = new THREE.Scene();
   private content = new THREE.Group();
   private markers = new THREE.Group();
@@ -209,12 +212,13 @@ export class SceneViewer {
       this.sun.shadow.mapSize.set(2048, 2048);
       this.sun.shadow.bias = -0.0004;
       this.sun.shadow.normalBias = 0.03;
+      // Round the whole site, as built (src/game/enlarge.ts).
       const c = this.sun.shadow.camera;
-      c.left = c.bottom = -24;
-      c.right = c.top = 24;
+      c.left = c.bottom = -grow(24);
+      c.right = c.top = grow(24);
       c.near = 1;
-      c.far = 90;
-      this.sun.target.position.set(4, 0, 2);
+      c.far = grow(90);
+      this.sun.target.position.set(...SUN_AT);
       this.world.add(this.sun.target);
     }
     this.sun.position.set(3, 6, 2);
@@ -458,8 +462,8 @@ export class SceneViewer {
     this.hemi.intensity = look.hemi.intensity;
     this.sun.color.set(look.sun.color);
     this.sun.intensity = look.sun.intensity;
-    const from = new THREE.Vector3(...look.sun.from).normalize().multiplyScalar(40);
-    this.sun.position.set(4 + from.x, from.y, 2 + from.z);
+    const from = new THREE.Vector3(...look.sun.from).normalize().multiplyScalar(grow(40));
+    this.sun.position.set(SUN_AT[0] + from.x, from.y, SUN_AT[2] + from.z);
     kit.u.lit.value = look.lit;
     kit.u.indoorAmb.value.set(...look.indoor);
     kit.u.outdoorAmb.value.set(...look.outdoor);

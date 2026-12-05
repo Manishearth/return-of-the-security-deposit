@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { HATCH } from "../game/house";
+import { growRect } from "../game/enlarge";
+import { HATCH as PLAN_HATCH } from "../game/house";
 import { rectsMinus, type Prop, type Rect } from "../game/types";
 import { V, worldUV, type Batch, type Batches, type UV } from "./build";
 import type { Kit } from "./card";
@@ -42,6 +43,8 @@ const GABLE_IN = 0.08;
 /** Fascia and barge board depth below the roof surface. */
 const BOARD = 0.1;
 const LIFT = 0.012;
+/** The loft hatch, where the house is built (src/game/enlarge.ts). */
+const HATCH = growRect(PLAN_HATCH);
 
 export const isRoofCourse = (p: Prop): boolean => COURSE_ID.test(p.id);
 

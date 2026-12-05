@@ -26,6 +26,7 @@ const S = await import("../src/game/state.ts");
 const T = await import("../src/game/types.ts");
 const { Walkways } = await import("../src/viewer/walk.ts");
 const { BASEMENT } = await import("../src/game/house.ts");
+const { K, grow, growPoint } = await import("../src/game/enlarge.ts");
 
 type Vec = [number, number, number];
 
@@ -88,7 +89,9 @@ function checkDoors(stage: string): void {
   const garden = S.chapterIdOpen(game, state, "c5");
   const basement = S.chapterIdOpen(game, state, "ep");
   for (const d of DOORS) {
-    const end = walk(d.from, d.dx, d.dz);
+    // The walks are written in plan metres; the house is built K times bigger on plan (src/game/enlarge.ts).
+    const [x, y, z] = walk(growPoint(d.from), grow(d.dx), grow(d.dz));
+    const end: Vec = [x / K, y, z / K];
     const shouldPass = d.gate === "always" || (d.gate === "garden" ? garden : basement);
     const where = `ended at (${end[0].toFixed(2)}, ${end[2].toFixed(2)})`;
     ok(d.through(end) === shouldPass, `${stage}: ${d.name} ${shouldPass ? "open" : "shut"} (${where})`);

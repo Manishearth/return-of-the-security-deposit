@@ -248,7 +248,28 @@ export interface Prop {
    * through their centres, each link's stretch in its own colour. Plain links only (no lettering, damage, tag or body).
    */
   strand?: Strand;
+  /**
+   * How the house's enlargement (src/game/enlarge.ts) moves this prop, where its own rule gets it wrong. Data is
+   * authored in plan metres; the game exports it enlarged, with this field stripped. See Enlarge.
+   */
+  enlarge?: Enlarge;
 }
+
+/**
+ * Overrides for the enlargement (src/game/enlarge.ts). By default the house's fixtures (houseFixtures and the like)
+ * are built: they grow on plan with the house. Everything else a scene adds is loose: it keeps its size and moves as
+ * one rigid piece with whatever it touches (a figure with its hands and what they hold).
+ * - "built": part of the house: position and plan size grow (a doorway's door, a fence panel lying flat, floor marks
+ *   that run from one room to another).
+ * - "loose": a thing on its own (a fixture's id reused for something carried): keeps its size, touches nothing.
+ * - "stretch": a link of a rope or cord strung between two things: each end moves with what it touches, the links
+ *   between are spread along.
+ * - "anchor": the piece this prop is part of moves as this prop's centre would (instead of its figure's feet).
+ * - { with }: moves rigidly with the piece holding the figure or prop of that id (or every prop naming the same key),
+ *   and with nothing else it merely touches (a car and its load, not the car parked against it).
+ * - { as }: moves exactly as a prop of a moment moved ("m7/wine-stain"): the present-day damage and its moment agree.
+ */
+export type Enlarge = "built" | "loose" | "stretch" | "anchor" | { with: Id } | { as: string };
 
 /** How a chain of links is drawn as one strand (Prop.strand). */
 export interface Strand {
