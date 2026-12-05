@@ -20,9 +20,9 @@ export const EARLY: PoseTable = {
     // Steady at the front end, facing back along the wardrobe and walking it backwards: both hands under its end, body
     // upright, looking along it at the rear end, mouth open.
     rust: { lean: 4, knees: 16, stride: 14, head: 10, reach: [[4.16, 0.72, 6.95], [3.58, 0.72, 6.83]] },
-    // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the ruck in the mat, that
-    // knee buckled to the floor, pitched forward and over to his left (the wall), head up at the corner in the plaster.
-    navy: { kneel: "right", lean: -8, spine: [{ bend: 0 }, { bend: 0 }], feet: [null, { at: [-.088, .02, -.37], toe: [0, 0, -1] }], tilt: { side: 7 }, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
+    // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the tall rucked-up mat fold,
+    // that knee buckled sharply, torso pitched forward and over to his left toward the gouged wall.
+    navy: { kneel: "right", lean: 18, spine: [{ bend: 12 }, { bend: 10 }], feet: [null, { at: [-.088, .02, -.37], toe: [0, 0, -1] }], tilt: { side: 18 }, head: 14, yaw: -12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
     // Pointing at the pantry room door (the hand is in the data), turned and looking where she points; the other hand
     // on the tote strap.
     yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG], handShape:["relaxed","point"] },

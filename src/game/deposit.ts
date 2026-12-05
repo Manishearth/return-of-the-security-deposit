@@ -130,7 +130,7 @@ const m1: Moment = {
   cause: "nacho",
   rooms: HOUSE,
   vantages: vantages([
-    ["porch", [4.64, 1.6, 10.4], [3.7494736842, 1.0, 8.0]],
+    ["porch", [4.38, 1.6, 10.65], [3.68, 0.92, 8.65]],
     ["north", [4.5, 1.6, 2.3], [3.9, 1.1, 6.5]],
     ["landing", [4.6, S2(1.6), 4.95], [3.8, 0.6, 8.5]],
     ["stairs", [5.0, tread(8.0) + 1.6, 8.0], [3.05, 1.6, 7.85]],
@@ -180,9 +180,9 @@ const m1: Moment = {
     b("plaster-dust", [3.03, 0, 8.5], [3.32, 0.012, 9.0], "#ebe4d6", { shape: "heap" }),
     ...([[3.12, 8.58], [3.24, 8.84], [3.1, 8.96], [3.28, 8.68]] as const).map(([x, z], i) =>
       at(`plaster-chunk-${i}`, [x, 0.02, z], [0.04, 0.028, 0.036], "#f4efe4", { turn: i * 57, shape: "rubble" })),
-    // The doormat, rucked up into a fold over the toes of navy's back foot.
-    b("doormat", [3.48, 0, 9.05], [4.38, 0.02, 9.92], "#6b5a3a", { shape: "mat" }),
-    b("doormat-ruck", [3.62, 0, 9.28], [4.22, 0.025, 9.54], "#6b5a3a", { shape: "ruck" }),
+    // The doormat, bunched up into a tall fold hooking over the toes of navy's caught back foot.
+    b("doormat", [3.48, 0, 9.26], [4.38, 0.02, 9.96], "#6b5a3a", { shape: "mat" }),
+    b("doormat-ruck", [3.54, 0, 9.04], [4.32, 0.105, 9.44], "#786440", { shape: "ruck", solid: false }),
     b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),

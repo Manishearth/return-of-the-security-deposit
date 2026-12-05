@@ -326,8 +326,8 @@ const dressing: Prop[] = [
 
 /** Where each item is, where to look on arriving in its moment, and where to stand when arriving from the clipboard. */
 const spots: DamageSpot[] = [
-  // Back by the stair foot: in the moment, the rear end of the wardrobe in the wall and the stumble behind it in one view.
-  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.6, 1.0, 8.4], stand: [4.64, 0, 10.4] },
+  // From the porch threshold: the bunched doormat and caught foot at the bottom, the stumbling lurch and wall gouge in one view.
+  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.68, 0.92, 8.65], stand: [4.38, 0, 10.65] },
   // From the hall: full view of Jules holding the wardrobe shut, Bart uncropped sawing the head, and the acorn toolbox.
   { item: "m2", focus: [3.075, 2.13, 7.09], stand: [4.38, 0, 4.95], look: [3.35, 1.44, 6.82] },
   { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
