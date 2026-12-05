@@ -2,11 +2,8 @@
 // scored moment, and `audition.measure(name)` / `audition.measureAll()` in the
 // console, which render offline and report levels, offset, brightness and timing.
 
-import { perform, SCORES, type Score } from "./scenes";
+import { perform, SCORES, TALKERS, type Score } from "./scenes";
 import * as S from "./synth";
-
-const low: S.Speaker = { f0: 100, span: 7, rate: 3.4, tract: 1.0, breath: 0.12, jitter: 0.014, pan: -0.32, seed: 41 };
-const high: S.Speaker = { f0: 200, span: 9, rate: 5.4, tract: 1.17, breath: 0.18, jitter: 0.01, pan: 0.32, seed: 42 };
 
 interface Piece {
   len: number;
@@ -29,16 +26,57 @@ const PIECES: Record<string, Piece> = {
   creak: { len: 0.7, play: (m, t) => S.creak(m, t, 0.7) },
   spray: { len: 0.3, play: (m, t) => S.spray(m, t) },
   "cat skitter": { len: 0.6, play: (m, t) => S.skitter(m, t, 0.5) },
-  gasp: { len: 0.32, play: (m, t) => S.gasp(m, t, low) },
-  grunt: { len: 0.26, play: (m, t) => S.grunt(m, t, low) },
-  "eh?!": { len: 0.3, play: (m, t) => S.eh(m, t, { ...low, f0: 120 }) },
-  "low voice": { len: 1.6, play: (m, t) => S.babble(m, t + 0.2, 1.4, low, { heat: 0.3, heat2: 0.6 }) },
-  "high voice": { len: 1.6, play: (m, t) => S.babble(m, t + 0.2, 1.4, high, { heat: 0.3, heat2: 0.6 }) },
-  "two arguing": {
+  snap: { len: 0.1, play: (m, t) => S.snap(m, t) },
+  clank: { len: 0.6, play: (m, t) => S.clank(m, t) },
+  "clank (full tin)": { len: 0.4, play: (m, t) => S.clank(m, t, { f: 520, damp: 3, bounces: 1 }) },
+  rattle: { len: 0.4, play: (m, t) => S.rattle(m, t, 0.35) },
+  palm: { len: 0.2, play: (m, t) => S.palm(m, t) },
+  "palms on a pane": { len: 0.3, play: (m, t) => { S.palm(m, t, { pane: true }); S.palm(m, t + 0.06, { pane: true }); } },
+  shutter: { len: 0.15, play: (m, t) => S.shutter(m, t) },
+  kick: { len: 0.35, play: (m, t) => S.drum(m, t, "kick") },
+  snare: { len: 0.25, play: (m, t) => S.drum(m, t, "snare") },
+  hat: { len: 0.1, play: (m, t) => S.drum(m, t, "hat") },
+  tom: { len: 0.35, play: (m, t) => S.drum(m, t, "tom") },
+  "beat through a door": { len: 1.1, play: (m, t) => [0, 0.25, 0.5, 0.75].forEach((x, i) => { S.drum(m, t + x, i % 2 ? "snare" : "kick", { muffle: 450 }); S.drum(m, t + x + 0.125, "hat", { gain: 0.25, muffle: 450 }); }) },
+  "splinter (screw)": { len: 0.3, play: (m, t) => S.splinter(m, t, { size: 0.5 }) },
+  "splinter (door)": { len: 0.45, play: (m, t) => S.splinter(m, t) },
+  "splinter (board)": { len: 0.6, play: (m, t) => S.splinter(m, t, { size: 1.5 }) },
+  "twang (flex)": { len: 0.5, play: (m, t) => S.twang(m, t, { f: 85, decay: 0.45, drop: 0.12 }) },
+  "twang (rope)": { len: 0.4, play: (m, t) => S.twang(m, t, { f: 70, decay: 0.35, drop: 0.03 }) },
+  "mesh rip": { len: 0.5, play: (m, t) => S.rip(m, t, 0.4) },
+  saw: { len: 1.4, play: (m, t) => S.saw(m, t, 4) },
+  "drill (into brick)": { len: 1.5, play: (m, t) => S.drill(m, t, 1.5, { bite: [0.3, 1.2], stop: true }) },
+  "drill (free run)": { len: 0.6, play: (m, t) => S.drill(m, t, 0.6, { stop: true }) },
+  dig: { len: 0.8, play: (m, t) => S.dig(m, t, { roots: 1 }) },
+  toss: { len: 0.5, play: (m, t) => S.toss(m, t) },
+  "lighter (lights)": { len: 0.7, play: (m, t) => S.flint(m, t, { flame: 0.6 }) },
+  "lighter (fails)": { len: 0.15, play: (m, t) => S.flint(m, t, { lights: false }) },
+  "fire (catches)": { len: 1.6, play: (m, t) => S.fire(m, t, 1.6, { size: 0.4, size2: 0.8, ignite: true }) },
+  "fire (ablaze)": { len: 1.6, play: (m, t) => S.fire(m, t, 1.6, { size: 1 }) },
+  "paper catching": { len: 1.2, play: (m, t) => S.fire(m, t, 1.2, { size: 0.15, size2: 0.4, ignite: true, gain: 0.22 }) },
+  "liquid (pour)": { len: 1, play: (m, t) => S.liquid(m, t, 1) },
+  "liquid (glug)": { len: 0.6, play: (m, t) => S.liquid(m, t, 0.6, { rate: 20, lo: 300, hi: 900, glug: 0.14, stream: 0.2 }) },
+  drips: { len: 1.5, play: (m, t) => S.liquid(m, t, 1.5, { rate: 4, lo: 900, hi: 2200, stream: 0 }) },
+  sizzle: { len: 1.5, play: (m, t) => S.sizzle(m, t, 1.5, { flares: [0.5] }) },
+  rain: { len: 1.5, play: (m, t) => S.rain(m, t, 1.5, { fabric: 14, gain: 0.1 }) },
+  "night air": { len: 1.5, play: (m, t) => S.night(m, t, 1.5, { gain: 0.06 }) },
+  "haul (mattress)": { len: 1.6, play: (m, t) => S.haul(m, t, 1.6) },
+  "roll (bag wheels)": { len: 1, play: (m, t) => S.roll(m, t, 1) },
+  "engine (idle)": { len: 1.2, play: (m, t) => S.engine(m, t, 1.2) },
+  "engine (rev)": { len: 1.6, play: (m, t) => S.engine(m, t, 1.6, { rpm: [[0, 800], [0.4, 850], [0.9, 2600], [1.6, 2400]], size: 1.2 }) },
+  "engine (diesel idle)": { len: 1.2, play: (m, t) => S.engine(m, t, 1.2, { rpm: [[0, 650]], cyl: 6, size: 1.6 }) },
+  "tyres (gravel)": { len: 1.2, play: (m, t) => S.tyres(m, t, 1.2) },
+  "tyres (wet grass)": { len: 1.2, play: (m, t) => S.tyres(m, t, 1.2, { surface: "grass" }) },
+  "tape (low side)": { len: 1, play: (m, t) => S.tape(m, t, 1, TALKERS.low, { heat: 0.4, heat2: 0.7 }) },
+  "tape (high side)": { len: 1, play: (m, t) => S.tape(m, t, 1, TALKERS.high, { heat: 0.4, heat2: 0.7 }) },
+  "tape transport": { len: 1, play: (m, t) => S.transport(m, t, 1, { gain: 0.08 }) },
+  "tape row": {
     len: 2.6,
     play: (m, t) => {
-      S.babble(m, t + 0.2, 1.2, low, { heat: 0.5, heat2: 0.8, gain: 0.45 });
-      S.babble(m, t + 1.1, 1.4, high, { heat: 0.6, heat2: 1, gain: 0.38 });
+      S.transport(m, t, 2.6, { gain: 0.04 });
+      S.tape(m, t + 0.1, 0.8, TALKERS.low, { heat: 0.4, heat2: 0.6 });
+      S.tape(m, t + 0.95, 0.8, TALKERS.high, { heat: 0.6, heat2: 0.8 });
+      S.tape(m, t + 1.8, 0.75, TALKERS.low, { heat: 0.8, heat2: 1, cut: true });
     },
   },
 };
