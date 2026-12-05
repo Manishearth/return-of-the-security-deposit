@@ -1,9 +1,9 @@
 import { sketch } from "../art/sketch";
 import { letterHtml } from "./intro";
 import { CHAPTER_NAME } from "../game/names";
-import { HOWS, KINDS, OTHER_CAUSES, type Closing, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
+import { HOWS, KINDS, OTHER_CAUSES, type Chapter, type Closing, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
-  LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
+  LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOpen, check, closingReadable, drawLine, eraseLine,
   findLine, freeLetters, itemNo, items, leaseOf, lineKey, named, newState, partyLine, progress, sameParty, see, sketched,
   type Confirmation, type Line, type Party, type Section, type State, lineTotalShown } from "../game/state";
 import { NOTE_BLANK, noteTilt, pencilSticker } from "./margin";
@@ -409,32 +409,39 @@ export class Notebook {
   private panelB(): string {
     const g = this.game;
     const s = this.state;
+    // A chapter is open (something in it viewed, or the next item in it) or not yet reached; the epilogue, until it
+    // opens, is the sealed part of the file, under separate cover.
+    const stage = (c: Chapter, n: number): "open" | "later" | "cover" =>
+      chapterOpen(g, s, n) ? "open" : c.epilogue ? "cover" : "later";
     const jump = g.chapters.map((c, n) => {
       const stamped = this.has(`damage:${c.items[0].id}`);
-      const open = chapterOpen(g, s, n);
+      const st = stage(c, n);
       const cur = c.items.some((i) => i.id === s.current);
       const called = !c.epilogue && s.viewed.has(c.items[0].id) ? CHAPTER_NAME[c.id] : undefined;
       const name = c.epilogue ? "Epilogue" : `Chapter ${n + 1}${called ? `, ${called}` : ""}`;
-      const sr = `${name}${stamped ? ", assessed" : !open ? ", sealed" : ""}${cur ? ", now viewing" : ""}`;
-      return `<button type="button" class="jump${stamped ? " stamped" : ""}${open ? "" : " sealed"}${cur ? " cur" : ""}" data-action="jump" data-id="${n}" data-key="jump-${n}" aria-label="Go to ${sr}"><span aria-hidden="true">${c.epilogue ? "Ep." : n + 1}</span></button>`;
+      const sr = `${name}${stamped ? ", assessed" : st === "cover" ? ", under separate cover" : st === "later" ? ", to follow" : ""}${cur ? ", now viewing" : ""}`;
+      return `<button type="button" class="jump${stamped ? " stamped" : ""}${st === "cover" ? " sealed" : st === "later" ? " unreached" : ""}${cur ? " cur" : ""}" data-action="jump" data-id="${n}" data-key="jump-${n}" aria-label="Go to ${sr}"><span aria-hidden="true">${c.epilogue ? "Ep." : n + 1}</span></button>`;
     }).join("");
     const chapters = g.chapters.map((c, n) => {
       const stamped = this.has(`damage:${c.items[0].id}`);
-      const open = chapterOpen(g, s, n);
-      // Named on the form: every item viewed, and the one item that can be opened next (so the inspector knows what
-      // to go and find). The rest of an open chapter is a count only; a sealed one shows nothing but its size. An
-      // assessed chapter is listed in full.
-      const shown = c.items.map((it, k) => ({ it, k })).filter(({ it }) =>
-        stamped || s.viewed.has(it.id) || (open && access(g, s, it.id) === "open"));
+      const st = stage(c, n);
+      const open = st === "open";
+      // Named on the form: every item viewed, and the one next item in the whole file (so the inspector knows what to
+      // go and find). The rest of an open chapter is a count only; a chapter not yet reached shows only its heading.
+      // An assessed chapter is listed in full.
+      const shown = c.items.filter((it) => stamped || (open && access(g, s, it.id) === "open"));
       const more = c.items.length - shown.length;
-      const list = shown.map(({ it, k }) => this.itemRow(it, k, stamped)).join("");
+      const list = shown.map((it) => this.itemRow(it, stamped)).join("");
       const called = !c.epilogue && s.viewed.has(c.items[0].id) ? CHAPTER_NAME[c.id] : undefined;
       const name = c.epilogue ? "Epilogue" : `Chapter ${n + 1}${called ? `: ${called}` : ""}`;
-      const size = `${c.items.length} item${c.items.length === 1 ? "" : "s"}`;
-      return `<section class="chapter${stamped ? " stamped" : ""}${open ? "" : " sealed"}" id="ch-${n}" aria-labelledby="chh-${n}">
-        <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}${open ? "" : `<span class="ch-size"> &middot; ${size} &middot; sealed</span>`}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
+      const sealed = !stamped && st === "cover";
+      const note = stamped || open ? ""
+        : sealed ? `<p class="sealed-note">Item ${esc(c.items.map((i) => itemNo(g, i.id)).join(", "))} is under separate cover. Not to be opened until Schedule A is confirmed.</p>`
+        : `<p class="more-note small-print">Explore earlier chapters first.</p>`;
+      return `<section class="chapter${stamped ? " stamped" : ""}${sealed ? " sealed" : ""}" id="ch-${n}" aria-labelledby="chh-${n}">
+        <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
         ${stamped ? stamp("Assessed", "s-assessed", this.fresh.has(`damage:${c.items[0].id}`)) : ""}
-        ${open ? "" : `<p class="sealed-note">Sealed pending inspection of ${n === 4 ? "chapters 1 to 4" : "the chapter above"}.</p>`}
+        ${note}
         ${list ? `<ol class="items">${list}</ol>` : ""}
         ${open && more ? `<p class="more-note small-print">${more} more to follow.</p>` : ""}
       </section>`;
@@ -444,7 +451,7 @@ export class Notebook {
       `<nav class="chapter-jump" aria-label="Jump to chapter">${jump}</nav>${chapters}`;
   }
 
-  private itemRow(it: Item, k: number, stamped: boolean): string {
+  private itemRow(it: Item, stamped: boolean): string {
     const s = this.state;
     const cur = it.id === s.current;
     const acc = access(this.game, s, it.id);
@@ -456,8 +463,7 @@ export class Notebook {
     const no = found ? itemNo(this.game, it.id) : "—";
     const spoken = found ? no : "unnumbered";
     const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : acc === "later" ? "Later" : found ? "Go to it" : "Find it";
-    const why = revisit || cur ? "" : acc === "sealed" ? ", sealed"
-      : acc === "later" && found ? `, after item ${itemNo(this.game, this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : ", not yet seen";
+    const why = revisit || cur ? "" : acc === "sealed" ? ", sealed" : acc === "later" ? ", to follow" : ", not yet seen";
     const enter = fillable && this.canEnterHand(val);
     const ready = enter ? " ready" : "";
     const blank = !fillable && !val ? `<span class="blank-hint">${stamped ? "" : "sealed"}</span>`

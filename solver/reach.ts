@@ -20,6 +20,9 @@
 // the design shows from one place only (RESTRICTED) are checked against every
 // place that wider walk adds to the walk boxes' own: none of them may have a
 // clear line to such a fact from outside the place it belongs to.
+// Then the present-day house at each stage of the gating (one item opens at a
+// time, in the file's order): the next item's damage can be walked to from the
+// pavement and touched, and the epilogue's is out of reach until it opens.
 // Prints a table and what each moment leaves outside. Exits non-zero on any failure.
 
 import { register } from "node:module";
@@ -60,6 +63,10 @@ const note = (msg: string): void => console.log(`note  ${msg}`);
 
 /** The viewer draws at most this many reach boxes (post.ts REACH_MAX). */
 const REACH_MAX = 16;
+/** Damage in the house is in reach this far from the eye in plan, and this far above or below it (SceneViewer.ts REACH, REACH_UP, REACH_DOWN). */
+const HOUSE_REACH = 2.6;
+const HOUSE_REACH_UP = 1.9;
+const HOUSE_REACH_DOWN = 2.1;
 const BODY = 1.7;
 const EPS = 1e-6;
 const f2 = (v: number): string => v.toFixed(2);
@@ -653,6 +660,63 @@ for (const m of moments) {
     id: m.id, area: cells.size / 100, boxes: all.length, figures: m.figures.length,
     letteredIn: lin, letteredAll: facts.filter(lettered).length,
   });
+}
+
+// ---------------------------------------------------------------- the present-day house, stage by stage
+
+// Moments open one at a time in the file's order (src/game/state.ts `access`), and the house's stuck doors follow:
+// at each stage, from where the game starts (the pavement), the player must be able to walk to the next item's damage.
+{
+  console.log("\n---- the present-day house: the next item's damage on foot from the pavement, at each stage");
+  const S = await import("../src/game/state.ts");
+  const st = S.newState(game);
+  const floods = new Map<unknown, Vec[]>();
+  const flood = (scene: import("../src/game/types.ts").Scene): Vec[] => {
+    let nodes = floods.get(scene);
+    if (!nodes) {
+      const v = scene.vantages.find((x) => x.id === scene.start)!;
+      const feet: Vec = [v.position[0], v.position[1] - (v.eye ?? T.EYE_HEIGHT), v.position[2]];
+      // The house has no reach; the flood is the walking collision alone.
+      nodes = walkable(scene as Moment, feet, new Walkways(scene));
+      floods.set(scene, nodes);
+      note(`house stage with ${nodes.length} places on foot from the pavement`);
+    }
+    return nodes;
+  };
+  /**
+   * Where, on foot from the pavement, an item's damage is touched as the viewer allows (SceneViewer REACH, REACH_UP,
+   * REACH_DOWN): the focus within reach of the eye, with no wall, floor or ceiling between. Null if nowhere.
+   */
+  const touchedFrom = (scene: import("../src/game/types.ts").Scene, f: Vec): Vec | null =>
+    flood(scene).find((p) => {
+      const eye: Vec = [p[0], p[1] + T.EYE_HEIGHT, p[2]];
+      const dy = f[1] - eye[1];
+      return Math.hypot(f[0] - eye[0], f[2] - eye[2]) <= HOUSE_REACH && dy <= HOUSE_REACH_UP && dy >= -HOUSE_REACH_DOWN && !blocked(scene.rooms, eye, f);
+    }) ?? null;
+  const focusOf = (scene: import("../src/game/types.ts").Scene, id: string): Vec =>
+    scene.damage?.find((d) => d.item === id)?.focus ?? spots.get(id)!.focus;
+  for (const item of S.items(game).filter(T.built)) {
+    // The epilogue waits for Schedule A as well: until then its damage is behind the padded door.
+    if (S.heldUnderCover(game, st, item.id)) {
+      const shut = S.houseScene(game, st);
+      ok(!touchedFrom(shut, focusOf(shut, item.id)), `${item.id}: out of reach behind its shut door until Schedule A is confirmed`);
+      for (const p of game.people) st.confirmed.add(`lease:${p.id}`);
+    }
+    const next = S.nextItem(game, st);
+    ok(next?.id === item.id && S.access(game, st, item.id) === "open", `${item.id} is next and open`);
+    const spot = spots.get(item.id);
+    ok(!!spot, `${item.id} has a damage spot in the house`);
+    if (spot) {
+      const scene = S.houseScene(game, st);
+      const nodes = flood(scene);
+      const f = focusOf(scene, item.id);
+      const from = touchedFrom(scene, f);
+      ok(!!from, `${item.id}: its damage at ${at(f)} can be walked to from the pavement and touched${from ? ` (from ${at(from)})` : ` (the walk comes ${nearest(nodes, f)})`}`);
+      // The stand is where a visit from the file arrives, in the moment; in the house it may be under the furniture.
+      if (!reached(nodes, spot.stand)) note(`${item.id}: its stand ${at(spot.stand)} is not itself walkable in the house (the walk comes ${nearest(nodes, spot.stand)})`);
+    }
+    st.viewed.add(item.id);
+  }
 }
 
 console.log("\nmoment  walk m2  boxes  figures  lettered props inside");

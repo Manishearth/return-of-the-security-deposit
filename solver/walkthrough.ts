@@ -1,13 +1,15 @@
 // CLI: node solver/walkthrough.ts
 //
 // Plays the inspector's file through every chapter with the right answers and
-// checks the gating: the order moments open in (state.ts `access`), the
-// present-day house at each stage (stuck doors and fencing present or gone,
-// checked by walking into them with the viewer's own collision), that the file
-// completes, that a cause or closing answer given as an unnamed sketch is
-// checked by who is in the sketch (not by any lease line), that Schedule E's
-// occupant box takes only the occupant's own sketch, and that saves (this
-// version's, an older v7 one, and ones from before the occupant box) load.
+// checks the gating: the order moments open in (state.ts `access`: one at a
+// time in the file's order, the epilogue only once Schedule A is confirmed,
+// everything in admin mode), the present-day house at each stage (stuck doors
+// and fencing present or gone, checked by walking into them with the viewer's
+// own collision), that the file completes, that a cause or closing answer
+// given as an unnamed sketch is checked by who is in the sketch (not by any
+// lease line), that Schedule E's occupant box takes only the occupant's own
+// sketch, and that saves (this version's, one viewed out of order, an older
+// v7 one, and ones from before the occupant box) load.
 // Exits non-zero on any failure.
 
 import { register } from "node:module";
@@ -43,7 +45,6 @@ function ok(cond: boolean, msg: string): void {
 }
 
 const state = S.newState(game);
-const ids = (c: number): string[] => game.chapters[c].items.map((i) => i.id);
 const acc = (id: string): string => S.access(game, state, id);
 const unbuilt = S.items(game).filter((i) => !T.built(i)).map((i) => i.id);
 if (unbuilt.length) console.log(`note  items with no moment yet: ${unbuilt.join(", ")}`);
@@ -71,7 +72,7 @@ interface Door {
 }
 
 const DOORS: Door[] = [
-  // Chapters 1 to 4: the patio, the well and the flowerbed are open from the start.
+  // Before chapter 5: the patio, the well and the flowerbed are open from the start.
   { name: "back door to the patio", from: [4.9, 0, -2.0], dx: 0, dz: -3.0, through: (p) => p[2] < -4.5, gate: "always" },
   { name: "walk round the west side to the flowerbed", from: [-3.3, 0, 8.0], dx: 0, dz: -13.0, through: (p) => p[2] < -4.5, gate: "always" },
   { name: "pavement up the drive to the lawn item", from: [10.8, 0, 17.3], dx: 0, dz: -2.5, through: (p) => p[2] < 15.5, gate: "always" },
@@ -109,9 +110,15 @@ function checkAgreement(stage: string): void {
   const basement = S.chapterIdOpen(game, state, "ep");
   ok(has("site-fence-0-mid") === !garden, `${stage}: garden fencing ${garden ? "gone" : "up"}`);
   ok(has("padded-door") === !basement && has("padded-door-open") === basement, `${stage}: padded door ${basement ? "open" : "shut"}`);
-  ok((acc("m10") !== "sealed") === garden, `${stage}: m10 is ${acc("m10")}, garden ${garden ? "open" : "shut"}`);
-  ok((acc("m14") !== "sealed") === basement, `${stage}: m14 is ${acc("m14")}, basement ${basement ? "open" : "shut"}`);
+  ok((acc("m10") === "open") === garden, `${stage}: m10 is ${acc("m10")}, garden ${garden ? "open" : "shut"}`);
+  ok((acc("m14") === "open") === basement, `${stage}: m14 is ${acc("m14")}, basement ${basement ? "open" : "shut"}`);
   ok(scene === S.houseScene(game, state), `${stage}: the same Scene object for the same stage`);
+}
+
+/** Exactly one item not yet viewed can be opened (and so glows in the house): `id`, or none. */
+function onlyNext(id: string | null, stage: string): void {
+  const open = S.items(game).filter((i) => !state.viewed.has(i.id) && acc(i.id) === "open").map((i) => i.id);
+  ok(open.length === (id ? 1 : 0) && (!id || open[0] === id), `${stage}: only ${id ?? "nothing"} can be opened (${open.join(", ") || "none"})`);
 }
 
 /** View a moment the way the house does: only if it is open. */
@@ -124,56 +131,109 @@ function view(id: string): void {
   }
 }
 
-// ---- the start ----
+/** Every item with a moment, in the file's order: the order the tags go on. */
+const order = S.items(game).filter(T.built).map((i) => i.id);
+const lease = game.people.map((p) => `lease:${p.id}`);
+const chapterIdOf = (id: string): string => game.chapters[S.chapterOf(game, id)].id;
+const lastBuilt = (c: number): string => game.chapters[c].items.filter(T.built).at(-1)!.id;
+
+// ---- the start: item 1 only ----
 
 const scenes = new Set<unknown>();
 scenes.add(S.houseScene(game, state));
-for (let c = 0; c < 4; c++) {
-  const list = ids(c);
-  ok(acc(list[0]) === "open", `chapter ${c + 1}: ${list[0]} open from the start`);
-  for (const id of list.slice(1)) ok(acc(id) === "later", `chapter ${c + 1}: ${id} waits for the item above it`);
-}
-for (let c = 4; c < game.chapters.length; c++) for (const id of ids(c)) ok(acc(id) === "sealed", `${id} sealed at the start`);
+ok(acc(order[0]) === "open", `${order[0]} (item 1) open from the start`);
+for (const id of order.slice(1)) ok(acc(id) === (id === "m14" ? "sealed" : "later"), `${id} not open at the start (${acc(id)})`);
+ok(game.chapters.every((_, n) => S.chapterOpen(game, state, n) === (n === 0)), "only chapter 1 is open at the start");
+onlyNext(order[0], "start");
 checkAgreement("start");
 checkDoors("start");
 
-// ---- chapters 1 to 4, in checklist order ----
+// ---- every item before the epilogue, one at a time in the file's order ----
 
-for (let c = 0; c < 4; c++) {
-  ok(!S.chapterIdOpen(game, state, "c5"), `garden still shut before chapter ${c + 1} is done`);
-  for (const id of ids(c)) view(id);
-}
-ok(S.chapterIdOpen(game, state, "c5"), "chapter 5 opens once every moment in 1 to 4 has been viewed");
-ok(acc("m13") === "sealed", "m13 still only rattles");
-scenes.add(S.houseScene(game, state));
-checkAgreement("after 1 to 4");
-checkDoors("after 1 to 4");
-
-// ---- chapter 5 ----
-
-for (const id of ids(4)) {
-  if (!unbuilt.includes(id)) {
-    ok(acc("m13") === "sealed", `m13 sealed before ${id} is viewed`);
-    view(id);
+for (const [k, id] of order.entries()) {
+  if (id === "m14") break;
+  const after = order[k + 1];
+  ok(S.nextItem(game, state)?.id === id, `${id} is next`);
+  onlyNext(id, `before ${id}`);
+  // The item after it waits for it, across a chapter boundary too.
+  if (after && after !== "m14") {
+    const cross = chapterIdOf(after) !== chapterIdOf(id);
+    ok(acc(after) === "later", `${after} waits for ${id}${cross ? " (across a chapter boundary)" : ""}`);
+    if (cross) ok(!S.chapterIdOpen(game, state, chapterIdOf(after)), `${chapterIdOf(after)} still shut before ${id} is viewed`);
   }
+  view(id);
+  if (after && after !== "m14") ok(acc(after) === "open" && S.chapterIdOpen(game, state, chapterIdOf(after)), `${after} (and ${chapterIdOf(after)}) open once ${id} is viewed`);
+  if (id === lastBuilt(3)) {
+    scenes.add(S.houseScene(game, state));
+    checkAgreement("after 1 to 4");
+    checkDoors("after 1 to 4");
+  }
+  if (id === lastBuilt(4)) checkDoors("after 5");
 }
-ok(acc("m13") === "open", "m13 opens once chapter 5 has been viewed");
-ok(acc("m14") === "sealed", "m14 sealed until 13 is viewed");
-checkDoors("after 5");
 
-// ---- chapter 6 and the epilogue ----
+// ---- the epilogue: shut with every other item viewed, until Schedule A is confirmed ----
 
-view("m13");
-ok(S.chapterIdOpen(game, state, "ep"), "the epilogue opens once chapter 6 has been viewed");
+ok(order.every((id) => id === "m14" || state.viewed.has(id)), "every item but the epilogue's viewed");
+ok(acc("m14") === "sealed" && S.heldUnderCover(game, state, "m14"), `m14 under separate cover without Schedule A (${acc("m14")})`);
+onlyNext(null, "before Schedule A");
+checkAgreement("after 6, Schedule A not confirmed");
+checkDoors("after 6, Schedule A not confirmed");
+// Eleven lease lines of twelve are not enough.
+lease.slice(0, -1).forEach((k) => state.confirmed.add(k));
+ok(acc("m14") === "sealed", "m14 still sealed with eleven lease lines confirmed");
+lease.forEach((k) => state.confirmed.delete(k));
+// The real way: the right likenesses on the lease, checked.
+for (const p of game.people) S.affix(game, state, p.id, game.faces.find((f) => f.person === p.id)!.id);
+S.check(game, state);
+ok(S.leaseConfirmed(game, state), "Schedule A confirmed");
+ok(S.chapterIdOpen(game, state, "ep") && acc("m14") === "open", "the epilogue opens once Schedule A is confirmed");
+onlyNext("m14", "after Schedule A");
 scenes.add(S.houseScene(game, state));
-checkAgreement("after 6");
-checkDoors("after 6");
+checkAgreement("after 6 and Schedule A");
+checkDoors("after 6 and Schedule A");
 view("m14");
 ok(scenes.size === 3, `three present-day stages, three Scene objects (${scenes.size})`);
+onlyNext(null, "all viewed");
+
+// Schedule A confirmed early does not let the epilogue jump the queue.
+{
+  const st = S.newState(game);
+  for (const p of game.people) S.affix(game, st, p.id, game.faces.find((f) => f.person === p.id)!.id);
+  S.check(game, st);
+  ok(S.leaseConfirmed(game, st) && S.access(game, st, "m14") === "later" && !S.heldUnderCover(game, st, "m14"), "with Schedule A confirmed at the start, m14 still waits its turn");
+}
+
+// Admin mode: the waiver opens the epilogue and Schedule E without Schedule A or B, and is never saved.
+{
+  const st = S.newState(game);
+  st.waived = true;
+  ok(S.access(game, st, "m14") === "later" && !S.heldUnderCover(game, st, "m14"), "admin: the epilogue is not under cover");
+  for (const id of order) st.viewed.add(id);
+  ok(S.access(game, st, "m14") === "open" && S.chapterIdOpen(game, st, "ep"), "admin: the epilogue open without Schedule A");
+  ok(S.closingReadable(game, st) && S.progress(game, st).E.sealed === false, "admin: Schedule E readable without A or B");
+  const likeness = (id: string) => S.sketched(game.faces.find((f) => f.person === id && !f.cat)!.id);
+  for (const f of game.faces) if (!f.cat) S.see(st, f.id);
+  for (const q of game.closing) st.closing[q.id] = q.answer.map(q.likeness ? likeness : S.named);
+  S.check(game, st);
+  ok(game.closing.every((q) => st.confirmed.has(`closing:${q.id}`)) && !st.confirmed.has(lease[0]), "admin: Schedule E declared with nothing on A");
+  ok(!("waived" in JSON.parse(S.serialize(st))), "admin: the waiver is not in the save");
+  const back = S.restore(game, S.serialize(st))!;
+  ok(!back.waived && !S.closingReadable(game, back), "admin: a file restored from it has no waiver");
+}
+
+// An older file viewed out of order: what was viewed stays open to revisit; the next item is the first unviewed.
+{
+  const raw = JSON.parse(S.serialize(S.newState(game)));
+  raw.viewed = ["m1", "m3", "m4", "m10", "m14"];
+  const t = S.restore(game, JSON.stringify(raw))!;
+  ok(!!t && raw.viewed.every((id: string) => t.viewed.has(id) && S.access(game, t, id) === "open" && S.canRevisit(game, t, id)), "an out-of-order save keeps every viewed moment open, the epilogue's too (Schedule A unconfirmed)");
+  ok(S.nextItem(game, t)?.id === "m2" && S.access(game, t, "m2") === "open", `and its next item is the first unviewed (${S.nextItem(game, t)?.id})`);
+  ok(S.access(game, t, "g1") === "later" && S.access(game, t, "m5") === "later", "and items after that still wait");
+  ok(S.chapterIdOpen(game, t, "c5") && S.chapterIdOpen(game, t, "ep"), "and the chapters it had reached stay open (garden and basement)");
+}
 
 // ---- the right answers ----
 
-for (const p of game.people) S.affix(game, state, p.id, game.faces.find((f) => f.person === p.id)!.id);
 for (const i of S.items(game)) state.damage[i.id] = S.named(i.cause);
 for (const t of game.scheduleC.truth) {
   const l = S.drawLine(game, state, t.pair[0], t.pair[1])!;

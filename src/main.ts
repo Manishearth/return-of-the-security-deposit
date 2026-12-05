@@ -2,8 +2,8 @@ import "./style.css";
 import { loadCast } from "./art/cast";
 import { deposit } from "./game/deposit";
 import { SAID } from "./game/said";
-import { access, chapterOf, enter, find, houseScene, itemNo, items, newState, restore, serialize } from "./game/state";
-import { built, type Id, type Moment } from "./game/types";
+import { access, chapterOf, enter, find, heldUnderCover, houseScene, itemNo, items, newState, nextItem, restore, serialize } from "./game/state";
+import { built, type Id, type Moment, type Scene } from "./game/types";
 import { Beat } from "./ui/beat";
 import { Inspect } from "./ui/inspect";
 import { Intro } from "./ui/intro";
@@ -43,8 +43,9 @@ const store = (key: string, value: string | null): void => {
 
 const query = new URLSearchParams(location.search);
 /**
- * `?admin`: every moment is open from the start, as if each had been reached and seen. The file on this device is
- * read but never written, so a real save is left as it was.
+ * `?admin`: every moment is open from the start, as if each had been reached and seen, and the epilogue and Schedule E
+ * are open without Schedule A or B confirmed (State.waived). The file on this device is read but never written, so a
+ * real save is left as it was.
  */
 const ADMIN = query.has("admin");
 // `?still`: while developing, the page stays as it is when the source changes (reload by hand to pick changes up).
@@ -64,6 +65,7 @@ if (old && !ADMIN) {
   if (load(SAVE) !== null) for (const k of OLD_SAVES) store(k, null);
 }
 if (ADMIN) {
+  state.waived = true;
   for (const item of items(game)) {
     if (!built(item)) continue;
     state.viewed.add(item.id);
@@ -109,29 +111,38 @@ function markHouse(): void {
   viewer.mark(tagged, glowing);
 }
 
+/** The house stage on show (or last shown), to tell when the gating has moved on under the player's feet. */
+let shownHouse: Scene | null = null;
+
 /** The house as the gating stands now: a different Scene object per stage, so stuck doors come and go. */
 function showHouse(at: Pose | null): void {
   markHouse();
-  viewer.load(houseScene(game, state), game.faces, at ? asPlace(at) : undefined, true);
+  shownHouse = houseScene(game, state);
+  viewer.load(shownHouse, game.faces, at ? asPlace(at) : undefined, true);
   beat.inside(false);
 }
 
-/** Say, as the form would, why a piece of damage does not open yet. */
+/**
+ * The gating can move on with no moment in between (Schedule A confirmed opens the basement): if the player is in the
+ * house and its stage has changed, show the new one where they stand.
+ */
+function restage(): void {
+  if (state.current !== null || beat.running || houseScene(game, state) === shownHouse) return;
+  showHouse(viewer.pose());
+}
+
+/** Say, as the form would, why a piece of damage does not open yet. The slip never names the item. */
 function refuse(id: Id): void {
   const n = chapterOf(game, id);
-  const item = items(game).find((i) => i.id === id);
-  if (n < 0 || !item) return;
-  const list = game.chapters[n].items;
-  // The schedule does not name an item before it may be opened, so neither does the slip.
-  const line = { no: "—", wording: "Inspect earlier damage first", date: game.chapters[n].date };
-  if (access(game, state, id) === "later") {
-    const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
-    // The earlier item is named by number only once it has been found in the house.
-    const what = before && state.found.has(before.id) ? `item ${itemNo(game, before.id)}` : "an earlier item of this chapter";
-    beat.refuse(line, "Pending", `To follow ${what}.`);
-  } else {
-    beat.refuse(line, "Sealed", `Sealed pending inspection of ${n === 4 ? "chapters 1 to 4" : `chapter ${n}`}.`);
+  if (n < 0) return;
+  const date = game.chapters[n].date;
+  if (heldUnderCover(game, state, id)) {
+    beat.refuse({ no: "—", wording: "Under separate cover", date }, "Sealed", "Not to be opened until Schedule A is confirmed.");
+    return;
   }
+  const next = nextItem(game, state);
+  beat.refuse({ no: "—", wording: "Inspect earlier damage first", date }, "Pending",
+    `Tags go on in schedule order.${next ? ` No. ${itemNo(game, next.id)} is next.` : ""}`);
 }
 
 /** Go into an item's moment (from the house, or from the file). */
@@ -220,8 +231,9 @@ notebook.onReset = () => {
 };
 notebook.onChange = (s) => {
   store(SAVE, serialize(s));
-  // (What can be opened may have changed with the file.)
+  // (What can be opened may have changed with the file, and with it a stuck door.)
   markHouse();
+  restage();
   // A voided file starts again from the letter.
   if (begun && !s.flipped) intro.show();
   begun = s.flipped;

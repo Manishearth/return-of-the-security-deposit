@@ -81,6 +81,11 @@ export interface State {
    * and nothing else reads it. The same sticker may be on several lines.
    */
   notes: Record<Id, string | null>;
+  /**
+   * Admin mode (`?admin`) only: the epilogue and Schedule E are open without Schedule A (or B) confirmed. Never
+   * saved, and never set by a restored file.
+   */
+  waived?: boolean;
 }
 
 export type Section = "A" | "B" | "C" | "D" | "E";
@@ -101,8 +106,6 @@ export interface Confirmation {
 export const LEASE_BATCH = 4;
 /** Schedule C lines confirm in batches of this many right lines. */
 export const LINE_BATCH = 3;
-/** Chapters before this index are open from the start. */
-const OPEN_CHAPTERS = 4;
 
 export const LETTERS = "ABCDEFGHIJKL".split("");
 /** The tenants' personal stickers (src/art/stickers.ts), by their plain names, as a margin note may use them. */
@@ -162,14 +165,30 @@ export function affix(game: Game, state: State, person: Id, face: Id | null): vo
 
 // ---- Section B ----
 
+/** Every lease line on Schedule A is confirmed. */
+export const leaseConfirmed = (game: Game, state: State): boolean =>
+  game.people.every((p) => state.confirmed.has(`lease:${p.id}`));
+
 /**
- * Chapters 1 to 4 are open; each later one opens once every moment before it
- * has been viewed. An item with no moment built yet cannot be viewed, so it
- * does not hold anything shut.
+ * The next item to view: the first in the file's order (chapters in order,
+ * items in order) whose moment has not been viewed. The inspector's numbered
+ * tags go on in this order. An item with no moment built yet cannot be viewed,
+ * so it is passed over and holds nothing up. Null once every moment is viewed.
+ */
+export const nextItem = (game: Game, state: State): Item | null =>
+  items(game).find((i) => built(i) && !state.viewed.has(i.id)) ?? null;
+
+/** The epilogue is under separate cover until Schedule A is confirmed (or admin mode waives it). */
+const underCover = (game: Game, state: State, index: number): boolean =>
+  !!game.chapters[index]?.epilogue && !state.waived && !leaseConfirmed(game, state);
+
+/**
+ * A chapter is open once anything in it can be opened: an item in it has been
+ * viewed, or the next item is in it (and, for the epilogue, Schedule A is
+ * confirmed). So chapters open one at a time, in order.
  */
 export function chapterOpen(game: Game, state: State, index: number): boolean {
-  return index < OPEN_CHAPTERS ||
-    game.chapters.slice(0, index).every((c) => c.items.every((i) => !built(i) || state.viewed.has(i.id)));
+  return (game.chapters[index]?.items ?? []).some((i) => access(game, state, i.id) === "open");
 }
 
 /** Whether the chapter with this id is open (false for an id the game does not have). */
@@ -186,18 +205,23 @@ export const houseScene = (game: Game, state: State): Scene =>
   game.house.staged?.((id) => chapterIdOpen(game, state, id)) ?? game.house.scene;
 
 /**
- * Whether an item's moment can be opened: "open", "later" (the item above it
- * has not been viewed) or "sealed" (its chapter is shut, or it has no moment).
+ * Whether an item's moment can be opened: "open" (viewed already, or the next
+ * item), "later" (an earlier item has not been viewed) or "sealed" (it has no
+ * moment, or it is the epilogue's and Schedule A is not confirmed). A moment
+ * once viewed stays open, whatever order an older file viewed things in.
  */
 export function access(game: Game, state: State, id: Id): "open" | "later" | "sealed" {
-  const ci = game.chapters.findIndex((c) => c.items.some((i) => i.id === id));
-  if (ci < 0) return "sealed";
-  const list = game.chapters[ci].items;
-  const i = list.findIndex((m) => m.id === id);
-  if (!built(list[i]) || !chapterOpen(game, state, ci)) return "sealed";
-  // In checklist order: every moment above it in the chapter has been viewed.
-  return list.slice(0, i).every((m) => !built(m) || state.viewed.has(m.id)) ? "open" : "later";
+  const ci = chapterOf(game, id);
+  const item = ci < 0 ? undefined : game.chapters[ci].items.find((i) => i.id === id);
+  if (!item || !built(item)) return "sealed";
+  if (state.viewed.has(id)) return "open";
+  if (underCover(game, state, ci)) return "sealed";
+  return nextItem(game, state)?.id === id ? "open" : "later";
 }
+
+/** The epilogue item is shut only for want of Schedule A: what a refusal slip should say. */
+export const heldUnderCover = (game: Game, state: State, id: Id): boolean =>
+  !state.viewed.has(id) && underCover(game, state, chapterOf(game, id));
 
 export const canView = (game: Game, state: State, id: Id): boolean => access(game, state, id) === "open";
 
@@ -211,18 +235,20 @@ export function find(state: State, id: Id): void {
 }
 
 /** Record a moment as entered (it was open). */
+/** Index of the chapter an item is in. */
+export function chapterOf(game: Game, id: Id): number {
+  return game.chapters.findIndex((c) => c.items.some((i) => i.id === id));
+}
+
 export function enter(state: State, id: Id): void {
   state.current = id;
   state.found.add(id);
   state.viewed.add(id);
 }
 
-/** Index of the chapter an item is in. */
-export const chapterOf = (game: Game, id: Id): number => game.chapters.findIndex((c) => c.items.some((i) => i.id === id));
-
-/** A cause can be entered for an item whose moment exists and whose chapter is open and not yet assessed. */
+/** A cause can be entered for an item that can be opened (viewed, or the next one) and is not yet assessed. */
 export function causeOpen(game: Game, state: State, id: Id): boolean {
-  return access(game, state, id) !== "sealed" && !state.confirmed.has(`damage:${id}`);
+  return access(game, state, id) === "open" && !state.confirmed.has(`damage:${id}`);
 }
 
 // ---- Section C ----
@@ -272,10 +298,13 @@ export function lineRight(game: Game, l: Line): boolean {
 
 // ---- Section E ----
 
-/** Section E can be read once sections A and B are fully confirmed. */
+/** Sections A and B are fully confirmed. */
+const abConfirmed = (game: Game, state: State): boolean =>
+  leaseConfirmed(game, state) && items(game).every((i) => state.confirmed.has(`damage:${i.id}`));
+
+/** Section E can be read once sections A and B are fully confirmed (in admin mode, at once). */
 export function closingReadable(game: Game, state: State): boolean {
-  return game.people.every((p) => state.confirmed.has(`lease:${p.id}`)) &&
-    items(game).every((i) => state.confirmed.has(`damage:${i.id}`));
+  return !!state.waived || abConfirmed(game, state);
 }
 
 /**
@@ -284,7 +313,7 @@ export function closingReadable(game: Game, state: State): boolean {
  */
 export function lineTotalShown(game: Game, state: State): boolean {
   const filed = state.lines.filter((l) => state.confirmed.has(lineKey(l))).length;
-  return filed >= 9 || (closingReadable(game, state) && game.people.every((p) => state.confirmed.has(`forward:${p.id}`)));
+  return filed >= 9 || (abConfirmed(game, state) && game.people.every((p) => state.confirmed.has(`forward:${p.id}`)));
 }
 
 // ---- Confirmation ----
@@ -421,7 +450,9 @@ export function progress(game: Game, state: State): Record<Section, Progress> {
 
 /** Plain JSON for storage. */
 export function serialize(state: State): string {
-  return JSON.stringify({ v: 8, ...state, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
+  // Admin's waiver is never part of a file.
+  const { waived: _, ...rest } = state;
+  return JSON.stringify({ v: 8, ...rest, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
 }
 
 /**
