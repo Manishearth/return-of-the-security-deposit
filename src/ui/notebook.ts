@@ -481,7 +481,7 @@ export class Notebook {
   private lineSummary(l: Line): string {
     const kind = KINDS.find(([k]) => k === l.kind)?.[0] ?? "kind not entered";
     const out = l.ended === false ? "continuing" : l.ended
-      ? `ended${l.by ? ` by ${this.person(l.by)!.name}` : ""}${l.how !== null ? `, method ${l.how + 1}` : ""}`
+      ? `ended${l.by ? ` by ${this.person(l.by)!.name}` : ""}${l.how !== null ? `${l.by ? ", who" : ":"} ${esc(HOWS[l.how])}` : ""}`
       : "outcome not entered";
     return `${kind} · ${out}`;
   }
