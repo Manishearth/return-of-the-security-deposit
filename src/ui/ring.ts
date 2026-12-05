@@ -45,7 +45,7 @@ function textWidth(text: string, font: number, family: string): number {
 }
 
 /** The side of a margin note kept beside a label, for a label `font` px high. */
-export const noteSize = (font: number): number => Math.round(font * 1.3);
+export const noteSize = (font: number): number => Math.round(font * 1.7);
 const NOTE_GAP = 3;
 
 /**
