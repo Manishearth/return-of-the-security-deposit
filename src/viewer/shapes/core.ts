@@ -130,6 +130,32 @@ export const CORE: Record<string, Shape> = {
     return [part(s.color, alongAxis(g, axis))];
   },
 
+  /** A rimmed splash pan for a potter's wheel (thin along y): raised circular wall and clay-stained inner floor. */
+  "splash-pan": (s) => {
+    const [X, Y, Z] = s.size;
+    const n = seg(s, 18, 10);
+    const wall = lathe([
+      [0.42, -0.5], [0.5, -0.5], [0.5, 0.5], [0.43, 0.5], [0.43, -0.25], [0, -0.25],
+    ], n);
+    wall.scale(X, Y, Z);
+    const slip = ring(0, 0.43, n).scale(X, 1, Z).translate(0, -Y * 0.22, 0);
+    return [part(s.color, wall), part(extra(s, 0, "#8e7b6a"), slip)];
+  },
+
+  /** A half-thrown wet clay vessel on a potter's wheel: wide foot, rounded belly, flared rim and dark hollow inside. */
+  "clay-pot": (s) => {
+    const [X, Y, Z] = s.size;
+    const n = seg(s, 14, 8);
+    const prof: [number, number][] = [
+      [0, -0.5], [0.38, -0.5], [0.36, -0.34], [0.49, -0.05], [0.46, 0.22],
+      [0.32, 0.42], [0.38, 0.5], [0.27, 0.5], [0.24, 0.36], [0, 0.36],
+    ];
+    const outer = lathe(prof, n);
+    outer.scale(X, Y, Z);
+    const hollow = ring(0, 0.27, n).scale(X, 1, Z).translate(0, Y * 0.43, 0);
+    return [part(s.color, outer), part(extra(s, 0, "#5c2e1c"), hollow)];
+  },
+
   /**
    * A wheel on its side, its axle along the box's shortest side: a tyre in `color`, a hub in colors[0] (grey).
    */

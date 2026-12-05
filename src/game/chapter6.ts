@@ -474,14 +474,16 @@ const camper = (): Prop[] => {
     // Up in the corner of the screen's back towards the pavement (north, -z).
     sticker("game-screen-sticker", [screen[0] + 0.016, screen[1] + 0.08, screen[2] - 0.22], "die", "x"),
   );
-  // The potter's wheel, on the floor inside the sliding door.
+  // The potter's wheel, on the floor inside the sliding door (same pale body as the shed's, with splash pan, wet clay pot and foot pedal).
   const wheel = P(0.15, 0.5 + 0.22, 0.62);
   out.push(
-    at("potters-wheel", wheel, [0.34, 0.44, 0.34], "#8a8a8a", { shape: "round" }),
-    at("potters-wheel-head", [wheel[0], wheel[1] + 0.25, wheel[2]], [0.5, 0.04, 0.5], "#c7c9c5", { shape: "disc" }),
-    at("potters-wheel-tray", [wheel[0], wheel[1] + 0.22, wheel[2]], [0.65, 0.04, 0.65], "#6a6a6a", { shape: "disc" }),
-    // Kerb side is north.
-    sticker("potters-wheel-sticker", [wheel[0] + 0.12, wheel[1] + 0.08, wheel[2] - 0.251], "chilli", "z"),
+    at("potters-wheel", wheel, [0.42, 0.44, 0.42], "#cfcac0", { shape: "round" }),
+    at("potters-wheel-tray", [wheel[0], wheel[1] + 0.26, wheel[2]], [0.58, 0.08, 0.58], "#a9a49a", { shape: "splash-pan" }),
+    at("potters-wheel-head", [wheel[0], wheel[1] + 0.26, wheel[2]], [0.34, 0.03, 0.34], STEEL, { shape: "disc" }),
+    at("potters-clay-pot", [wheel[0], wheel[1] + 0.40, wheel[2]], [0.23, 0.26, 0.23], "#b8633e", { shape: "clay-pot" }),
+    at("potters-wheel-pedal", P(-0.24, 0.545, 0.68), [0.15, 0.07, 0.22], "#36383a", { cant: -16, shape: "packed-board" }),
+    // Kerb side is north: sticker flush on the front of the body.
+    sticker("potters-wheel-sticker", [wheel[0] + 0.08, wheel[1] + 0.06, wheel[2] - 0.212], "chilli", "z", 0.095),
   );
   return out;
 };
@@ -699,9 +701,9 @@ export const m13: Moment = {
   },
   figures: figures13,
   props: [
-    // Moving day, all of it outside: the bedrooms already cleared (and out of sight), and the bathrooms' fittings left
-    // out of the scene, behind their shut doors and frosted windows (to keep it within its triangle budget).
-    ...houseFixtures({ now: true, furnished: false }).filter((p) => !/^(eastBath|upBath|cellarShower)-/.test(p.id)),
+    // Moving day, all of it outside: the bedrooms already cleared (and out of sight), and the bathrooms' and kitchen's
+    // interior fittings left out behind shut doors and solid walls (geometrically unseen from lawn/drive/street; frees triangle budget).
+    ...houseFixtures({ now: true, furnished: false }).filter((p) => !/^(eastBath|upBath|cellarShower)-|^(counter|oven|oven-back|oven-clock|fridge)$/.test(p.id)),
     ...gardenAfter(),
     ...gatepostBreaking(),
     // (Each vehicle moves as one thing with what is in it, and not with the one it touches; the wardrobe is under the
