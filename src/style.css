@@ -198,6 +198,8 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .rel .badge { pointer-events: none; }
 .rel .badge circle { fill: var(--paper); stroke: var(--stamp); stroke-width: 2; }
 .rel .badge text { font-family: var(--type); font-weight: 700; font-size: 12px; fill: var(--stamp); }
+.rel .badge.open circle { stroke: var(--pencil); stroke-dasharray: 3 2.5; }
+.rel .badge.open text { fill: var(--pencil); }
 .rel.selected .strokes > * { stroke: var(--focus); }
 .s-sheet { left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg); font-size: 1.3rem; padding: 6px 14px; }
 .s-sheet.fresh { animation: thunk-c .3s ease-out; }

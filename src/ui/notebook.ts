@@ -490,6 +490,7 @@ export class Notebook {
       <div class="legend" aria-label="Key to line styles">
         <span>${sample("married")} married</span><span>${sample("partners")} partners</span><span>${sample("undeclared")} undeclared</span>
         <span><svg class="sample" viewBox="0 0 44 12" aria-hidden="true"><g class="strokes"><line x1="2" y1="6" x2="16" y2="6"/><line x1="28" y1="6" x2="42" y2="6"/></g><line class="snip" x1="16" y1="1" x2="16" y2="11"/><line class="snip" x1="28" y1="1" x2="28" y2="11"/></svg> ended; the numbered tag (Schedule C-2) is on the side of the party who ended it</span>
+        <span><span class="typed" aria-hidden="true">(?)</span> outcome not yet entered: select the line and mark it continuing or ended</span>
       </div>
       <h3 class="sub-head typed">Register of lines <span class="small-print">(${s.lines.length} entered)</span></h3>
       ${reg ? `<ol class="register">${reg}</ol>` : `<p class="small-print">No lines entered.</p>`}
@@ -609,6 +610,11 @@ export class Notebook {
         const b = at(l.by === l.a ? t0 + (t1 - t0) * 0.24 : t1 - (t1 - t0) * 0.24);
         marks += `<g class="badge"><circle cx="${f(b.x)}" cy="${f(b.y)}" r="9.5"/><text x="${f(b.x)}" y="${f(b.y + 4)}" text-anchor="middle">${l.how === null ? "?" : l.how + 1}</text></g>`;
       }
+    }
+    // No outcome entered yet: a pencil query on the middle of the line, so it cannot be mistaken for "continuing".
+    if (l.ended === null) {
+      const m = at(tm);
+      marks += `<g class="badge open"><circle cx="${f(m.x)}" cy="${f(m.y)}" r="9.5"/><text x="${f(m.x)}" y="${f(m.y + 4)}" text-anchor="middle">?</text></g>`;
     }
     const locked = this.has(lineKey(l));
     const sel = this.slip?.kind === "line" && this.slip.a === l.a && this.slip.b === l.b ? " selected" : "";
