@@ -271,6 +271,8 @@ beat.onLeave = leave;
 // It plays once, for a file finished now or one finished before there was an ending; after that the post can be
 // read again from the sheaf of papers under the file's tabs (tab F). `?post` plays it whatever the file's state, for looking at.
 const finale = new Finale(app, game);
+// The rubber on a refused entry (src/audio/rub). Like the scores, nothing of it loads with `?sound=0`.
+if (query.get("sound") !== "0") notebook.onRub = () => void import("./audio/rub").then((a) => a.rub()).catch(() => {});
 notebook.onPost = () => {
   finale.open();
   viewer.frozen = true;

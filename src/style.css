@@ -506,6 +506,7 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .f-slip-stamp { right: 16px; top: 54px; font-size: .9rem; }
 .f-letter { position: relative; align-self: flex-end; width: 84%; margin-top: -104px; background: #fbf7ea; padding: 18px 20px 20px; box-shadow: 0 4px 10px rgba(0,0,0,.4); transform: rotate(1.4deg); font-family: var(--hand); color: #24304e; font-size: .98rem; line-height: 1.5; }
 .f-text p { margin: 0 0 10px; }
+.f-text em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
 .f-text .f-sign { text-align: right; font-size: 1.08rem; }
 .f-sign::before { content: "\2014\00a0"; }
 .f-heading { font-weight: 700; font-size: .8rem; letter-spacing: .1em; color: var(--ink); border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 12px; }
@@ -539,3 +540,29 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .tab-post:hover .sheaf i:nth-child(3) { transform: rotate(-1.5deg) translateY(-2px); }
 @media (max-width: 520px) { .f-slip { width: 94%; } .f-letter { width: 92%; } }
 @media (prefers-reduced-motion: reduce) { .f-card, .f-desk, .f-later, .f-closed-stamp { animation: none; } }
+
+/* "Fair wear and tear", written and rubbed straight out (notebook.ts, rubOut). */
+.rub { position: relative; display: inline-block; white-space: nowrap; padding-right: 6px; }
+.rub-text { display: inline-block; animation: rub-text 1.7s linear both; }
+.rub-rubber { position: absolute; left: 0; top: 50%; width: 26px; height: 13px; margin-top: -9px; border-radius: 3px; background: linear-gradient(90deg, #e8a0a0 0 62%, #c9d2d8 62% 70%, #6f8fb4 70%); box-shadow: 0 1px 0 rgba(0,0,0,.3); transform: rotate(-24deg); opacity: 0; animation: rub-rubber 1.7s ease-in-out both; }
+@keyframes rub-text {
+  0%, 32% { opacity: 1; filter: none; }
+  48% { opacity: .62; filter: blur(.4px); }
+  64% { opacity: .34; filter: blur(.8px); }
+  80% { opacity: .14; filter: blur(1.1px); }
+  100% { opacity: 0; filter: blur(1.4px); }
+}
+@keyframes rub-rubber {
+  0%, 24% { opacity: 0; left: -4%; }
+  30% { opacity: 1; left: 0%; }
+  42% { left: 72%; margin-top: -11px; }
+  54% { left: 8%; margin-top: -7px; }
+  66% { left: 80%; margin-top: -11px; }
+  78% { left: 20%; margin-top: -7px; }
+  90% { opacity: 1; left: 86%; }
+  100% { opacity: 0; left: 96%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rub-rubber { display: none; }
+  .rub-text { animation: none; text-decoration: line-through; opacity: .5; }
+}

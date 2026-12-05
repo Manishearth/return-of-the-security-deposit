@@ -1,7 +1,8 @@
 // Schedule F: the replies that come back a week after the file is closed (src/ui/finale.ts shows them).
 //
-// PLACEHOLDER WORDING. Every letter below is a first draft from the letters handoff (handoff/out/gemini/3, draft A of
-// each), put in so the screen can be built. The wording is the user's to choose and edit: nothing here is final.
+// The wording is the user's: chosen and edited by them from the letters handoff (handoff/out/gemini/3, revision 3).
+// A word between asterisks is underlined by the writer (*supposed*). First names appear here for the first time in the
+// game; each letter is signed in full so that it can be matched to the lease.
 
 import type { Id } from "./types";
 
@@ -19,6 +20,8 @@ export interface Reply {
   unnamed?: string;
   /** The items the statement charged to this household. */
   items: Id[];
+  /** Who answers for the pet, where the statement charges the pet's items to this household. */
+  keeper?: Id;
   paper: Paper;
   /** What the sheet is, for a screen reader and the caption under it. */
   sheet: string;
@@ -36,17 +39,17 @@ export const SCHEDULE_F = {
 export const REPLIES: Reply[] = [
   {
     id: "small-car",
-    from: ["dev", "tamsin"],
-    items: ["m3", "m5"],
+    from: ["tamsin", "dev"],
+    // The cat's two items are charged to its keeper's household.
+    items: ["m3", "m5", "g2", "m6"],
+    keeper: "tamsin",
     paper: "postcard",
     sheet: "A plain cream postcard, faintly dusted with flour",
     text: [
       "Dear Inspector,",
-      "At 6:40 a.m. on 1 May I found a four-year-old starter scraped to the glass, with floury paw prints across the counter. Anyone would drop the jar. The kitchen tile was loose already.",
-      "A new starter travelled belted in the back seat, and M. Okafor already has a spare key.",
-      { sign: "D. Raghunathan" },
-      { ps: "P.S. One jar-width near the tomatoes is a burial, not landscaping. I held the umbrella over him, not myself. The cat rides beside it now." },
-      { sign: "T. Vale" },
+      "You can\u2019t dock Dev for dropping an empty jar when someone ate four years of his life in the middle of the night. Margo was already bleaching paw prints off the counter, though Veto had nothing to do with it. As for the flowerbed, it\u2019s a garden, you\u2019re *supposed* to move soil around.",
+      "Margo popped over with her key last night; Veto still doesn\u2019t get a vote.",
+      { sign: "Tamsin Vale & Dev Raghunathan" },
     ],
   },
   {
@@ -57,11 +60,9 @@ export const REPLIES: Reply[] = [
     sheet: "A sheet torn from a party-notes pad, a streak of dried clay across one corner",
     text: [
       "Dear Inspector,",
-      "On 26 April a ceiling pendant hung so low over the dining table that any natural storytelling gesture caught the flex; the plaster round the rose was barely holding to the lath. On 28 May, K. Adeyemi stepped back while soaked, in borrowed sleeves, and met a glazed door swung open with no stop.",
-      "We have parked somewhere quiet. Both the wheel and the screen travel well.",
-      { sign: "T. Marchetti" },
-      "No more Thursdays in a shed.",
-      { sign: "K. Adeyemi" },
+      "Look, Theo gets carried away running a game, I\u2019ll grant you that, but a ceiling rose shouldn\u2019t peel out of the plaster the second a staff brushes the cord. As for the glass, *you* try having a breakup while soaked and wearing someone else\u2019s gown.",
+      "The camper\u2019s cramped, yet my pottery wheel fits inside the sliding door and we\u2019re done sneaking about.",
+      { sign: "Kemi Adeyemi & Theo Marchetti" },
     ],
   },
   {
@@ -71,44 +72,37 @@ export const REPLIES: Reply[] = [
     paper: "rota",
     sheet: "The blank back of a hospital shift rota, one date ringed in red",
     text: [
-      "Nobody reverses safely when a wardrobe drops off a truck behind you. That belongs to J. Abernathy.",
-      { sign: "J. Brandt" },
-      "The pergola was burning. Somebody had to open the shed, and its hinges gave in my hands.",
-      { sign: "R. Adeyemi" },
-      "Drums at 7:05 a.m. after twelve hours on nights. See House Agreement 6.",
-      { sign: "S. Quinn, RN" },
-      "Our photo strip is on the fridge; S. Quinn is off nights tomorrow, and R. Adeyemi has cast on in pink.",
-      { sign: "J. Brandt" },
+      "Dear Inspector,",
+      "None of our three deductions is fair. Saoirse was off twelve hours on nights when the drumming started at 7:05\u2014House Agreement 6 says no drums before nine. I only hit the gatepost because Jules tipped a wardrobe over behind my car. As for the shed door, if Remi could so easily take it off its hinges then it was already broken.",
+      "Saoirse and I are unpacking between shifts, and Remi\u2019s happily knitting pink in the spare room.",
+      { sign: "Johanne Brandt, Remi Adeyemi & Saoirse Quinn" },
     ],
   },
   {
     id: "binder",
-    from: ["margo", "wen"],
+    from: ["wen", "margo"],
     items: ["m7", "m8"],
     paper: "lined",
     sheet: "A lined sheet torn from the back of the house binder",
     text: [
-      "Sir,",
-      "Half that mattress was mine, and the upstairs boards were worn; B. Lindqvist stood at the stairs with dropped wood stain and never lifted an end. As for the living room carpet: M. Zhao was startled by a photograph.",
-      "There is window space here for seedlings, and D. Raghunathan has a key. My notice still wants a signature.",
-      { sign: "M. Okafor" },
-      "You were holding my left wrist when the glass tipped. Your cardigan keeps me warm, though.",
-      { sign: "M. Zhao" },
+      "Dear Inspector,",
+      "I hardly think you can blame me for the wine on the carpet when Margo had hold of my wrist and a phone in my face. And if dragging a mattress out of the big bedroom scraped the hall, that says more about the varnish than about Margo\u2014never mind Bart dropping open stain.",
+      "We\u2019ve a bright sill for my seedlings, Dev drops round with his key, and I\u2019m not giving Margo her cardigan back.",
+      { sign: "Mei Zhao & Margo Okafor" },
     ],
   },
   {
     id: "truck",
-    from: ["bart", "jules"],
+    from: ["jules", "bart"],
     items: ["m2", "m11"],
     paper: "estimate",
     sheet: "A joinery estimate slip, a second name added by hand in the heading",
-    heading: "LINDQVIST & ABERNATHY JOINERY · ESTIMATE",
+    heading: "LINDQVIST & ABERNATHY JOINERY \u00b7 ESTIMATE",
     text: [
       "Dear Inspector,",
-      "The pantry head was cut square and plumb because J. Abernathy could not open the wardrobe doors, on account of how it was packed. Measuring a staircase keeps us busy now. The arch came with me; I have not taken the ring off yet.",
-      { sign: "B. Lindqvist" },
-      "The fire engine could not get past, and somebody shouted shift it. Reverse is very near first on that truck. Our third passenger says he is writing separately.",
-      { sign: "Jules Abernathy" },
+      "First, Bart only sawed that pantry frame because I wouldn\u2019t let him open my wardrobe, and it was a very tidy cut. Second, the pergola was alight, the fire engine couldn\u2019t get past, and the firefighter was waving\u2014reverse is right by first, and a fence is cheaper than a house.",
+      "We painted \u201c& Abernathy\u201d on the truck this week. Pip\u2019s sweeping sawdust and wanted to write separately.",
+      { sign: "Jules Abernathy & Bart Lindqvist" },
     ],
   },
   {
@@ -120,9 +114,9 @@ export const REPLIES: Reply[] = [
     sheet: "A page torn from a sketchbook, smudged with flour and soot",
     text: [
       "Dear Inspector,",
-      "Everyone else got an envelope except me. First: that jar only had a mushroom sticker, not a name (see House Agreement 3) and I brought him pancakes in a foil blanket afterwards. Second: the card literally said LIGHT WHEN SHE SAYS YES. From the roof ridge, she looked like she was saying yes.",
-      "I am with Jules and B. Lindqvist now, and I do not sleep in a wardrobe any more.",
-      { sign: "Your unauthorised occupant" },
+      "Sorry about the counter and the pergola. I didn\u2019t know the griddle needed a board under it at three in the morning, and I honestly didn\u2019t know the bubbly stuff belonged to Dev\u2014I did make him fresh pancakes out of it, though. The card said light when she says yes, and Saoirse got me off the roof fine.",
+      "If a grey sock turns up in the hall, could you send it care of Lindqvist & Abernathy Joinery? I\u2019ve got a proper bed now.",
+      { sign: "Pip" },
     ],
   },
   {
@@ -133,10 +127,11 @@ export const REPLIES: Reply[] = [
     sheet: "Company headed paper, signed in the same hand as the lease",
     heading: "BACKBEAT PROPERTIES LTD",
     text: [
-      "Re: 12 Halfpenny Lane. I. Beltrán, and inspection fee.",
-      "As tenant, I dispute the deduction for the front hall gouge: an unanchored doormat was a house hazard, and B. Lindqvist pulled at the front end. As lessor, Backbeat Properties Ltd upholds the appeal in full.",
-      "The four basement drill holes hold our registered-office brass plate and constitute an improvement.",
-      "Please find enclosed your fee, less removal of seventeen manila tags. I enjoy the quiet.",
+      "Dear Inspector,",
+      "Thanks for Schedules A to E. On the front hall gouge, the company finds that a loose doormat and Jules\u2019s ridiculously heavy wardrobe were to blame, so I get my deposit back. And I\u2019m hardly docking myself for drilling our own brass plate into the basement wall.",
+      "Agreement 7 is moot now\u2014nobody left to break it\u2014and I can drum before nine.",
+      "Cheque enclosed.",
+      { sign: "Ignacio Beltr\u00e1n" },
       { sign: "Backbeat Properties Ltd" },
     ],
   },

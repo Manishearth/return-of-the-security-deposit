@@ -4,7 +4,7 @@
 
 import { REPLIES, type Block, type Reply } from "../game/letters";
 import { itemNo, items } from "../game/state";
-import type { Game } from "../game/types";
+import { PET, type Game } from "../game/types";
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -141,7 +141,8 @@ export class Finale {
     const all = items(this.game);
     const rows = r.items.map((id) => {
       const it = all.find((i) => i.id === id);
-      const who = it && r.from.includes(it.cause) ? this.name(it.cause) : "";
+      // A tenant's own item is charged to that tenant; the pet's, to whoever keeps it.
+      const who = !it ? "" : r.from.includes(it.cause) ? this.name(it.cause) : it.cause === PET && r.keeper ? `${this.name(r.keeper)}, for the pet` : "";
       return `<li><span class="typed f-no">Item ${esc(itemNo(this.game, id))}</span><span class="typed f-what">${esc(it?.item ?? id)}</span><span class="f-less">less ${esc(who)}</span></li>`;
     }).join("");
     const to = r.from.length ? r.from.map((id) => esc(this.name(id).toUpperCase())).join(", ") : esc((r.unnamed ?? "").toUpperCase());
@@ -160,7 +161,7 @@ export class Finale {
 
   private reply(r: Reply): string {
     const block = (b: Block): string =>
-      typeof b === "string" ? `<p>${esc(b)}</p>`
+      typeof b === "string" ? `<p>${esc(b).replace(/\*([^*]+)\*/g, "<em>$1</em>")}</p>`
         : "sign" in b ? `<p class="f-sign">${esc(b.sign)}</p>`
           : `<p class="f-ps">${esc(b.ps)}</p>`;
     return `<article class="f-letter ${r.paper}" aria-label="Reply: ${esc(r.sheet)}">

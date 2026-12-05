@@ -1,7 +1,7 @@
 import { sketch } from "../art/sketch";
 import { letterHtml } from "./intro";
 import { CHAPTER_NAME } from "../game/names";
-import { HOWS, KINDS, OTHER_CAUSES, type Chapter, type Closing, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
+import { HOWS, KINDS, OTHER_CAUSES, WEAR, type Chapter, type Closing, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOpen, check, closingReadable, drawLine, eraseLine,
   findLine, freeLetters, itemNo, items, leaseOf, lineKey, named, newState, partyLine, progress, sameParty, see, sketched,
@@ -69,6 +69,8 @@ export class Notebook {
   post = 0;
   /** The sheaf was picked up. */
   onPost: () => void = () => {};
+  /** An entry is being rubbed out (for a sound). */
+  onRub: () => void = () => {};
 
   private tab: Section = "A";
   /** The instruction letter is on top of the file. */
@@ -277,6 +279,20 @@ export class Notebook {
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toast.classList.remove("show"), 3600);
     this.announce(`${words.join("; ")}.`);
+  }
+
+  /** Write "fair wear and tear" on an item's line and rub it straight out again: nothing is entered. */
+  private rubOut(id: Id): void {
+    const line = this.paper.querySelector<HTMLElement>(`[data-key="cause-${CSS.escape(id)}"]`);
+    if (!line || line.querySelector(".rub")) return;
+    const was = line.innerHTML;
+    line.innerHTML = `<span class="rub" aria-hidden="true"><span class="hand-write rub-text">fair wear and tear</span><span class="rub-rubber"></span></span>`;
+    this.onRub();
+    this.announce("Fair wear and tear: rubbed out.");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      if (line.isConnected && line.querySelector(".rub")) line.innerHTML = was;
+    }, still ? 900 : 1750);
   }
 
   private announce(msg: string): void {
@@ -1172,6 +1188,15 @@ export class Notebook {
         return this.openSlip({ kind: "cause", item: id }, `cause-${id}`);
       }
       case "set-cause":
+        // "Fair wear and tear" may be written, and is never accepted: the office's pencil has a rubber on it.
+        if (d.val === `n:${WEAR}` && causeOpen(g, s, d.id!)) {
+          const id = d.id!;
+          s.damage[id] = null;
+          this.closeSlip();
+          this.changed();
+          window.setTimeout(() => this.rubOut(id), 80);
+          return;
+        }
         if (causeOpen(g, s, d.id!)) s.damage[d.id!] = parseParty(d.val);
         this.closeSlip();
         return this.changed();
