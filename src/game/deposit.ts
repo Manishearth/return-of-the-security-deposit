@@ -1105,25 +1105,49 @@ const m7: Moment = {
 // Dev (west, by the stairs), the Adeyemis (east). The stairs come up from the south.
 
 const BART8: Vec3 = [5.05, S, 4.75];
-// (On the top stair, off to the west side of it: seen from the landing between the box and rust.)
-const JULES8: Vec3 = [4.78, tread(5.55), 5.55];
-const DEV8: Vec3 = [3.75, S, 4.6];
-const WEN8: Vec3 = [3.42, S, -2.05];
+// At the head of the stairs, behind rust, crouched over the box as it reaches her.
+const JULES8: Vec3 = [4.72, S, 5.02];
+// A step out of his doorway, the kick just landed.
+const DEV8: Vec3 = [3.35, S, 4.45];
+// In her doorway, stooped over the pile of his things at her feet.
+const WEN8: Vec3 = [3.32, S, -2.3];
 const MARGO8: Vec3 = [3.84, S, 0.66];
 const REMI8: Vec3 = [5.1, S, 0.85];
 const NACHO8: Vec3 = [5.0, tread(7.85), 7.85];
 
-/** Something held out from `from` towards `to`, `reach` metres out at height `y`: its centre and heading. */
-const holdOut = (from: Vec3, to: Vec3, reach: number, y: number): [Vec3, number] => {
-  const h = toward(from, to);
-  return [near(from, h, [reach, y, 0]), h];
+/** A point in the frame of something centred on `c`, turned `turn` and canted `cant` (as Prop.turn, Prop.cant). */
+const canted = (c: Vec3, turn: number, cant: number, [u, v, w]: Vec3): Vec3 => {
+  const a = cant * DEG;
+  return turned(c, turn, [u * Math.cos(a) - v * Math.sin(a), c[1] + u * Math.sin(a) + v * Math.cos(a), w]);
 };
 
-const [SHELF, SHELF_H] = holdOut(WEN8, BART8, 0.55, S2(0.85));
-const [BOX, BOX_H] = holdOut(DEV8, JULES8, 0.62, S2(0.9));
+/**
+ * The box, kicked out of mustard's doorway along the landing to yellow at the stair head: on the floor, `fwd` (its x)
+ * towards her, tipping on its front edge (its back end lifting) as it skids.
+ */
+const BOX_FROM_DEV = 0.69;
+const BOX_H = toward(DEV8, JULES8);
+const BOX_TURN = BOX_H - 90;
+const BOX_CANT = -8;
+const BOX_SIZE: Vec3 = [0.38, 0.46, 0.46];
+const BOX: Vec3 = (() => {
+  const [x, , z] = near(DEV8, BOX_H, [BOX_FROM_DEV, 0, 0]);
+  const a = -BOX_CANT * DEG;
+  return [x, S2(BOX_SIZE[0] / 2 * Math.sin(a) + BOX_SIZE[1] / 2 * Math.cos(a)), z];
+})();
 const JULES8_H = toward(JULES8, BOX);
-/** A point in the box's frame: `fwd` towards yellow, `y` up from the floor, `right` (as `near`). */
-const inBox = (fwd: number, y: number, right: number): Vec3 => near(BOX, BOX_H, [fwd, y, right]);
+/** A point in the box's frame: `fwd` towards yellow, `up` from its centre, `right` (as `near`), tipped with it. */
+const inBox = (fwd: number, up: number, right: number): Vec3 => canted(BOX, BOX_TURN, BOX_CANT, [fwd, up, right]);
+
+/**
+ * The shelf green is letting fall onto the pile at her feet: its x along it (her left), its front (with the brand on the
+ * back board) away from her, down the hall; her left end higher, the right dropping first.
+ */
+const WEN8_H = 182;
+const SHELF_C: Vec3 = near(WEN8, WEN8_H, [0.5, S2(0.62), 0]);
+const SHELF_TURN = WEN8_H + 180;
+const SHELF_CANT = 22;
+const onShelf = (u: number, v: number, w: number): Vec3 => canted(SHELF_C, SHELF_TURN, SHELF_CANT, [u, v, w]);
 
 /**
  * The dropped tin of wood stain, at rust's feet: on its side, its mouth to the north-east (its side, and the sticker, to the landing),
@@ -1139,8 +1163,8 @@ const stainTin = (): Prop[] => {
     at("stain-tin", TIN8, [0.22, 0.16, 0.16], "#a8acb0", {
       ...withRust, turn: TIN8_TURN, shape: "paint-tin", shapeColors: ["#e4d6b0", "#4a2a14"],
     }),
-    // The acorn sticker, on the label band, on top as it lies.
-    { ...sticker("stain-tin-acorn", tinAlong(-0.035, S2(0.154)), "acorn", "y", 0.05), ...withRust },
+    // His acorn, branded on the label band (as on everything he makes), on top as it lies.
+    { ...sticker("stain-tin-acorn", tinAlong(-0.035, S2(0.154)), "acorn", "y", 0.05), markAt: { alone: true, brand: true }, ...withRust },
     at("stain-spill", tinAlong(0.38, S2(0.001)), [0.7, 0.002, 0.38], "#4a2a14", { ...withRust, turn: TIN8_TURN, shape: "spill", shapeColors: ["#9a6a40"] }),
     at("brush-handle", tinAlong(0.11, S2(0.017)), [0.26, 0.026, 0.06], WOOD, { ...withRust, turn: TIN8_TURN + 180, shape: "paintbrush" }),
     at("stain-lid", [5.36, S2(0.08), 4.28], [0.012, 0.16, 0.16], "#a8acb0", { ...withRust, turn: 240, shape: "tin-lid" }),
@@ -1195,7 +1219,7 @@ const m8: Moment = {
   },
   figures: [
     fig("teal", MARGO8, 340),
-    fig("green", WEN8, SHELF_H),
+    fig("green", WEN8, WEN8_H),
     fig("rust", BART8, 0, { dress: ["beard", "bib", "agape"] }),
     fig("mustard", DEV8, BOX_H),
     fig("yellow", JULES8, JULES8_H, { dress: ["helmet", "curls", "tee"] }),
@@ -1207,33 +1231,44 @@ const m8: Moment = {
   props: [
     ...houseFixtures({ week: 5, dress: ["hall", "bigBedroom", "devRoom", "adeyemiRoom", "tamsinRoom", "sunroom", "upBath", "upBedroom"] }),
     ...mattress(),
-    // Green holds out the shelf to rust: empty, handmade, a wall shelf (a thin plank on two brackets), the acorn
-    // sticker on its front edge.
-    at("shelf", SHELF, [0.64, 0.028, 0.2], "#b08850", { turn: SHELF_H, shape: "slab", enlarge: { with: "green" } }),
-    ...[-0.22, 0.22].map((r, i) => at(`shelf-bracket-${i}`, near(SHELF, SHELF_H, [-0.04, S2(0.766), r]), [0.14, 0.14, 0.025], "#8a6638", { turn: SHELF_H, shape: "slab", enlarge: { with: "green" } })),
-    at("shelf-edge", near(SHELF, SHELF_H, [0.1, S2(0.85), 0]), [0.02, 0.055, 0.64], "#c09860", { mark: "acorn", markAt: { face: "+x", at: [0.2, 0], size: 0.055 }, turn: SHELF_H - 90, shape: "slab", enlarge: { with: "green" } }),
-    ...arm("wen8-arm-a", near(WEN8, SHELF_H, [0.02, S2(0.95), -0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), -0.2]), "#3E9A4A", 4, handOf("green", "left")),
-    ...arm("wen8-arm-b", near(WEN8, SHELF_H, [0.02, S2(0.95), 0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), 0.2]), "#3E9A4A", 4, handOf("green", "right")),
+    // Outside her door, a pile of the things rust made her, each with his acorn burnt into it: a three-legged stool on
+    // its side (its seat to the hall), a chopping board stood against it, a bird box tipped over in front. She is letting
+    // the last of them, a wall shelf, fall onto the pile.
+    at("pile-stool", [3.3, S2(0.15), -1.84], [0.3, 0.3, 0.3], "#b5874f", {
+      turn: 250, cant: 90, shape: "milking-stool", mark: "acorn", markAt: { face: "+y", size: 0.1, brand: true },
+    }),
+    at("pile-board", [3.5, S2(0.165), -1.8], [0.22, 0.34, 0.024], "#c9a36c", {
+      turn: -12, cant: -18, shape: "slab", mark: "acorn", markAt: { face: "+z", at: [0, 0.04], size: 0.1, brand: true },
+    }),
+    at("pile-birdbox", [3.3, S2(0.125), -1.6], [0.15, 0.24, 0.16], "#c49a62", {
+      turn: 20, cant: 16, shape: "bird-box", shapeColors: ["#8a6438"], mark: "acorn", markAt: { face: "+z", at: [0, -0.055], size: 0.065, lift: -0.026, brand: true },
+    }),
+    // The shelf: a back board with a shaped crest, the shelf board, scrolled brackets, the brand on the back board, its
+    // face down the hall.
+    at("shelf", SHELF_C, [0.48, 0.34, 0.18], "#b08850", {
+      turn: SHELF_TURN, cant: SHELF_CANT, shape: "wall-shelf", enlarge: { with: "green" },
+      mark: "acorn", markAt: { face: "+z", at: [0, 0.07], size: 0.1, lift: -0.158, brand: true },
+    }),
+    ...arm("wen8-arm-a", near(WEN8, WEN8_H, [0.2, S2(0.92), -0.2]), onShelf(0.265, 0.03, -0.06), "#3E9A4A", 4, handOf("green", "left")),
+    ...arm("wen8-arm-b", near(WEN8, WEN8_H, [0.2, S2(0.92), 0.2]), onShelf(-0.265, 0.03, -0.06), "#3E9A4A", 4, handOf("green", "right")),
     // Post at her feet, against the skirting beside the sunroom door: a parcel for M. ZHAO on top, junk under it.
     ...post("post-sunroom", 3.22, S, -1.28, { pile: [0.36, 0.02, 0.36], turn: 8, pieces: [
       { id: "post-sunroom-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.03, 0.08], turn: 280 },
       { id: "post-zhao-0", kind: "parcel", text: "M. ZHAO\n~~~~~", size: [0.26, 0.09, 0.19], label: [0.165, 0.095], at: [0.01, -0.07], turn: 285 },
     ] }),
-    // Dev holds out the box to Jules: a yellow raincoat sleeve out of it, Jules's hand pushing down a grey sock.
-    // Her things, returned: the raincoat folded in the bottom (one sleeve over the side), a toothbrush in its mug, two
-    // books, a trainer; the sock under the front flap.
-    at("box", BOX, [0.42, 0.32, 0.36], "#b89466", { turn: BOX_H - 90, shape: "carton", shapeColors: ["#e2c234"], heldBy: [{ figure: "mustard", side: "left" }, { figure: "mustard", side: "right" }, { figure: "yellow", side: "left" }] }),
-    // The sleeve: out of the heap, over the rim, hanging down the side.
-    ...strung(chain("box-sleeve", inBox(-0.05, S2(1.07), -0.09), inBox(-0.05, S2(1.09), -0.195), 3, 0.06, [YELLOW]), { profile: "round", width: 0.065 }),
-    ...strung(chain("box-sleeve-hang", inBox(-0.05, S2(1.09), -0.2), inBox(-0.01, S2(0.74), -0.225), 5, 0.06, [YELLOW]), { profile: "round", width: 0.065 }),
-    at("box-cuff", inBox(-0.01, S2(0.725), -0.225), [0.06, 0.025, 0.06], "#d9b62c", { shape: "disc" }),
-    at("box-mug", inBox(-0.12, S2(1.09), 0.1), [0.08, 0.17, 0.08], "#c9d6cf", { turn: BOX_H - 90, shape: "tooth-mug", shapeColors: ["#d8534a"] }),
-    at("box-books", inBox(-0.02, S2(1.1), 0.04), [0.2, 0.06, 0.15], "#3d6b8f", { turn: BOX_H - 70, shape: "book-pile", shapeColors: ["#b0553a", "#d8bb78", "#7b969d", "#efe6d0"] }),
-    at("box-trainer", inBox(0.05, S2(1.11), -0.08), [0.26, 0.09, 0.1], "#c8463a", { turn: 8, shape: "trainer", shapeColors: ["#f4f1ea", "#30343c"] }),
-    at("box-sock", inBox(0.15, S2(1.09), 0.02), [0.06, 0.035, 0.15], PIP_GREY, { turn: BOX_H - 90, shape: "sock" }),
-    ...arm("dev8-arm-a", near(DEV8, BOX_H, [0.02, S2(1.2), -0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), -0.15]), "#CC9416", 5, handOf("mustard", "left")),
-    ...arm("dev8-arm-b", near(DEV8, BOX_H, [0.02, S2(1.2), 0.2]), near(BOX, BOX_H, [-0.2, S2(0.95), 0.15]), "#CC9416", 5, handOf("mustard", "right")),
-    ...arm("jules8-arm", near(JULES8, JULES8_H, [0.02, JULES8[1] + 1.1, -0.18]), inBox(0.17, S2(1.13), 0.02), "#f3eab6", 6, handOf("yellow", "left")),
+    // Mustard has kicked a cardboard box of yellow's things out of his doorway; it skids along the landing to her at the
+    // stair head, tipping, a trainer tumbling out of it. Her yellow raincoat folded in the bottom, a sleeve over the
+    // side; a toothbrush in its mug, two books; a grey sock under the front flap, her hand pushing it back down.
+    at("box", BOX, BOX_SIZE, "#b89466", {
+      turn: BOX_TURN, cant: BOX_CANT, shape: "carton", shapeColors: [YELLOW, "#9a6a34"], heldBy: [{ figure: "yellow", side: "left" }],
+    }),
+    at("box-mug", inBox(-0.1, 0.17, 0.13), [0.08, 0.17, 0.08], "#c9d6cf", { turn: BOX_TURN, cant: BOX_CANT, shape: "tooth-mug", shapeColors: ["#d8534a"] }),
+    at("box-books", inBox(-0.08, 0.105, -0.1), [0.2, 0.06, 0.15], "#3d6b8f", { turn: BOX_TURN + 20, cant: BOX_CANT, shape: "book-pile", shapeColors: ["#b0553a", "#d8bb78", "#7b969d", "#efe6d0"] }),
+    at("box-sock", inBox(0.04, 0.089, 0.05), [0.2, 0.028, 0.08], PIP_GREY, { turn: BOX_TURN + 180, cant: -BOX_CANT, shape: "sock" }),
+    at("box-trainer", [...turned(BOX, BOX_TURN, [0.36, 0, -0.3])].map((v, i) => (i === 1 ? S2(0.075) : v)) as Vec3, [0.26, 0.09, 0.1], "#c8463a", { turn: 10, cant: 20, shape: "trainer", shapeColors: ["#f4f1ea", "#30343c"] }),
+    // His kicking foot, just landed on the back of the box.
+    at("dev8-shoe", inBox(-0.31, -0.09, 0), [0.24, 0.09, 0.1], "#2a2420", { turn: BOX_H - 90, body: handOf("mustard", "right", "foot") }),
+    ...arm("jules8-arm", near(JULES8, JULES8_H, [0.2, S2(0.78), -0.18]), inBox(0.11, 0.17, 0.07), "#f3eab6", 6, handOf("yellow", "left")),
     // Bart: recoiling, palms up in front of him, a ring box's corner in his bib pocket; the dropped tin of wood stain.
     b("bart-palm-a", [4.74, S2(1.16), 4.38], [4.84, S2(1.19), 4.5], SKIN, { body: handOf("rust", "left") }),
     b("bart-palm-b", [5.26, S2(1.16), 4.38], [5.36, S2(1.19), 4.5], SKIN, { body: handOf("rust", "right") }),

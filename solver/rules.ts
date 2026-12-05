@@ -128,6 +128,11 @@ export const RULES: Rule[] = [
     apply: () => [{ c: 'flag', name: 'enderIsActor' }] },
   { name: 'held-out-handed', group: 'C', text: 'Something held out towards a person is being handed to them.',
     apply: obs => of(obs, 'act').filter(a => a.aim === 'held-out' && a.to).map(a => ({ c: 'aim', id: a.id, to: a.to! })) },
+  { name: 'kicked-towards', group: 'C', text: 'Belongings kicked or pushed out of a room towards a person are being given back to that person.',
+    apply: obs => of(obs, 'putOut').filter(p => p.to).map(p => ({ c: 'aim', id: p.act, to: p.to! })) },
+  { name: 'maker-mark', group: 'C', text: "Something one person made, put out of another's room, is going back to the one whose mark is burnt into it.",
+    apply: obs => of(obs, 'putOut').filter(p => !p.to).flatMap(p => of(obs, 'mark').filter(mk => mk.obj === p.obj)
+      .map(mk => ({ c: 'aim', id: p.act, to: 'sticker:' + mk.sticker }) as Con)) },
   { name: 'damage-not-ending', group: 'C', text: 'Damage to the house is never how something ended.',
     apply: obs => of(obs, 'act').filter(a => a.method === M.kick).map(a => ({ c: 'notEnding', id: a.id })) },
   { name: 'mattress-post', group: 'C', text: "A mattress dragged out of a shared bedroom ends it with the other person whose post lies at that bedroom's door.",

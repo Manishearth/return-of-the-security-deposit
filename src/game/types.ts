@@ -366,6 +366,8 @@ export interface MarkAt {
   lift?: number;
   /** Degrees it leans back, its face turned from the box's face towards its up: on the upper slope of a dome. */
   tilt?: number;
+  /** Burnt into the surface as a maker's brand (one dark tone, no cream border, set square) instead of stuck on. */
+  brand?: true;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */

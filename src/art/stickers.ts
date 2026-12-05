@@ -245,6 +245,7 @@ const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
 
 /** Draw sticker `name` centred on (x, y), `size` across. Returns false if there is no such sticker. */
 export function drawSticker(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): boolean {
+  if (name.startsWith(BRAND)) return drawBrand(g, name.slice(BRAND.length), x, y, size);
   const art = DRAWINGS[name];
   if (art) {
     g.save();
@@ -270,6 +271,34 @@ export function drawSticker(g: CanvasRenderingContext2D, name: string, x: number
     g.lineWidth = 4;
     g.stroke(new Path2D(DETAIL[name]));
   }
+  g.restore();
+  return true;
+}
+
+/** A sticker name drawn as a maker's brand: "brand:acorn" (see MarkAt.brand). */
+export const BRAND = "brand:";
+
+/**
+ * A sticker's outline burnt into wood, as a maker's mark: no cream border, the shape filled scorched dark brown with a
+ * softer singe round it, its interior lines (and the acorn's cap line) left a little lighter, as pressed in.
+ */
+function drawBrand(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): boolean {
+  const d = SHAPES[name];
+  if (!d) return false;
+  const path = new Path2D(d);
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 100, size / 100);
+  g.lineJoin = "round";
+  g.strokeStyle = "rgba(70, 38, 16, 0.55)";
+  g.lineWidth = 7;
+  g.stroke(path);
+  g.fillStyle = "#2b170b";
+  g.fill(path, "nonzero");
+  g.strokeStyle = "#6b4426";
+  g.lineWidth = 4;
+  const inner = DETAIL[name] ?? (name === "acorn" ? "M30 38 H70 M50 16 V30" : "");
+  if (inner) g.stroke(new Path2D(inner));
   g.restore();
   return true;
 }

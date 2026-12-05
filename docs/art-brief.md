@@ -606,8 +606,9 @@ moment's card. Three variants recur and get their own reference sheets
 - **Jules without raincoat and helmet** (6): cream top, ink trousers,
   curly hair showing. The raincoat hangs on the same hook as Bart's
   overalls.
-- **Jules without raincoat** (8, default): a yellow raincoat sleeve hangs
-  out of the box Dev holds, so Jules is not wearing one; helmet on.
+- **Jules without raincoat** (8, default): her yellow raincoat is folded
+  in the box Dev has kicked out, a sleeve over its side, so Jules is not
+  wearing one; helmet on.
 - **Jules without helmet** (13): the helmet is in the truck.
 - **Margo without her cardigan** (13, default): headwrap, glasses chain,
   cream top, ink trousers. Wen wears the cardigan.
@@ -785,10 +786,10 @@ sawdust.
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Margo | P, away from Bart, out of the big bedroom | Leaning forward, feet a stride apart, both arms reaching back behind her gripping a mattress corner, dragging it | Mattress | Usual; the phone in her cardigan pocket (a visible rectangle) |
-| Wen | P, towards Bart, at the sunroom door | Standing, both arms straight out holding the handmade shelf, empty, towards Bart | Shelf (acorn sticker on the front edge) | Usual |
-| Dev | P, towards Jules, at his door | Standing, both arms out holding a cardboard box towards Jules | Box, a yellow raincoat sleeve hanging out | Usual |
+| Wen | P, down the hall, at the sunroom door | Stooped over a pile of handmade things at her feet (a stool on its side, a chopping board, a bird box), letting the handmade wall shelf fall onto it, one end dropping first | Shelf (acorn branded on its back board) | Usual |
+| Dev | P, towards Jules, in his doorway | Mid-kick: the right foot just off the back of a cardboard box he has kicked along the landing, the left fist raised, the right clenched at his side, glaring after it | | Usual |
 | Bart | F/B, at the top of the stairs, facing along the hall | Standing, both palms up at waist height, mouth open; the dropped tin of wood stain at his feet | | Usual; the corner of a ring box shows in the bib pocket (front image) |
-| Jules | P, towards Dev, behind Bart | Standing, one arm reaching forward, hand on the box's flap pressing a grey sock down into it | | Without raincoat (default), helmet on |
+| Jules | P, towards Dev, behind Bart at the head of the stairs | Crouched over the box as it reaches her, one hand on the box's flap pressing a grey sock down into it | | Without raincoat (default), helmet on |
 | Remi (facing not given) | P, on the landing by the Adeyemi door | Standing, knitting at chest height | Knitting (reaches the floor) | Usual |
 | Tamsin | P, towards Nacho | Standing on a stair, turned to Nacho | | Usual |
 | Saoirse | P, towards Nacho | Standing on a stair on Nacho's other side, turned to him | | Climbing gear (default) |
@@ -986,8 +987,8 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 37 | Handsaw | 2 | |
 | 38 | Tape measure, sawdust | 6; sawdust also 7 and 10 on Bart's knees | Sawdust as flecks on the plank and the floor |
 | 39 | Hook with clothes | 6 | One hook holding rust overalls and a yellow raincoat |
-| 40 | Tin of wood stain | 8 | Dropped, brush still in it. Sticker: acorn |
-| 41 | Handmade shelf | 8 | Empty. Sticker: acorn on the front edge |
+| 40 | Tin of wood stain | 8 | Dropped, brush still in it. Acorn branded on the label |
+| 41 | Handmade shelf, and the pile under it | 8 | A wall shelf: back board with a shaped crest, shelf board, two scrolled brackets. On the floor under it a three-legged stool, a chopping board, a bird box. Each has the acorn burnt in as a maker's mark (dark, no border), about 10 cm on the shelf's back board |
 | 42 | Ring box | 8 (corner showing in the bib pocket), 10 (open, ring inside) | |
 | 43 | Wedding rings | 12 (Remi's, held out at his fingertips), 13 (Bart's, on his hand) | Plain brass bands, drawn larger than life so they read |
 
@@ -1162,8 +1163,8 @@ in-engine step of the sticker acceptance test.
 | 5 | Plant markers among the seedlings | Leaf, on each |
 | 5 | Lolly stick | Mushroom, hand-drawn in marker, not a sticker |
 | 7 | Calendar, week 4 | See "The calendar" |
-| 8 | Front edge of the shelf Wen holds | Acorn |
-| 8 | Dropped tin of wood stain | Acorn |
+| 8 | Back board of the shelf Wen is dropping, and the stool, board and bird box under it (branded, not stuck on) | Acorn |
+| 8 | Dropped tin of wood stain (branded on the label) | Acorn |
 | 9 | Kick drum | Lightning, and beside it flame (half peeled, in Saoirse's fingers) |
 | 10a | Potter's wheel in the shed | Chilli |
 | 12 | Jar lid in Dev's hand | Mushroom |

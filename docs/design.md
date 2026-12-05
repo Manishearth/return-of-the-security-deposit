@@ -481,14 +481,19 @@ Facts:
   marks follow it. Her phone is in her cardigan pocket. Post at that
   bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST (under them, a
   mailshot TO THE HOUSEHOLDER).
-- Wen, at the sunroom door, holds out a handmade shelf, empty, towards
-  Bart. Acorn sticker on its front edge. Post at her feet: M. ZHAO, a
-  parcel (under it, a mailshot to THE OCCUPIER).
-- Dev, at his door, holds out a cardboard box towards Jules; a yellow
-  raincoat sleeve hangs out of it. Jules's hand is on the box flap,
+- Wen, at the sunroom door, stooped, lets a handmade wall shelf fall
+  onto a pile of handmade things on the floor outside her door: a
+  three-legged stool, a chopping board, a bird box. Every one of them,
+  the shelf too, has an acorn burnt into it as a maker's mark. Post at
+  her feet: M. ZHAO, a parcel (under it, a mailshot to THE OCCUPIER).
+- Dev, in his doorway, has kicked a cardboard box out of it along the
+  landing to Jules at the head of the stairs, one fist raised; a yellow
+  raincoat is folded in it, a sleeve over the side, and a trainer has
+  tumbled out. Jules, crouched over it, has her hand on the box flap,
   pushing down a grey sock.
 - Bart at the top of the stairs, both palms up, mouth open. At his feet a
-  dropped tin of wood stain (acorn sticker), brush still in it. The corner
+  dropped tin of wood stain (his acorn branded on its label), brush still
+  in it. The corner
   of a ring box shows in his bib pocket. Jules behind him.
 - Outside another door: a framed wedding photograph of the afro-puff
   figure and the round figure in a cap, and one pile of post. Two parcels:
@@ -744,6 +749,9 @@ Schedule C:
 - An ending is one frozen act from the "how" list, done by one person to
   a partner or to that partner's things. The one doing it ended it.
   Something held out towards a person is being handed to them.
+  Belongings kicked or pushed out of a room towards a person are being
+  given back to that person. Something one person made, put out of
+  another's room, is going back to the one whose mark is burnt into it.
 - Damage to the house is never how something ended.
 - A mattress dragged out of a shared bedroom ends it with the other
   person whose post lies at that bedroom's door.

@@ -10,6 +10,8 @@ const STARTLED: Arm = { fwd: 40, out: 24, elbow: 60, turn: -25 };
 const KNEE: Arm = { fwd: 40, out: 8, elbow: 15 };
 /** Slightly forward, loose. */
 const EASY: Arm = { fwd: 10, out: 9, elbow: 25 };
+/** A clenched fist down at the side, the arm held stiff a little out and back. */
+const FIST: Arm = { fwd: -12, out: 14, elbow: 20 };
 
 /** Moments m5 to m9. */
 export const MIDDLE: PoseTable = {
@@ -57,15 +59,19 @@ export const MIDDLE: PoseTable = {
     teal: { lean: 10, spine: [{ bend: 6 }, { bend: 4 }], knees: 80, head: 12, stride: 36,
       hipShift: [-.09, -.1], feet: [{ at: [.11, 0, .22] }, { at: [-.11, 0, -.22] }], handShape: ["edge", "edge"],
     },
-    // Holding the shelf out (hands from data), looking down the hall at rust.
-    green: { head: 4, lean: 6, yaw: 10, pole: [[0,1,-1],null] },
+    // Stooped over the pile at her door, letting the shelf fall onto it (hands from data), looking down at it.
+    green: { head: -24, lean: 26, knees: 24, spine: [{ bend: 8 }, { bend: 10 }], pole: [[0.2, -1, -0.5], [-0.6, -1, -0.3]] },
     // Recoiling from the dropped tin: agape, head back, leaning back from the hips; the right foot stepped back, both
     // feet on the floor; elbows bent, open palms up in front of him (data), elbows down and out.
     rust: { head: 14, lean: -14, spine: [{ bend: 4 }, { bend: -12 }], shoulders: [.025, .015], tilt: { back: 3 }, stride: 16, knees: 8, pole: [[0.6, -1, -0.3], [-0.6, -1, -0.3]] },
-    // Holding the box out (data), looking at yellow.
-    mustard: { head: -16, lean: 8, roll: 6 },
-    // On the top stair, facing the box, leaning in to push a sock down under its flap (left hand from data).
-    yellow: { head: -20, lean: 22, step: [0.2, 0], feet: [{ at: [.0935, .2, 0] }, { at: [-.0935, .2, 0] }], arms: [EASY, EASY] },
+    // Kicking the box out of his doorway: the right foot just landed on it (in the air), weight back on the left,
+    // shoulders hunched forward into it, glaring after it at yellow: a fist shaken at her, the other clenched at his side.
+    mustard: { head: -4, lean: 14, spine: [{ bend: -4 }, { bend: 10 }], shoulders: [.03, .03], knees: 14,
+      feet: [{ at: [.1, 0, -.1] }, { at: [-.06, .16, .36], air: true, pitch: -15 }],
+      arms: [{ fwd: 55, out: 18, elbow: 100, turn: 15 }, FIST], handShape: ["fist", "fist"] },
+    // Crouched at the stair head over the box as it reaches her, pushing the grey sock back under its flap (left hand
+    // from data), the right hand on her knee.
+    yellow: { kind: "crouch", head: -18, lean: 14, spine: [{ bend: 8 }, { bend: 12 }], arms: [EASY, { fwd: 30, out: 14, elbow: 75, turn: 25 }] },
     // Outside the door, knitting, eyes up from the needles to teal and the mattress.
     pink: { head: -4, yaw: -30, arms: [KNIT, KNIT] },
     // On the stairs facing down, one foot a tread lower, looking down at the key navy holds up.

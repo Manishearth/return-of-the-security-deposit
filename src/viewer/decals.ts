@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { drawSticker, isSticker } from "../art/stickers";
+import { BRAND, drawSticker, isSticker } from "../art/stickers";
 import type { Decal, Prop } from "../game/types";
 import type { Kit } from "./card";
 import { paintedSize } from "./surfaces";
@@ -171,7 +171,7 @@ export function stickerOf(prop: Prop): { alone: boolean; spots: StickerSpot[] } 
   const faces: Decal["face"][] = how.face ? [how.face] : how.alone || !prop.oneSide ? [`+${thin}`, `-${thin}`] : [`+${thin}`];
   const h = hash(prop.id);
   // A few degrees askew, one way or the other.
-  const spin = (h & 1 ? 1 : -1) * (3 + ((h >>> 3) % 6));
+  const spin = how.brand ? 0 : (h & 1 ? 1 : -1) * (3 + ((h >>> 3) % 6));
   const turn = new THREE.Quaternion().setFromAxisAngle(AXIS.y, -(prop.turn ?? 0) * DEG);
   if (prop.cant) turn.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS.z, prop.cant * DEG));
   const spots = faces.map((face): StickerSpot => {
@@ -201,7 +201,7 @@ export function stickerOf(prop: Prop): { alone: boolean; spots: StickerSpot[] } 
     }
     centre.addScaledVector(n, STICKER_LIFT);
     return {
-      name,
+      name: how.brand ? BRAND + name : name,
       centre: centre.applyQuaternion(turn).add(new THREE.Vector3(...prop.position)),
       normal: n.applyQuaternion(turn),
       up: up.applyQuaternion(turn),

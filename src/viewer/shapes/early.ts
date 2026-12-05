@@ -1331,33 +1331,128 @@ export const EARLY: Record<string, Shape> = {
   },
 
   /**
-   * An open cardboard box: four walls, the flaps folded out and down, a darker inside, a heap of clothes in it
-   * (colors[0]).
+   * An open cardboard moving box (x along it, z across): four walls a hand lower than its box, the flaps standing above
+   * them. The -x and +z flaps splay open, the +x flap is pushed half shut inwards, the -z flap has flopped right down
+   * outside its wall. A strip of brown parcel tape (colors[1]) down the middle of the -z side, over the folded flap too;
+   * the inside darker. In it a coat folded in the bottom (colors[0]) filling it to just under the rim, one sleeve of it
+   * out over the -z rim near the +x end and hanging a short way down the side, flat and limp, with its cuff.
    */
   carton: (s) => {
     const [X, Y, Z] = s.size;
-    const t = 0.006;
-    const h = Y * 0.92;
+    const t = 0.007;
+    const H = Y * 0.76;
     const y0 = -Y / 2;
+    const rim = y0 + H;
+    const fl = Math.min(X, Z) * 0.4;
     const walls = [
-      block([X, h, t]).translate(0, y0 + h / 2, Z / 2 - t / 2), block([X, h, t]).translate(0, y0 + h / 2, -Z / 2 + t / 2),
-      block([t, h, Z]).translate(X / 2 - t / 2, y0 + h / 2, 0), block([t, h, Z]).translate(-X / 2 + t / 2, y0 + h / 2, 0),
+      block([X, H, t]).translate(0, y0 + H / 2, Z / 2 - t / 2), block([X, H, t]).translate(0, y0 + H / 2, -Z / 2 + t / 2),
+      block([t, H, Z - 2 * t]).translate(X / 2 - t / 2, y0 + H / 2, 0), block([t, H, Z - 2 * t]).translate(-X / 2 + t / 2, y0 + H / 2, 0),
     ];
-    const floor = block([X - 2 * t, 0.004, Z - 2 * t]).translate(0, y0 + 0.004, 0);
+    const floor = block([X - 2 * t, 0.004, Z - 2 * t]).translate(0, y0 + t, 0);
     const insides = [
-      block([X - 2 * t, h - 0.01, 0.002]).translate(0, y0 + h / 2, Z / 2 - t - 0.001), block([X - 2 * t, h - 0.01, 0.002]).translate(0, y0 + h / 2, -Z / 2 + t + 0.001),
-      block([0.002, h - 0.01, Z - 2 * t]).translate(X / 2 - t - 0.001, y0 + h / 2, 0), block([0.002, h - 0.01, Z - 2 * t]).translate(-X / 2 + t + 0.001, y0 + h / 2, 0),
+      block([X - 2 * t, H - 0.01, 0.002]).translate(0, y0 + H / 2, Z / 2 - t - 0.001), block([X - 2 * t, H - 0.01, 0.002]).translate(0, y0 + H / 2, -Z / 2 + t + 0.001),
+      block([0.002, H - 0.01, Z - 2 * t]).translate(X / 2 - t - 0.001, y0 + H / 2, 0), block([0.002, H - 0.01, Z - 2 * t]).translate(-X / 2 + t + 0.001, y0 + H / 2, 0),
     ];
-    const fl = Math.min(X, Z) * 0.45;
+    // A flap hinged on the rim of the wall at k (+1, -1) along z (`alongX`: the flap runs along x) or along x, `a`
+    // radians open from standing straight up: positive outwards, negative in over the box.
     const flapAt = (k: number, alongX: boolean, a: number): THREE.BufferGeometry => {
-      const g = block(alongX ? [X * 0.98, fl, t] : [t, fl, Z * 0.98]).translate(0, fl / 2, 0);
-      if (alongX) g.rotateX(-k * a);
-      else g.rotateZ(k * a);
-      return alongX ? g.translate(0, y0 + h, k * Z / 2) : g.translate(k * X / 2, y0 + h, 0);
+      const g = block(alongX ? [X * 0.97, fl, t] : [t, fl, Z * 0.97]).translate(0, fl / 2, 0);
+      return alongX ? g.rotateX(k * a).translate(0, rim, k * (Z / 2 - t / 2)) : g.rotateZ(-k * a).translate(k * (X / 2 - t / 2), rim, 0);
     };
-    const flaps = [flapAt(1, true, 2.2), flapAt(-1, true, 1.9), flapAt(1, false, 2.0), flapAt(-1, false, 2.3)];
-    const clothes = dome([X * 0.42, Y * 0.35, Z * 0.42], seg(s, 12, 8)).translate(0, y0 + h - Y * 0.22, 0);
-    return [part(s.color, ...walls, ...flaps), part(tone(s.color, 0.62), floor, ...insides), part(extra(s, 0, "#5f7894"), clothes)];
+    // The -z flap, flopped over and down outside its wall, with the tape over its middle (on what is now its outside).
+    const flop = 3.0;
+    const tapeW = Math.min(0.05, X * 0.14);
+    const flopped = block([X * 0.97, fl, t]).translate(0, fl / 2, 0).rotateX(-flop).translate(0, rim, -Z / 2 - t / 2);
+    const flopTape = block([tapeW, fl * 0.96, 0.002]).translate(0, fl / 2, t / 2 + 0.001).rotateX(-flop).translate(0, rim, -Z / 2 - t / 2);
+    const flaps = [flapAt(-1, false, 0.5), flapAt(1, false, -1.25), flapAt(1, true, 0.55), flopped];
+    const flopTip = rim + fl * Math.cos(flop);
+    const tape = [flopTape, block([tapeW, flopTip - y0, 0.002]).translate(0, (y0 + flopTip) / 2, -Z / 2 - 0.001)];
+    // The coat, folded in the bottom; its sleeve over the -z rim.
+    const coatTop = rim - 0.045;
+    const coat = roundBox([X - 2 * t - 0.01, coatTop - y0 - t, Z - 2 * t - 0.01], 0.03, 1).translate(0, (coatTop + y0 + t) / 2, 0);
+    const xs = X * 0.22;
+    const side = -Z / 2;
+    const sleeve = ribbon([
+      [xs - 0.02, coatTop + 0.004, -Z * 0.22], [xs, rim + 0.02, side + 0.012], [xs + 0.006, rim + 0.006, side - 0.032],
+      [xs + 0.014, rim - 0.08, side - 0.048], [xs + 0.02, rim - 0.12, side - 0.048],
+    ], 0.12, 0.026, seg(s, 8, 4), v3(1, 0, 0));
+    const cuff = roundBox([0.126, 0.03, 0.034], 0.008, 1).translate(xs + 0.021, rim - 0.135, side - 0.048);
+    const yellow = extra(s, 0, "#e2c234");
+    return [
+      part(s.color, ...walls, ...flaps), part(tone(s.color, 0.6), floor, ...insides), part(extra(s, 1, "#9a6a34"), ...tape),
+      part(yellow, coat, sleeve), part(tone(yellow, 0.8), cuff),
+    ];
+  },
+
+  /**
+   * A handmade wall shelf (x along it, front +z): a back board with a shaped crest, the shelf board across it, two
+   * scrolled brackets under it, the dowel ends showing on the shelf board over them (colors[0]). The back board's front
+   * face is where a maker's mark goes (markAt face +z, lift in by the depth less the board, 0.022).
+   */
+  "wall-shelf": (s) => {
+    const [X, Y, Z] = s.size;
+    const L = X / 2;
+    const Hh = Y / 2;
+    const tb = 0.022;
+    const ys = -Hh + 0.13;
+    const yb = -Hh + 0.045;
+    const yc = Hh - 0.1;
+    const crest: [number, number][] = [[L, yb], [L, yc], [L * 0.86, yc + 0.012], [L * 0.62, yc + 0.006], [L * 0.42, yc + 0.045], [L * 0.2, Hh - 0.012], [0, Hh]];
+    const back = extrude([[-L, yb], ...crest, ...crest.slice(1, -1).reverse().map(([x, y]): [number, number] => [-x, y])], tb)
+      .translate(0, 0, -Z / 2 + tb / 2);
+    const board = roundBox([X, 0.024, Z - tb], 0.007, 1).translate(0, ys - 0.012, tb / 2);
+    const zb = -Z / 2 + tb;
+    const zf = Z / 2 - 0.03;
+    const yt = ys - 0.024;
+    // The brackets' outline in (z, y), extruded across x.
+    const brackets = [-1, 1].map((k) => extrude([
+      [zb, -Hh + 0.01], [zb + 0.018, -Hh], [zb + 0.045, -Hh + 0.012], [zb + 0.07, -Hh + 0.045], [zf - 0.03, yt - 0.05],
+      [zf - 0.004, yt - 0.026], [zf, yt], [zb, yt],
+    ], 0.02).rotateY(-Math.PI / 2).translate(k * L * 0.74, 0, 0));
+    const pegs = [-1, 1].map((k) => ring(0, 0.009, 6).translate(k * L * 0.74, ys + 0.0015, (zb + zf) / 2));
+    return [part(s.color, back, board, ...brackets), part(extra(s, 0, tone(s.color, 0.62)), ...pegs)];
+  },
+
+  /**
+   * A handmade three-legged stool standing seat up: a round seat, three splayed legs, the legs' wedged ends showing as
+   * dark rounds on the seat (colors[0]). A maker's mark goes on the seat (markAt face +y).
+   */
+  "milking-stool": (s) => {
+    const [X, Y, Z] = s.size;
+    const R = Math.min(X, Z) / 2;
+    const st = Math.min(0.035, Y * 0.12);
+    const top = Y / 2;
+    const seat = rod(v3(0, top - st, 0), v3(0, top, 0), R * 0.86, R * 0.84, seg(s, 14, 8));
+    const ends: THREE.BufferGeometry[] = [];
+    const legs = [0, 1, 2].map((i) => {
+      const a = (i * 2 * Math.PI) / 3 + Math.PI / 2;
+      const [c, sn] = [Math.cos(a), Math.sin(a)];
+      ends.push(ring(0, 0.014, 6).translate(c * R * 0.5, top + 0.001, sn * R * 0.5));
+      return rod(v3(c * R * 0.5, top - st / 2, sn * R * 0.5), v3(c * R * 0.96, -Y / 2, sn * R * 0.96), 0.017, 0.012, seg(s, 6, 4));
+    });
+    return [part(s.color, seat, ...legs), part(extra(s, 0, tone(s.color, 0.6)), ...ends)];
+  },
+
+  /**
+   * A handmade bird box (front +z): a little house with a pitched roof overhanging it (colors[0]), a round entrance
+   * hole, a perch under it. A maker's mark goes on its front below the hole (markAt face +z, lift in 0.08 of the depth).
+   */
+  "bird-box": (s) => {
+    const [X, Y, Z] = s.size;
+    const w = X * 0.4;
+    const d = Z * 0.84;
+    const eave = Y / 2 - Y * 0.26;
+    const peak = Y / 2 - 0.02;
+    const house = extrude([[-w, -Y / 2], [w, -Y / 2], [w, eave], [0, peak], [-w, eave]], d).translate(0, 0, -Z / 2 + d / 2);
+    const slope = Math.atan2(peak - eave, w);
+    const len = Math.hypot(w, peak - eave) + 0.03;
+    const roof = [-1, 1].map((k) => block([len, 0.014, Z]).rotateZ(-k * slope)
+      .translate(k * (len / 2 - 0.012) * Math.cos(slope), peak + 0.008 - (len / 2 - 0.012) * Math.sin(slope), 0));
+    const front = -Z / 2 + d;
+    const hy = eave - Y * 0.12;
+    const hole = ring(0, Math.min(w * 0.42, 0.024), seg(s, 10, 6)).rotateX(Math.PI / 2).translate(0, hy, front + 0.001);
+    const perch = rod(v3(0, hy - 0.042, front), v3(0, hy - 0.042, front + 0.035), 0.005, 0.005, 4);
+    return [part(s.color, house, perch), part(extra(s, 0, tone(s.color, 0.78)), ...roof), part("#24170e", hole)];
   },
 
   /**

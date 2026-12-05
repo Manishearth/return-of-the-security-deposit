@@ -137,6 +137,7 @@ export type Obs = B & (
   | { k: 'cause'; who: string }                                  // the damage act is visibly this figure's (or 'cat')
   | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / presses / stands at / at feet
   | { k: 'heldOut'; who: string; obj: string; to: string }       // holds an object out towards someone
+  | { k: 'putOut'; act: string; who: string; obj: string; to?: string } // puts belongings out of a room: kicked towards someone (to), or dumped at the door
   | { k: 'mark'; obj: string; sticker: string }                  // a sticker on an object
   | { k: 'rota'; surname: string; sticker: string }              // bin rota row
   | { k: 'roster'; character: string; sticker: string }          // a row of the DM's party notes, behind the game screen
@@ -288,11 +289,15 @@ export const OBS: Obs[] = [
   { m: '8', id: 'k-post', k: 'postAt', lease: 'K. Adeyemi', room: 'adeyemi door' },
   { m: '8', id: 'r-post', k: 'postAt', lease: 'R. Adeyemi', room: 'adeyemi door' },
   { m: '8', id: 'photo-room', k: 'roomPhoto', room: 'adeyemi door', a: 'face:afro', b: 'face:round' }, // "outside another door"
-  { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: 'face:widest', aim: 'held-out', method: M.made },
-  { m: '8', id: 'shelf-out', k: 'heldOut', who: 'face:shortest', obj: 'shelf', to: 'face:widest' },
-  { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' },
-  { m: '8', id: 'box', k: 'act', who: 'face:topbun', to: 'face:curly', aim: 'held-out', method: M.box },
-  { m: '8', id: 'box-out', k: 'heldOut', who: 'face:topbun', obj: 'box', to: 'face:curly' },
+  // The shelf is dropped on a pile of handmade things outside her own door, held out to no one (his back is to her):
+  // whose it is comes from the acorn burnt into it, as into everything on the pile.
+  { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: null, aim: 'none', method: M.made },
+  { m: '8', id: 'shelf-out', k: 'putOut', act: 'shelf', who: 'face:shortest', obj: 'shelf' },
+  { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' }, // a maker's brand, burnt in
+  { m: '8', id: 'pile', k: 'scene', text: 'outside the sunroom door a pile of handmade things, a stool and a bird box, each branded with an acorn' },
+  // The box is kicked out of his doorway along the landing to the curly figure; her yellow raincoat is in it.
+  { m: '8', id: 'box', k: 'act', who: 'face:topbun', to: null, aim: 'none', method: M.box },
+  { m: '8', id: 'box-out', k: 'putOut', act: 'box', who: 'face:topbun', obj: 'box', to: 'face:curly' },
   { m: '8', id: 'sock', k: 'scene', text: "the curly figure's hand on the box flap, pushing down a grey sock" },
   { m: '8', id: 'tin', k: 'holds', who: 'face:widest', obj: 'stain tin', how: 'dropped at feet' },
   { m: '8', id: 'tin-acorn', k: 'mark', obj: 'stain tin', sticker: 'acorn' },
