@@ -45,13 +45,21 @@ export const CORE: Record<string, Shape> = {
     const r=Math.min(...s.size)/2;
     return [part(s.color,ball(r,6)),part("#b7b987",torus(r*.96,.0025,6,3).rotateY(.5),torus(r*.96,.0025,6,3).rotateY(-.5))];
   },
-  /** Open spoked bicycle wheel; the car-wheel hub discs are deliberately absent. */
+  /** Open spoked bicycle wheel with a 3D tubular tyre, silver inner rim, and slender radial spokes. */
   "bicycle-wheel": s => {
-    const R=Math.min(s.size[0],s.size[2])/2,n=seg(s,24,12),h=s.size[1]/2;
-    const tyre=[ring(R*.91,R,n).translate(0,h,0),ring(R*.91,R,n).rotateX(Math.PI).translate(0,-h,0)];
-    const spokes=[];
-    for(let i=0;i<4;i++)for(const side of [-1,1])spokes.push(new THREE.PlaneGeometry(.008,R*1.82).rotateX(side*Math.PI/2).rotateY(i*Math.PI/4));
-    return [part(s.color,...tyre),part("#abb5bf",...spokes)];
+    const R = Math.min(s.size[0], s.size[2]) / 2;
+    const n = seg(s, 20, 10);
+    const tubeR = Math.max(0.016, Math.min(s.size[1] / 2, R * 0.085));
+    const tyre = torus(R - tubeR, tubeR, n, seg(s, 6, 4)).rotateX(Math.PI / 2);
+    const rim = torus(R - tubeR * 2.1, tubeR * 0.42, n, 4).rotateX(Math.PI / 2);
+    const spokes = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 6;
+      const dx = Math.cos(a) * (R - tubeR * 2.0);
+      const dz = Math.sin(a) * (R - tubeR * 2.0);
+      spokes.push(rod(v3(-dx, 0, -dz), v3(dx, 0, dz), 0.0045, 0.0045, 4, true));
+    }
+    return [part(s.color, tyre), part("#c8d0d6", rim, ...spokes)];
   },
   /** The box with its edges softened: the default upgrade for furniture. */
   round: (s) => {

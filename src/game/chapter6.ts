@@ -416,16 +416,32 @@ const truckLoad = (): Prop[] => {
       mark: "rainbow", oneSide: true, markAt: { face: "+z", at: [0.03, 0.006], lift: -0.0102, tilt: 20 }, turn: TRUCK.heading - 90, shape: "bike-helmet-stowed",
     }),
   ];
-  // A bicycle laid flat on the arch: two wheels, a frame, handlebars.
-  const by = y + 0.2;
-  for (const [i, u] of [[0, -1.95], [1, -0.95]] as const) {
-    out.push(part(`bike-wheel-${i}`, u - 0.32, u + 0.32, by, by + 0.02, -0.32, 0.32, INK, { shape: "bicycle-wheel" }));
-    out.push(part(`bike-hub-${i}`, u - 0.04, u + 0.04, by + 0.02, by + 0.04, -0.04, 0.04, STEEL, { shape: "disc" }));
+  // A bicycle laid on its side on the arch: two 3D spoked wheels, slim red diamond frame, crank, saddle and handlebars.
+  const by = y + 0.21;
+  const bikeTube = (id: string, u0: number, w0: number, u1: number, w1: number, color = "#c8322a", r = 0.032): Prop => {
+    const a = P(u0, by + 0.052, w0);
+    const c = P(u1, by + 0.052, w1);
+    const len = Math.hypot(c[0] - a[0], c[2] - a[2]);
+    const turn = Math.atan2(c[0] - a[0], c[2] - a[2]) / DEG;
+    return at(`truck-${id}`, [(a[0] + c[0]) / 2, a[1], (a[2] + c[2]) / 2], [r, r, len], color, { turn, shape: "cylinder-z" });
+  };
+  for (const [i, u] of [[0, -1.96], [1, -0.94]] as const) {
+    out.push(part(`bike-wheel-${i}`, u - 0.33, u + 0.33, by, by + 0.048, -0.33, 0.33, INK, { shape: "bicycle-wheel" }));
+    out.push(part(`bike-hub-${i}`, u - 0.04, u + 0.04, by + 0.01, by + 0.05, -0.04, 0.04, STEEL, { shape: "disc" }));
   }
   out.push(
-    part("bike-frame-a", -1.95, -0.95, by + 0.03, by + 0.06, -0.02, 0.02, "#c8322a", { shape: "cylinder" }),
-    part("bike-frame-b", -1.6, -1.2, by + 0.03, by + 0.06, 0.02, 0.22, "#c8322a", { shape: "cylinder" }),
-    part("bike-bars", -1.0, -0.96, by + 0.05, by + 0.08, -0.25, 0.25, STEEL, { shape: "cylinder" }),
+    // Rear stay, seat tube, top tube, down tube, front fork.
+    bikeTube("bike-chainstay", -1.96, 0, -1.52, -0.05),
+    bikeTube("bike-seatstay", -1.96, 0, -1.64, 0.24),
+    bikeTube("bike-seat-tube", -1.52, -0.05, -1.66, 0.31),
+    bikeTube("bike-top-tube", -1.64, 0.24, -1.08, 0.24),
+    bikeTube("bike-down-tube", -1.52, -0.05, -1.08, 0.24),
+    bikeTube("bike-fork", -0.94, 0, -1.10, 0.28),
+    // Chainring, saddle, and slim upright handlebar & grip sticking off the side of the laid-down frame.
+    part("bike-crank", -1.60, -1.44, by + 0.04, by + 0.068, -0.13, 0.03, STEEL, { shape: "disc" }),
+    part("bike-saddle", -1.78, -1.56, by + 0.035, by + 0.085, 0.29, 0.39, "#2a2320", { shape: "cushion" }),
+    part("bike-bars", -1.113, -1.087, by + 0.05, by + 0.28, 0.287, 0.313, STEEL, { shape: "cylinder-y" }),
+    part("bike-grip", -1.116, -1.084, by + 0.23, by + 0.31, 0.284, 0.316, INK, { shape: "cylinder-y" }),
   );
   return out;
 };
