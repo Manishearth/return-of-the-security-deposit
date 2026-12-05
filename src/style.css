@@ -477,3 +477,7 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .tm-minute { transform: rotate(60deg); }
 .tm-second { transition: transform .08s cubic-bezier(.3,1.6,.6,1); }
 @media (prefers-reduced-motion: reduce) { .tm-watch, .tm-second { transition: opacity .2s ease; } .tm-watch.out { transform: rotate(-8deg); } .tm-watch.use { transform: rotate(-8deg); } }
+.on-file-count { font-size: .86rem; line-height: 1.5; margin: 0 0 10px; padding: 6px 8px; border: 1px solid var(--ink); }
+.on-file-count.withheld { color: var(--muted); border-color: var(--muted); border-style: dashed; }
+.on-file-count .struck { display: inline-block; width: 3.2em; height: .85em; vertical-align: -0.08em; background: var(--muted); opacity: .55; }
+.on-file-count .small-print { display: block; }

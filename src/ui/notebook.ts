@@ -484,6 +484,17 @@ export class Notebook {
     </li>`;
   }
 
+  /** The office's own count of lines and endings: struck out until the total is released (see lineTotalShown). */
+  private onFile(s: State): string {
+    const truth = this.game.scheduleC.truth;
+    const shown = lineTotalShown(this.game, s);
+    const word = (n: number): string => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen"][n] ?? String(n);
+    const fig = (n: number): string => shown ? esc(word(n)) : `<span class="struck" aria-hidden="true"></span><span class="sr">a number not yet released</span>`;
+    const lines = fig(truth.length);
+    const ended = fig(truth.filter((r) => !!r.endedBy).length);
+    return `<p class="on-file-count typed${shown ? "" : " withheld"}">The office holds ${lines} lines on file for this tenancy. ${shown ? ended.charAt(0).toUpperCase() + ended.slice(1) : ended} are recorded as ended.${shown ? "" : ` <span class="small-print">Figures are released once nine lines are filed.</span>`}</p>`;
+  }
+
   // ---------------------------------------------------------------- C. Schedule C
 
   private panelC(): string {
@@ -504,7 +515,7 @@ export class Notebook {
     const status = this.status.C ?? (sheet ? "" : "Draw a line from one party to another, or select each in turn. Select a line to describe it.");
     return this.formHead("SCHEDULE C", "Relationship disclosure",
       "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the tenancy. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
-      `<p class="web-status" aria-live="polite">${esc(status)}</p>
+      `${this.onFile(s)}<p class="web-status" aria-live="polite">${esc(status)}</p>
       <div class="ring-wrap">
         <div class="ring" data-ring></div>
         ${sheet ? stamp("Filed in full", "s-sheet", this.fresh.has(SHEET_C)) : ""}
