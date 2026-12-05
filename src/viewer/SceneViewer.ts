@@ -40,12 +40,12 @@ const OUTSIDE = { day: "#bcd9ee", night: "#141b30", none: "#efe6d6", grey: "#c3c
 
 const CROUCH_EYE = 0.8;
 const WALK_SPEED = 2.6; // m/s: a brisk walk; real walking pace (1.4) feels sluggish on a screen
-const STROLL_SPEED = 1.3; // with Shift held
+const SPRINT_SPEED = 4.4; // with Shift held
 const CROUCH_SPEED = 1.2;
 const TURN_SPEED = 130 * DEG; // per second, arrow keys
 const PITCH_SPEED = 60 * DEG;
 const PITCH_LIMIT = 1.2;
-const MOUSE_LOOK = 0.0022; // radians per pixel of mouse travel, with the pointer captured
+const MOUSE_LOOK = 0.0022; // radians per pixel of mouse travel, steering while walking, or a right drag
 const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
 const ARRIVED = 0.05;
 // Draw order among opaque things: the house (0), then the figures over it.
@@ -158,7 +158,7 @@ export class SceneViewer {
   private keys = new Set<string>();
   /** Ctrl toggles crouch only when released without another key, so shortcuts like Ctrl+R do not crouch. */
   private ctrlAlone = false;
-  private press: { id: number; x: number; y: number; dragged: boolean; slop: number } | null = null;
+  private press: { id: number; x: number; y: number; dragged: boolean; look: boolean; slop: number } | null = null;
   private clock = new THREE.Clock();
   private crouchButton: HTMLButtonElement;
   /** Damage within reach and in sight, refreshed a few times a second; the one Enter touches. */
@@ -175,23 +175,14 @@ export class SceneViewer {
   }
   set frozen(v: boolean) {
     this.isFrozen = v;
-    if (v) this.releasePointer();
   }
   private isFrozen = false;
-  /** The mouse pointer is captured (pointer lock): the mouse looks, a click taps under the crosshair. */
-  private locked = false;
-  /** A lock has been asked for and not yet granted or refused. */
-  private lockPending = false;
-  /** The browser would not capture the pointer: clicks tap where they land, as on a touch screen. */
   /** The mouse is over the scene. */
   private over = false;
-  private lockRefused = false;
-  private lockFailures = 0;
-  /** The click that asked for the lock, tapped after all if the lock is refused. */
-  private lockTap: THREE.Vector2 | null = null;
-  private crosshair: HTMLElement;
-  /** When what is under the crosshair was last looked up. */
-  private lastAim = 0;
+  /** Shift is down: walking by keys becomes a run. */
+  private shift = false;
+  /** Mouse travel not yet turned into looking: it is eased in over a few frames. */
+  private steer = { x: 0, y: 0 };
   /** Frame time, smoothed, in milliseconds (for checking performance). */
   frameMs = 0;
   /** Time between shown frames, smoothed, in milliseconds (what the quality level is chosen from). */
@@ -250,8 +241,6 @@ export class SceneViewer {
     host.appendChild(canvas);
     this.crouchButton = this.makeCrouchButton();
     host.appendChild(this.crouchButton);
-    this.crosshair = makeCrosshair();
-    host.appendChild(this.crosshair);
 
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointermove", this.onMove);
@@ -265,20 +254,15 @@ export class SceneViewer {
     });
     canvas.addEventListener("pointerenter", (e) => (this.over = e.pointerType === "mouse"));
     canvas.addEventListener("pointermove", (e) => (this.over = e.pointerType === "mouse"), { passive: true });
-    // Mouse look: the pointer is captured by a click on the scene and let go with Escape (the browser's own).
-    document.addEventListener("pointerlockchange", this.onLockChange);
-    document.addEventListener("pointerlockerror", this.onLockError);
-    document.addEventListener("mousemove", this.onLockedMove);
-    // Anything else that wants the pointer (a dialog, the file) takes it back.
-    document.addEventListener("focusin", (e) => {
-      if (this.locked && e.target !== canvas) this.releasePointer();
-    });
+    // Mouse look without capture: the free mouse steers while walking by keys; a right drag looks while standing.
+    document.addEventListener("mousemove", this.onSteer);
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     // Keys are heard page-wide (so walking works before the scene is clicked) but never taken from a form control.
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", () => {
       this.keys.clear();
-      this.releasePointer();
+      this.shift = false;
     });
     document.addEventListener("visibilitychange", () => {
       this.keys.clear();
@@ -784,6 +768,7 @@ export class SceneViewer {
   }
 
   private onKey = (e: KeyboardEvent): void => {
+    this.shift = e.shiftKey;
     if (e.key === "Control") {
       if (!e.repeat) this.ctrlAlone = true;
       return;
@@ -802,6 +787,7 @@ export class SceneViewer {
   };
 
   private onKeyUp = (e: KeyboardEvent): void => {
+    this.shift = e.shiftKey;
     this.keys.delete(e.code);
     if (e.key === "Control" && this.ctrlAlone && this.forScene(e)) this.toggleCrouch();
     this.ctrlAlone = false;
@@ -810,82 +796,25 @@ export class SceneViewer {
   private onDown = (e: PointerEvent): void => {
     if (e.pointerType === "touch") this.crouchButton.style.display = "block";
     if (this.press || this.frozen) return; // one finger looks; others are ignored
-    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false, slop: e.pointerType === "touch" ? TAP_SLOP.touch : TAP_SLOP.mouse };
-    // (Captured, the mouse never drags: it is already looking.)
-    if (!this.locked) this.renderer.domElement.setPointerCapture(e.pointerId);
+    const look = e.pointerType === "mouse" && e.button === 2;
+    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: look, look, slop: e.pointerType === "touch" ? TAP_SLOP.touch : TAP_SLOP.mouse };
+    this.renderer.domElement.setPointerCapture(e.pointerId);
   };
 
-  /** Let go of a captured mouse pointer (the file, a dialog or anything outside the scene needs it). */
-  releasePointer(): void {
-    this.lockPending = false;
-    if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
-  }
-
-  /** Capture the mouse pointer for mouse look. False where the browser cannot (the click then taps as before). */
-  private requestLock(tap: THREE.Vector2): boolean {
-    const canvas = this.renderer.domElement;
-    if (this.lockRefused || typeof canvas.requestPointerLock !== "function") return false;
-    this.lockPending = true;
-    this.lockTap = tap;
-    try {
-      const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.((err: unknown) => {
-        if ((err as { name?: string } | null)?.name === "WrongDocumentError") this.lockRefused = true;
-        this.onLockError();
-      });
-    } catch {
-      this.onLockError(); // (which taps)
-    }
-    return true;
-  }
-
-  /**
-   * The browser would not capture the pointer (too soon after Escape, or not at all here): the click that asked taps
-   * where it landed after all, and after a few refusals in a row clicks simply tap.
-   */
-  private onLockError = (): void => {
-    if (!this.lockPending) return; // already heard (the promise and the event both report it)
-    this.lockPending = false;
-    if (++this.lockFailures >= 3) this.lockRefused = true;
-    const tap = this.lockTap;
-    this.lockTap = null;
-    if (tap && !this.frozen) this.tapAt(tap);
+  /** The free mouse steers while a walking key is down: right turns right, up looks up. */
+  private onSteer = (e: MouseEvent): void => {
+    if (this.frozen || !this.steering() || e.target !== this.renderer.domElement || this.press) return;
+    this.steer.x += e.movementX;
+    this.steer.y += e.movementY;
   };
 
-  private onLockChange = (): void => {
-    this.locked = document.pointerLockElement === this.renderer.domElement;
-    this.lockPending = false;
-    this.lockTap = null;
-    if (this.locked) this.lockFailures = 0;
-    this.crosshair.style.display = this.locked ? "block" : "none";
-    this.press = null;
-    if (this.locked) {
-      this.renderer.domElement.focus({ preventScroll: true });
-      this.hover = { x: 0, y: 0, due: true };
-    }
-  };
-
-  /** Captured, the mouse looks: right turns right, up looks up. */
-  private onLockedMove = (e: MouseEvent): void => {
-    if (this.frozen) return;
-    if (!this.locked) {
-      // Where the browser will not capture the pointer (an embedded pane), the mouse still steers while walking by keys.
-      if (!this.steering() || e.target !== this.renderer.domElement || this.press?.dragged) return;
-    }
-    this.yaw -= e.movementX * MOUSE_LOOK;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
-    this.hover.due = true;
-  };
-
-  /** The pointer is not captured (not yet, or never here) and a walking key is down: the free mouse steers. */
+  /** A walking key is down: the free mouse steers. */
   private steering(): boolean {
-    if (this.locked) return false;
     const k = this.keys;
     return k.has("KeyW") || k.has("KeyS") || k.has("KeyA") || k.has("KeyD") || k.has("ArrowUp") || k.has("ArrowDown");
   }
 
   private onMove = (e: PointerEvent): void => {
-    if (this.locked) return; // looking is done by onLockedMove
     if (e.pointerType === "mouse" && !this.press?.dragged) {
       this.hover = { x: e.clientX, y: e.clientY, due: true };
     }
@@ -894,6 +823,14 @@ export class SceneViewer {
     const dy = e.clientY - this.press.y;
     if (!this.press.dragged && Math.hypot(dx, dy) < this.press.slop) return;
     this.press.dragged = true;
+    if (this.press.look) {
+      // A right drag turns the head the way the mouse goes.
+      this.yaw -= dx * MOUSE_LOOK;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - dy * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
+      this.press.x = e.clientX;
+      this.press.y = e.clientY;
+      return;
+    }
     // Dragging pulls the world with the finger, like panning a photo.
     const perPixel = THREE.MathUtils.degToRad(this.camera.fov) / this.host.clientHeight;
     this.yaw += dx * perPixel;
@@ -918,13 +855,8 @@ export class SceneViewer {
     if (!press || press.id !== e.pointerId) return;
     this.press = null;
     if (press.dragged || this.frozen) return;
-    // Captured, a click taps what is under the crosshair.
-    if (this.locked) return this.tapAt(new THREE.Vector2(0, 0));
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    // A plain mouse click captures the pointer for mouse look, and does nothing else (dragging still looks as before;
-    // if the browser refuses, the click taps where it landed after all).
-    if (e.pointerType === "mouse" && e.button === 0 && (this.lockPending || this.requestLock(ndc))) return;
     this.tapAt(ndc);
   };
 
@@ -989,38 +921,27 @@ export class SceneViewer {
     this.target.visible = !!this.walkTo;
     this.updateReach(t0);
     this.animateDamage(t0);
-    // Captured, what is under the crosshair changes as the player walks too.
-    if (this.locked && t0 - this.lastAim > 100) this.hover.due = true;
-    if (this.hover.due) this.updateCursor(t0);
+    if (this.hover.due) this.updateCursor();
     if (fixed === undefined) this.watchFrameRate(dt);
     if (this.pass) this.pass.render(this.renderer, this.world, this.camera);
     else this.renderer.render(this.world, this.camera);
     this.frameMs += (performance.now() - t0 - this.frameMs) * 0.05;
   }
 
-  private updateCursor(now = performance.now()): void {
+  private updateCursor(): void {
     this.hover.due = false;
-    this.lastAim = now;
     const canvas = this.renderer.domElement;
     if (this.frozen) {
       canvas.style.cursor = "";
       return;
     }
-    // Captured, the pointer is the crosshair in the middle of the view.
-    let x = this.hover.x;
-    let y = this.hover.y;
-    if (this.locked) {
-      const rect = canvas.getBoundingClientRect();
-      x = rect.left + rect.width / 2;
-      y = rect.top + rect.height / 2;
-    }
+    const x = this.hover.x;
+    const y = this.hover.y;
     const hit = firstHit(this.cast(x, y));
     const o = hit?.object;
     const live = !!o && !!o.userData.damage && !this.inert.has(o.userData.damage as Id);
     const active = !!o && (live || !!o.userData.figure);
     canvas.style.cursor = active ? "pointer" : "";
-    this.crosshair.dataset.active = String(active);
-    this.crosshair.style.transform = `translate(-50%, -50%) scale(${active ? 1.35 : 1})`;
   }
 
   /** Which damage is within reach and in sight, and which of it is in the middle of the view. */
@@ -1091,18 +1012,32 @@ export class SceneViewer {
     this.yaw += (held("ArrowLeft") - held("ArrowRight")) * TURN_SPEED * dt;
     this.pitch = THREE.MathUtils.clamp(this.pitch + (held("PageUp") - held("PageDown")) * PITCH_SPEED * dt, -PITCH_LIMIT, PITCH_LIMIT);
 
-    if (this.steering()) {
-      // The free mouse runs out of room at the pane's edge: resting it in the outer sixth keeps the turn going.
+    // Mouse travel is eased in rather than applied raw, so a coarse mouse does not judder the view.
+    if (this.steer.x || this.steer.y) {
+      const f = 1 - Math.exp(-dt * 28);
+      const sx = this.steer.x * f;
+      const sy = this.steer.y * f;
+      this.steer.x = Math.abs(this.steer.x - sx) < 0.05 ? 0 : this.steer.x - sx;
+      this.steer.y = Math.abs(this.steer.y - sy) < 0.05 ? 0 : this.steer.y - sy;
+      this.yaw -= sx * MOUSE_LOOK;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - sy * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
+      this.hover.due = true;
+    }
+    if (this.steering() && this.over && !this.press) {
+      // The free mouse runs out of room at the edge of the scene: resting it in the outer sixth keeps the turn
+      // going, gently at first.
       const rect = this.renderer.domElement.getBoundingClientRect();
-      const u = (this.hover.x - rect.left) / (rect.width || 1);
-      const push = u < 1 / 6 ? (1 / 6 - u) * 6 : u > 5 / 6 ? -(u - 5 / 6) * 6 : 0;
-      if (u >= 0 && u <= 1) this.yaw += push * TURN_SPEED * dt;
+      const u = THREE.MathUtils.clamp((this.hover.x - rect.left) / (rect.width || 1), 0, 1);
+      const e = u < 1 / 6 ? (1 / 6 - u) * 6 : u > 5 / 6 ? -(u - 5 / 6) * 6 : 0;
+      this.yaw += Math.sign(e) * e * e * TURN_SPEED * dt;
+    } else if (!this.steering()) {
+      this.steer.x = this.steer.y = 0;
     }
 
     const ahead = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown");
     const right = held("KeyD") - held("KeyA");
-    const slow = held("ShiftLeft", "ShiftRight");
-    const speed = (this.crouched ? CROUCH_SPEED : slow ? STROLL_SPEED : WALK_SPEED) * dt;
+    const sprint = this.shift;
+    const speed = (this.crouched ? CROUCH_SPEED : sprint ? SPRINT_SPEED : WALK_SPEED) * dt;
     const height = this.eyeGoal + HEAD;
     if (this.ways && (ahead || right)) {
       // Forward is where the camera looks, flattened; yaw 0 looks north (-z).
@@ -1140,31 +1075,6 @@ export class SceneViewer {
     }
     this.camera.position.set(this.at.x, this.shownFoot + this.eye, this.at.z);
   }
-}
-
-/** A small plus in the middle of the view, shown only while the mouse pointer is captured: dark strokes, pale outline. */
-function makeCrosshair(): HTMLElement {
-  const el = document.createElement("div");
-  el.className = "scene-crosshair";
-  el.setAttribute("aria-hidden", "true");
-  el.innerHTML =
-    '<svg width="16" height="16" viewBox="0 0 16 16" style="display:block;overflow:visible">' +
-    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#fbf6ec" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#1f1b16" stroke-width="1.6" stroke-linecap="round"/>' +
-    "</svg>";
-  Object.assign(el.style, {
-    position: "absolute",
-    left: "50%",
-    top: "50%",
-    width: "16px",
-    height: "16px",
-    transform: "translate(-50%, -50%)",
-    transition: "transform 0.08s",
-    pointerEvents: "none",
-    display: "none",
-    zIndex: "2",
-  } satisfies Partial<CSSStyleDeclaration>);
-  return el;
 }
 
 /**
