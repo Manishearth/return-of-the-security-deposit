@@ -45,7 +45,7 @@ export const SAID: Record<Id, string[]> = {
     "“Here lies a sourdough starter. Four years old. He rose every morning.”",
     "“He’d have liked it here. Near the tomatoes.”",
     "“Ashes to ashes. Crumb to crumb.”",
-    "“Those are my SEEDLINGS!”",
+    "“Oi! Down there! Those are my SEEDLINGS!”",
   ],
   m6: [
     "“‘Working late.’ Every bloody Tuesday!”",
