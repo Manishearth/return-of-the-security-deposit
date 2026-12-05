@@ -33,11 +33,11 @@
 //   afro     tall afro puff               (Kemi)
 //   round    round                        (Remi)
 //   buzzcut  buzzcut, tattoo sleeves      (Tamsin)
-//   lanky    lanky, shaggy hair           (Nacho)
-//   longhair slight, hair past shoulders  (Fitz)
+//   lanky    lanky, shaggy hair           (Ignacio)
+//   longhair slight, hair past shoulders  (Theo)
 //   braid    waist-length braid           (Saoirse)
-//   lowbun   upright, low blonde bun      (Hanne)
-//   shortest shortest, bob                (Wen)
+//   lowbun   upright, low blonde bun      (Johanne)
+//   shortest shortest, bob                (Mei)
 //   curly    slight, curly hair           (Jules)
 //   teen     head shorter, curls, grey hood (Pip)
 // plus 'cat' (Veto), which can only be a damage cause.
@@ -65,7 +65,7 @@ export const FACES = [
 // Designer-facing labels for output only. The solver never reads this.
 export const FACE_LABEL: Record<string, string> = {
   tallest: 'Margo', widest: 'Bart', topbun: 'Dev', afro: 'Kemi', round: 'Remi', buzzcut: 'Tamsin',
-  lanky: 'Nacho', longhair: 'Fitz', braid: 'Saoirse', lowbun: 'Hanne', shortest: 'Wen', curly: 'Jules',
+  lanky: 'Ignacio', longhair: 'Theo', braid: 'Saoirse', lowbun: 'Johanne', shortest: 'Mei', curly: 'Jules',
   teen: 'Pip', cat: 'Veto',
 };
 
@@ -124,7 +124,7 @@ export const VARIANTS: Record<string, string> = {
   'peeled-flame': 'the flame sticker Saoirse is peeling (9) is still on the kick drum the lanky figure plays',
   'strong-not-relationship': '"Standing close, sharing a vehicle ... is not evidence of a relationship" misread as: such a pair has no line',
   'single-entries-no-line': '"Two single entries on one day are not a declared couple" misread as: no line at all',
-  'scarf-aimed-at-hanne': 'the scarf act (12) is aimed at the person it is wound round (and the gift rule is not applied)',
+  'scarf-aimed-at-johanne': 'the scarf act (12) is aimed at the person it is wound round (and the gift rule is not applied)',
 };
 
 // ---------------------------------------------------------------------------
@@ -218,7 +218,7 @@ export const OBS: Obs[] = [
   { m: '1', id: 'envelope', k: 'envelopeSender', lease: 'J. Brandt', sender: 'airline' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
-  { m: '1', id: 'sock', k: 'scene', text: 'a grey sock caught in the wardrobe door; Jules points at the pantry door; Nacho "in his denim vest"' },
+  { m: '1', id: 'sock', k: 'scene', text: 'a grey sock caught in the wardrobe door; Jules points at the pantry door; Ignacio "in his denim vest"' },
 
   // ---- 2. Door frame sawn, pantry room ----
   cause('2', 'face:widest'),
@@ -251,7 +251,7 @@ export const OBS: Obs[] = [
   { m: 'G2', id: 'uniform', k: 'uniform', who: 'face:lowbun', of: 'airline' },
   { m: 'G2', id: 'measure', k: 'measure', who: 'face:round', obj: 'olive knitting', on: 'face:longhair' },
   { m: 'G2', id: 'knit-die', k: 'mark', obj: 'olive knitting', sticker: 'die' }, // knitted into the cast-on end, in pale wool
-  { m: 'G2', id: 'arms', k: 'scene', text: 'Kemi half out of her chair towards Hanne, arms open' },
+  { m: 'G2', id: 'arms', k: 'scene', text: 'Kemi half out of her chair towards Johanne, arms open' },
 
   // ---- 3. Cracked floor tile ----
   cause('3', 'face:topbun'), // jar in mid-air below his open hands
@@ -265,7 +265,7 @@ export const OBS: Obs[] = [
 
   // ---- 5. Flowerbed dug up ----
   cause('5', 'face:buzzcut'),
-  { m: '5', id: 'umbrella', k: 'scene', text: 'Tamsin holds an umbrella over Dev; Wen at the sunroom window; Veto by the lolly stick' },
+  { m: '5', id: 'umbrella', k: 'scene', text: 'Tamsin holds an umbrella over Dev; Mei at the sunroom window; Veto by the lolly stick' },
   { m: '5', id: 'markers', k: 'mark', obj: 'seedlings', sticker: 'leaf' }, // plant markers; no one holds them
 
   // ---- 6. Torn screen, back door ----
@@ -310,7 +310,7 @@ export const OBS: Obs[] = [
   { m: '8', id: 'parcel-K', k: 'parcel', lease: 'K. Adeyemi', logo: "potter's wheel" },
   { m: '8', id: 'parcel-R', k: 'parcel', lease: 'R. Adeyemi', logo: 'ball of wool' },
   { m: '8', id: 'zhao-post', k: 'postAt', lease: 'M. Zhao', room: 'sunroom' },
-  { m: '8', id: 'wen-door', k: 'atDoor', who: 'face:shortest', room: 'sunroom' },
+  { m: '8', id: 'mei-door', k: 'atDoor', who: 'face:shortest', room: 'sunroom' },
   knits('8'),
   close('8', 'buzzcut', 'braid', 'together on the stairs'),
   { m: '8', id: 'ringbox', k: 'scene', text: "ring box in the widest figure's bib pocket; phone in the tallest's pocket" },
@@ -360,14 +360,14 @@ export const OBS: Obs[] = [
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
   { m: '12', id: 'ring', k: 'act', who: 'face:round', to: 'face:afro', aim: 'direct', method: M.ring },
-  // The necklace is left lying open on the table at the corner by the afro-puff figure, held out to no one (Hanne has
+  // The necklace is left lying open on the table at the corner by the afro-puff figure, held out to no one (Johanne has
   // turned away from it): whose it is comes from the chilli pressed into its clay tag, as into the two pots beside it.
   { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: null, aim: 'none', method: M.made },
   { m: '12', id: 'necklace-out', k: 'putOut', act: 'necklace', who: 'face:lowbun', obj: 'clay-bead necklace' },
   { m: '12', id: 'necklace-chilli', k: 'mark', obj: 'clay-bead necklace', sticker: 'chilli' }, // pressed into the clay tag
   { m: '12', id: 'necklace-left', k: 'scene', text: 'the clay-bead necklace lies open on the table at the corner nearest the afro-puff figure, beside two pots glazed like its beads, each with a chilli pressed in; the low-bun figure has turned away from it, her neck bare of it under the scarf' },
   { m: '12', id: 'scarf', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.gift },
-  { m: '12', id: 'scarf-aim', k: 'aimHint', act: 'scarf', to: 'face:lowbun', variant: 'scarf-aimed-at-hanne' },
+  { m: '12', id: 'scarf-aim', k: 'aimHint', act: 'scarf', to: 'face:lowbun', variant: 'scarf-aimed-at-johanne' },
   { m: '12', id: 'scarf-hand', k: 'handed', who: 'face:round', obj: 'olive knitting', to: 'face:lowbun' },
   { m: '12', id: 'scarf-die', k: 'mark', obj: 'olive knitting', sticker: 'die' }, // knitted into its finished end
   { m: '12', id: 'lid', k: 'holds', who: 'face:topbun', obj: 'jar lid', how: 'holds' },

@@ -142,8 +142,8 @@ Upstairs (ring: gallery landing, upstairs hall, back stair):
 - **Gallery landing** over the front hall, and an L-shaped upstairs hall.
 - **Big bedroom** (Margo, Bart) at the front over the living room.
 - **Four more bedrooms** off the hall (Dev; Kemi and Remi; Tamsin;
-  Saoirse; Fitz and Hanne share or have box rooms as the art allows).
-- **Sunroom** (Wen) at the back over the kitchen: glass on three sides,
+  Saoirse; Theo and Johanne share or have box rooms as the art allows).
+- **Sunroom** (Mei) at the back over the kitchen: glass on three sides,
   looking straight down on the flowerbed and the patio.
 - A hatch and ladder to the **roof**, used in moments 10 and 11.
 
@@ -170,7 +170,7 @@ Outside:
 |---|---|---|
 | Calendar, moments 7 and 12 | Living room; dining room | Kitchen wall: seen through an open door or the glazed door, read by walking into the kitchen |
 | Roster on the fridge, G1 | Dining room | Kitchen, through the passage |
-| Wen at the window, 5 | Flowerbed | Sunroom, above |
+| Mei at the window, 5 | Flowerbed | Sunroom, above |
 | Heads and one hook, 6 | Standing on the patio | Basement, through the well's upper pane |
 | Plank and sketchbook, 6 | Down in the well | Basement, through the lower pane's missing corner |
 | The kiss, 10 | Garden | Shed window |
@@ -229,7 +229,7 @@ Open questions:
 
 - Twelve tenants and about seven bedrooms: who shares is not decided,
   and nothing in the design depends on it except Margo and Bart, the
-  Adeyemis, Jules, Wen and Nacho.
+  Adeyemis, Jules, Mei and Ignacio.
 - Whether leaving a moment should be a button, walking out through a
   door, or touching the damage again.
 - Whether the roof is walkable or only seen from the garden.

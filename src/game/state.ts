@@ -455,6 +455,37 @@ export function serialize(state: State): string {
   return JSON.stringify({ v: 9, ...rest, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
 }
 
+// nickname-ids:begin
+/**
+ * Four tenants' ids were once nicknames: wen, fitz, hanne and nacho are now mei, theo, johanne and ignacio (their
+ * first names). A save can hold a person id as a key (lease, household, notes), as a value (a cause, a
+ * closing answer, a line's ends and `by`), and inside "lease:<id>", "forward:<id>" and "line:<a>|<b>" keys. This
+ * rewrites every such id anywhere in a parsed save, whatever its version, and changes nothing else (no other id is
+ * one of these four, and a key is only split at ":" and "|"). A line's ends stay in lease order: the order of the
+ * lease lines did not change, only their ids.
+ */
+export const RENAMED_IDS: Readonly<Record<string, string>> = { wen: "mei", fitz: "theo", hanne: "johanne", nacho: "ignacio" };
+// nickname-ids:end
+
+/** A parsed save with the renamed person ids (RENAMED_IDS) brought up to date. */
+export function renameOldIds(x: unknown): unknown {
+  const id = (s: string): string =>
+    s.replace(/[^:|]+/g, (t) => (Object.prototype.hasOwnProperty.call(RENAMED_IDS, t) ? RENAMED_IDS[t] : t));
+  if (typeof x === "string") return id(x);
+  if (Array.isArray(x)) return x.map(renameOldIds);
+  if (x && typeof x === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+      const key = id(k);
+      // A save holding both an old id and its new one keeps the entry already under the new id.
+      if (key !== k && Object.prototype.hasOwnProperty.call(x, key)) continue;
+      out[key] = renameOldIds(v);
+    }
+    return out;
+  }
+  return x;
+}
+
 /**
  * A saved state, checked against the game: anything that does not fit is
  * dropped rather than trusted. Null if the save is unreadable.
@@ -464,6 +495,7 @@ export function restore(game: Game, json: string | null): State | null {
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(json) as Record<string, unknown>;
+    raw = renameOldIds(raw) as Record<string, unknown>;
   } catch {
     return null;
   }

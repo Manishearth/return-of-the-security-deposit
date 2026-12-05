@@ -274,8 +274,8 @@ if (!prog.B.complete && unbuilt.length) {
   const assessed = (id: string): boolean => st.confirmed.has(`damage:${game.chapters[chapter(id)].items[0].id}`);
   for (const f of game.faces) if (!f.cat) S.see(st, f.id);
 
-  // Chapter 1 (m1 Nacho, m2 Bart) by unnamed sketches; nothing on the lease at all.
-  st.damage.m1 = sk("nacho");
+  // Chapter 1 (m1 Ignacio, m2 Bart) by unnamed sketches; nothing on the lease at all.
+  st.damage.m1 = sk("ignacio");
   st.damage.m2 = sk("bart");
   let done = S.check(game, st);
   ok(assessed("c1") && done.some((d) => d.section === "B" && d.chapter === 0), "chapter 1 assessed with both causes given as unnamed sketches");
@@ -305,7 +305,7 @@ if (!prog.B.complete && unbuilt.length) {
   // Pip's sketch on a lease line never verifies it: with three right lines and Pip on a fourth, no batch of four.
   {
     const t = S.restore(game, S.serialize(st))!;
-    for (const p of ["margo", "bart", "nacho"]) S.affix(game, t, p, faceOf(p));
+    for (const p of ["margo", "bart", "ignacio"]) S.affix(game, t, p, faceOf(p));
     S.affix(game, t, "jules", faceOf(T.GUEST));
     S.check(game, t);
     ok(!game.people.some((p) => t.confirmed.has(`lease:${p.id}`)), "Pip's sketch on a lease line (Jules's) does not verify it");
@@ -313,22 +313,22 @@ if (!prog.B.complete && unbuilt.length) {
     ok(t.confirmed.has("damage:m3"), "while item 4 stays assessed: the sketch is still Pip");
   }
 
-  // Chapter 2 mixed: a sketch for G1 (Fitz), the pet by name. A sketch on the WRONG lease line still counts.
-  S.affix(game, st, "bart", faceOf("fitz"));
-  ok(S.partyLine(game, st, sk("fitz")) === "bart", "a sketch answer follows its sketch onto a lease line");
-  st.damage.g1 = sk("fitz");
+  // Chapter 2 mixed: a sketch for G1 (Theo), the pet by name. A sketch on the WRONG lease line still counts.
+  S.affix(game, st, "bart", faceOf("theo"));
+  ok(S.partyLine(game, st, sk("theo")) === "bart", "a sketch answer follows its sketch onto a lease line");
+  st.damage.g1 = sk("theo");
   st.damage.g2 = S.named(T.PET);
   S.check(game, st);
   ok(assessed("c2"), "chapter 2 assessed: the sketch is right though it sits on the wrong lease line");
   ok(!st.confirmed.has("lease:bart"), "and the wrong lease line stays unverified");
-  S.affix(game, st, "fitz", faceOf("fitz"));
-  ok(S.partyLine(game, st, sk("fitz")) === "fitz" && st.lease.bart === null, "moving the sketch on the lease moves the answer's line with it");
-  S.affix(game, st, "fitz", null);
-  ok(S.partyLine(game, st, sk("fitz")) === null, "removing it leaves the answer an unnamed sketch");
+  S.affix(game, st, "theo", faceOf("theo"));
+  ok(S.partyLine(game, st, sk("theo")) === "theo" && st.lease.bart === null, "moving the sketch on the lease moves the answer's line with it");
+  S.affix(game, st, "theo", null);
+  ok(S.partyLine(game, st, sk("theo")) === null, "removing it leaves the answer an unnamed sketch");
 
   // A name stays a name: the wrong name with the right face on its line is still wrong.
-  st.damage.m6 = S.named("wen");
-  S.affix(game, st, "wen", faceOf("wen"));
+  st.damage.m6 = S.named("mei");
+  S.affix(game, st, "mei", faceOf("mei"));
   for (const id of ["m7", "m8", "m9"]) st.damage[id] = sk(S.items(game).find((i) => i.id === id)!.cause);
   S.check(game, st);
   ok(!assessed("c4"), "chapter 4 not assessed while item 6 (the pet) is named as a tenant");
@@ -408,22 +408,22 @@ const v7 = JSON.stringify({
   seen: ["teal", "rust", "navy"],
   hand: "navy",
   current: "m9",
-  lease: { margo: "teal", bart: "rust", nacho: "navy" },
-  damage: { m1: "nacho", m2: "bart" },
+  lease: { margo: "teal", bart: "rust", ignacio: "navy" },
+  damage: { m1: "ignacio", m2: "bart" },
   lines: [{ a: "margo", b: "bart", kind: "married", ended: true, by: "margo", how: 1 }],
-  household: { margo: "A", wen: "A" },
-  closing: { lessor: ["nacho"] },
+  household: { margo: "A", mei: "A" },
+  closing: { lessor: ["ignacio"] },
   viewed: ["m1", "m2", "g1", "g2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"],
   found: ["m1", "m2", "g1", "g2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m13"],
   flipped: true,
-  confirmed: ["lease:margo", "lease:bart", "lease:nacho", "damage:m1", "damage:m2"],
+  confirmed: ["lease:margo", "lease:bart", "lease:ignacio", "damage:m1", "damage:m2"],
 });
 const old = S.restore(game, v7);
 ok(!!old, "a v7 save loads");
 if (old) {
   ok(old.viewed.size === 11 && old.found.has("m13") && old.current === null && old.hand === "navy", "a v7 save keeps what was viewed, found and in hand, and starts in the house");
-  ok(["lease:margo", "lease:bart", "lease:nacho", "damage:m1", "damage:m2"].every((k) => old.confirmed.has(k)), "a v7 save keeps its confirmations");
-  ok(S.sameParty(old.damage.m1, S.named("nacho")) && S.sameParty(old.closing.lessor[0], S.named("nacho")), "a v7 save's plain names load as names");
+  ok(["lease:margo", "lease:bart", "lease:ignacio", "damage:m1", "damage:m2"].every((k) => old.confirmed.has(k)), "a v7 save keeps its confirmations");
+  ok(S.sameParty(old.damage.m1, S.named("ignacio")) && S.sameParty(old.closing.lessor[0], S.named("ignacio")), "a v7 save's plain names load as names");
   ok(S.chapterIdOpen(game, old, "c5") && S.access(game, old, "m10") === "open", "a v7 save that had seen chapters 1 to 4 finds the garden open");
   ok(S.houseScene(game, old) === S.houseScene(game, state) || !S.houseScene(game, old).props.some((p) => p.id === "site-fence-0-mid"), "and its house has no fencing");
 }
@@ -435,17 +435,17 @@ if (old) {
   v8.v = 8;
   v8.lines = [
     { a: "margo", b: "bart", kind: "married", ended: true, by: "margo", how: 1 },
-    { a: "tamsin", b: "nacho", kind: "partners", ended: true, by: "tamsin", how: 7 },
-    { a: "nacho", b: "saoirse", kind: "partners", ended: true, by: "saoirse", how: 8 },
-    { a: "hanne", b: "kemi", kind: "partners", ended: true, by: "hanne", how: 10 },
+    { a: "tamsin", b: "ignacio", kind: "partners", ended: true, by: "tamsin", how: 7 },
+    { a: "ignacio", b: "saoirse", kind: "partners", ended: true, by: "saoirse", how: 8 },
+    { a: "johanne", b: "kemi", kind: "partners", ended: true, by: "johanne", how: 10 },
   ];
   const t = S.restore(game, JSON.stringify(v8));
   const how = (a: string, b: string) => t?.lines.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
   ok(!!t && how("margo", "bart")?.how === 1, "a v8 save keeps a how before the one taken off");
-  ok(!!t && how("tamsin", "nacho")?.how === null && how("tamsin", "nacho")?.ended === true && how("tamsin", "nacho")?.by === "tamsin", "a v8 save's \"kicked a door in\" becomes no how, its outcome and ender kept");
-  ok(!!t && how("nacho", "saoirse")?.how === 7 && how("hanne", "kemi")?.how === 9, "a v8 save's later hows move up one");
+  ok(!!t && how("tamsin", "ignacio")?.how === null && how("tamsin", "ignacio")?.ended === true && how("tamsin", "ignacio")?.by === "tamsin", "a v8 save's \"kicked a door in\" becomes no how, its outcome and ender kept");
+  ok(!!t && how("ignacio", "saoirse")?.how === 7 && how("johanne", "kemi")?.how === 9, "a v8 save's later hows move up one");
   const again = t && S.restore(game, S.serialize(t));
-  ok(!!again && again.lines.find((l) => l.a === "hanne" || l.b === "hanne")?.how === 9, "and a migrated save loads unchanged");
+  ok(!!again && again.lines.find((l) => l.a === "johanne" || l.b === "johanne")?.how === 9, "and a migrated save loads unchanged");
 }
 
 console.log(failures ? `\n${failures} failed` : "\nall passed");

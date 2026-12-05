@@ -1697,7 +1697,7 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       for(const [indices,color] of [[plain,KNIT_OLIVE],[pink,KNIT_PINK]] as [number[],string][]){if(!indices.length)continue;const band=g.clone();band.setIndex(indices);m.bare=!!piece.bare;m.add(band,new THREE.Matrix4(),flat(color));m.bare=false;band.dispose();}
       g.dispose();
     }
-    // Fitz's die knitted in pale wool into the cast-on end, once there is length enough (KNITTED_DIE in game data is the
+    // Theo's die knitted in pale wool into the cast-on end, once there is length enough (KNITTED_DIE in game data is the
     // same motif on the scarf as props): hanging, on its front; lying on the floor, on top, a hand from the end.
     if (figure.scarf >= 0.25 && !figure.trail) {
       const motif = painted("knit-motif-die", (g) => drawKnit(g, "die", 0.5, 0.5, 0.92, KNIT_OLIVE));

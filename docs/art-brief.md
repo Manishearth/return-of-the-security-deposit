@@ -27,7 +27,7 @@ flat paper-theatre cutout (a "card") standing in that space. The assets
 are:
 
 1. Reference sheets: one per tenant, plus Pip, Veto and the firefighter
-   (15), and three costume sheets (Kemi in the gown, Fitz in the smock,
+   (15), and three costume sheets (Kemi in the gown, Theo in the smock,
    Saoirse in scrubs).
 2. Pose cutouts: one card per figure per moment, in a fixed facing. 120
    placements across 17 moments, about 106 distinct drawings.
@@ -42,13 +42,13 @@ All lettering is added in code, never drawn (see "Lettering").
 ## What the experiments showed
 
 An image agent ran three small tests from `handoff/` (Margo's reference
-sheet, the sticker sheet, two Margo poses and one Wen pose). Its full
+sheet, the sticker sheet, two Margo poses and one Mei pose). Its full
 report, with exact prompts and colour samples, is `handoff/out/NOTES.md`;
 the images are under `handoff/out/`. Experiment 4 (the other thirteen
 reference sheets, `handoff/04-cast-sheets.md`) has not been run yet.
 
 - The style holds. Margo's sheet took four attempts, the stickers one, each
-  pose one or two. Wen, drawn with no reference image, matched Margo's edge
+  pose one or two. Mei, drawn with no reference image, matched Margo's edge
   quality and grain. No image was repainted by hand.
 - Colour drift was small: Margo's teal in two poses stayed within 3 and 6
   RGB units of her sheet. All samples came out somewhat muted (about 20 to
@@ -60,7 +60,7 @@ reference sheets, `handoff/04-cast-sheets.md`) has not been run yet.
 - Transparency: asking for it gets a painted checkerboard. A flat grey
   background cut out by script worked every time.
 - "No outlines" and "minimal face" were ignored until spelled out (the
-  wording now in the style block). Wen still got a small eyebrow.
+  wording now in the style block). Mei still got a small eyebrow.
 - A hex code needs a descriptive colour name beside it, or it drifts.
 - A four-view sheet attached to a pose prompt flipped the pose's facing.
 - Poses inherit the sheet's upright stance.
@@ -76,7 +76,7 @@ reference sheets, `handoff/04-cast-sheets.md`) has not been run yet.
   sheet but three in the poses. Neither is worth a regeneration; repaint
   the back's ribs when her back cards are made.
 - Experiment 3's `margo-binder-right.png` is close to Margo's pose in
-  moment 1 and may serve as that card. Its Wen (`wen-plant-left.png`) has
+  moment 1 and may serve as that card. Its Mei (`wen-plant-left.png`) has
   knit dashes instead of the chest zigzag band and cannot be used.
 
 ## Style, to paste at the top of every prompt
@@ -148,7 +148,7 @@ gradients, no shading." The stickers passed with it.
 - Proportions: about six heads tall, the head measured from chin to crown
   of the skull (not counting a headwrap, bun, puff, cap, hood or helmet
   above it). This is what the model draws for a single figure in a 2:3
-  image (Wen's pose measures 6.2), and there are about a hundred pose
+  image (Mei's pose measures 6.2), and there are about a hundred pose
   images against fifteen sheets, so the sheets follow the poses rather
   than every pose fighting the model. Margo's accepted sheet already
   matches. Check every new sheet and pose by measurement against Margo's:
@@ -172,7 +172,7 @@ gradients, no shading." The stickers passed with it.
   variants the Facts call for (see "Costume variants"); there, colour is
   meant to change and silhouette has to carry the person.
 - Describe what is visible, not what is hidden. Naming a body part draws
-  it: "both sleeve-covered hands cradling a pot" gave Wen fingers on both
+  it: "both sleeve-covered hands cradling a pot" gave Mei fingers on both
   attempts. Write "the pot rests in the crook of her folded green
   sleeves", without the word "hands".
 - Draw every "never without" item where it can be seen from the side the
@@ -210,14 +210,14 @@ belongings; it is never drawn on the figure.
 | Kemi (K. Adeyemi) | she | 94 (102 to the top of the puff), tall, straight-backed | Black-and-cream stripes: near-black ink brown #1F1B16 and pale oatmeal cream #EFE3C8 | Dark brown skin, thirties, tall afro puff | Loose striped smock to mid-thigh, sleeves pushed above the elbows, ink trousers, clogs | Dried clay to the elbows: both forearms flat dull terracotta-grey | Chilli |
 | Remi (R. Adeyemi) | he | 85, round | Pink: soft candy pink #F0A3C0, dots in dusky raspberry pink #B5577B | Dark brown skin, thirties, round body | Pink cycling cap with an ink peak, buttoned dotted cardigan, cream shirt, ink trousers | Knitting needles with knitting on them (see "Remi's knitting") | Ball of yarn |
 | Tamsin (T. Vale) | she | 84, compact | Violet: medium blue-violet purple #7B57B8 | Pale, thirties, bleached buzzcut, full tattoo sleeves in flat ink, abstract shapes only | Loose band tee with one cream chest print, ink trousers, trainers | The tattoo sleeves | Skull |
-| Nacho (I. Beltrán) | he | 98, lanky | Navy: very dark midnight navy blue #1D2A50 | Tan skin, late twenties, shaggy black hair | Sleeveless denim vest with cream topstitching over a short-sleeved T-shirt, ink jeans, boots | Headphones round the neck; drumsticks in the back pocket | Lightning bolt |
-| Fitz (T. Marchetti) | he | 87, slight | Olive: dark khaki olive green #585A20 | Light olive skin, thirties, dark hair past the shoulders | Floor-length olive dressing gown worn open like a cloak, cream T-shirt, ink trousers, slippers | Plain dice bag on a cord at the hip | Twenty-sided die |
+| Ignacio (I. Beltrán) | he | 98, lanky | Navy: very dark midnight navy blue #1D2A50 | Tan skin, late twenties, shaggy black hair | Sleeveless denim vest with cream topstitching over a short-sleeved T-shirt, ink jeans, boots | Headphones round the neck; drumsticks in the back pocket | Lightning bolt |
+| Theo (T. Marchetti) | he | 87, slight | Olive: dark khaki olive green #585A20 | Light olive skin, thirties, dark hair past the shoulders | Floor-length olive dressing gown worn open like a cloak, cream T-shirt, ink trousers, slippers | Plain dice bag on a cord at the hip | Twenty-sided die |
 | Saoirse (S. Quinn) | she | 90, athletic | Red: bright warm tomato red #D63B3B | Pale, freckled, thirties, auburn braid to the waist | Climbing gear (fitted red top and trousers with cream piping, climbing shoes), or scrubs (see "Costume variants") | The braid | Flame |
-| Hanne (J. Brandt) | she | 92, upright | Sky blue: light pale sky blue #93C6EE | Pale, forties, blonde hair in a low bun | Airline-style uniform: jacket with one row of brass buttons, knee-length skirt, small cap with silver wings, neck scarf with diagonal stripes | Roller bag (when travelling) | Aeroplane |
-| Wen (M. Zhao) | she | 76, shortest adult | Green: medium leaf green #3E9A4A | East Asian, twenties, chin-length black bob with a fringe | Jumper three sizes too big with a cream chest zigzag band, sleeves past the ends of her arms, ink leggings, cream socks | A potted plant when her arms are free | Leaf |
+| Johanne (J. Brandt) | she | 92, upright | Sky blue: light pale sky blue #93C6EE | Pale, forties, blonde hair in a low bun | Airline-style uniform: jacket with one row of brass buttons, knee-length skirt, small cap with silver wings, neck scarf with diagonal stripes | Roller bag (when travelling) | Aeroplane |
+| Mei (M. Zhao) | she | 76, shortest adult | Green: medium leaf green #3E9A4A | East Asian, twenties, chin-length black bob with a fringe | Jumper three sizes too big with a cream chest zigzag band, sleeves past the ends of her arms, ink leggings, cream socks | A potted plant when her arms are free | Leaf |
 | Jules (J. Abernathy) | they | 84, slight | Yellow: bright sunny lemon yellow #F6D93F | Light brown skin, twenties, short curly hair | Raincoat to mid-thigh with large ink toggles, cream bike helmet, cream tote bag on the left shoulder with a sketchbook sticking out of it, ink trousers, trainers | Helmet and tote | Rainbow |
 
-Hanne's cap wings are a decal (see "Props"), not drawn on the figure:
+Johanne's cap wings are a decal (see "Props"), not drawn on the figure:
 draw the cap with a plain front where the badge goes. They are a uniform
 badge, not a sticker: silver with navy lines, a clear pair of wings
 either side of a small roundel, never gold, never with a cream border.
@@ -233,7 +233,7 @@ either side of a small roundel, never gold, never with a cream border.
 Pip's grey and the firefighter's charcoal are deliberately not signature
 colours: neither is on the lease. Pip is one head shorter than Jules: at
 Jules's 84 and six heads, a head is 14, so Pip stands at 70 (717 px at
-Margo = 1024), shorter than Wen.
+Margo = 1024), shorter than Mei.
 
 ### Telling the twelve apart without colour
 
@@ -250,11 +250,11 @@ every pose.
 | Kemi | Ink and cream | stripes | Wide horizontal stripes, ink and cream, equal width | Afro puff, tallest head shape in the house |
 | Remi | Pink | 75 | Polka dots in dusky raspberry pink (#B5577B) on the cardigan | Round body; cycling cap |
 | Tamsin | Violet | 45 | One large cream chest print on the tee: a circle crossed by three wavy lines (an invented band logo, no lettering) | Buzzcut: the smallest head outline |
-| Nacho | Navy | 17 | Cream double topstitching along the vest's seams and pockets | Lanky; headphones; vest |
-| Fitz | Olive | 37 | Wide cream border on the gown's lapels, cuffs and hem | Gown to the floor; long hair |
+| Ignacio | Navy | 17 | Cream double topstitching along the vest's seams and pockets | Lanky; headphones; vest |
+| Theo | Olive | 37 | Wide cream border on the gown's lapels, cuffs and hem | Gown to the floor; long hair |
 | Saoirse | Red | 49 | Thin cream piping round the neckline, cuffs and hems | Braid to the waist |
-| Hanne | Sky blue | 78 | Diagonal sky-and-cream stripes on the neck scarf; one row of brass buttons | Cap; upright |
-| Wen | Green | 57 | Cream zigzag band across the chest of the jumper | Shortest adult; bob; oversized jumper |
+| Johanne | Sky blue | 78 | Diagonal sky-and-cream stripes on the neck scarf; one row of brass buttons | Cap; upright |
+| Mei | Green | 57 | Cream zigzag band across the chest of the jumper | Shortest adult; bob; oversized jumper |
 | Jules | Yellow | 87 | A row of large ink-brown toggle buttons down the raincoat | Bike helmet; tote |
 
 Confusable pairs, and how they are separated:
@@ -268,12 +268,12 @@ Confusable pairs, and how they are separated:
   gown border / gingham / toggles.
 - Rust and olive: the worst remaining pair. Both are dark and read as the
   same brown to red-green deficient players, at nearly the same lightness.
-  They are separated by shape: Bart's wide square bib against Fitz's
+  They are separated by shape: Bart's wide square bib against Theo's
   floor-length gown with its cream border. Do not change either silhouette.
 - Navy and violet (violet reads as blue to some players): lightness 17
   against 45, plus topstitching against the large chest print.
 - Pink and sky blue (both read as pale grey-blue to some players): dots
-  against diagonal stripes, and Remi's round shape against Hanne's upright
+  against diagonal stripes, and Remi's round shape against Johanne's upright
   one.
 - Jules and Pip: helmet, raincoat and tote against hood and socks, and Pip
   a full head shorter.
@@ -291,7 +291,7 @@ Two rules to keep the puzzle intact:
   lightning bolt, twenty-sided die, flame, aeroplane, leaf, rainbow). In
   particular: no skulls in Tamsin's tattoos or tee. Three things the Facts
   require come close and must be drawn so they cannot be taken for a
-  sticker: Hanne's cap wings (silver, a pair of spread wings either side
+  sticker: Johanne's cap wings (silver, a pair of spread wings either side
   of a small navy roundel, no fuselage, no tail: not the aeroplane, and
   not gold like the star), the ball-of-wool logo on one parcel (small,
   above the printed words THE WOOL BARN; two crossed needles through it:
@@ -299,12 +299,12 @@ Two rules to keep the puzzle intact:
   outline on wood, not a die-cut sticker). Anything printed by an outside
   body (post, parcels, ID cards, lanyards) carries words and never a house
   sticker or anything like one. Objects a person naturally
-  carries (Wen's plants, Remi's knitting, Fitz's dice) are fine.
+  carries (Mei's plants, Remi's knitting, Theo's dice) are fine.
 - Props and furniture never use a signature colour unless they belong to
   that person or the Facts give the colour. Margo's rubber gloves, the
   house binder, Jules's helmet and tote, the sketchbook, the climbing
   helmet and the cat carrier are cream or ink. The Facts make Remi's
-  knitting olive until moment 12 and pink in moment 13, and put Wen in
+  knitting olive until moment 12 and pink in moment 13, and put Mei in
   Margo's teal cardigan in moment 13; those stand.
 
 ### Reference sheet prompt template
@@ -579,16 +579,16 @@ moment's card. Three variants recur and get their own reference sheets
 
 **With their own sheets:**
 
-- **Kemi in Fitz's gown** (10a, 11, 12). Afro puff, clay-grey forearms, her
+- **Kemi in Theo's gown** (10a, 11, 12). Afro puff, clay-grey forearms, her
   height. The olive gown is too short for her: its cream-bordered hem ends
   at her shins, and the sleeves stop short of her wrists so the clay
   shows. Under it a plain cream top and ink trousers.
-- **Fitz in Kemi's smock** (10a, 11, 12). Long hair loose over the
+- **Theo in Kemi's smock** (10a, 11, 12). Long hair loose over the
   stripes, dice bag at the hip, his height. The striped smock is too big
   for him: it hangs to his knees, slips off one shoulder and the sleeves
   cover his hands. Under it his cream T-shirt and ink trousers.
   Check both swap sheets beside the normal sheets as black silhouettes: the
-  puff against the long hair, and Kemi a head-top clearly above Fitz, must
+  puff against the long hair, and Kemi a head-top clearly above Theo, must
   read before anyone looks at colour. In 13 both are back in their own
   clothes. The G1 clay handprint is not on any card outside G1.
 - **Saoirse in scrubs** (9). Red scrub top and trousers with the cream
@@ -597,7 +597,7 @@ moment's card. Three variants recur and get their own reference sheets
 
 **Per pose:**
 
-- **Nacho without his vest** (9): the short-sleeved T-shirt that is
+- **Ignacio without his vest** (9): the short-sleeved T-shirt that is
   normally under the vest, headphones on his ears. Draw the T-shirt navy
   (default; see "Open questions") so his colour survives; the vest itself
   is a separate prop hanging out of a bin bag.
@@ -611,17 +611,17 @@ moment's card. Three variants recur and get their own reference sheets
   wearing one; helmet on.
 - **Jules without helmet** (13): the helmet is in the truck.
 - **Margo without her cardigan** (13, default): headwrap, glasses chain,
-  cream top, ink trousers. Wen wears the cardigan.
-- **Wen in Margo's cardigan** (13): the teal ribbed cardigan, open, over
+  cream top, ink trousers. Mei wears the cardigan.
+- **Mei in Margo's cardigan** (13): the teal ribbed cardigan, open, over
   her green jumper; on her it reaches her ankles and the sleeves bunch
   over the ends of the jumper sleeves. The chest zigzag band shows between
   the open fronts.
-- **Hanne without her neck scarf** (12, default): the Facts say her neck is
+- **Johanne without her neck scarf** (12, default): the Facts say her neck is
   bare; the olive scarf is being wound round it.
 - **Pip in a foil blanket** (12): a crinkled silver-grey sheet round his
   shoulders over the hoodie, drawn in two flat tones, no gradient.
 - **Everyone wet** (12, all 13 figures): hair flattened and darker (Kemi's
-  puff smaller, Fitz's hair in strands, Saoirse's braid dark), clothes
+  puff smaller, Theo's hair in strands, Saoirse's braid dark), clothes
   clinging, the darker flat tone of each colour over more of the garment,
   a few cream drop shapes falling from hems and fingers. Patterns stay
   visible. No gradients, no shine.
@@ -633,7 +633,7 @@ moment's card. Three variants recur and get their own reference sheets
 
 ## Remi's knitting
 
-Olive wool (dark khaki olive green #585A20, Fitz's colour) on ink-brown
+Olive wool (dark khaki olive green #585A20, Theo's colour) on ink-brown
 needles, until it is finished in 12. In 13 he knits something new in pink.
 It is a separate cutout layered on Remi's card, so one pose can take
 different lengths.
@@ -641,11 +641,11 @@ different lengths.
 | Moment | Facts | Draw |
 |---|---|---|
 | 1 | Knitting in olive wool; a few rows | A hand-width of olive under the needles |
-| G1, G2 | A forearm long (G2: held up against Fitz's shoulders) | One forearm-length |
+| G1, G2 | A forearm long (G2: held up against Theo's shoulders) | One forearm-length |
 | 8 | Reaches the floor | From the needles at his chest to the floor, pooling slightly |
 | 10 | Trails three paces behind him | Lying on the ground three of Remi's paces behind him |
 | 10a, 11 | Not mentioned | Not shown in 10a (both hands on the door); in 11 as in 10 if Remi's 10 card is reused |
-| 12 | The finished olive scarf, wound round Hanne's neck | Cast off, no needles, tasselled ends; one loop round Hanne's neck, the rest in Remi's right hand |
+| 12 | The finished olive scarf, wound round Johanne's neck | Cast off, no needles, tasselled ends; one loop round Johanne's neck, the rest in Remi's right hand |
 | 13 | Knitting something new in pink | A hand-width of soft candy pink (#F0A3C0) on the needles |
 
 ## Pose list
@@ -666,14 +666,14 @@ event (the lamp, the arch) is allowed where the Facts give it.
 
 ### 1. Front hall, week 0 (12 figures)
 
-Every tenant except Hanne, and Veto. Pip is not a figure here: only a grey
+Every tenant except Johanne, and Veto. Pip is not a figure here: only a grey
 sock caught in the wardrobe door. Everyone not carrying the wardrobe is
 turned towards Jules.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Bart | P, towards the pantry room | Front carrier: walking forward, knees bent, torso pitched forward, both arms reaching back behind his hips gripping the wardrobe's front edge, head down | Wardrobe front edge | Usual |
-| Nacho | P, towards the pantry room | Rear carrier, stumbling: front knee buckled towards the floor, back foot caught under the doormat's edge, torso twisted towards the wall, both arms braced under the wardrobe's rear corner at shoulder height, head thrown back | Wardrobe rear corner (in the plaster) | Usual, vest clearly visible |
+| Ignacio | P, towards the pantry room | Rear carrier, stumbling: front knee buckled towards the floor, back foot caught under the doormat's edge, torso twisted towards the wall, both arms braced under the wardrobe's rear corner at shoulder height, head thrown back | Wardrobe rear corner (in the plaster) | Usual, vest clearly visible |
 | Jules | P, towards the pantry door | Standing in the middle of the hall, one arm fully extended pointing ahead, the other arm down with the tote on that shoulder, sketchbook sticking out of the tote | Tote with sketchbook | Usual, helmet on |
 | Dev | P, towards Jules | Standing close beside Jules, near arm round Jules's shoulders, other arm at his side, head turned to Jules | | Usual |
 | Margo | P, towards Jules | Standing tall, both forearms raised holding the binder open at chest height, head turned to Jules. Experiment 3's `margo-binder-right.png` may serve | House binder, open | Usual |
@@ -681,8 +681,8 @@ turned towards Jules.
 | Remi | P, towards Jules | Sitting on a stair, knees together and raised, needles at chest height, head up | Knitting (a few rows) | Usual |
 | Kemi (invented) | P, towards Jules | Standing, arms relaxed at her sides, clay forearms visible | | Usual |
 | Tamsin (invented) | P, towards Jules | Standing, arms relaxed at her sides | | Usual |
-| Fitz (invented) | P, towards Jules | Standing, gown hanging open, arms at his sides, dice bag at the hip | | Usual |
-| Wen (invented) | P, towards Jules | Standing, a potted plant resting in the crook of her folded sleeves against her chest | Potted plant | Usual |
+| Theo (invented) | P, towards Jules | Standing, gown hanging open, arms at his sides, dice bag at the hip | | Usual |
+| Mei (invented) | P, towards Jules | Standing, a potted plant resting in the crook of her folded sleeves against her chest | Potted plant | Usual |
 | Veto | P, facing not given | Sitting upright on a stair, tail curled round his feet | | |
 
 ### 2. Pantry room (3: two figures and Pip's face)
@@ -695,7 +695,7 @@ turned towards Jules.
 
 ### G1. Dining room, game night, week 2 (7 figures)
 
-Seats clockwise from Fitz: Remi, Kemi, Tamsin, Dev, Jules, Wen. A
+Seats clockwise from Theo: Remi, Kemi, Tamsin, Dev, Jules, Mei. A
 character sheet lies in front of each seated player. Seated players are
 F/B because their sheets are read from behind their chairs: each must be
 identifiable from the back by hair and headgear (cap, puff, buzzcut, bun,
@@ -703,13 +703,13 @@ helmet, bob).
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Fitz | F/B, towards the players, behind the game screen | Standing on his chair seat, knees slightly bent, both arms flung up and out, gown flying open, its hem swept up and wrapped round the pendant lamp (the hem round the lamp can be a separate piece). Long hair falls forward over one shoulder so the upper back is clear | | Usual. Back image only: a clay handprint (Kemi's terracotta-grey) between the shoulders. Only the vantage behind the game screen sees the back |
+| Theo | F/B, towards the players, behind the game screen | Standing on his chair seat, knees slightly bent, both arms flung up and out, gown flying open, its hem swept up and wrapped round the pendant lamp (the hem round the lamp can be a separate piece). Long hair falls forward over one shoulder so the upper back is clear | | Usual. Back image only: a clay handprint (Kemi's terracotta-grey) between the shoulders. Only the vantage behind the game screen sees the back |
 | Remi | F/B, towards the table centre | Seated upright, knitting at chest height | Knitting (a forearm) | Usual |
 | Kemi (invented) | F/B, towards the table centre | Seated upright, clay forearms resting on the table either side of her sheet, head tipped up | | Usual |
 | Tamsin (invented) | F/B, towards the table centre | Seated, hands on the table edge, head tipped up | | Usual |
 | Dev (invented) | F/B, towards the table centre | Seated, hands on the table, head tipped up | | Usual |
 | Jules (invented) | F/B, towards the table centre | Seated, hands on the table, head tipped up | | Usual, helmet on |
-| Wen (invented) | F/B, towards the table centre | Seated, sleeve ends resting on the table, head tipped up | | Usual |
+| Mei (invented) | F/B, towards the table centre | Seated, sleeve ends resting on the table, head tipped up | | Usual |
 
 The invented reactions look up at the lamp, at nobody.
 
@@ -719,15 +719,15 @@ The lamp lies on the table.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Fitz (pose not given) | P, towards Remi | Standing on the floor beside his chair, arms held slightly out from his sides, gown hanging straight (default; see "Open questions") | | Usual |
-| Remi | P, towards Fitz | Standing facing Fitz at arm's length, both arms raised to Fitz's shoulder height holding the knitting's two ends against Fitz's shoulders, as if measuring | Knitting (a forearm) | Usual |
+| Theo (pose not given) | P, towards Remi | Standing on the floor beside his chair, arms held slightly out from his sides, gown hanging straight (default; see "Open questions") | | Usual |
+| Remi | P, towards Theo | Standing facing Theo at arm's length, both arms raised to Theo's shoulder height holding the knitting's two ends against Theo's shoulders, as if measuring | Knitting (a forearm) | Usual |
 | Kemi | P, towards the hall doorway | Half out of her chair: hips off the seat, knees bent, torso leaning forward, both arms open wide | | Usual |
-| Hanne | F/B, into the room from the hall doorway | Mid-step forward, one arm back pulling the roller bag behind her | Roller bag (separate prop, aeroplane sticker to the vantage) | Uniform and cap, silver wings on the cap |
+| Johanne | F/B, into the room from the hall doorway | Mid-step forward, one arm back pulling the roller bag behind her | Roller bag (separate prop, aeroplane sticker to the vantage) | Uniform and cap, silver wings on the cap |
 | Veto | P, towards the candle | Standing on the table, one forepaw on the toppling candle | | |
 | Tamsin | Reuse G1 | | | |
 | Dev | Reuse G1 | | | |
 | Jules | Reuse G1 | | | |
-| Wen | Reuse G1 | | | |
+| Mei | Reuse G1 | | | |
 
 ### 3. Kitchen, 6:40, daylight, week 3 (3 figures)
 
@@ -746,14 +746,14 @@ The lamp lies on the table.
 
 ### 5. Garden, 8:15, week 3 (4 figures)
 
-The Facts list Dev, Tamsin and Wen as present, and also put Veto beside
+The Facts list Dev, Tamsin and Mei as present, and also put Veto beside
 the lolly stick.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Tamsin | P, towards Dev | Standing in the flowerbed beside a jar-sized hole, one foot on the shoulder of a spade planted in the soil (uprooted seedlings on its blade), the other arm extended up and forward holding an open umbrella over Dev; her own head uncovered | Spade; umbrella | Usual |
 | Dev (pose not given) | F/B, facing the hole | Standing under the umbrella, head bowed, arms at his sides | | Usual. Could reuse 3 without the jar |
-| Wen | F/B, behind the sunroom window, facing the garden | Standing, both sleeve ends flat on the glass at head height, face close to the glass (only the upper half shows; draw the full figure) | | Usual |
+| Mei | F/B, behind the sunroom window, facing the garden | Standing, both sleeve ends flat on the glass at head height, face close to the glass (only the upper half shows; draw the full figure) | | Usual |
 | Veto | P, facing not given | Sitting beside the lolly stick | | Reuse 1 |
 
 ### 6. Patio and basement window, week 4 (5 figures)
@@ -762,7 +762,7 @@ the lolly stick.
 |---|---|---|---|---|
 | Veto | P, out into the garden | Mid-leap through the screen door, body stretched long, forelegs reaching forward | | |
 | Margo | P, towards the window well | Standing at the patio edge, head and shoulders bent forward looking down, one arm extended down and forward holding the phone over the well, other arm at her side; the binder lies dropped at her feet | Phone | Usual |
-| Nacho | P, towards Margo | Half-risen from sitting on the steps: one foot on a higher step, knee up, one hand pushing off the step, the other arm reaching out towards Margo | | Usual |
+| Ignacio | P, towards Margo | Half-risen from sitting on the steps: one foot on a higher step, knee up, one hand pushing off the step, the other arm reaching out towards Margo | | Usual |
 | Bart (through the window) | P, towards Jules | Standing bent forward over a plank on trestles, head close to Jules's, pencil behind the ear | | Without overalls |
 | Jules (through the window) | P, towards Bart | Standing bent forward over the plank, head close to Bart's, holding the sketchbook open at the arch drawing | Sketchbook, open (arch) | Without raincoat and helmet |
 
@@ -775,8 +775,8 @@ sawdust.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Margo | P, towards Wen and Dev, back to the doorway | Seated on the sofa, turned, one arm holding the phone out with its screen towards them, the other hand on Wen's wrist | Phone (screen shows the patio view from 6) | Usual |
-| Wen | P, towards Margo | Half-risen from the sofa, one wrist held by Margo, the glass at the end of the other sleeve tipping, wine leaving it | Wine glass | Usual |
+| Margo | P, towards Mei and Dev, back to the doorway | Seated on the sofa, turned, one arm holding the phone out with its screen towards them, the other hand on Mei's wrist | Phone (screen shows the patio view from 6) | Usual |
+| Mei | P, towards Margo | Half-risen from the sofa, one wrist held by Margo, the glass at the end of the other sleeve tipping, wine leaving it | Wine glass | Usual |
 | Dev | P, facing into the room | Seated, elbows on knees, head in both hands | | Usual |
 | Bart | P, towards Jules, in the hall doorway | Standing, head thrown back, holding one side of an open pizza box | Pizza box (shared) | Usual, sawdust on the knees |
 | Jules | P, towards Bart | Standing, head thrown back, holding the other side of the box | | Usual |
@@ -786,22 +786,22 @@ sawdust.
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Margo | P, away from Bart, out of the big bedroom | Leaning forward, feet a stride apart, both arms reaching back behind her gripping a mattress corner, dragging it | Mattress | Usual; the phone in her cardigan pocket (a visible rectangle) |
-| Wen | P, down the hall, at the sunroom door | Stooped over a pile of handmade things at her feet (a stool on its side, a chopping board, a bird box), letting the handmade wall shelf fall onto it, one end dropping first | Shelf (acorn branded on its back board) | Usual |
+| Mei | P, down the hall, at the sunroom door | Stooped over a pile of handmade things at her feet (a stool on its side, a chopping board, a bird box), letting the handmade wall shelf fall onto it, one end dropping first | Shelf (acorn branded on its back board) | Usual |
 | Dev | P, towards Jules, in his doorway | Mid-kick: the right foot just off the back of a cardboard box he has kicked along the landing, the left fist raised, the right clenched at his side, glaring after it | | Usual |
 | Bart | F/B, at the top of the stairs, facing along the hall | Standing, both palms up at waist height, mouth open; the dropped tin of wood stain at his feet | | Usual; the corner of a ring box shows in the bib pocket (front image) |
 | Jules | P, towards Dev, behind Bart at the head of the stairs | Crouched over the box as it reaches her, one hand on the box's flap pressing a grey sock down into it | | Without raincoat (default), helmet on |
 | Remi (facing not given) | P, on the landing by the Adeyemi door | Standing, knitting at chest height | Knitting (reaches the floor) | Usual |
-| Tamsin | P, towards Nacho | Standing on a stair, turned to Nacho | | Usual |
-| Saoirse | P, towards Nacho | Standing on a stair on Nacho's other side, turned to him | | Climbing gear (default) |
-| Nacho | F/B, between them, facing down the stairs | Standing, one hand raised holding a key up by its tag | Key on a BASEMENT tag | Usual |
+| Tamsin | P, towards Ignacio | Standing on a stair, turned to Ignacio | | Usual |
+| Saoirse | P, towards Ignacio | Standing on a stair on Ignacio's other side, turned to him | | Climbing gear (default) |
+| Ignacio | F/B, between them, facing down the stairs | Standing, one hand raised holding a key up by its tag | Key on a BASEMENT tag | Usual |
 
 ### 9. Basement, 7:05, week 6 (3 figures)
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Saoirse | P, towards the drum kit | Two strides inside the door, leaning over the kick drum, one hand peeling a sticker off its head | Flame sticker, half peeled | Scrubs and boots; lanyard with hospital staff ID, no sticker (separate prop) |
-| Tamsin | P, towards Nacho, in the doorway | Standing, one arm extended holding a bin bag out towards Nacho | Bin bag, the denim vest hanging out | Usual, trainers |
-| Nacho | F/B, behind the kit, facing the door | Seated on the drum stool, both sticks raised above his head | Drumsticks | T-shirt, no vest; headphones on his ears |
+| Tamsin | P, towards Ignacio, in the doorway | Standing, one arm extended holding a bin bag out towards Ignacio | Bin bag, the denim vest hanging out | Usual, trainers |
+| Ignacio | F/B, behind the kit, facing the door | Seated on the drum stool, both sticks raised above his head | Drumsticks | T-shirt, no vest; headphones on his ears |
 
 ### 10. Garden, the big night, week 7 (13 figures)
 
@@ -812,27 +812,27 @@ turned to the shed.
 |---|---|---|---|---|
 | Bart | P, towards Margo | Kneeling on one knee in front of the arch, both hands holding the open ring box out | Ring box, open | Usual, sawdust on the knees |
 | Jules | P, towards Margo | Standing beside the arch, holding the sketchbook open with the page towards the vantage | Sketchbook, open (arch) | Usual |
-| Margo | P, towards Bart | Standing, one hand holding Wen's hand, the other holding a slip of paper at chest height | Notice slip | Usual |
-| Wen | P, towards the arch | Standing beside Margo, one sleeve end joined to Margo's hand | | Usual |
+| Margo | P, towards Bart | Standing, one hand holding Mei's hand, the other holding a slip of paper at chest height | Notice slip | Usual |
+| Mei | P, towards the arch | Standing beside Margo, one sleeve end joined to Margo's hand | | Usual |
 | Pip | P, along the roof ridge | Crouching on the roof ridge, one arm out holding a lit lighter, the other hand holding a card | Lighter; card | Hoodie |
-| Kemi and Fitz | P, one card, in the shed window | Two figures facing each other, kissing: one with an afro puff, one with hair past the shoulders. Drawn as two flat dark silhouettes against the lit window (default; see "Open questions") | | |
+| Kemi and Theo | P, one card, in the shed window | Two figures facing each other, kissing: one with an afro puff, one with hair past the shoulders. Drawn as two flat dark silhouettes against the lit window (default; see "Open questions") | | |
 | Remi | P, towards the shed | Standing, knitting at chest height, the knitting trailing three paces behind him on the ground | Knitting | Usual |
 | Dev (invented) | P, towards the arch | Standing, arms at his sides | | Usual |
 | Tamsin (invented) | P, towards the arch | Standing, arms at her sides | | Usual. Reuse 1 |
-| Hanne (invented) | P, towards the arch | Standing, arms at her sides | | Usual |
+| Johanne (invented) | P, towards the arch | Standing, arms at her sides | | Usual |
 | Saoirse (invented) | P, towards the arch | Standing, arms at her sides | | Climbing gear (default) |
-| Nacho (invented) | P, towards the arch | Standing, arms at his sides | | Usual |
+| Ignacio (invented) | P, towards the arch | Standing, arms at his sides | | Usual |
 
-The Kemi-and-Fitz card counts as two figures.
+The Kemi-and-Theo card counts as two figures.
 
 ### 10a. Shed door, minutes later (4 figures)
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
 | Remi | P, towards the shed | Standing, feet apart, arms out wide, holding the shed door in both hands clear of its frame | Shed door | Usual, no knitting shown |
-| Hanne | P, towards Kemi, behind Remi | Standing, one arm forward with the hand on Remi's shoulder, head turned to Kemi | | Usual |
-| Kemi (invented) | P, out of the shed towards the door | Standing, arms at her sides | | In Fitz's gown |
-| Fitz (invented) | P, out of the shed towards the door | Standing, arms at his sides | | In Kemi's smock, off one shoulder |
+| Johanne | P, towards Kemi, behind Remi | Standing, one arm forward with the hand on Remi's shoulder, head turned to Kemi | | Usual |
+| Kemi (invented) | P, out of the shed towards the door | Standing, arms at her sides | | In Theo's gown |
+| Theo (invented) | P, out of the shed towards the door | Standing, arms at his sides | | In Kemi's smock, off one shoulder |
 
 ### 11. Side fence, same night (14 figures)
 
@@ -842,58 +842,58 @@ The Kemi-and-Fitz card counts as two figures.
 | Bart | P, towards the truck | Standing, feet braced, bent to the weight, both arms dragging the scorched arch clear of the pergola by hand, head turned to the crash | Arch | Usual |
 | Saoirse | P, down the roof slope | On the roof, leaning back against a rope tied to the chimney, feet braced on the slope, one arm round Pip | Rope | Climbing gear with a climbing harness |
 | Pip | P, down the roof slope | Half-sitting on the roof slope beside Saoirse, one hand on the roof | | Hoodie |
-| Firefighter | P, towards Nacho | Standing, one hand out taking a card | | Turnout gear, white helmet |
-| Nacho | P, towards the firefighter | Standing, one arm out holding a card | Company card | Usual |
-| Kemi | Reuse 10a | | | In Fitz's gown |
-| Fitz | Reuse 10a | | | In Kemi's smock |
+| Firefighter | P, towards Ignacio | Standing, one hand out taking a card | | Turnout gear, white helmet |
+| Ignacio | P, towards the firefighter | Standing, one arm out holding a card | Company card | Usual |
+| Kemi | Reuse 10a | | | In Theo's gown |
+| Theo | Reuse 10a | | | In Kemi's smock |
 | Remi (invented) | Reuse 10 | | | |
 | Dev (invented) | Reuse 10 | | | |
 | Tamsin (invented) | Reuse 1 | | | |
-| Hanne (invented) | Reuse 10 | | | |
+| Johanne (invented) | Reuse 10 | | | |
 | Margo (invented) | P, towards the fire | Standing, arms at her sides | | Usual |
-| Wen (invented) | P, towards the fire | Standing, sleeves hanging at her sides | | Usual |
+| Mei (invented) | P, towards the fire | Standing, sleeves hanging at her sides | | Usual |
 
 ### 12. Dining room, same night, everyone wet (13 figures)
 
-Layout from the Facts: Remi at one corner of the table, Hanne at his right
+Layout from the Facts: Remi at one corner of the table, Johanne at his right
 shoulder, Kemi across the corner from them, her back to the glazed door.
 All thirteen cards are wet (see "Costume variants"); no card from earlier
 can be reused.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Kemi | P, towards Remi | Stepping backwards, weight on the back foot, one elbow thrust back through a pane of the glazed door behind her | | In Fitz's gown, wet |
-| Fitz | P, towards Remi | Standing beside Kemi, one arm reaching out towards the scarf | | In Kemi's smock, wet |
-| Remi | P, towards Kemi | Standing at the table corner, left arm forward with the hand open and empty, fingers spread, just let go; right arm raised to Hanne's neck winding the scarf | Finished olive scarf. (The ring falls through the air between his hand and the table: a separate prop) | Usual, wet, no needles |
-| Hanne | P, towards Kemi | Standing at Remi's right shoulder, one arm stretched out towards Kemi holding a necklace of clay beads by its two ends, clasp undone | Necklace | Uniform and cap without the neck scarf (default), wet |
+| Kemi | P, towards Remi | Stepping backwards, weight on the back foot, one elbow thrust back through a pane of the glazed door behind her | | In Theo's gown, wet |
+| Theo | P, towards Remi | Standing beside Kemi, one arm reaching out towards the scarf | | In Kemi's smock, wet |
+| Remi | P, towards Kemi | Standing at the table corner, left arm forward with the hand open and empty, fingers spread, just let go; right arm raised to Johanne's neck winding the scarf | Finished olive scarf. (The ring falls through the air between his hand and the table: a separate prop) | Usual, wet, no needles |
+| Johanne | P, towards Kemi | Standing at Remi's right shoulder, one arm stretched out towards Kemi holding a necklace of clay beads by its two ends, clasp undone | Necklace | Uniform and cap without the neck scarf (default), wet |
 | Bart | P, into the room, in the garden doorway | Leaning back, both arms tilting the scorched arch through the doorway | Arch, scorched | Usual, wet |
 | Pip | P, towards Dev | Standing, both arms out holding a plate of pancakes | Plate of pancakes | Hoodie under a foil blanket, wet |
 | Dev | P, towards Pip | Standing, one hand holding the jar lid up | Jar lid (mushroom sticker) | Usual, wet |
 | Jules (invented) | F/B, between Pip and Dev | Standing, arms at their sides | | Usual, wet |
 | Margo | P, towards the arch, at the head of the table | Standing, one hand flat on the table on a face-down slip, head turned to the garden doorway | (Slip, face down on the table) | Usual, wet |
-| Wen (invented) | P, at Margo's side | Standing, sleeves hanging at her sides | | Usual, wet |
+| Mei (invented) | P, at Margo's side | Standing, sleeves hanging at her sides | | Usual, wet |
 | Tamsin (invented) | F/B, beside Dev | Seated, hands on the table | | Usual, wet |
-| Saoirse (invented) | P, behind Hanne | Standing, arms at her sides | | Climbing gear (default), wet |
-| Nacho (invented) | F/B, alone at the far end | Standing, arms at his sides | | Usual, wet |
+| Saoirse (invented) | P, behind Johanne | Standing, arms at her sides | | Climbing gear (default), wet |
+| Ignacio (invented) | F/B, alone at the far end | Standing, arms at his sides | | Usual, wet |
 
 ### 13. Driveway, move-out, week 9 (13 figures)
 
-Every tenant except Saoirse, Pip, and Veto in a carrier. Nobody but Hanne
+Every tenant except Saoirse, Pip, and Veto in a carrier. Nobody but Johanne
 is in a vehicle.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Hanne | P, facing forward in the estate car | Seated at the wheel, both hands on it, looking straight ahead | | Uniform and cap (silver wings) |
+| Johanne | P, facing forward in the estate car | Seated at the wheel, both hands on it, looking straight ahead | | Uniform and cap (silver wings) |
 | Jules | F/B, standing on the truck's tailgate, facing the drive | Standing, both arms still straight out forward and down, as after a push | | Usual, no helmet |
 | Dev | P, towards Margo | Standing, one arm out pressing a key into Margo's hand | Door key on a mushroom-sticker fob | Usual |
 | Tamsin | P, towards Margo, behind Dev | Standing close behind Dev, chin resting on his shoulder | | Usual |
-| Margo | P, towards Dev | Standing, one hand out palm up receiving the key, the other hand holding Wen's | | Without cardigan (default) |
-| Wen | P, towards Margo | Standing, one sleeve end joined to Margo's hand | | In Margo's teal cardigan over her jumper |
+| Margo | P, towards Dev | Standing, one hand out palm up receiving the key, the other hand holding Mei's | | Without cardigan (default) |
+| Mei | P, towards Margo | Standing, one sleeve end joined to Margo's hand | | In Margo's teal cardigan over her jumper |
 | Bart (invented) | P, by the truck | Standing, arms at his sides, the wedding ring on the visible hand | | Usual |
-| Kemi | P, towards Fitz, by the camper van | Standing, holding Fitz's hand | | Usual (own clothes) |
-| Fitz | P, towards Kemi | Standing, holding Kemi's hand | | Usual (own clothes) |
+| Kemi | P, towards Theo, by the camper van | Standing, holding Theo's hand | | Usual (own clothes) |
+| Theo | P, towards Kemi | Standing, holding Kemi's hand | | Usual (own clothes) |
 | Remi | P, by the estate car | Standing alone, knitting at chest height | Pink knitting | Usual |
-| Nacho | F/B, in the front doorway, facing the drive | Standing, a mug in one hand, a ring of eleven keys hanging from the other | Mug; key ring | Usual, slippers |
+| Ignacio | F/B, in the front doorway, facing the drive | Standing, a mug in one hand, a ring of eleven keys hanging from the other | Mug; key ring | Usual, slippers |
 | Pip (invented) | P, facing the drive | Standing, arms at his sides | | Hoodie |
 | Veto | Front, inside the carrier | Sitting, face behind the carrier's grille; drawn into the carrier prop | (Carrier) | |
 
@@ -901,7 +901,7 @@ is in a vehicle.
 
 | Figure | View, facing | Pose | Holds | Costume |
 |---|---|---|---|---|
-| Nacho | P, towards the wall | Standing, both hands holding a drill to the wall at chest height, the brass plate against the wall | Drill | Usual |
+| Ignacio | P, towards the wall | Standing, both hands holding a drill to the wall at chest height, the brass plate against the wall | Drill | Usual |
 
 ### Counts
 
@@ -910,7 +910,7 @@ is in a vehicle.
 | 1 | 12 | 0 |
 | 2 | 3 (two figures and Pip's face) | 0 |
 | G1 | 7 | 0 |
-| G2 | 9 | 4 (Tamsin, Dev, Jules, Wen) |
+| G2 | 9 | 4 (Tamsin, Dev, Jules, Mei) |
 | 3 | 3 | 1 (Veto) |
 | 4 | 2 | 0 |
 | 5 | 4 | 1 (Veto); 2 if Dev reuses 3 |
@@ -918,9 +918,9 @@ is in a vehicle.
 | 7 | 5 | 0 |
 | 8 | 9 | 0 |
 | 9 | 3 | 0 |
-| 10 | 13 (Kemi and Fitz on one card) | 1 (Tamsin) |
+| 10 | 13 (Kemi and Theo on one card) | 1 (Tamsin) |
 | 10a | 4 | 0 |
-| 11 | 14 | 6 (Kemi, Fitz, Remi, Dev, Tamsin, Hanne) |
+| 11 | 14 | 6 (Kemi, Theo, Remi, Dev, Tamsin, Johanne) |
 | 12 | 13 | 0 |
 | 13 | 13 | 0 |
 | 14 | 1 | 0 |
@@ -944,7 +944,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
 | 1 | Sticker sheet (twelve) | Throughout | Done |
-| 2 | Cap wings | G2, 10, 10a, 12, 13 (on Hanne's cap) | One decal: a uniform badge, silver spread wings round a small navy roundel, no cream border. Not gold (not the star), not the aeroplane. Not on any post |
+| 2 | Cap wings | G2, 10, 10a, 12, 13 (on Johanne's cap) | One decal: a uniform badge, silver spread wings round a small navy roundel, no cream border. Not gold (not the star), not the aeroplane. Not on any post |
 | 3 | House binder | 1 (open, Margo), 6 (dropped at her feet), 13 (on the hatchback's dashboard) | Cream, ring-bound. Closed and open. Sticker: gold star (1, 13) |
 | 4 | Wedding photograph, Margo and Bart | 1 | Framed, on the hall wall: the tallest figure in a headwrap and the widest figure with a beard, in wedding clothes |
 | 5 | Wedding photograph, Kemi and Remi | 8 | Framed, outside their door: the afro-puff figure and the round figure in a cap |
@@ -966,7 +966,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 21 | Tutor book | 9 | On the music stand, cover facing out. Lettering |
 | 22 | Notice slip | 10 (in Margo's hand), 12 (face down under her hand) | Printed form with a handwritten line. Lettering in 10; blank back in 12 |
 | 23 | Card on the roof | 10 | Small card in Pip's hand. Lettering |
-| 24 | Company card | 11 | Business card Nacho hands over. Lettering |
+| 24 | Company card | 11 | Business card Ignacio hands over. Lettering |
 | 25 | Sketchbook | 1 (sticking out of the tote), 6 and 10 (open at the arch drawing), 13 (open at the staircase drawing, on the truck's dashboard) | Cream cover. Closed; open at an arch on two posts (ink line drawing); open at a staircase with measurement lines (numbers in code) |
 | 26 | Photo-booth strip | 13 | Tucked in the estate car's sun visor. A strip of frames; the braid figure and the low-bun figure, kissing |
 | 27 | Hospital shift rota | 13 | Hanging from the estate car's mirror, one day ringed. Lettering |
@@ -1004,7 +1004,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 49 | Cardboard box | 8 | Held out by Dev, a yellow raincoat sleeve hanging out, a grey sock being pushed in |
 | 50 | Pendant lamp | G1 (leaving the ceiling, wrapped in the gown's hem), G2 (on the table; cord still swinging) | |
 | 51 | Candle | G2 | Toppling, lit |
-| 52 | Doormat | 1 | Rucked up under Nacho's foot |
+| 52 | Doormat | 1 | Rucked up under Ignacio's foot |
 | 53 | Glazed door | 12 | The dining-room door, one pane cracked round Kemi's elbow |
 | 54 | Basement door | 9 | Hanging from one hinge, a boot print in the middle. Gig poster on it |
 | 55 | Screen door | 6 | Torn by Veto's leap |
@@ -1022,7 +1022,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 62 | Plate of pancakes | 12 | |
 | 63 | Wine glass | 7 | Tipping, wine leaving it |
 | 64 | Pizza box | 7 | Open |
-| 65 | Mug | 13 | Nacho's |
+| 65 | Mug | 13 | Ignacio's |
 
 ### Garden, fire and rescue
 
@@ -1048,7 +1048,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
 | 80 | Drum kit | 9 | Kick drum, stool, cymbals; music stand. Stickers: lightning on the kick drum head, flame beside it (being peeled) |
-| 81 | Bin bag | 9 | Black, the denim vest hanging out (the vest drawn from Nacho's sheet) |
+| 81 | Bin bag | 9 | Black, the denim vest hanging out (the vest drawn from Ignacio's sheet) |
 | 82 | Desk and drill | 14 | |
 
 ### Vehicles and move-out
@@ -1101,7 +1101,7 @@ Lettering by moment, verbatim from the Facts:
 | 1 | Banner, hand-painted | WELCOME JULES |
 | 1 | Strip on the pantry door | JULES |
 | 1 | Post, tallest pile at the foot of the stairs | NORDWIND AIRWAYS / PAYROLL printed small in the top left corner as the sender; J. BRANDT and the address in the middle |
-| G1 | Character sheets, clockwise from Fitz | SIR PURL (Remi), BRICK (Kemi), GRAVEDIGGER NAN (Tamsin), BROTHER CRUMB (Dev), POCKET (Jules), MOSS (Wen) |
+| G1 | Character sheets, clockwise from Theo | SIR PURL (Remi), BRICK (Kemi), GRAVEDIGGER NAN (Tamsin), BROTHER CRUMB (Dev), POCKET (Jules), MOSS (Mei) |
 | G1 | Party roster on the fridge, seven lines, each a name and a sticker, no other words | SIR PURL / BRICK / GRAVEDIGGER NAN / BROTHER CRUMB / POCKET / MOSS / DM |
 | 3 | Oven clock | 6:40 |
 | 3 | Bin rota on the fridge, four rows, torn below | OKAFOR / RAGHUNATHAN / VALE / ZHAO |
@@ -1111,9 +1111,9 @@ Lettering by moment, verbatim from the Facts:
 | 5 | Oven clock, through the window | 8:15 |
 | 7 | Calendar, week 4 | Tuesday: OUT; LIFE DRAWING. Thursday: GAME PREP; KILN |
 | 8 | Post at the big bedroom's door, one pile | M. OKAFOR / B. LINDQVIST |
-| 8 | Post at Wen's feet, at the sunroom door | M. ZHAO |
+| 8 | Post at Mei's feet, at the sunroom door | M. ZHAO |
 | 8 | Parcels outside another door, one pile | K. ADEYEMI (potter's-wheel logo) / R. ADEYEMI (ball-of-wool logo) |
-| 8 | Key tag in Nacho's hand | BASEMENT |
+| 8 | Key tag in Ignacio's hand | BASEMENT |
 | 9 | Wall clock | 7:05 |
 | 9 | Hospital staff ID on the lanyard | ST BRIDE'S HOSPITAL / S. QUINN / RN, beside a photo square |
 | 8 | Parcel senders | KILN & CLAY SUPPLY CO; THE WOOL BARN |
@@ -1125,13 +1125,13 @@ Lettering by moment, verbatim from the Facts:
 | 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: HIS TUESDAYS |
 | 10 | Card on the roof | LIGHT WHEN SHE SAYS YES |
 | 11 | Truck door | LINDQVIST JOINERY |
-| 11 | Card Nacho hands the firefighter | BACKBEAT PROPERTIES LTD |
+| 11 | Card Ignacio hands the firefighter | BACKBEAT PROPERTIES LTD |
 | 12 | Notice slip, face down | None visible |
 | 12 | Calendar, week 7 | Tuesday: OUT; LIFE DRAWING. Thursday: GAME PREP; KILN |
 | 13 | Truck door | LINDQVIST & ABERNATHY JOINERY (& ABERNATHY in fresh paint) |
 | 13 | Sketchbook on the truck's dashboard | Measurements on the staircase drawing (values not given) |
 | 13 | Hospital shift rota on the estate car's mirror | Today ringed (contents not given) |
-| 13 | Key ring in Nacho's hand | Eleven plain tags, numbered (numbers not given) |
+| 13 | Key ring in Ignacio's hand | Eleven plain tags, numbered (numbers not given) |
 | 14 | Brass plate | BACKBEAT PROPERTIES LTD, REGISTERED OFFICE |
 | 14 | Deposit envelopes on the desk, twelve | Each an initial and surname, one per lease line, with a pencilled deduction; I. BELTRÁN's reads LESS FRONT HALL GOUGE |
 | 14 | Instruction letter | Signed in the same hand as the lessor's line on the lease |
@@ -1155,7 +1155,7 @@ in-engine step of the sticker acceptance test.
 | 2 | Jules's bike helmet | Rainbow |
 | G1 | Outside of the game screen | Die |
 | G1 | Party roster, one per line, in line order | Yarn, chilli, skull, mushroom, rainbow, leaf, die (DM) |
-| G2 | Hanne's roller bag | Aeroplane |
+| G2 | Johanne's roller bag | Aeroplane |
 | 3 | Lid of the jar below Dev's hands | Mushroom |
 | 3 | Bin rota, one per row | Gold star (OKAFOR), mushroom (RAGHUNATHAN), skull (VALE), leaf (ZHAO) |
 | 3 | Calendar, week 3 | See "The calendar" |
@@ -1163,7 +1163,7 @@ in-engine step of the sticker acceptance test.
 | 5 | Plant markers among the seedlings | Leaf, on each |
 | 5 | Lolly stick | Mushroom, hand-drawn in marker, not a sticker |
 | 7 | Calendar, week 4 | See "The calendar" |
-| 8 | Back board of the shelf Wen is dropping, and the stool, board and bird box under it (branded, not stuck on) | Acorn |
+| 8 | Back board of the shelf Mei is dropping, and the stool, board and bird box under it (branded, not stuck on) | Acorn |
 | 8 | Dropped tin of wood stain (branded on the label) | Acorn |
 | 9 | Kick drum | Lightning, and beside it flame (half peeled, in Saoirse's fingers) |
 | 10a | Potter's wheel in the shed | Chilli |
@@ -1176,7 +1176,7 @@ in-engine step of the sticker acceptance test.
 | 13 | Camper van | Die on the game screen; chilli on the potter's wheel |
 | 13 | Key fob in Dev's hand | Mushroom |
 
-No sticker appears on Nacho's belongings in 13: nothing of his is in a
+No sticker appears on Ignacio's belongings in 13: nothing of his is in a
 vehicle.
 
 ## The calendar
@@ -1230,13 +1230,13 @@ the firefighter's or the costume sheets.
 
 - Pip: height 70, not 82 (717 px at Margo = 1024, 358 px in the lineups);
   hood up with curls showing, not hood down.
-- Nacho: a short-sleeved T-shirt under the vest (navy by default), not a
+- Ignacio: a short-sleeved T-shirt under the vest (navy by default), not a
   cream sleeveless top with bare arms; drop "sleeves" from his forbidden
   list and change his silhouette feature from "bare arms" to "vest".
 - Tamsin: trainers, not boots.
 - Jules: a sketchbook sticking out of the tote (or leave the tote plain on
   the sheet and add the sketchbook as a prop).
-- Hanne: keep the prompt's ban on badges and wings; the silver cap wings are a
+- Johanne: keep the prompt's ban on badges and wings; the silver cap wings are a
   decal added afterwards. Draw the cap front plain.
 - The pairs table there lists Jules and Pip as "close in height"; they are
   now a head apart.
@@ -1245,20 +1245,20 @@ the firefighter's or the costume sheets.
 
 Defaults used above are marked "default" in the tables.
 
-1. Fitz in G2: the Facts give no pose, but Remi holds the knitting against
-   Fitz's shoulders, which he cannot reach if Fitz is still on his chair.
-   Default: Fitz standing on the floor facing Remi.
-2. Kemi and Fitz in the shed window in 10: own clothes or already swapped?
+1. Theo in G2: the Facts give no pose, but Remi holds the knitting against
+   Theo's shoulders, which he cannot reach if Theo is still on his chair.
+   Default: Theo standing on the floor facing Remi.
+2. Kemi and Theo in the shed window in 10: own clothes or already swapped?
    The swap rule starts at 10a. Default: dark silhouettes against the lit
    window, so clothes do not show.
 3. Jules in 8: a yellow raincoat sleeve hangs out of Dev's box. Is Jules
    wearing a raincoat? Default: no raincoat, helmet on.
-4. Hanne in 12: "her own neck is bare", but her uniform includes a striped
+4. Johanne in 12: "her own neck is bare", but her uniform includes a striped
    neck scarf. Default: no neck scarf in 12. Was she wearing the necklace
    in any earlier moment? Default: no.
-5. Margo in 13: Wen wears Margo's cardigan. Default: Margo without a
+5. Margo in 13: Mei wears Margo's cardigan. Default: Margo without a
    cardigan.
-6. Nacho's T-shirt: colour not given. Default: navy, so his colour
+6. Ignacio's T-shirt: colour not given. Default: navy, so his colour
    survives in 9.
 7. Saoirse's clothes in 8, 10 and 12 ("scrubs, or climbing gear"); and
    does she still wear the harness in 12? Default: climbing gear in all

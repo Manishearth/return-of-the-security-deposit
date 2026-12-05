@@ -197,7 +197,7 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "'& B' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-head-s" },
     { fact: "'XX' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
     { fact: "the hospital staff ID", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
-    { fact: "I. BELTRÃN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-nacho-0" },
+    { fact: "I. BELTRÃN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-ignacio-0" },
     { fact: "the wall clock", feet: [0.5, H.BASEMENT, -0.8], target: "wall-clock" },
   ],
   m10: [
@@ -273,7 +273,7 @@ const RESTRICTED: Record<string, Restricted[]> = {
     { fact: "the face in the hood, from the pantry room only", target: { face: "grey", up: 0.6 }, from: room("pantry"), side: () => [-1, 0] },
   ],
   g1: [
-    // "From behind the game screen only": the back of Fitz's gown, from his side of the screen.
+    // "From behind the game screen only": the back of Theo's gown, from his side of the screen.
     { fact: "the handprint on the gown, from behind the screen only", target: { face: "olive", up: 1.2 }, from: (p, t) => p[2] < t[2], side: backOf("olive") },
   ],
   m6: [

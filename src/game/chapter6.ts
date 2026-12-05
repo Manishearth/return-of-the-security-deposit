@@ -9,7 +9,7 @@ import { box, floorArea, seenIn, walkIn } from "./reach";
 // Each moment shows its "Facts" and nothing else beyond the house and plain
 // furniture. Lettering and stickers are only those the Facts list.
 //
-// 13. The estate car (Hanne at the wheel) has reversed down the drive over the
+// 13. The estate car (Johanne at the wheel) has reversed down the drive over the
 // wardrobe Jules has just pushed off the truck's tailgate, and into the west
 // gatepost, whose top is still falling. The truck stands on the front lawn,
 // nose west, tailgate to the drive. The hatchback, the small car and the camper
@@ -17,7 +17,7 @@ import { box, floorArea, seenIn, walkIn } from "./reach";
 // only. Every vehicle stands with its doors open; there is no glass, so what is
 // inside is seen through the door gaps and window openings.
 //
-// 14. The basement, two days after move-out: Nacho drilling the brass plate
+// 14. The basement, two days after move-out: Ignacio drilling the brass plate
 // to the south wall, where the drill holes are in the present day. A desk against the west wall carries the deposit
 // envelopes, the instruction letter and the HOLD tray; the house agreements
 // hang on the north wall. The padded door stands open as it does in the
@@ -151,8 +151,8 @@ const ESTATE: Frame & { H: number; open: DoorName[]; crushed?: boolean } = {
   id: "estate", c: [10.52, 0, 13.6], heading: 0, L: 4.7, W: 1.8, H: 1.6, color: "#5f6e7a", open: ["fl", "fr", "rl"], crushed: true,
 };
 const estate = car(ESTATE);
-/** Hanne at the wheel (right-hand drive), in her cap, looking straight ahead. */
-const HANNE13 = estate.P(estate.seat.front, estate.seat.top, 0.45);
+/** Johanne at the wheel (right-hand drive), in her cap, looking straight ahead. */
+const JOHANNE13 = estate.P(estate.seat.front, estate.seat.top, 0.45);
 
 /** The photo-booth strip: three frames of the braid figure and the low-bun figure, kissing. Drawn larger than life. */
 function photoStrip(c: Vec3): Prop[] {
@@ -226,8 +226,8 @@ const estateCab = (): Prop[] => {
   const wheel = P(L2 - 1.32, 1.02, 0.45);
   return [
     at("steering-wheel", wheel, [0.3, 0.28, 0.04], INK, { shape: "steering-wheel" }),
-    at("hanne-hand-a", [wheel[0] - 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "left") }),
-    at("hanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "right") }),
+    at("johanne-hand-a", [wheel[0] - 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "left") }),
+    at("johanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "right") }),
     // The visor on the passenger side, flipped down, the strip tucked in it.
     at("visor-l", P(L2 - 1.17, ESTATE.H - 0.14, -0.42), [0.3, 0.14, 0.03], "#8a8478", { shape: "packed-board" }),
     ...photoStrip(P(L2 - 1.2, ESTATE.H - 0.36, -0.42)),
@@ -522,13 +522,13 @@ const camper = (): Prop[] => {
 const DEV13: Vec3 = [1.0, 0, 13.2];
 const MARGO13: Vec3 = [0.12, 0, 13.2];
 const TAMSIN13: Vec3 = [1.22, 0, 13.0];
-const WEN13: Vec3 = [-0.05, 0, 13.85];
-const WEN13_FACING = 15;
+const MEI13: Vec3 = [-0.05, 0, 13.85];
+const MEI13_FACING = 15;
 const BART13: Vec3 = [6.2, 0, 12.4];
 const REMI13: Vec3 = [12.1, 0, 14.6];
 const KEMI13: Vec3 = [-2.0, 0, 17.45];
-const FITZ13: Vec3 = [-1.38, 0, 17.45];
-const NACHO13: Vec3 = [4.0, 0, 9.82];
+const THEO13: Vec3 = [-1.38, 0, 17.45];
+const IGNACIO13: Vec3 = [4.0, 0, 9.82];
 const PIP13: Vec3 = [11.0, 0, 8.6];
 /** How far back up the side of the house the memory of 13 reaches: a little behind the boy in the hood, in the drive. */
 const SIDE = PIP13[2] - 1.6;
@@ -547,13 +547,13 @@ const lawn = (): Prop[] => [
   b("door-key", [KEY[0] - 0.04, KEY[1] - 0.007, KEY[2] - 0.012], [KEY[0] + 0.04, KEY[1] + 0.007, KEY[2] + 0.012], BRASS, { shape: "brass-key", heldBy: [{ figure: "mustard", side: "right" }, { figure: "teal", side: "left" }] }),
   at("key-ring", [KEY[0] + 0.048, KEY[1] - 0.017, KEY[2]], [0.026, 0.026, 0.004], STEEL, { shape: "band" }),
   at("key-fob", [KEY[0] + 0.055, KEY[1] - 0.065, KEY[2]], [0.055, 0.07, 0.006], "#7a4a2a", { mark: "mushroom", markAt: { size: 0.05 }, shape: "packed-board" }),
-  // Margo's other hand holds Wen's, whose cardigan sleeve is teal.
+  // Margo's other hand holds Mei's, whose cardigan sleeve is teal.
   ...arm("margo13-hold", near(MARGO13, 90, [0.02, 1.15, 0.2]), [0.05, 0.86, 13.55], "#9ed0d4", 4, handOf("teal", "right")),
-  ...limb(chain("wen13-arm", near(WEN13, WEN13_FACING, [0.02, 1.0, 0.2]), [0.02, 0.86, 13.6], 4, 0.08, [TEAL]), handOf("green", "right")),
-  // Wen in Margo's teal cardigan: open fronts down to her ankles, the back the same.
-  at("wen13-cardigan-l", near(WEN13, WEN13_FACING, [0.016, 0.6, -0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90, body: true }),
-  at("wen13-cardigan-r", near(WEN13, WEN13_FACING, [0.016, 0.6, 0.2]), [0.012, 1.02, 0.15], TEAL, { turn: WEN13_FACING - 90, body: true }),
-  at("wen13-cardigan-back", near(WEN13, WEN13_FACING, [-0.016, 0.6, 0]), [0.012, 1.02, 0.56], TEAL, { turn: WEN13_FACING - 90, body: true }),
+  ...limb(chain("mei13-arm", near(MEI13, MEI13_FACING, [0.02, 1.0, 0.2]), [0.02, 0.86, 13.6], 4, 0.08, [TEAL]), handOf("green", "right")),
+  // Mei in Margo's teal cardigan: open fronts down to her ankles, the back the same.
+  at("mei13-cardigan-l", near(MEI13, MEI13_FACING, [0.016, 0.6, -0.2]), [0.012, 1.02, 0.15], TEAL, { turn: MEI13_FACING - 90, body: true }),
+  at("mei13-cardigan-r", near(MEI13, MEI13_FACING, [0.016, 0.6, 0.2]), [0.012, 1.02, 0.15], TEAL, { turn: MEI13_FACING - 90, body: true }),
+  at("mei13-cardigan-back", near(MEI13, MEI13_FACING, [-0.016, 0.6, 0]), [0.012, 1.02, 0.56], TEAL, { turn: MEI13_FACING - 90, body: true }),
 ];
 
 /** Bart still wears his wedding ring: a gold band snug around the fingers of his open left hand at waist height. */
@@ -575,29 +575,29 @@ const remiKnitting = (): Prop[] => {
   ];
 };
 
-/** Kemi and Fitz, in their own clothes, hand in hand by the camper van. */
-const kemiFitz = (): Prop[] => [
+/** Kemi and Theo, in their own clothes, hand in hand by the camper van. */
+const kemiTheo = (): Prop[] => [
   ...arm("kemi13-arm", near(KEMI13, 90, [0.02, 1.15, 0.2]), [-1.69, 0.84, 17.63], INK, 5, handOf("stripes", "right")),
-  ...limb(chain("fitz13-arm", near(FITZ13, 270, [0.02, 1.0, -0.2]), [-1.66, 0.84, 17.63], 4, 0.07, ["#585A20"]), handOf("olive", "left")),
+  ...limb(chain("theo13-arm", near(THEO13, 270, [0.02, 1.0, -0.2]), [-1.66, 0.84, 17.63], 4, 0.07, ["#585A20"]), handOf("olive", "left")),
 ];
 
-/** Nacho in the front doorway: slippers, a mug in one hand, a ring of eleven keys on numbered tags in the other. */
-const nachoDoorway = (): Prop[] => {
+/** Ignacio in the front doorway: slippers, a mug in one hand, a ring of eleven keys on numbered tags in the other. */
+const ignacioDoorway = (): Prop[] => {
   const h = 180;
-  const mug = near(NACHO13, h, [0.14, 0.95, 0.25]);
+  const mug = near(IGNACIO13, h, [0.14, 0.95, 0.25]);
   // The key ring: a steel hoop a hand across, hanging from the fingers of his left hand in front of his hip.
-  const ring = near(NACHO13, h, [0.18, 0.835, -0.24]);
+  const ring = near(IGNACIO13, h, [0.18, 0.835, -0.24]);
   const R = 0.052;
   // The whole bunch moves with him (src/game/enlarge.ts), not with whatever else it happens to touch.
   const his = { enlarge: { with: "navy" } } as const;
   const out: Prop[] = [
     // The front door, open into the hall.
     { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, shape: "panel-door" },
-    ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
-    at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea", { shape: "mug-body" }),
-    at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea", { shape: "cup-handle-w" }),
+    ...arm("ignacio13-arm-mug", near(IGNACIO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
+    at("ignacio13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea", { shape: "mug-body" }),
+    at("ignacio13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea", { shape: "cup-handle-w" }),
     // The hand closed round the top of the hoop.
-    ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + R + 0.012, ring[2]], NAVY, 5, handOf("navy", "left")),
+    ...arm("ignacio13-arm-keys", near(IGNACIO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + R + 0.012, ring[2]], NAVY, 5, handOf("navy", "left")),
     at("key-ring", ring, [2 * R, 2 * R, 0.008], STEEL, { shape: "band", ...his, heldBy: [{figure:"navy",side:"left"}] }),
   ];
   // Eleven identical keys threaded on the ring, fanned round its lower half, each with a plain tag numbered 1 to 11
@@ -624,7 +624,7 @@ const nachoDoorway = (): Prop[] => {
     );
   }
   // Slippers.
-  for (const s of [-1, 1]) out.push(at(`nacho13-slipper-${s}`, near(NACHO13, h, [0.08, 0.04, s * 0.09]), [0.27, 0.08, 0.11], "#7b4a5e", { turn: h - 90, shape: "cushion", solid: false }));
+  for (const s of [-1, 1]) out.push(at(`ignacio13-slipper-${s}`, near(IGNACIO13, h, [0.08, 0.04, s * 0.09]), [0.27, 0.08, 0.11], "#7b4a5e", { turn: h - 90, shape: "cushion", solid: false }));
   return out;
 };
 
@@ -675,17 +675,17 @@ const street: Room = { id: "street", min: [-4.5, 18], max: [12.5, 23.8], height:
 const vehicle = (key: string, props: Prop[]): Prop[] => props.map((p) => ({ ...p, enlarge: { with: key } }));
 
 const figures13: Figure[] = [
-  fig("sky", HANNE13, 0, { sitting: true }),
+  fig("sky", JOHANNE13, 0, { sitting: true }),
   fig("yellow", JULES13, 90, { dress: ["toggles", "curls"] }),
   fig("mustard", DEV13, 270),
   fig("violet", TAMSIN13, 270),
   fig("teal", MARGO13, 90, { dress: ["wrap", "tee"] }),
-  fig("green", WEN13, WEN13_FACING, { dress: ["bob", "zigzag", "ribs"] }),
+  fig("green", MEI13, MEI13_FACING, { dress: ["bob", "zigzag", "ribs"] }),
   fig("rust", BART13, 90),
   fig("stripes", KEMI13, 90),
-  fig("olive", FITZ13, 270),
+  fig("olive", THEO13, 270),
   fig("pink", REMI13, 270),
-  fig("navy", NACHO13, 180),
+  fig("navy", IGNACIO13, 180),
   fig("grey", PIP13, 180),
   fig("cat", [7.22, 0.04, 17.73], 0),
 ];
@@ -693,7 +693,7 @@ const figures13: Figure[] = [
 export const m13: Moment = {
   id: "m13",
   item: "Gatepost snapped, driveway",
-  cause: "hanne",
+  cause: "johanne",
   outside: "day",
   rooms: [...HOUSE, street],
   vantages: vantages([
@@ -724,7 +724,7 @@ export const m13: Moment = {
       ...walkIn(street),
     ],
     seen: [
-      seenIn(ROOMS.stairwell, [ROOMS.stairwell.min[0], NACHO13[2] - 0.8, ROOMS.stairwell.max[0], ROOMS.stairwell.max[1]], 2.8),
+      seenIn(ROOMS.stairwell, [ROOMS.stairwell.min[0], IGNACIO13[2] - 0.8, ROOMS.stairwell.max[0], ROOMS.stairwell.max[1]], 2.8),
       box(TRUCK.c[0] - TRUCK.L / 2, 0, TRUCK.c[2] - TRUCK.W / 2, TRUCK.c[0] + TRUCK.L / 2 + 0.6, 2.6, TRUCK.c[2] + TRUCK.W / 2),
     ],
   },
@@ -746,16 +746,16 @@ export const m13: Moment = {
     ...lawn(),
     ...bartRing(),
     ...remiKnitting(),
-    ...kemiFitz(),
-    ...nachoDoorway(),
+    ...kemiTheo(),
+    ...ignacioDoorway(),
   ],
 };
 
 // ---------------------------------------------------------------- 14
 
 const B = (h: number): number => BASEMENT + h;
-const NACHO14: Vec3 = [0.25, BASEMENT, 1.0];
-const NACHO14_FACING = 135;
+const IGNACIO14: Vec3 = [0.25, BASEMENT, 1.0];
+const IGNACIO14_FACING = 135;
 /** The hole being drilled: the plate's lower west screw. */
 const BIT: Vec3 = [0.6, B(1.4), 1.455];
 const DESK = { x0: -1.95, x1: -0.95, z0: -1.6, z1: 1.4, top: B(0.76) };
@@ -768,17 +768,17 @@ const plate = (): Prop[] => [
   ...[[1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h], i) => b(`plate-screw-${i}`, [x - 0.012, B(h) - 0.012, 1.432], [x + 0.012, B(h) + 0.012, 1.44], STEEL, { shape: "disc" })),
 ];
 
-/** Nacho with the drill to the wall at chest height, the bit in the plate's last corner, dust coming off it. */
+/** Ignacio with the drill to the wall at chest height, the bit in the plate's last corner, dust coming off it. */
 const drilling = (): Prop[] => {
-  const body = near(NACHO14, NACHO14_FACING, [0.3, B(1.36), 0.05]);
+  const body = near(IGNACIO14, IGNACIO14_FACING, [0.3, B(1.36), 0.05]);
   return [
     ...strung(chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]), { profile: "round", width: 0.075 })
       .map((p): Prop => (p.id === "drill-body-0" ? { ...p, heldBy: [{ figure: "navy", side: "right" }] } : p)),
     b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK, { shape: "drill-grip", heldBy: [{ figure: "navy", side: "left" }] }),
     at("drill-battery", [body[0], body[1] - 0.225, body[2]], [0.08, 0.05, 0.09], "#2a6a8a", { solid: false, shape: "drill-battery" }),
     ...strung(chain("drill-bit", [BIT[0] - 0.03, BIT[1] - 0.01, BIT[2] - 0.09], BIT, 4, 0.012, [STEEL]), { profile: "round", width: 0.01 }),
-    ...arm("nacho14-arm-a", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5, handOf("navy", "left")),
-    ...arm("nacho14-arm-b", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), 0.18]), [body[0] + 0.05, body[1] + 0.03, body[2] + 0.05], NAVY, 5, handOf("navy", "right")),
+    ...arm("ignacio14-arm-a", near(IGNACIO14, IGNACIO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5, handOf("navy", "left")),
+    ...arm("ignacio14-arm-b", near(IGNACIO14, IGNACIO14_FACING, [0.02, B(1.4), 0.18]), [body[0] + 0.05, body[1] + 0.03, body[2] + 0.05], NAVY, 5, handOf("navy", "right")),
     ...[[0.03, 0.02, -0.02], [-0.03, 0.04, -0.03], [0.05, -0.03, -0.04], [-0.02, -0.05, -0.02], [0.0, 0.06, -0.05]].map(([dx, dy, dz], i) =>
       at(`drill-dust-${i}`, [BIT[0] + dx, BIT[1] + dy, BIT[2] + dz], [0.015, 0.015, 0.015], "#e8e2d4", { shape: "puff" })),
   ];
@@ -852,7 +852,7 @@ const agreements = (): Prop => agreementsPoster("agreements-basement", -1.25, B(
 export const m14: Moment = {
   id: "m14",
   item: "Drill holes, basement wall",
-  cause: "nacho",
+  cause: "ignacio",
   outside: "day",
   rooms: HOUSE,
   vantages: vantages([
@@ -865,7 +865,7 @@ export const m14: Moment = {
   start: "wall",
   // The basement, and only the basement: the padded door stands open into it.
   reach: { walk: walkIn(ROOMS.basement) },
-  figures: [fig("navy", NACHO14, NACHO14_FACING)],
+  figures: [fig("navy", IGNACIO14, IGNACIO14_FACING)],
   props: [
     ...houseFixtures({ now: true, basementDoor: "none" }),
     ...pergola(true),

@@ -35,11 +35,11 @@ const faces: Face[] = [
   { id: "stripes", person: "kemi", color: INK, accent: "#EFE3C8", height: 1.86, width: 0.5, cues: ["puff", "stripes"] },
   { id: "pink", person: "remi", color: "#F0A3C0", height: 1.58, width: 0.6, cues: ["cap", "round", "dots"] },
   { id: "violet", person: "tamsin", color: "#7B57B8", height: 1.53, width: 0.48, cues: ["buzz", "print"] },
-  { id: "navy", person: "nacho", color: NAVY, height: 1.78, width: 0.42, cues: ["shaggy", "headphones", "vest"] },
-  { id: "olive", person: "fitz", color: OLIVE, height: 1.58, width: 0.54, cues: ["long", "cloak"] },
+  { id: "navy", person: "ignacio", color: NAVY, height: 1.78, width: 0.42, cues: ["shaggy", "headphones", "vest"] },
+  { id: "olive", person: "theo", color: OLIVE, height: 1.58, width: 0.54, cues: ["long", "cloak"] },
   { id: "red", person: "saoirse", color: "#D63B3B", height: 1.64, width: 0.48, cues: ["braid", "piping"] },
-  { id: "sky", person: "hanne", color: "#93C6EE", height: 1.71, width: 0.48, cues: ["pillbox", "wings", "neckscarf"] },
-  { id: "green", person: "wen", color: "#3E9A4A", height: 1.38, width: 0.54, cues: ["bob", "zigzag"] },
+  { id: "sky", person: "johanne", color: "#93C6EE", height: 1.71, width: 0.48, cues: ["pillbox", "wings", "neckscarf"] },
+  { id: "green", person: "mei", color: "#3E9A4A", height: 1.38, width: 0.54, cues: ["bob", "zigzag"] },
   { id: "yellow", person: "jules", color: YELLOW, height: 1.57, width: 0.46, cues: ["helmet", "toggles", "curls"] },
   // Pip is ten: a child-sized body and rounder head, the same curls under a grey hood.
   { id: "grey", person: GUEST, color: PIP_GREY, height: 1.24, width: 0.4, cues: ["hood", "curls"] },
@@ -88,10 +88,10 @@ const onWardrobe = ([u, y, w]: Vec3): Vec3 => {
   const dy = y - WARDROBE_AT[1];
   return turned(WARDROBE_AT, WARDROBE_TURN, [u, WARDROBE_AT[1] + dy * Math.cos(a) - w * Math.sin(a), dy * Math.sin(a) + w * Math.cos(a)]);
 };
-// Bart at the front end, facing back along it, walking it backwards to the pantry room door; Nacho at the rear end.
+// Bart at the front end, facing back along it, walking it backwards to the pantry room door; Ignacio at the rear end.
 const BART1: Vec3 = [3.98, 0, 6.62];
 // (The front door is folded back flat against the outside wall for the move.)
-const NACHO1: Vec3 = [3.98, 0, 9.0];
+const IGNACIO1: Vec3 = [3.98, 0, 9.0];
 
 /** Margo's binder, held open in front of her: covers out (gold star on the front), pages towards her. */
 const binder = (): Prop[] => {
@@ -127,7 +127,7 @@ const carriedWardrobe = (): Prop[] => {
 const m1: Moment = {
   id: "m1",
   item: "Gouge, front hall wall",
-  cause: "nacho",
+  cause: "ignacio",
   rooms: HOUSE,
   vantages: vantages([
     ["porch", [4.38, 1.6, 10.65], [3.68, 0.92, 8.65]],
@@ -145,7 +145,7 @@ const m1: Moment = {
     // Steady at the front end, carrying it properly, mouth open at what has happened behind him.
     fig("rust", BART1, 180 + WARDROBE_TURN, { dress: ["beard", "bib", "agape"] }),
     // Mid-stumble at the rear end, still gripping it: his right foot caught under the rucked-up doormat behind him.
-    fig("navy", NACHO1, 348, { height: 0.75 }),
+    fig("navy", IGNACIO1, 348, { height: 0.75 }),
     fig("yellow", JULES, 180),
     fig("mustard", [3.3, 0, 5.5], JULES),
     fig("teal", MARGO, JULES),
@@ -183,7 +183,7 @@ const m1: Moment = {
     // The doormat, bunched up into a tall fold hooking over the toes of navy's caught back foot.
     b("doormat", [3.48, 0, 9.26], [4.38, 0.02, 9.96], "#6b5a3a", { shape: "mat" }),
     b("doormat-ruck", [3.54, 0, 9.04], [4.32, 0.105, 9.44], "#786440", { shape: "ruck", solid: false }),
-    b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
+    b("ignacio-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
     b("jules-hand", [3.30, 1.34, 6.03], [3.37, 1.41, 6.11], SKIN, { body: handOf("yellow", "right") }),
@@ -350,7 +350,7 @@ const NORTH = 2.09; // seat centres, chairs tucked under the long sides
 const SOUTH = 3.41;
 const WEST = -0.86;
 const CENTRE: Vec3 = [0.5, 0, 2.75];
-const HANNE: Vec3 = [3.3, 0, 2.45];
+const JOHANNE: Vec3 = [3.3, 0, 2.45];
 const LAMP_DOWN: Vec3 = [0.18, 0, 2.945];
 
 const table = (): Prop[] => {
@@ -362,12 +362,12 @@ const table = (): Prop[] => {
   ];
 };
 
-/** Seven chairs: Fitz's at the north middle, then clockwise Remi, Kemi, Tamsin, Dev, Jules (west end), Wen. */
+/** Seven chairs: Theo's at the north middle, then clockwise Remi, Kemi, Tamsin, Dev, Jules (west end), Mei. */
 const gameRoom = (): Prop[] => [
   ...houseFixtures({ week: 2, dress: ["dining", "hall", "kitchen"] }),
   ...table(),
-  ...chair("chair-wen", -0.2, NORTH, 0, CHAIRS[0]).map(p => p.id === "chair-wen-rung" ? {...p, position: [p.position[0],p.position[1],p.position[2]-.14] as Vec3} : p),
-  ...chair("chair-fitz", 0.5, NORTH, 0, CHAIRS[1]),
+  ...chair("chair-mei", -0.2, NORTH, 0, CHAIRS[0]).map(p => p.id === "chair-mei-rung" ? {...p, position: [p.position[0],p.position[1],p.position[2]-.14] as Vec3} : p),
+  ...chair("chair-theo", 0.5, NORTH, 0, CHAIRS[1]),
   ...chair("chair-remi", 1.2, NORTH, 0, CHAIRS[2]),
   ...chair("chair-dev", -0.2, SOUTH, 2, CHAIRS[3]),
   ...chair("chair-tamsin", 0.5, SOUTH, 2, CHAIRS[4]),
@@ -414,7 +414,7 @@ const sheets = (lift = 0): Prop[] => [
   sheet("tamsin", 0.5, 3.03, "GRAVEDIGGER NAN", "gravedigger-nan", 3, lift),
   sheet("dev", -0.12, 3.03, "BROTHER CRUMB", "brother-crumb", 7, lift, 1),
   sheet("jules", -0.485, 2.76, "POCKET", "pocket", 95, lift, 2),
-  sheet("wen", -0.12, 2.47, "MOSS", "moss", 184, lift, 1),
+  sheet("mei", -0.12, 2.47, "MOSS", "moss", 184, lift, 1),
   pencil("pencil-pink", 1.06, 2.43, 168, lift),
   pencil("pencil-violet", 0.33, 3.09, 10, lift, "#4f6f8a"),
   die("dice-mustard-a", 0.08, 3.13, 20, lift),
@@ -495,7 +495,7 @@ const players = (look: Vec3) => [
   fig("yellow", [WEST, 0.46, 2.75], look, { sitting: true }),
 ];
 
-// Only the vantage behind the game screen sees Fitz's back: the kitchen one is placed so the wall hides him.
+// Only the vantage behind the game screen sees Theo's back: the kitchen one is placed so the wall hides him.
 const gameVantages = vantages([
   ["door", [4.4, 1.6, 3.3], [0.5, 1.0, 2.75]],
   ["screen", [1.05, 1.6, 0.95], [0.5, 1.2, 2.1]],
@@ -519,7 +519,7 @@ const G1_LAMP: { grip: Vec3; wrist: Vec3; top: Vec3; at: Vec3 } = {
 const g1: Moment = {
   id: "g1",
   item: "Ceiling light pulled down",
-  cause: "fitz",
+  cause: "theo",
   rooms: HOUSE,
   vantages: gameVantages,
   start: "west",
@@ -564,9 +564,9 @@ const g1: Moment = {
   ],
 };
 
-/** Kemi, half out of her chair towards Hanne. */
+/** Kemi, half out of her chair towards Johanne. */
 const KEMI_G2: Vec3 = [1.32, 0, 3.52];
-const KEMI_FACING = toward(KEMI_G2, HANNE);
+const KEMI_FACING = toward(KEMI_G2, JOHANNE);
 
 const g2: Moment = {
   id: "g2",
@@ -580,11 +580,11 @@ const g2: Moment = {
   reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable()] },
   figures: [
     fig("olive", [0.5, 0.46, NORTH], 180, { sitting: true }),
-    // Remi stands close behind Fitz holding the knitting up across his shoulders, to measure it on him.
+    // Remi stands close behind Theo holding the knitting up across his shoulders, to measure it on him.
     fig("pink", [0.54, 0, 1.56], [0.5, 0, NORTH]),
     fig("stripes", KEMI_G2, KEMI_FACING, { height: 0.8 }),
     ...players(LAMP_DOWN),
-    fig("sky", HANNE, 270),
+    fig("sky", JOHANNE, 270),
     fig("cat", [0.7, TABLE.top, 2.9], 90),
   ],
   props: [
@@ -592,7 +592,7 @@ const g2: Moment = {
     // Held up wide right across his shoulders, a needle out at each end, just clear of his back; it goes where he
     // goes when the room is enlarged. (Narrower and lower, behind him, it read as a stick.)
     b("knitting", [0.22, 1.12, 1.84], [0.78, 1.38, 2.16], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
-    // Knitted into it, low in the middle where it hangs across his back, Fitz's own die in pale wool.
+    // Knitted into it, low in the middle where it hangs across his back, Theo's own die in pale wool.
     knittedDie("knitting-die", [0.5, 1.137, 1.872], [0.12, 0.004, 0.12], 0.1, { face: "+y", enlarge: { with: "olive" } }),
     b("needle-a", [0.76, 1.24, 1.83], [0.98, 1.26, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     b("needle-b", [0.04, 1.21, 1.83], [0.24, 1.23, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
@@ -625,7 +625,7 @@ const g2: Moment = {
       b(`map-flame-${i}`, [x - 0.03, TABLE.top + 0.008, z - 0.03], [x + 0.03, TABLE.top + 0.08 + (i % 2) * 0.05, z + 0.03], i % 2 ? "#f2a02c" : "#f6d24a", { covered: true })),
     // The flames drawn as one fire licking round the burn, in place of the cubes.
     b("map-fire", [0.85, TABLE.top + 0.008, 2.72], [1.2, TABLE.top + 0.15, 3.05], "#f2a02c", { shape: "fire-patch", solid: false }),
-    // Hanne's roller bag behind her in the doorway, aeroplane sticker on its side.
+    // Johanne's roller bag behind her in the doorway, aeroplane sticker on its side.
     b("roller-bag", [3.5, 0, 2.62], [3.72, 0.55, 2.98], "#4a4f5a", { mark: "aeroplane", markAt: { face: "-x", at: [0.08, 0.12] }, shape: "round" }),
     b("bag-handle", [3.59, 0.55, 2.76], [3.63, 0.98, 2.84], INK, { shape: "pull-handle" }),
   ],
@@ -787,7 +787,7 @@ const m4: Moment = {
   ],
 };
 
-/** Wen's neat flowerbed: rows of seedlings with leaf-sticker plant markers, except where the hole is. */
+/** Mei's neat flowerbed: rows of seedlings with leaf-sticker plant markers, except where the hole is. */
 const flowerbed = (): Prop[] => {
   const rows: Prop[] = [];
   for (let x = -1.3; x < 1.7; x += 0.3) {
@@ -857,9 +857,9 @@ const m5: Moment = {
     b("umbrella", [-0.04, 1.91, -5.96], [0.98, 2.13, -4.94], "#26313d", { shape: "umbrella", shapeColors: ["#617184"], cant: 14, enlarge: { with: "violet" } }),
     ...strung(chain("umbrella-shaft", [0.92, 1.45, -5.02], [0.47, 2.06, -5.45], 7, 0.022, ["#a7a9ac"]), { profile: "round", width: 0.015 }).map((p) => ({ ...p, enlarge: { with: "violet" } })),
     at("umbrella-crook", [0.94, 1.39, -5.015], [0.13, 0.19, 0.035], "#68482f", { shape: "umbrella-crook", enlarge: { with: "violet" }, solid: false }),
-    // Upstairs: Wen at the sunroom window, palms on the glass.
-    b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN, { body: handOf("green", "left") }),
-    b("wen-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN, { body: handOf("green", "right") }),
+    // Upstairs: Mei at the sunroom window, palms on the glass.
+    b("mei-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN, { body: handOf("green", "left") }),
+    b("mei-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN, { body: handOf("green", "right") }),
   ],
 };
 
@@ -945,8 +945,8 @@ const MARGO6: Vec3 = [2.02, 0, -4.48];
 const MARGO6_FACING = toward(MARGO6, [1.0, 0, -2.5]);
 // At the west end of the low step (towards teal), clear of the hole in the screen: the cat comes out past him, not at
 // his feet, in plain view from the paving east of the steps.
-const NACHO6: Vec3 = [4.5, 0.2, -3.55];
-const NACHO6_FACING = toward(NACHO6, MARGO6);
+const IGNACIO6: Vec3 = [4.5, 0.2, -3.55];
+const IGNACIO6_FACING = toward(IGNACIO6, MARGO6);
 
 const m6: Moment = {
   id: "m6",
@@ -975,7 +975,7 @@ const m6: Moment = {
   },
   figures: [
     fig("teal", MARGO6, MARGO6_FACING),
-    fig("navy", NACHO6, NACHO6_FACING, { height: 0.82 }),
+    fig("navy", IGNACIO6, IGNACIO6_FACING, { height: 0.82 }),
     fig("cat", [4.92, 0.72, -3.22], 0),
     // Through the window: in shirtsleeves, their overalls and raincoat on the hook.
     fig("rust", BART6, 90, { dress: ["beard", "tee"] }),
@@ -990,7 +990,7 @@ const m6: Moment = {
     ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.06, 1.24, 0.18]), near(MARGO6, MARGO6_FACING, [0.44, 1.14, 0.14]), "#1B6B72", 4, handOf("teal", "right")),
     at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.24, 0.025, -0.34]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20, shape: "ring-binder", enlarge: { with: "teal" } }),
     // Navy, half-risen on the steps, one hand out towards teal.
-    ...arm("nacho6-arm", near(NACHO6, NACHO6_FACING, [0.03, NACHO6[1] + 1.12, -0.17]), near(NACHO6, NACHO6_FACING, [0.6, NACHO6[1] + 1.2, -0.2]), NAVY, 6, handOf("navy", "left")),
+    ...arm("ignacio6-arm", near(IGNACIO6, IGNACIO6_FACING, [0.03, IGNACIO6[1] + 1.12, -0.17]), near(IGNACIO6, IGNACIO6_FACING, [0.6, IGNACIO6[1] + 1.2, -0.2]), NAVY, 6, handOf("navy", "left")),
   ],
 };
 
@@ -998,15 +998,15 @@ const m6: Moment = {
 // read by walking across the hall into the kitchen.
 
 const MARGO7: Vec3 = [6.75, 0.45, 1.95];
-const WEN7: Vec3 = [7.3, 0, 1.55];
+const MEI7: Vec3 = [7.3, 0, 1.55];
 const DEV7: Vec3 = [8.35, 0.45, 1.95];
 /** Green starting up from the sofa, turned a little west, to the phone. */
-const WEN7_FACING = 330;
+const MEI7_FACING = 330;
 /** The phone teal thrusts at green: at green's eye level in front of her face, its screen (+x) turned south-east. */
 const PHONE7: Vec3 = [7.22, 1.12, 1.27];
 const PHONE7_TURN = 40;
 /** The rim of the tipped glass in green's hand, low out at her right side, where the wine leaves it: over the stain. */
-const WINE7_RIM: Vec3 = near(WEN7, WEN7_FACING, [0.11, 0.78, 0.54]);
+const WINE7_RIM: Vec3 = near(MEI7, MEI7_FACING, [0.11, 0.78, 0.54]);
 const RUST7: Vec3 = [5.45, 0, -0.95];
 const YELLOW7: Vec3 = [5.62, 0, -0.38];
 
@@ -1020,7 +1020,7 @@ const sofa = (): Prop[] => [
 const m7: Moment = {
   id: "m7",
   item: "Wine stain, living room carpet",
-  cause: "wen",
+  cause: "mei",
   outside: "night",
   rooms: HOUSE,
   vantages: vantages([
@@ -1050,7 +1050,7 @@ const m7: Moment = {
     // Teal on the end of the sofa nearest the door, her back to it, leaning in to green and mustard.
     fig("teal", MARGO7, 90, { sitting: true }),
     // Green half up off the cushion in shock, mouth open.
-    fig("green", WEN7, WEN7_FACING, { height: 0.85, dress: ["bob", "zigzag", "agape"] }),
+    fig("green", MEI7, MEI7_FACING, { height: 0.85, dress: ["bob", "zigzag", "agape"] }),
     fig("mustard", DEV7, 0, { sitting: true }),
     // Behind, in the open doorway (rust on the threshold, yellow a step in): laughing at each other over an open pizza
     // box, turned to each other and half to the room, clear of the line to the kitchen and of the door leaves.
@@ -1069,15 +1069,15 @@ const m7: Moment = {
     at("phone-screen", turned(PHONE7, PHONE7_TURN, [0.008, PHONE7[1], 0]), [0.004, 0.105, 0.145], INK, { mark: "patio", turn: PHONE7_TURN }),
     ...limb(chain("margo7-arm", [6.9, 1.05, 1.8], turned(PHONE7, PHONE7_TURN, [-0.05, PHONE7[1] - 0.04, 0]), 4, 0.07, ["#1B6B72"]), handOf("teal", "left")),
     // Teal's right hand gripping green's left wrist, green's hand hanging just past it.
-    ...arm("margo7-hold", [6.85, 1.0, 2.0], near(WEN7, WEN7_FACING, [0.08, 0.8, -0.2]), "#1B6B72", 4, handOf("teal", "right")),
-    at("wen-wrist", near(WEN7, WEN7_FACING, [0.11, 0.74, -0.25]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "left"), heldBy: [{ figure: "teal", side: "right" }] }),
+    ...arm("margo7-hold", [6.85, 1.0, 2.0], near(MEI7, MEI7_FACING, [0.08, 0.8, -0.2]), "#1B6B72", 4, handOf("teal", "right")),
+    at("mei-wrist", near(MEI7, MEI7_FACING, [0.11, 0.74, -0.25]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "left"), heldBy: [{ figure: "teal", side: "right" }] }),
     // Green's right hand flung up and out as she starts up, the glass in it tipped right over, the wine leaving it in an
     // arc and landing on the carpet straight below: the first splash, where the stain is.
     // (Low and out to her side, well off level, not at her face: up by her face it read as a phone call.)
-    at("wen-hand-r", near(WEN7, WEN7_FACING, [0.1, 0.8, 0.42]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "right") }),
+    at("mei-hand-r", near(MEI7, MEI7_FACING, [0.1, 0.8, 0.42]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "right") }),
     // The glass tipped past upside down, its mouth out to her right; it goes where she goes.
-    at("wine-glass", near(WEN7, WEN7_FACING, [0.11, 0.8, 0.47]), [0.08, 0.14, 0.08], GLASS, {
-      turn: WEN7_FACING, cant: -95, shape: "wine-glass", enlarge: { with: "green" }, heldBy: [{ figure: "green", side: "right" }],
+    at("wine-glass", near(MEI7, MEI7_FACING, [0.11, 0.8, 0.47]), [0.08, 0.14, 0.08], GLASS, {
+      turn: MEI7_FACING, cant: -95, shape: "wine-glass", enlarge: { with: "green" }, heldBy: [{ figure: "green", side: "right" }],
     }),
     // The wine: a short pour off the rim breaking into drops, falling straight down onto the stain; the first splash.
     at("wine-pour", [WINE7_RIM[0], (WINE7_RIM[1] + 0.06) / 2, WINE7_RIM[2]], [0.1, WINE7_RIM[1] - 0.06, 0.1], "#8e1a36", { shape: "drip-fall", solid: false, shapeColors: ["#b04060"], enlarge: { with: "green" } }),
@@ -1105,7 +1105,7 @@ const m7: Moment = {
   ],
 };
 
-// 8: the upstairs hall, a week later. Doors: Wen's sunroom (west, north end), the big bedroom (west),
+// 8: the upstairs hall, a week later. Doors: Mei's sunroom (west, north end), the big bedroom (west),
 // Dev (west, by the stairs), the Adeyemis (east). The stairs come up from the south.
 
 const BART8: Vec3 = [5.05, S, 4.75];
@@ -1116,12 +1116,12 @@ const DEV8: Vec3 = [3.35, S, 4.45];
 // In her doorway, stooped over the pile of his things at her feet.
 // At the north end of the hall, past her door, turned to the corner north of it where the pile is (off to its east
 // side, so that the pile is seen past her from down the hall).
-const WEN8: Vec3 = [3.68, S, -2.55];
+const MEI8: Vec3 = [3.68, S, -2.55];
 /** The pile of things rust made her, in the corner of the hall north of her door (M. ZHAO's post is south of it). */
 const PILE8: Vec3 = [3.25, S, -2.78];
 const MARGO8: Vec3 = [3.84, S, 0.66];
 const REMI8: Vec3 = [5.1, S, 0.85];
-const NACHO8: Vec3 = [5.0, tread(7.85), 7.85];
+const IGNACIO8: Vec3 = [5.0, tread(7.85), 7.85];
 
 /** A point in the frame of something centred on `c`, turned `turn` and canted `cant` (as Prop.turn, Prop.cant). */
 const canted = (c: Vec3, turn: number, cant: number, [u, v, w]: Vec3): Vec3 => {
@@ -1152,12 +1152,12 @@ const inBox = (fwd: number, up: number, right: number): Vec3 => canted(BOX, BOX_
  * below her open hands, across her front and tipped (the end at her right higher), its front (with the stamp on the
  * back board) towards her and down the hall.
  */
-const WEN8_H = toward(WEN8, PILE8);
-const SHELF_C: Vec3 = near(WEN8, WEN8_H, [0.4, S2(0.6), 0]);
-const SHELF_TURN = WEN8_H;
+const MEI8_H = toward(MEI8, PILE8);
+const SHELF_C: Vec3 = near(MEI8, MEI8_H, [0.4, S2(0.6), 0]);
+const SHELF_TURN = MEI8_H;
 const SHELF_CANT = 22;
 /** Her hands, open, a hand's breadth above the shelf's two top corners: [right, left]. */
-const WEN8_HANDS = ([0.24, -0.24] as const).map((u) => {
+const MEI8_HANDS = ([0.24, -0.24] as const).map((u) => {
   const [x, y, z] = canted(SHELF_C, SHELF_TURN, SHELF_CANT, [u, 0.17, 0.04]);
   return [x, y + 0.1, z] as Vec3;
 });
@@ -1232,13 +1232,13 @@ const m8: Moment = {
   },
   figures: [
     fig("teal", MARGO8, 340),
-    fig("green", WEN8, WEN8_H),
+    fig("green", MEI8, MEI8_H),
     fig("rust", BART8, 0, { dress: ["beard", "bib", "agape"] }),
     fig("mustard", DEV8, BOX_H),
     fig("yellow", JULES8, JULES8_H, { dress: ["helmet", "curls", "tee"] }),
     fig("pink", REMI8, 270, { scarf: 3 }),
     fig("violet", [5.0, tread(7.25), 7.25], 180),
-    fig("navy", NACHO8, 270),
+    fig("navy", IGNACIO8, 270),
     fig("red", [5.0, tread(8.45), 8.45], 0),
   ],
   props: [
@@ -1263,8 +1263,8 @@ const m8: Moment = {
       mark: "acorn", markAt: { face: "+z", at: [0, 0.07], size: 0.11, lift: -0.158, brand: true },
     }),
     // Her arms out over it, the hands open where she let go.
-    ...arm("wen8-arm-a", near(WEN8, WEN8_H, [0.05, S2(1.2), -0.19]), WEN8_HANDS[1], "#3E9A4A", 4, handOf("green", "left")),
-    ...arm("wen8-arm-b", near(WEN8, WEN8_H, [0.05, S2(1.2), 0.19]), WEN8_HANDS[0], "#3E9A4A", 4, handOf("green", "right")),
+    ...arm("mei8-arm-a", near(MEI8, MEI8_H, [0.05, S2(1.2), -0.19]), MEI8_HANDS[1], "#3E9A4A", 4, handOf("green", "left")),
+    ...arm("mei8-arm-b", near(MEI8, MEI8_H, [0.05, S2(1.2), 0.19]), MEI8_HANDS[0], "#3E9A4A", 4, handOf("green", "right")),
     // Post at her feet, against the skirting beside the sunroom door: a parcel for M. ZHAO on top, junk under it.
     ...post("post-sunroom", 3.22, S, -1.28, { pile: [0.36, 0.02, 0.36], turn: 8, pieces: [
       { id: "post-sunroom-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.03, 0.08], turn: 280 },
@@ -1304,16 +1304,16 @@ const m8: Moment = {
       { id: "parcel-kemi", kind: "parcel", from: "KILN & CLAY SUPPLY CO", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
       { id: "parcel-remi", kind: "parcel", from: "THE WOOL BARN", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
     ] }),
-    // Nacho, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
+    // Ignacio, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
     b("key-tag", [4.88, tread(7.85) + 1.2, 7.76], [4.9, tread(7.85) + 1.3, 7.94], PAPER, { text: "BASEMENT", shape: "slab" }),
     b("key", [4.88, tread(7.85) + 1.3, 7.83], [4.9, tread(7.85) + 1.38, 7.87], STEEL, { shape: "key" }),
-    ...arm("nacho8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3, handOf("navy", "right")),
+    ...arm("ignacio8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3, handOf("navy", "right")),
   ],
 };
 
 // 9: the basement, a week later. The door is on the east wall, off the cellarway at the foot of the back stair; the kit faces it.
 
-const NACHO9: Vec3 = [0.35, B(0.5), 0.5];
+const IGNACIO9: Vec3 = [0.35, B(0.5), 0.5];
 // Just inside the door, north of the boot prints, so that from the doorway the bag she has dropped shows past her (and
 // the way in past her and round the hanging door stays clear).
 const TAMSIN9: Vec3 = [3.1, BASEMENT, 0.5];
@@ -1429,7 +1429,7 @@ const m9: Moment = {
   figures: [
     fig("red", RED9, 320, { dress: ["braid", "piping", "scrubs"] }),
     fig("violet", TAMSIN9, 270),
-    fig("navy", NACHO9, 90, { sitting: true, dress: ["shaggy", "headphones", "tee"] }),
+    fig("navy", IGNACIO9, 90, { sitting: true, dress: ["shaggy", "headphones", "tee"] }),
   ],
   props: [
     ...houseFixtures({ basementDoor: "none", week: 6, dress: ["basement", "cellarShower"] }),
@@ -1439,7 +1439,7 @@ const m9: Moment = {
     // Post on the floor inside the door: a padded envelope for I. BELTRÁN on top, a mailshot and a magazine.
     ...post("post-basement", 2.55, BASEMENT, 0.95, { pile: [0.36, 0.02, 0.28], turn: -12, rolls: [[0.05, -0.15, 8]], pieces: [
       { id: "post-basement-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", color: "#f0c4b0", at: [0.05, 0.07], turn: 70 },
-      { id: "post-nacho-0", kind: "padded", text: "I. BELTRÁN\n~~~~~~", label: [0.2, 0.095], at: [-0.02, 0.02], turn: 96 },
+      { id: "post-ignacio-0", kind: "padded", text: "I. BELTRÁN\n~~~~~~", label: [0.2, 0.095], at: [-0.02, 0.02], turn: 96 },
     ] }),
     b("wall-clock", [-0.75, B(1.85), 1.45], [-0.45, B(2.15), 1.48], "#f4f1e8", { text: "7:05", shape: "round" }),
     // Saoirse peels the flame sticker; her lanyard and hospital staff ID (photo, hospital, name; no sticker), on a clip.
@@ -1455,7 +1455,7 @@ const m9: Moment = {
     ...bootTrail9(),
     b("tamsin-shoe-a", [2.9, B(0), 0.38], [3.1, B(0.07), 0.46], "#f4f4f0", { body: handOf("violet", "right", "foot") }),
     b("tamsin-shoe-b", [2.9, B(0), 0.54], [3.1, B(0.07), 0.62], "#f4f4f0", { body: handOf("violet", "left", "foot") }),
-    // Tamsin has just dropped a bin bag of Nacho's things on the floor in front of her, inside the door: her hands
+    // Tamsin has just dropped a bin bag of Ignacio's things on the floor in front of her, inside the door: her hands
     // still out and open above it where she let go of its neck. Out of its mouth: his drumsticks, his gig
     // poster (the one on the door) half unrolled, and his denim vest over the rim and down its side onto the floor.
     b("bin-bag", BAG9.min, BAG9.max, "#232428", { solid: false, shape: "binbag", shapeColors: ["#8d939c"] }),
@@ -1482,11 +1482,11 @@ export const plan: Game = {
     { id: "kemi", name: "K. Adeyemi", movedIn: "4 Apr 2024" },
     { id: "remi", name: "R. Adeyemi", movedIn: "4 Apr 2024" },
     { id: "tamsin", name: "T. Vale", movedIn: "6 Apr 2024" },
-    { id: "nacho", name: "I. Beltrán", movedIn: "7 Apr 2024" },
-    { id: "fitz", name: "T. Marchetti", movedIn: "8 Apr 2024" },
+    { id: "ignacio", name: "I. Beltrán", movedIn: "7 Apr 2024" },
+    { id: "theo", name: "T. Marchetti", movedIn: "8 Apr 2024" },
     { id: "saoirse", name: "S. Quinn", movedIn: "9 Apr 2024" },
-    { id: "hanne", name: "J. Brandt", movedIn: "10 Apr 2024" },
-    { id: "wen", name: "M. Zhao", movedIn: "11 Apr 2024" },
+    { id: "johanne", name: "J. Brandt", movedIn: "10 Apr 2024" },
+    { id: "mei", name: "M. Zhao", movedIn: "11 Apr 2024" },
     { id: "jules", name: "J. Abernathy", movedIn: "12 Apr 2024" },
   ],
   faces,
@@ -1506,22 +1506,22 @@ export const plan: Game = {
     truth: [
       { pair: ["margo", "bart"], kind: "married", endedBy: "margo", how: 1 },
       { pair: ["margo", "dev"], kind: "partners" },
-      { pair: ["bart", "wen"], kind: "partners", endedBy: "wen", how: 2 },
+      { pair: ["bart", "mei"], kind: "partners", endedBy: "mei", how: 2 },
       { pair: ["dev", "tamsin"], kind: "partners" },
       { pair: ["dev", "jules"], kind: "partners", endedBy: "dev", how: 0 },
-      { pair: ["tamsin", "nacho"], kind: "partners", endedBy: "tamsin", how: 3 },
-      { pair: ["nacho", "saoirse"], kind: "partners", endedBy: "saoirse", how: 4 },
-      { pair: ["saoirse", "hanne"], kind: "partners" },
-      { pair: ["hanne", "kemi"], kind: "partners", endedBy: "hanne", how: 2 },
+      { pair: ["tamsin", "ignacio"], kind: "partners", endedBy: "tamsin", how: 3 },
+      { pair: ["ignacio", "saoirse"], kind: "partners", endedBy: "saoirse", how: 4 },
+      { pair: ["saoirse", "johanne"], kind: "partners" },
+      { pair: ["johanne", "kemi"], kind: "partners", endedBy: "johanne", how: 2 },
       { pair: ["kemi", "remi"], kind: "married", endedBy: "remi", how: 5 },
-      { pair: ["remi", "fitz"], kind: "partners", endedBy: "remi", how: 6 },
-      { pair: ["kemi", "fitz"], kind: "undeclared" },
-      { pair: ["margo", "wen"], kind: "partners" },
+      { pair: ["remi", "theo"], kind: "partners", endedBy: "remi", how: 6 },
+      { pair: ["kemi", "theo"], kind: "undeclared" },
+      { pair: ["margo", "mei"], kind: "partners" },
     ],
   },
-  households: [["margo", "wen"], ["bart", "jules"], ["dev", "tamsin"], ["hanne", "remi", "saoirse"], ["kemi", "fitz"], ["nacho"]],
+  households: [["margo", "mei"], ["bart", "jules"], ["dev", "tamsin"], ["johanne", "remi", "saoirse"], ["kemi", "theo"], ["ignacio"]],
   closing: [
-    { id: "lessor", question: "Lessor or lessor's agent resident at the property", answer: ["nacho"] },
+    { id: "lessor", question: "Lessor or lessor's agent resident at the property", answer: ["ignacio"] },
     // Pip ("grey"): the one person in the house on no lease line, so a sketch is the only way to name him.
     { id: "occupant", question: "Unauthorised occupant", answer: [GUEST], likeness: true },
     { id: "admitted", question: "admitted by", answer: ["jules"], part: true },
@@ -1551,7 +1551,7 @@ const holds: [Moment, string, string, "left" | "right"][] = [
   [m12, "notice-slip", "teal", "left"],
   [m13, "steering-wheel", "sky", "left"], [m13, "steering-wheel", "sky", "right"],
   [m13, "bart13-ring", "rust", "left"],
-  [m13, "nacho13-mug", "navy", "right"],
+  [m13, "ignacio13-mug", "navy", "right"],
   [m13, "kemi13-arm-hand", "olive", "left"],
 ];
 for (const [moment, id, figure, side] of holds) {

@@ -42,7 +42,7 @@ Rules:
 
 1. **The cast owns saturation.** No surface is as saturated as any of
    the twelve signature colours. The lawn is duller, yellower and
-   darker than Wen's green.
+   darker than Mei's green.
 2. **The line is calm.** One weight on screen, ink brown `#1F1B16`,
    never black, never thick enough to swallow a sticker or lettering.
 3. **Two states, never confused.** The present-day house is flat grey

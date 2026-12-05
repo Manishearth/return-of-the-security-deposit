@@ -55,7 +55,7 @@ export const REPLIES: Reply[] = [
   {
     id: "camper",
     // Theo writes, so he is first.
-    from: ["fitz", "kemi"],
+    from: ["theo", "kemi"],
     items: ["g1", "m12"],
     paper: "notepad",
     sheet: "A sheet torn from a party-notes pad, a streak of dried clay across one corner",
@@ -68,7 +68,7 @@ export const REPLIES: Reply[] = [
   },
   {
     id: "estate-car",
-    from: ["hanne", "remi", "saoirse"],
+    from: ["johanne", "remi", "saoirse"],
     items: ["m13", "m10a", "m9"],
     paper: "rota",
     sheet: "The blank back of a hospital shift rota, one date ringed in red",
@@ -81,7 +81,7 @@ export const REPLIES: Reply[] = [
   },
   {
     id: "binder",
-    from: ["wen", "margo"],
+    from: ["mei", "margo"],
     items: ["m7", "m8"],
     paper: "lined",
     sheet: "A lined sheet torn from the back of the house binder",
@@ -122,7 +122,7 @@ export const REPLIES: Reply[] = [
   },
   {
     id: "lessor",
-    from: ["nacho"],
+    from: ["ignacio"],
     items: ["m1", "m14"],
     paper: "headed",
     sheet: "Company headed paper, signed in the same hand as the lease",

@@ -406,7 +406,7 @@ auditRegressions();
  * own seat/back and the roof they sit on are intentional contact surfaces.
  * These declarations never suppress collisions with another figure. */
 function supports(moment: string, figure: string, prop: string): boolean {
-  const chairs: Record<string,string>={olive:'fitz',pink:'remi',stripes:'kemi',green:'wen',mustard:'dev',violet:'tamsin',yellow:'jules'};
+  const chairs: Record<string,string>={olive:'theo',pink:'remi',stripes:'kemi',green:'mei',mustard:'dev',violet:'tamsin',yellow:'jules'};
   if((moment==='g1'||moment==='g2') && chairs[figure] && new RegExp(`^chair-${chairs[figure]}-(seat|back)$`).test(prop))return true;
   const declared: Record<string,RegExp>={
     'm1/pink':/^step-(7|8)$/,

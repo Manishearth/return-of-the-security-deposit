@@ -354,7 +354,7 @@ function side(face: Face, entry: CastEntry, key: string, view: View, frac: numbe
     drawSticker(g, "rainbow", x / PPM, (top + m(0.05)) / PPM, 0.08);
     g.restore();
   }
-  // Hanne's winged badge, on the front of the cap, in every moment that has it (the sheet's cap is plain).
+  // Johanne's winged badge, on the front of the cap, in every moment that has it (the sheet's cap is plain).
   if (face.id === "sky" && front && (pose.dress ?? face.cues).includes("wings")) {
     const r = s.row(top + m(0.04));
     const x = r ? (r[0] + r[1]) / 2 : cx;
@@ -435,7 +435,7 @@ function side(face: Face, entry: CastEntry, key: string, view: View, frac: numbe
  * there is no sheet.
  */
 export function drawnHead(face: Face, out: HTMLCanvasElement): boolean {
-  // Everyday clothes, with what is drawn on in code (Hanne's winged badge).
+  // Everyday clothes, with what is drawn on in code (Johanne's winged badge).
   const sides = drawnSides(face, {});
   if (!sides) return false;
   headCrop(sides.front.canvas, PPM, out);

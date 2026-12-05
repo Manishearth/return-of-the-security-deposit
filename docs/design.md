@@ -160,7 +160,7 @@ exist only on objects, and have to be walked up to and read.
 Everyone, including the player, comes to believe that Bart and Jules are
 having an affair in the basement on Tuesdays. They are not. Bart is
 building an arch to surprise Margo for their twentieth anniversary, Jules
-is drawing the design, and Nacho, whose basement it is, is sworn to
+is drawing the design, and Ignacio, whose basement it is, is sworn to
 secrecy. Margo sees enough through a window to assume the worst and tells
 the people it hurts, but never tells Bart what she saw, so he never knows
 there is anything to explain; he thinks the surprise will mend whatever
@@ -183,11 +183,11 @@ In lease order. The lease shows legal initials, not the names people use.
 | K. Adeyemi | 4th (same day as next) | Kemi | she | Black-and-cream stripes | Tall afro puff | Striped smock, dried clay to the elbows | Chilli |
 | R. Adeyemi | 4th | Remi | he | Pink | Round | Cycling cap, cardigan, always knitting | Ball of yarn |
 | T. Vale | 6th | Tamsin | she | Violet | Buzzcut, tattoo sleeves | Band tee | Skull |
-| I. Beltrán | 7th | Nacho | he | Navy | Lanky, shaggy hair | Denim vest, headphones on neck | Lightning bolt |
-| T. Marchetti | 8th | Fitz | he | Olive | Slight, hair past the shoulders | Floor-length dressing gown as a cloak | Twenty-sided die |
+| I. Beltrán | 7th | Ignacio | he | Navy | Lanky, shaggy hair | Denim vest, headphones on neck | Lightning bolt |
+| T. Marchetti | 8th | Theo | he | Olive | Slight, hair past the shoulders | Floor-length dressing gown as a cloak | Twenty-sided die |
 | S. Quinn | 9th | Saoirse | she | Red | Waist-length braid | Scrubs, or climbing gear | Flame |
-| J. Brandt | 10th | Hanne | she | Sky blue | Upright, low blonde bun | Airline uniform, cap with silver wings | Aeroplane |
-| M. Zhao | 11th | Wen | she | Green | Shortest adult; bob | Huge jumper, usually a plant | Leaf |
+| J. Brandt | 10th | Johanne | she | Sky blue | Upright, low blonde bun | Airline uniform, cap with silver wings | Aeroplane |
+| M. Zhao | 11th | Mei | she | Green | Shortest adult; bob | Huge jumper, usually a plant | Leaf |
 | J. Abernathy | 12th | Jules | they | Yellow | Slight, curly hair | Raincoat, bike helmet, tote bag with a sketchbook in it | Rainbow |
 
 Not on the lease: Pip (Jules's younger brother; a head shorter than Jules,
@@ -197,7 +197,7 @@ occupant" on the form). Veto (Tamsin's cat; black, one torn ear; "pet").
 One firefighter.
 
 Rooms: front hall, kitchen, dining room, living room and the pantry room
-(Jules) downstairs; bedrooms and a sunroom (Wen) upstairs; Nacho in the
+(Jules) downstairs; bedrooms and a sunroom (Mei) upstairs; Ignacio in the
 soundproofed basement; garden with a pergola and a shed; driveway.
 
 ## How identity works
@@ -228,20 +228,20 @@ line takes different objects in different moments.
 |---|---|---|---|---|---|---|---|
 | 1 | Margo, Bart | Married | Ended | Margo | Dragged the mattress out | Wedding photo (1); calendar (3) | 8 |
 | 2 | Margo, Dev | Partners | Continuing | | | Calendar (7, 12) | 13 (the key) |
-| 3 | Bart, Wen | Partners | Ended | Wen | Handed back something he made | Calendar (3) | 8 |
+| 3 | Bart, Mei | Partners | Ended | Mei | Handed back something he made | Calendar (3) | 8 |
 | 4 | Dev, Tamsin | Partners | Continuing | | | Calendar (7); 5 | 13 |
 | 5 | Dev, Jules | Partners | Ended | Dev | Returned their belongings in a box | Calendar (3); 1 | 8 |
-| 6 | Tamsin, Nacho | Partners | Ended | Tamsin | Put his things in a bin bag | Calendar (3) | 9 |
-| 7 | Nacho, Saoirse | Partners | Ended | Saoirse | Took her sticker back | Calendar (7) | 9 |
-| 8 | Saoirse, Hanne | Partners | Continuing | | | Calendar (7) | 13 (photo strip) |
-| 9 | Hanne, Kemi | Partners | Ended | Hanne | Handed back something she made | Calendar (12); G2 | 12 |
+| 6 | Tamsin, Ignacio | Partners | Ended | Tamsin | Put his things in a bin bag | Calendar (3) | 9 |
+| 7 | Ignacio, Saoirse | Partners | Ended | Saoirse | Took her sticker back | Calendar (7) | 9 |
+| 8 | Saoirse, Johanne | Partners | Continuing | | | Calendar (7) | 13 (photo strip) |
+| 9 | Johanne, Kemi | Partners | Ended | Johanne | Handed back something she made | Calendar (12); G2 | 12 |
 | 10 | Kemi, Remi | Married | Ended | Remi | Took off the ring | Wedding photo (8); calendar (3) | 12 |
-| 11 | Remi, Fitz | Partners | Ended | Remi | Gave away a gift meant for him | Calendar (12); G2 | 12 |
-| 12 | Kemi, Fitz | Undeclared | Continuing | | | The kiss (10); 10a. Never on the calendar as a pair | 13 |
-| 13 | Margo, Wen | Partners | Continuing | | | Calendar (12); 10 | 13 |
+| 11 | Remi, Theo | Partners | Ended | Remi | Gave away a gift meant for him | Calendar (12); G2 | 12 |
+| 12 | Kemi, Theo | Undeclared | Continuing | | | The kiss (10); 10a. Never on the calendar as a pair | 13 |
+| 13 | Margo, Mei | Partners | Continuing | | | Calendar (12); 10 | 13 |
 
 Not relationships, though they look like it: Bart and Jules (the hook, the
-Tuesdays, the truck at move-out). Remi and Hanne (he winds the scarf round
+Tuesdays, the truck at move-out). Remi and Johanne (he winds the scarf round
 her neck; they share a car).
 
 ### Timeline
@@ -249,13 +249,13 @@ her neck; they share a car).
 | When | What |
 |---|---|
 | Week 0 | Jules moves in as Dev's new partner, with Pip hidden in the wardrobe |
-| Week 2 | Game night. Kemi and Fitz have been undeclared since before the lease |
+| Week 2 | Game night. Kemi and Theo have been undeclared since before the lease |
 | Week 3 | Pip eats the starter |
-| Week 4 | Margo sees the basement, believes Bart and Jules, tells Dev (her partner since before the lease) and Wen, but not Bart. Margo and Wen begin |
-| Week 5 | Margo ends it with Bart; Wen ends it with Bart; Dev ends it with Jules. None of them says why |
-| Week 6 | Saoirse and Tamsin end it with Nacho for covering. Margo gives notice |
-| Week 7 | The arch is unveiled. Pip sets it alight. Kemi and Fitz are found. Remi ends it with both; Hanne ends it with Kemi |
-| Week 9 | Everyone but Nacho moves out |
+| Week 4 | Margo sees the basement, believes Bart and Jules, tells Dev (her partner since before the lease) and Mei, but not Bart. Margo and Mei begin |
+| Week 5 | Margo ends it with Bart; Mei ends it with Bart; Dev ends it with Jules. None of them says why |
+| Week 6 | Saoirse and Tamsin end it with Ignacio for covering. Margo gives notice |
+| Week 7 | The arch is unveiled. Pip sets it alight. Kemi and Theo are found. Remi ends it with both; Johanne ends it with Kemi |
+| Week 9 | Everyone but Ignacio moves out |
 
 House agreements, on a poster in the kitchen (3) and the same poster in
 the basement (14), every rule written out and none picked out:
@@ -276,12 +276,12 @@ company's form asks about it because the house agreements bind the company too.
 
 ### Households at move-out
 
-- Margo, Wen
+- Margo, Mei
 - Bart, Jules (and Pip)
 - Dev, Tamsin (and Veto)
-- Hanne, Remi, Saoirse
-- Kemi, Fitz
-- Nacho, alone; he is not leaving.
+- Johanne, Remi, Saoirse
+- Kemi, Theo
+- Ignacio, alone; he is not leaving.
 
 ## The calendar
 
@@ -308,11 +308,11 @@ them.
 
 ### Chapter 1: Move-in (week 0)
 
-**1. Gouge, front hall wall.** Cause: Nacho.
+**1. Gouge, front hall wall.** Cause: Ignacio.
 Facts:
-- Present: every tenant except Hanne. Veto on the stairs.
-- Bart (front) and Nacho (rear, in his denim vest) carry a wardrobe from
-  the porch towards the pantry room. Nacho's foot is caught in the
+- Present: every tenant except Johanne. Veto on the stairs.
+- Bart (front) and Ignacio (rear, in his denim vest) carry a wardrobe from
+  the porch towards the pantry room. Ignacio's foot is caught in the
   doormat, his knee is buckled, and the wardrobe corner he holds is in the
   plaster.
 - One of the wardrobe's legs has splintered. A grey sock is caught in its
@@ -348,10 +348,10 @@ Facts:
 
 ### Chapter 2: Game night (week 2, dining room)
 
-**G1. Ceiling light pulled down.** Cause: Fitz.
+**G1. Ceiling light pulled down.** Cause: Theo.
 Facts:
-- Present: Fitz, Remi, Kemi, Tamsin, Dev, Jules, Wen.
-- Fitz is up off his chair behind a three-sided cardboard game screen, both
+- Present: Theo, Remi, Kemi, Tamsin, Dev, Jules, Mei.
+- Theo is up off his chair behind a three-sided cardboard game screen, both
   arms flung up, head turned up. The pendant lamp's flex is wound round his
   raised left wrist: the shade hangs off plumb, pulled towards him, the
   flex snagged by the long wooden staff he has brandished, bowing loose
@@ -362,8 +362,8 @@ Facts:
   lies flat, a little askew: a header band with one name in large letters,
   facing that player (readable from behind that chair), and blank form
   boxes and lines below; dice and pencils on some. No stickers on them.
-  Clockwise from Fitz: Remi, SIR PURL. Kemi, BRICK. Tamsin, GRAVEDIGGER
-  NAN. Dev, BROTHER CRUMB. Jules, POCKET. Wen, MOSS.
+  Clockwise from Theo: Remi, SIR PURL. Kemi, BRICK. Tamsin, GRAVEDIGGER
+  NAN. Dev, BROTHER CRUMB. Jules, POCKET. Mei, MOSS.
 - Kemi's forearms are grey with dried clay to the elbows.
 - Lying flat on the table behind the game screen, facing the DM's side
   (readable only from that side): the DM's party notes, a pad headed
@@ -373,24 +373,24 @@ Facts:
 - Remi's knitting is a forearm long, a twenty-sided die knitted into it
   in pale stitches (the die is in the olive knitting in every scene long
   enough to hold it: G1, G2, 8, 10, 11, 12).
-- From behind the game screen only: on the back of Fitz's olive gown,
+- From behind the game screen only: on the back of Theo's olive gown,
   between the shoulders, a clay handprint.
 Trap: nothing here looks like a secret yet.
 
 **G2. Burn, dining table (the lamp cord is still swinging).** Cause: pet.
 Facts:
-- Present: the same seven, Hanne, Veto.
+- Present: the same seven, Johanne, Veto.
 - The broken lamp has been put on the floor by the wall; a short slack
   flex hangs from the ceiling hole. Veto is on the table with one paw on a
   toppling candle; the map under it is alight.
 - As in G1, still on the table: the game screen with the party notes
   behind it, the character sheets, and plaster. A wire hangs from the
   ragged hole where the rose was.
-- Hanne in the hall doorway in airline uniform and cap, pulling a roller
+- Johanne in the hall doorway in airline uniform and cap, pulling a roller
   bag. Silver wings on the cap (a uniform badge, not a sticker, and not
   gold). An aeroplane sticker on the bag.
-- Kemi is half out of her chair towards Hanne, arms open. Remi is turned
-  towards Fitz, holding the knitting up against Fitz's shoulders as if
+- Kemi is half out of her chair towards Johanne, arms open. Remi is turned
+  towards Theo, holding the knitting up against Theo's shoulders as if
   measuring; the knitted die faces out.
 
 ### Chapter 3: The starter (week 3, one morning, kitchen and garden)
@@ -429,24 +429,24 @@ Facts:
 **5. Flowerbed dug up (oven clock through the window 8:15).** Cause:
 Tamsin.
 Facts:
-- Present: Dev, Tamsin, Wen.
+- Present: Dev, Tamsin, Mei.
 - Tamsin stands in a flowerbed with a spade, beside a jar-sized hole. A
   lolly stick in the soil, stood up like a headstone, has a mushroom
   drawn on it. Veto sits beside it.
 - The bed is full of seedlings with leaf-sticker plant markers; several
   are uprooted on the spade.
 - She holds an umbrella over Dev, not herself.
-- Wen at the sunroom window above, both hands on the glass.
+- Mei at the sunroom window above, both hands on the glass.
 
 ### Chapter 4: Tuesdays (weeks 4 to 6)
 
 **6. Torn screen, back door (week 4).** Cause: pet.
 Facts:
-- Present: Margo, Nacho, Veto. Two more figures seen through a window.
+- Present: Margo, Ignacio, Veto. Two more figures seen through a window.
 - Veto in mid-leap through the screen door.
 - Margo on the patio, phone raised, looking down into the basement window
   well. The binder lies dropped at her feet.
-- Nacho on the steps, half-risen, one hand out towards Margo.
+- Ignacio on the steps, half-risen, one hand out towards Margo.
 - The basement window sits below the patio in a well. Its lower pane is
   frosted; its upper pane is clear. Standing on the patio, through the
   upper pane: rust overalls and a yellow raincoat on one hook, and two
@@ -457,13 +457,13 @@ Facts:
   curly one holds the sketchbook open at a drawing of an arch.
 Trap: the hook. Nothing prompts the player to climb down.
 
-**7. Wine stain, living room carpet (same night).** Cause: Wen.
+**7. Wine stain, living room carpet (same night).** Cause: Mei.
 Facts:
-- Present: Margo, Dev, Wen on the sofa; Bart and Jules in the hall doorway.
-- Margo holds her phone out to Wen and Dev, her back to the doorway; its
+- Present: Margo, Dev, Mei on the sofa; Bart and Jules in the hall doorway.
+- Margo holds her phone out to Mei and Dev, her back to the doorway; its
   screen shows the patio view from 6.
-- Wen is half-risen; the glass in her right hand is tipping. Margo's hand
-  is on Wen's left wrist. Dev's head is in his hands.
+- Mei is half-risen; the glass in her right hand is tipping. Margo's hand
+  is on Mei's left wrist. Dev's head is in his hands.
 - Bart and Jules, behind, share a pizza box, heads thrown back. Sawdust on
   Bart's knees. They cannot see the phone.
 - A pile of post at the pantry room door is addressed J. ABERNATHY. The hall is walkable to read it; the post-at-door rule identifies the room's resident.
@@ -477,12 +477,12 @@ and nobody in the house has noticed.
 
 **8. Drag marks, upstairs hall floor (week 5).** Cause: Margo.
 Facts:
-- Present: Margo, Wen, Bart, Dev, Jules, Remi, Tamsin, Saoirse, Nacho.
+- Present: Margo, Mei, Bart, Dev, Jules, Remi, Tamsin, Saoirse, Ignacio.
 - Margo drags a mattress out of the big bedroom, her back to Bart; the
   marks follow it. Her phone is in her cardigan pocket. Post at that
   bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST (under them, a
   mailshot TO THE HOUSEHOLDER).
-- Wen, beside the sunroom door, stooped, has just let a handmade wall
+- Mei, beside the sunroom door, stooped, has just let a handmade wall
   shelf drop (it is in the air, her open hands still over it) onto a pile
   of handmade things in the corner of the hall north of her door: a
   three-legged stool on its side, a chopping board, a bird box. Every one
@@ -507,13 +507,13 @@ Facts:
   see the note on post under Intended inferences).
 - Remi on the landing by that door, knitting; the olive knitting reaches
   the floor, the knitted die in it.
-- On the stairs below: Tamsin and Saoirse, both turned to Nacho, who
+- On the stairs below: Tamsin and Saoirse, both turned to Ignacio, who
   stands between them holding a key on a tag marked BASEMENT.
 
 **9. Basement door off its hinges (week 6; wall clock 7:05).** Cause:
 Saoirse.
 Facts:
-- Present: Saoirse, Tamsin, Nacho.
+- Present: Saoirse, Tamsin, Ignacio.
 - The door hangs from one hinge, still swinging, a boot print in the
   middle of it. Saoirse, in scrubs and boots, is two strides inside,
   peeling a flame sticker off the kick drum, where it sat beside a
@@ -521,9 +521,9 @@ Facts:
   photo, ST BRIDE'S HOSPITAL and S. QUINN RN (no sticker on it).
 - Tamsin a step short of the doorway in trainers, has just dropped a
   full bin bag at her feet, her hands open over it; she is looking at
-  Nacho. Out of its neck: his drumsticks, a rolled IGNACIO BELTRÁN TRIO
+  Ignacio. Out of its neck: his drumsticks, a rolled IGNACIO BELTRÁN TRIO
   poster, and his denim vest.
-- Nacho sits behind the drum kit in a T-shirt, sticks raised, headphones
+- Ignacio sits behind the drum kit in a T-shirt, sticks raised, headphones
   on.
 - Post on the floor inside the door: I. BELTRÁN, a padded envelope; with
   it a rolled magazine and a mailshot to THE OCCUPIER.
@@ -542,7 +542,7 @@ Facts:
   carved M & B and XX YEARS. Bart on one knee in
   front of it, ring box open, sawdust on his knees. Jules beside the arch,
   holding the sketchbook open at the same drawing.
-- Margo faces him. Her left hand holds Wen's. Her right holds a slip:
+- Margo faces him. Her left hand holds Mei's. Her right holds a slip:
   NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR
   LEAVING, in handwriting: HIS TUESDAYS.
 - A smoke trail from the roof ridge to the pergola, which is alight: a
@@ -562,14 +562,14 @@ Trap: who is angriest; who the affair was.
 
 **10a. Shed door off its hinges.** Cause: Remi.
 Facts:
-- Present: all twelve tenants and Pip. Remi, Kemi, Fitz and Hanne are at the shed; the other nine respond to the garden fire, with Pip still on the roof.
+- Present: all twelve tenants and Pip. Remi, Kemi, Theo and Johanne are at the shed; the other nine respond to the garden fire, with Pip still on the roof.
 - Remi holds the shed door in both hands, clear of its frame.
 - Inside the shed: a kiln, a potter's wheel with a chilli sticker, a shelf
   of dice.
 - The afro-puff figure wears the olive gown, its hem at her shins. The
   figure with hair past the shoulders wears the striped smock, hanging
   off one shoulder.
-- Hanne behind Remi, a hand on his shoulder, turned to the afro-puff
+- Johanne behind Remi, a hand on his shoulder, turned to the afro-puff
   figure.
 Rule: in 11 and 12 those two are still in each other's clothes. In 13
 they are back in their own.
@@ -596,7 +596,7 @@ Facts:
   Its low crossrail has burnt through, leaving the posts and arched crown.
   The grass is scored from where it stood. The same surviving frame is
   carried through the door in 12 and packed on the truck in 13.
-- The firefighter waves the truck back with one arm; Nacho hands the
+- The firefighter waves the truck back with one arm; Ignacio hands the
   firefighter a card: BACKBEAT PROPERTIES LTD.
 - Saoirse, in a climbing harness, roped to the chimney, is bringing Pip
   down the roof. The firefighter's ladder has not reached them yet.
@@ -613,32 +613,32 @@ Facts:
 - On the table at the afro-puff figure's corner lies a necklace of clay
   beads, the clasp undone, put down there and left; a small clay tag on
   it carries a chilli stamp. Beside it, two of the afro-puff figure's
-  pots, each with the same chilli stamp. Hanne, turned away from it, her
+  pots, each with the same chilli stamp. Johanne, turned away from it, her
   arms down, faces the afro-puff figure. Her own neck is bare.
-- Remi's right hand is winding the finished olive scarf round Hanne's
+- Remi's right hand is winding the finished olive scarf round Johanne's
   neck. Its loose end hangs from her shoulder with the knitted die on it,
   and the long-haired figure's hand is reaching for that end.
-- Layout: Remi stands at one corner of the table, Hanne at his right
+- Layout: Remi stands at one corner of the table, Johanne at his right
   shoulder, the afro-puff figure across the corner from them.
 - Bart stands in the garden doorway, tilting the scorched arch through it.
 - Pip, in a foil blanket, holds out a plate of pancakes to Dev. Dev holds
   the mushroom jar lid. Jules stands between them.
 - Margo at the head of the table, the notice slip face-down under her
-  hand, turned to the arch. Wen beside her.
-- Tamsin sits beside Dev. Saoirse stands behind Hanne. Nacho is alone at
+  hand, turned to the arch. Mei beside her.
+- Tamsin sits beside Dev. Saoirse stands behind Johanne. Ignacio is alone at
   the far end.
 - The kitchen calendar, week 7 (see "The calendar"): seen through the
   glazed door, and read by going through into the kitchen.
-Trap: answering by colour gives Fitz. The scarf round Hanne's neck is the
+Trap: answering by colour gives Theo. The scarf round Johanne's neck is the
 end of something, not the start of something.
 
 ### Chapter 6: Move-out (week 9)
 
-**13. Gatepost snapped, driveway.** Cause: Hanne.
+**13. Gatepost snapped, driveway.** Cause: Johanne.
 Facts:
 - Present: every tenant except Saoirse. Pip. Veto in a carrier.
 - The estate car has reversed over a wardrobe lying in the drive and into
-  the gatepost, which is snapped. Hanne is at the wheel in her cap,
+  the gatepost, which is snapped. Johanne is at the wheel in her cap,
   looking straight ahead. Nobody else is in a vehicle.
 - Jules stands on the truck's tailgate, arms still out; the wardrobe has
   just come off it.
@@ -660,12 +660,12 @@ Facts:
   - Camper van: the game screen with the die sticker in the back window;
     the potter's wheel with the chilli sticker.
 - On the lawn, Dev presses a door key on a mushroom-sticker fob into
-  Margo's hand. It is not a house key: see Nacho, below. Tamsin's chin is on Dev's shoulder. Wen, in Margo's teal
+  Margo's hand. It is not a house key: see Ignacio, below. Tamsin's chin is on Dev's shoulder. Mei, in Margo's teal
   cardigan, holds Margo's other hand.
 - Bart, by the truck, still wears his wedding ring.
-- Kemi and Fitz, in their own clothes, hold hands by the camper van.
+- Kemi and Theo, in their own clothes, hold hands by the camper van.
 - Remi stands alone by the estate car, knitting something new in pink.
-- Nacho in the front doorway in slippers, holding a mug in one hand and,
+- Ignacio in the front doorway in slippers, holding a mug in one hand and,
   in the other, a ring of eleven identical house keys, each on a plain
   numbered tag. Nothing of his is in any vehicle.
 Trap: the wardrobe's owner put it there but did not hit it. Sharing a
@@ -674,10 +674,10 @@ a breakup, once.
 
 ### Epilogue
 
-**14. Drill holes, basement wall.** Cause: Nacho.
+**14. Drill holes, basement wall.** Cause: Ignacio.
 Facts:
-- Present: Nacho.
-- Nacho drills a brass plate to the wall: BACKBEAT PROPERTIES LTD,
+- Present: Ignacio.
+- Ignacio drills a brass plate to the wall: BACKBEAT PROPERTIES LTD,
   REGISTERED OFFICE.
 - On the desk: twelve deposit envelopes, each with an initial and
   surname and a pencilled deduction (every tenant is docked; the envelopes
@@ -702,9 +702,9 @@ Facts:
 
 ## Answer key
 
-Causes: 1 Nacho, 2 Bart, G1 Fitz, G2 pet, 3 Dev, 4 guest, 5 Tamsin, 6 pet,
-7 Wen, 8 Margo, 9 Saoirse, 10 guest, 10a Remi, 11 Jules, 12 Kemi, 13 Hanne,
-14 Nacho. "Fair wear and tear" is never correct. Nacho causes two; every
+Causes: 1 Ignacio, 2 Bart, G1 Theo, G2 pet, 3 Dev, 4 guest, 5 Tamsin, 6 pet,
+7 Mei, 8 Margo, 9 Saoirse, 10 guest, 10a Remi, 11 Jules, 12 Kemi, 13 Johanne,
+14 Ignacio. "Fair wear and tear" is never correct. Ignacio causes two; every
 other tenant causes exactly one.
 
 ## Intended inferences
@@ -826,9 +826,9 @@ Households and closing:
 - Margo keeps the phone from Bart (7, 8). Bart has the ring box in his
   pocket in 8.
 - The basement window in 6 has a frosted lower pane with a missing corner.
-- Item 13 is now a snapped gatepost, caused by Hanne.
+- Item 13 is now a snapped gatepost, caused by Johanne.
 - Belongings in vehicles all carry stickers. Kemi's clay, Pip's hoodie,
-  Nacho's vest and the shelf's maker are in the Facts.
+  Ignacio's vest and the shelf's maker are in the Facts.
 - Every reading the draft 5 solver needed is now a listed inference.
 
 ## Open problems
@@ -848,7 +848,7 @@ Households and closing:
 - The relationship web is cramped at sidebar width in the mockup.
 - "Casual" as a fourth kind was suggested and left out for now; nothing
   in the plot needs it.
-- Margo moves on the same night she tells Wen, which can read as
+- Margo moves on the same night she tells Mei, which can read as
   opportunism.
 - The landlord reveal changes little for the others beyond lines 6 and 7.
 - Tamsin still has no beat of her own beyond the flowerbed.

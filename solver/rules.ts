@@ -139,7 +139,7 @@ export const RULES: Rule[] = [
       return post.length >= 2 ? [{ c: 'aimOther', id: mf.act, among: post } as Con] : [];
     }) },
   { name: 'gift-meant-for', group: 'C', text: 'A gift is "meant for" the person it was measured against, not the person who ends up with it.',
-    apply: (obs, ctx) => ctx.variant('scarf-aimed-at-hanne') ? [] : of(obs, 'act').filter(a => a.method === M.gift).flatMap(a =>
+    apply: (obs, ctx) => ctx.variant('scarf-aimed-at-johanne') ? [] : of(obs, 'act').filter(a => a.method === M.gift).flatMap(a =>
       of(obs, 'measure').filter(m => m.who === a.who).map(m => ({ c: 'aim', id: a.id, to: m.on }) as Con)) },
   { name: 'every-ending-shown', group: 'C', text: 'Every ending is shown. A couple with no ending act is continuing.',
     apply: () => [{ c: 'flag', name: 'everyShown' }] },

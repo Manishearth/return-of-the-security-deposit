@@ -39,15 +39,15 @@ const SHEETS = [
   // Remi's knitting is drawn by the game at its length for each moment.
   { file: "04-cast-sheets/remi/remi-sheet.png", person: "remi", fix: "unknit" },
   { file: "04-cast-sheets/tamsin/tamsin-sheet.png", person: "tamsin" },
-  { file: "04-cast-sheets/nacho/nacho-sheet.png", person: "nacho" },
-  // Nacho in a T-shirt, the vest off (moment 9).
-  { file: "04-cast-sheets/nacho/nacho-sheet.png", person: "nacho", variant: "b", fix: "untee" },
-  { file: "04-cast-sheets/fitz/fitz-sheet.png", person: "fitz" },
-  { file: "04-cast-sheets/fitz-smock/fitz-smock-sheet.png", person: "fitz", variant: "b" },
+  { file: "04-cast-sheets/nacho/nacho-sheet.png", person: "ignacio" },
+  // Ignacio in a T-shirt, the vest off (moment 9).
+  { file: "04-cast-sheets/nacho/nacho-sheet.png", person: "ignacio", variant: "b", fix: "untee" },
+  { file: "04-cast-sheets/fitz/fitz-sheet.png", person: "theo" },
+  { file: "04-cast-sheets/fitz-smock/fitz-smock-sheet.png", person: "theo", variant: "b" },
   { file: "04-cast-sheets/saoirse/saoirse-sheet.png", person: "saoirse" },
   { file: "04-cast-sheets/saoirse-scrubs/saoirse-scrubs-sheet.png", person: "saoirse", variant: "b" },
-  { file: "04-cast-sheets/hanne/hanne-sheet.png", person: "hanne" },
-  { file: "04-cast-sheets/wen/wen-sheet.png", person: "wen" },
+  { file: "04-cast-sheets/hanne/hanne-sheet.png", person: "johanne" },
+  { file: "04-cast-sheets/wen/wen-sheet.png", person: "mei" },
   { file: "04-cast-sheets/jules/jules-sheet.png", person: "jules" },
   { file: "04-cast-sheets/pip/pip-sheet.png", person: "GUEST" },
   { file: "04-cast-sheets/veto/veto-sheet.png", person: "PET" },
@@ -308,7 +308,7 @@ function unknit(img) {
 }
 
 /**
- * Nacho without his denim vest, in a T-shirt: the game draws a T-shirt in a
+ * Ignacio without his denim vest, in a T-shirt: the game draws a T-shirt in a
  * pale tint of the face colour (src/art/cutout.ts, `tee`). Navy pixels (vest
  * and the tee under it) and the vest's cream topstitching between them take
  * that tint, keeping their light and dark.

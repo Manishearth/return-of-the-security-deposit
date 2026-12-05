@@ -23,7 +23,7 @@ import { K } from "./enlarge";
 //   never seen.
 // - 11: the truck sits in the gap where the side fence was; its door lettering
 //   and Jules at the wheel are read from the drive on either side of it. The
-//   card Nacho hands the firefighter is read from beside the firefighter, in
+//   card Ignacio hands the firefighter is read from beside the firefighter, in
 //   the drive. Saoirse and Pip are near the eaves of the east wing roof, seen
 //   from the garden and the drive, the ladder short of them.
 // - 12: the drama is at the north-east corner of the dining room; the cracked
@@ -249,7 +249,7 @@ const ARCH10: Vec3 = [4.0, 0, -7.5];
 // west facing him, so the tall one no longer hides the kneeling one.
 const BART10: Vec3 = [4.32, 0, -6.55];
 const MARGO10: Vec3 = [3.26, 0, -6.1];
-const WEN10: Vec3 = [2.72, 0, -6.15];
+const MEI10: Vec3 = [2.72, 0, -6.15];
 const JULES10: Vec3 = [4.8, 0, -7.2];
 const REMI10: Vec3 = [1.2, 0, -7.5];
 const SHED_WINDOW: Vec3 = [-1.25, 1.35, -9.6];
@@ -257,7 +257,7 @@ const PIP10: Vec3 = [RIDGE.x, RIDGE.y, ROOF_NORTH + 0.4];
 
 const BART10_H = toward(BART10, MARGO10);
 const MARGO10_H = toward(MARGO10, BART10);
-const WEN10_H = toward(WEN10, ARCH10);
+const MEI10_H = toward(MEI10, ARCH10);
 const JULES10_H = toward(JULES10, [5.4,0,-3.5]);
 const REMI10_H = toward(REMI10, SHED_WINDOW);
 
@@ -283,7 +283,7 @@ const proposal = (): Prop[] => {
 };
 
 /** Teal's offered notice has just left her right fingertips; the free hand goes to her mouth. */
-const margoAndWen = (): Prop[] => [
+const margoAndMei = (): Prop[] => [
   ...arm("teal-mouth", near(MARGO10,MARGO10_H,[0,1.38,-.22]),near(MARGO10,MARGO10_H,[.055,1.51,.07]),TEAL,4,handOf("teal","left")),
   ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
   at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
@@ -382,7 +382,7 @@ export const m10: Moment = {
   figures: [
     fig("rust", BART10, BART10_H, { height: 0.68, dress: ["beard", "bib", "knees"] }),
     fig("teal", MARGO10, MARGO10_H),
-    fig("green", WEN10, WEN10_H),
+    fig("green", MEI10, MEI10_H),
     fig("yellow", JULES10, JULES10_H),
     fig("pink", REMI10, REMI10_H, { scarf: 1.0, trail: true }),
     fig("mustard", [2.2, 0, -5.6], ARCH10),
@@ -397,13 +397,13 @@ export const m10: Moment = {
     ...gardenThen({ pergola: "lit", shed: "shut", fence: "whole" }),
     ...arch("arch", ARCH10, 0, { carved: true }),
     ...proposal(),
-    ...margoAndWen(),
+    ...margoAndMei(),
     ...sketchbook10(),
     ...pipOnTheRoof(),
     ...kissInTheShed(),
     // Remi's knitting, trailing three paces behind him on the grass.
     ...trailing("knitting-trail", near(REMI10, REMI10_H, [-0.12, 0.015, 0]), near(REMI10, REMI10_H, [-2.1, 0.015, 0.15])),
-    // Its cast-on end, Fitz's die knitted into it in pale wool.
+    // Its cast-on end, Theo's die knitted into it in pale wool.
     knittedDie("knitting-die", near(REMI10, REMI10_H, [-1.98, 0.032, 0.14]), [0.13, 0.006, 0.13], 0.11, { face: "+y", turn: REMI10_H, shape: "slab" }),
     // Sawdust where the arch was set up.
     b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
@@ -418,9 +418,9 @@ const REMI10A: Vec3 = [-1.85, 0, -8.35];
 const REMI10A_H = toward(REMI10A, SHED_DOORWAY);
 // The two caught in the shed doorway, one at each side of it.
 const KEMI10A: Vec3 = [-3.08, 0, -9.17];
-const FITZ10A: Vec3 = [-2.42, 0, -9.52];
-const HANNE10A = near(REMI10A, REMI10A_H, [-0.62, 0, 0.04]);
-const HANNE10A_H = toward(HANNE10A, KEMI10A);
+const THEO10A: Vec3 = [-2.42, 0, -9.52];
+const JOHANNE10A = near(REMI10A, REMI10A_H, [-0.62, 0, 0.04]);
+const JOHANNE10A_H = toward(JOHANNE10A, KEMI10A);
 /** Where pink holds the door: in front of him, its width across his arms, lifted clear of the grass. */
 const DOOR10A = near(REMI10A, REMI10A_H, [0.38, 1.35, 0]);
 
@@ -431,7 +431,7 @@ const doorHeld = (): Prop[] => {
     at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, cant: 24, solid: true, enlarge: { with: "pink" }, shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.32, -0.22]), near(REMI10A, h, [0.4, 1.28, -0.41]), PINK, 5, handOf("pink", "left")),
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.32, 0.22]), near(REMI10A, h, [0.4, 1.28, 0.41]), PINK, 5, handOf("pink", "right")),
-    ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.40, 0.30]), SKY, 5, handOf("sky", "right")), // on the shoulder surface
+    ...arm("johanne10a-arm", near(JOHANNE10A, JOHANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.40, 0.30]), SKY, 5, handOf("sky", "right")), // on the shoulder surface
     // Where the lower hinge was: torn out of the jamb, screw holes and splinters.
     b("shed-hinge-torn", [-3.24, 0.26, -9.62], [-3.18, 0.42, -9.56], "#d6b98b", { shape: "hinge-torn" }),
     b("shed-upper-hinge-torn", [-3.24, 1.58, -9.62], [-3.18, 1.76, -9.56], "#d6b98b", { shape: "hinge-torn" }),
@@ -498,9 +498,9 @@ export const m10a: Moment = {
     fig("red", [7.0,0,-4], PIP10),
     fig("grey", PIP10, ARCH10, {sitting:true}),
     fig("pink", REMI10A, REMI10A_H),
-    fig("sky", HANNE10A, HANNE10A_H),
+    fig("sky", JOHANNE10A, JOHANNE10A_H),
     wearing(fig("stripes", KEMI10A, toward(KEMI10A, DOOR10A), { dress: ["puff", "cloak", "clay"] }), OLIVE),
-    wearing(fig("olive", FITZ10A, toward(FITZ10A, DOOR10A), { dress: ["long", "stripes"] }), INK, CREAM),
+    wearing(fig("olive", THEO10A, toward(THEO10A, DOOR10A), { dress: ["long", "stripes"] }), INK, CREAM),
   ],
   props: [
     at("fire-bucket",[2.1,.62,-5.35],[.28,.38,.28],"#84949c",{shape:"bucket",enlarge:{with:"mustard"},heldBy:[{figure:"mustard",side:"right"}]}),
@@ -523,10 +523,10 @@ export const m10a: Moment = {
 // ---------------------------------------------------------------- 11. Side fence flattened
 
 const FIREFIGHTER: Vec3 = [10.95, 0, -3.75];
-const NACHO11: Vec3 = [11.75, 0, -4.55];
-const NACHO11_H = toward(NACHO11, FIREFIGHTER);
-const FIREFIGHTER_H = toward(FIREFIGHTER, NACHO11);
-const CARD11 = near(NACHO11, NACHO11_H, [0.44, 1.22, 0.08]);
+const IGNACIO11: Vec3 = [11.75, 0, -4.55];
+const IGNACIO11_H = toward(IGNACIO11, FIREFIGHTER);
+const FIREFIGHTER_H = toward(FIREFIGHTER, IGNACIO11);
+const CARD11 = near(IGNACIO11, IGNACIO11_H, [0.44, 1.22, 0.08]);
 const SAOIRSE11: Vec3 = [8.94, roofAt(8.94, -2.25) ?? 5.8, -2.25];
 const PIP11: Vec3 = [9.3, roofAt(9.3, -2.5) ?? 5.7, -2.5];
 const FIRE_AT: Vec3 = [4.0, 0, -7.5];
@@ -878,7 +878,7 @@ export const m11: Moment = {
     fig("red", SAOIRSE11, 0, { dress: ["braid", "harness"] }),
     fig("grey", PIP11, 0, { sitting: true }),
     fig("charcoal", FIREFIGHTER, FIREFIGHTER_H),
-    fig("navy", NACHO11, NACHO11_H),
+    fig("navy", IGNACIO11, IGNACIO11_H),
   ],
   props: [
     // (The side gate stands open: the firefighters came through it.)
@@ -899,9 +899,9 @@ export const m11: Moment = {
     rocketTrail("smoke-trail", TRAIL_FROM, TRAIL_TO, 1.1, "rocket-trail-faded"),
     ...launchSite(),
     ...fireEngine(),
-    // Nacho hands the firefighter a card.
-    ...arm("nacho11-arm", near(NACHO11, NACHO11_H, [0.02, 1.38, 0.2]), near(NACHO11, NACHO11_H, [0.38, 1.22, 0.1]), NAVY, 5, handOf("navy", "right")),
-    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LTD", oneSide: true, turn: facingTurn(NACHO11_H) }),
+    // Ignacio hands the firefighter a card.
+    ...arm("ignacio11-arm", near(IGNACIO11, IGNACIO11_H, [0.02, 1.38, 0.2]), near(IGNACIO11, IGNACIO11_H, [0.38, 1.22, 0.1]), NAVY, 5, handOf("navy", "right")),
+    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LTD", oneSide: true, turn: facingTurn(IGNACIO11_H) }),
     // (The two keep their distance when the house is enlarged: the card is between them.)
     ...arm("firefighter-arm", near(FIREFIGHTER, FIREFIGHTER_H, [0.02, 1.38, -0.24]), near(FIREFIGHTER, FIREFIGHTER_H, [0.42, 1.2, -0.06]), CHARCOAL, 5, handOf("charcoal", "left")).map((p): Prop => ({ ...p, enlarge: { with: "navy" } })),
     ...roofRescue(),
@@ -921,14 +921,14 @@ const TABLE12 = { x0: -0.6, x1: 1.2, z0: 1.4, z1: 2.4, top: 0.76 };
 const KEMI12: Vec3 = [2.06, 0, 0.91];
 const REMI12: Vec3 = [2.0, 0, 2.6];
 const REMI12_H = toward(REMI12, KEMI12);
-const HANNE12: Vec3 = [2.7, 0, 1.85];
-const HANNE12_H = toward(HANNE12, KEMI12);
-// Between Kemi and Hanne, off the line from the ring to Kemi, a long reach from the scarf end at Hanne's neck.
-const FITZ12: Vec3 = [2.28, 0, 1.33];
+const JOHANNE12: Vec3 = [2.7, 0, 1.85];
+const JOHANNE12_H = toward(JOHANNE12, KEMI12);
+// Between Kemi and Johanne, off the line from the ring to Kemi, a long reach from the scarf end at Johanne's neck.
+const THEO12: Vec3 = [2.28, 0, 1.33];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
-const WEN12: Vec3 = [-1.25, 0, 1.3];
+const MEI12: Vec3 = [-1.25, 0, 1.3];
 const DEV12: Vec3 = [-0.45, 0, 2.95];
 const PIP12: Vec3 = [1.35, 0, 3.05];
 const DEV12_H = toward(DEV12, PIP12);
@@ -937,18 +937,18 @@ const TAMSIN12: Vec3 = [0.15, 0.46, 2.62];
 // Off to the west side of the pancakes, so that nobody stands between the plate and the lid it is held out to.
 const JULES12: Vec3 = [-1.0, 0, 3.55];
 const SAOIRSE12: Vec3 = [2.55,0,2.8];
-const NACHO12: Vec3 = [2.45, 0, 3.75];
+const IGNACIO12: Vec3 = [2.45, 0, 3.75];
 const BART12: Vec3 = [-3.25, 0, 4.1];
 const KEMI12_H = toward(KEMI12, REMI12);
-/** Hanne still faces Kemi; her head is turned away from her and from the table where she has left the necklace. */
-const HANNE12_FACE = HANNE12_H;
-/** The finished end of the scarf, hanging from the front of the loop round Hanne's neck on her left. */
-const SCARF_TAIL: Vec3 = near(HANNE12, HANNE12_FACE, [0.11, 1.05, -0.13]);
+/** Johanne still faces Kemi; her head is turned away from her and from the table where she has left the necklace. */
+const JOHANNE12_FACE = JOHANNE12_H;
+/** The finished end of the scarf, hanging from the front of the loop round Johanne's neck on her left. */
+const SCARF_TAIL: Vec3 = near(JOHANNE12, JOHANNE12_FACE, [0.11, 1.05, -0.13]);
 const TAIL_LEN = 0.42;
-/** Fitz's open hand, just under the end of the scarf, towards him. */
-const FITZ_REACH: Vec3 = [SCARF_TAIL[0] - 0.07, SCARF_TAIL[1] - TAIL_LEN / 2 - 0.03, SCARF_TAIL[2] - 0.04];
-const FITZ12_H = toward(FITZ12, FITZ_REACH);
-const SCARF_NECK: Vec3 = [HANNE12[0], 1.34, HANNE12[2]];
+/** Theo's open hand, just under the end of the scarf, towards him. */
+const THEO_REACH: Vec3 = [SCARF_TAIL[0] - 0.07, SCARF_TAIL[1] - TAIL_LEN / 2 - 0.03, SCARF_TAIL[2] - 0.04];
+const THEO12_H = toward(THEO12, THEO_REACH);
+const SCARF_NECK: Vec3 = [JOHANNE12[0], 1.34, JOHANNE12[2]];
 const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.36, 1.0, -0.2]);
 /** The ring, pinched at the tips of Remi's held-out left hand. */
@@ -1022,7 +1022,7 @@ const kemiElbow = (): Prop[] => {
   ];
 };
 
-/** Remi: the ring held out at the fingertips of his bare left hand; his right hand winding the finished scarf round Hanne's neck. */
+/** Remi: the ring held out at the fingertips of his bare left hand; his right hand winding the finished scarf round Johanne's neck. */
 const ringAndScarf = (): Prop[] => {
   // One continuous cloth path: once round the neck, through the hand, then down.
   // Each control point follows its own wearer, so enlargement cannot split the scarf.
@@ -1065,9 +1065,9 @@ const GLAZES12 = ["#c87950", CREAM];
 const KEMI_MARK = { mark: "chilli", oneSide: true } as const;
 
 /**
- * Hanne's necklace of Kemi's clay beads, left lying on the table at the corner nearest Kemi, beside two of Kemi's own
+ * Johanne's necklace of Kemi's clay beads, left lying on the table at the corner nearest Kemi, beside two of Kemi's own
  * pots: the cord in a loose open curl, the clasp undone (a ring at one end, a hook at the other), the beads in the
- * same three glazes as the pots, and a flat clay tag on it with Kemi's chilli pressed into it, as on each pot. Hanne
+ * same three glazes as the pots, and a flat clay tag on it with Kemi's chilli pressed into it, as on each pot. Johanne
  * has put it down and turned away; her hands are back at her sides and her neck is bare under the scarf.
  */
 const necklace = (): Prop[] => {
@@ -1215,18 +1215,18 @@ const WEEK7 = calendar({
 
 const figures12: Figure[] = [
   wearing(fig("stripes", KEMI12, KEMI12_H, { dress: ["puff", "cloak", "clay"] }), OLIVE),
-  wearing(fig("olive", FITZ12, FITZ12_H, { dress: ["long", "stripes"] }), INK, CREAM),
+  wearing(fig("olive", THEO12, THEO12_H, { dress: ["long", "stripes"] }), INK, CREAM),
   fig("pink", REMI12, REMI12_H),
-  fig("sky", HANNE12, HANNE12_FACE, { dress: ["pillbox", "wings"] }),
+  fig("sky", JOHANNE12, JOHANNE12_FACE, { dress: ["pillbox", "wings"] }),
   fig("rust", BART12, 90),
   fig("grey", PIP12, PIP12_H),
   fig("mustard", DEV12, DEV12_H),
   fig("yellow", JULES12, 0),
   fig("teal", MARGO12, MARGO12_H),
-  fig("green", WEN12, MARGO12_H),
+  fig("green", MEI12, MARGO12_H),
   fig("violet", TAMSIN12, 0, { sitting: true }),
-  fig("red", SAOIRSE12, HANNE12_H),
-  fig("navy", NACHO12, 0),
+  fig("red", SAOIRSE12, JOHANNE12_H),
+  fig("navy", IGNACIO12, 0),
 ];
 
 export const m12: Moment = {
@@ -1260,8 +1260,8 @@ export const m12: Moment = {
     ...chair("chair-tamsin", TAMSIN12[0], TAMSIN12[2], 2, CHAIRS[4]),
     ...glazedDoor12(),
     ...kemiElbow(),
-    // Fitz's left arm out and down, the hand open just under the end of the scarf with the die in it.
-    ...arm("fitz12-arm", near(FITZ12, FITZ12_H, [0.0, 1.3, -0.19]), FITZ_REACH, "#2b2722", 5, handOf("olive", "left")),
+    // Theo's left arm out and down, the hand open just under the end of the scarf with the die in it.
+    ...arm("theo12-arm", near(THEO12, THEO12_H, [0.0, 1.3, -0.19]), THEO_REACH, "#2b2722", 5, handOf("olive", "left")),
     ...ringAndScarf(),
     ...necklace(),
     ...pancakes(),
