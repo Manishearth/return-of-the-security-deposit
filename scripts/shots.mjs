@@ -383,4 +383,5 @@ try {
 } finally {
   await cleanUp();
 }
-process.exitCode = failed ? 1 : 0;
+// Exit outright: a handle left open by the browser or the server must not keep the run alive.
+process.exit(failed ? 1 : 0);

@@ -34,7 +34,7 @@ export function within(ms, promise, what) {
 /** Kill a process and everything it started (a browser or Vite leaves helpers otherwise). */
 export function killTree(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true, timeout: 5000 });
   else {
     try {
       process.kill(-child.pid, "SIGKILL");
@@ -51,7 +51,7 @@ export function killTree(child) {
 export function killByMarker(marker) {
   if (process.platform === "win32") {
     const ps = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${marker.replace(/'/g, "''")}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
-    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { stdio: "ignore", windowsHide: true });
+    spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { stdio: "ignore", windowsHide: true, timeout: 5000 });
   } else spawnSync("pkill", ["-9", "-f", marker], { stdio: "ignore" });
 }
 
@@ -72,6 +72,8 @@ export async function launch({ log = () => {} } = {}) {
     "--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--mute-audio",
     "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling",
     "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+    // A shell that is itself sandboxed cannot start the browser's own sandbox: SHOTS_NO_SANDBOX=1 turns it off.
+    ...(process.env.SHOTS_NO_SANDBOX === "1" ? ["--no-sandbox"] : []),
     `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank",
   ];
   const child = spawn(exe, args, { windowsHide: true, stdio: "ignore", detached: process.platform !== "win32" });

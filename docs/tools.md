@@ -77,3 +77,9 @@ The page exposes `window.deposit = { viewer, state, go, leave, game, show, lookF
   tables.
 
 In a checkout whose `src/main.ts` predates these hooks the tool stops with "no window.deposit.show".
+
+## In a sandboxed shell
+
+A shell that is itself sandboxed cannot start the browser's own sandbox, and the first capture times out.
+Set `SHOTS_NO_SANDBOX=1` to start the browser without it. Heavy scenes shot back to back are steadier with
+`--batch 1`.
