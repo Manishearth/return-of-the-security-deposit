@@ -45,7 +45,9 @@ const CROUCH_SPEED = 1.2;
 const TURN_SPEED = 130 * DEG; // per second, arrow keys
 const PITCH_SPEED = 60 * DEG;
 const PITCH_LIMIT = 1.2;
-const MOUSE_LOOK = 0.0022; // radians per pixel of mouse travel, steering while walking, or a right drag
+const MOUSE_LOOK = 0.0045; // radians per pixel of a right drag
+const STEER_LOOK = 0.0036; // radians per pixel of mouse travel while walking by keys
+const STEER_TURN = 170 * DEG; // per second, with the mouse at the side of the scene while walking
 const MAX_DT = 0.1; // a long frame (or a tab coming back) moves no further than this
 const ARRIVED = 0.05;
 // Draw order among opaque things: the house (0), then the figures over it.
@@ -183,6 +185,10 @@ export class SceneViewer {
   private shift = false;
   /** Mouse travel not yet turned into looking: it is eased in over a few frames. */
   private steer = { x: 0, y: 0 };
+  /** Where the mouse was last seen, anywhere on the page. */
+  private mouseX = 0;
+  /** The mouse has moved over the scene since walking by keys began (so a mouse merely left at one side turns nothing). */
+  private engaged = false;
   /** Frame time, smoothed, in milliseconds (for checking performance). */
   frameMs = 0;
   /** Time between shown frames, smoothed, in milliseconds (what the quality level is chosen from). */
@@ -803,7 +809,9 @@ export class SceneViewer {
 
   /** The free mouse steers while a walking key is down: right turns right, up looks up. */
   private onSteer = (e: MouseEvent): void => {
+    this.mouseX = e.clientX;
     if (this.frozen || !this.steering() || e.target !== this.renderer.domElement || this.press) return;
+    this.engaged = true;
     this.steer.x += e.movementX;
     this.steer.y += e.movementY;
   };
@@ -1019,19 +1027,24 @@ export class SceneViewer {
       const sy = this.steer.y * f;
       this.steer.x = Math.abs(this.steer.x - sx) < 0.05 ? 0 : this.steer.x - sx;
       this.steer.y = Math.abs(this.steer.y - sy) < 0.05 ? 0 : this.steer.y - sy;
-      this.yaw -= sx * MOUSE_LOOK;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - sy * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
+      this.yaw -= sx * STEER_LOOK;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - sy * STEER_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
       this.hover.due = true;
     }
-    if (this.steering() && this.over && !this.press) {
-      // The free mouse runs out of room at the edge of the scene: resting it in the outer sixth keeps the turn
-      // going, gently at first.
+    if (this.steering() && this.engaged && !this.press) {
+      // A free mouse runs out of room, so where it rests matters too: out in either side half of the scene the view
+      // keeps turning that way, faster the further out, and goes on turning if the mouse has left the scene on that
+      // side. Bringing it back towards the middle stops the turn.
       const rect = this.renderer.domElement.getBoundingClientRect();
-      const u = THREE.MathUtils.clamp((this.hover.x - rect.left) / (rect.width || 1), 0, 1);
-      const e = u < 1 / 6 ? (1 / 6 - u) * 6 : u > 5 / 6 ? -(u - 5 / 6) * 6 : 0;
-      this.yaw += Math.sign(e) * e * e * TURN_SPEED * dt;
+      const c = THREE.MathUtils.clamp(((this.mouseX - rect.left) / (rect.width || 1)) * 2 - 1, -1, 1);
+      const out = Math.max(0, Math.abs(c) - 0.5) / 0.5;
+      if (out > 0) {
+        this.yaw -= Math.sign(c) * Math.pow(out, 1.5) * STEER_TURN * dt;
+        this.hover.due = true;
+      }
     } else if (!this.steering()) {
       this.steer.x = this.steer.y = 0;
+      this.engaged = false;
     }
 
     const ahead = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown");
