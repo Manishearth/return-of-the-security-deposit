@@ -19,7 +19,7 @@ import {
   type Vec3,
 } from "../game/types";
 import { CardBuilder, Kit } from "./card";
-import { decalMesh, markReady, marksOn, stickerMaterial, stickerMesh, stickerOf, whenMarkReady } from "./decals";
+import { decalMesh, markReady, marksOn, stickerMaterial, stickerMesh, stickerOf, whenMarkReady, type StickerSpot } from "./decals";
 import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
@@ -67,6 +67,19 @@ const TOUCH = 3.2;
 /** Damage within reach and this close to the middle of the view is what Enter touches. */
 const AIM = 50 * DEG;
 const RATTLE_SECONDS = 0.45;
+/**
+ * Lettering is held up to read only this close, metres from the eye to the spot tapped (in the world as built; props
+ * keep their real size). The game's own data has no per-prop reading distance; the solver's facts read at the counter,
+ * the table's edge or in front of a poster (all well inside this), and "seen, not read" from a doorway or the ground
+ * (all beyond it).
+ */
+const READ = 2.5;
+/** ...and only a face turned no further than this from the eye: edge-on lettering stays unread. */
+const EDGE_ON = 70 * DEG;
+/** The mask of what is out of sight on a face held up: pixels along its longer side. */
+const MASK = 256;
+/** Sight lines along the longer side of a face held up, to cut-out people (which hit only where they are drawn). */
+const CARD_SAMPLES = 24;
 
 /** Physical keys (KeyboardEvent.code) the viewer holds down. */
 const HELD = new Set([
@@ -110,6 +123,29 @@ interface Built {
   lights: THREE.Light[];
   /** Built in the card look (its materials, layers and dressing). */
   card: boolean;
+  /** Sticker quads (they take no taps; a tap that lands on one holds it up to read). */
+  stickers: THREE.Mesh[];
+}
+
+/** A face held up to read: as it is drawn in the scene, larger, with what is out of sight from here cut away. */
+export interface Held {
+  canvas: HTMLCanvasElement;
+}
+
+/** What a lettered prop's mesh carries (userData.letter): which of its box faces are lettered, and their painting. */
+interface Lettered {
+  faces: number[];
+  /** The face's painting at `perMetre` canvas pixels a metre, drawn as the scene's is. */
+  paint: (perMetre: number) => HTMLCanvasElement;
+}
+
+/** A face a tap could hold up: its top-left corner and its right and down edges in the world, and its painting. */
+interface Readable {
+  mesh: THREE.Mesh;
+  corner: THREE.Vector3;
+  right: THREE.Vector3;
+  down: THREE.Vector3;
+  paint: (perMetre: number) => HTMLCanvasElement;
 }
 
 const QUALITIES: Quality[] = ["low", "med", "high"];
@@ -130,6 +166,10 @@ export class SceneViewer {
   onTap: (figure: Figure | null) => void = () => {};
   /** The player touched a damage item. */
   onDamage: (item: Id) => void = () => {};
+  /** A tap held a lettered face up to read (the viewer is still until `putDown`). */
+  onInspect: (held: Held) => void = () => {};
+  /** What was held up is put down (a scene change, or `putDown`). */
+  onPutDown: () => void = () => {};
   /** A damage item came within reach and into sight (repeats are fine). */
   onNear: (item: Id) => void = () => {};
   /** The damage Enter would touch changed. */
@@ -178,12 +218,22 @@ export class SceneViewer {
   inert = new Set<Id>();
   /** Input is ignored (a scene change is under way); freezing lets go of a captured pointer. */
   get frozen(): boolean {
-    return this.isFrozen;
+    return this.isFrozen || this.holding;
   }
   set frozen(v: boolean) {
     this.isFrozen = v;
+    if (v) this.putDown();
   }
   private isFrozen = false;
+  /** Something is held up to read: no walking, turning or tapping until it is put down. */
+  private holding = false;
+
+  /** Put down what is held up to read, if anything. */
+  putDown(): void {
+    if (!this.holding) return;
+    this.holding = false;
+    this.onPutDown();
+  }
   /** The mouse is over the scene. */
   private over = false;
   /** Shift is down: walking by keys becomes a run. */
@@ -290,6 +340,7 @@ export class SceneViewer {
    * it is instant.
    */
   load(scene: Scene, faces: Face[], place?: Place, keep = false): void {
+    this.putDown();
     if (keep) this.keep.add(scene);
     const old = this.scene;
     if (old && old !== scene && !this.keep.has(old)) {
@@ -360,13 +411,14 @@ export class SceneViewer {
     const group = new THREE.Group();
     const damage = new Map<Id, THREE.Mesh[]>();
     const tags = new Map<Id, THREE.Mesh>();
+    const stickers: THREE.Mesh[] = [];
     for (const room of scene.rooms) group.add(this.buildRoom(room));
     for (const given of scene.props) {
       // Painted marks are the card look's; the plain look keeps the boxes that stand in for them.
       if (given.decal || replacedByFigure(given)) continue;
       // A sticker is drawn over what it is stuck to, which is drawn as if it had none.
       const stuck = stickerOf(given);
-      for (const s of stuck?.spots ?? []) group.add(stickerMesh(s, stickerMaterial(null, s.name, false)));
+      for (const s of stuck?.spots ?? []) group.add(sticker(s, stickerMaterial(null, s.name, false), stickers));
       if (stuck?.alone) continue;
       const prop = stuck ? { ...given, mark: undefined } : given;
       const mesh = this.buildProp(prop, faces);
@@ -390,7 +442,7 @@ export class SceneViewer {
       group.add(l);
       lights.push(l);
     }
-    return { group, ways: new Walkways(scene), damage, tags, lights, card: false };
+    return { group, ways: new Walkways(scene), damage, tags, lights, card: false, stickers };
   }
 
   /**
@@ -406,6 +458,7 @@ export class SceneViewer {
     const group = new THREE.Group();
     const damage = new Map<Id, THREE.Mesh[]>();
     const tags = new Map<Id, THREE.Mesh>();
+    const stickers: THREE.Mesh[] = [];
     for (const room of scene.rooms) card.room(room);
     const keep = (prop: Prop, mesh: THREE.Mesh): void => {
       group.add(mesh);
@@ -423,7 +476,7 @@ export class SceneViewer {
       const stuck = stickerOf(given);
       if (stuck) {
         const outdoor = !card.indoor(...given.position);
-        for (const s of stuck.spots) group.add(stickerMesh(s, stickerMaterial(kit, s.name, outdoor)));
+        for (const s of stuck.spots) group.add(sticker(s, stickerMaterial(kit, s.name, outdoor), stickers));
         if (stuck.alone) continue;
       }
       const prop = stuck ? { ...given, mark: undefined } : given;
@@ -481,7 +534,7 @@ export class SceneViewer {
       group.add(l);
       lights.push(l);
     }
-    return { group, ways: new Walkways(scene), damage, tags, lights, card: true };
+    return { group, ways: new Walkways(scene), damage, tags, lights, card: true, stickers };
   }
 
   /** Light, sky and grade for a scene in the card look. */
@@ -627,6 +680,7 @@ export class SceneViewer {
   private buildProp(prop: Prop, faces: Face[], card?: CardBuilder): THREE.Mesh {
     const color = prop.color ?? "#a89a87";
     let material: THREE.Material | THREE.Material[];
+    let letter: Lettered | null = null;
     if (prop.hit) {
       material = new THREE.MeshBasicMaterial({ visible: false });
     } else if (prop.tag) {
@@ -646,7 +700,12 @@ export class SceneViewer {
       const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces), alphaTest: prop.paper ? 0.5 : 0 });
       card?.patchProp(painted, prop.position, true);
       // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
-      material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
+      const lettered = (i: number): boolean => i >> 1 === thin && !(prop.oneSide && i % 2);
+      material = [0, 1, 2, 3, 4, 5].map((i) => (lettered(i) ? painted : plain));
+      letter = {
+        faces: [0, 1, 2, 3, 4, 5].filter(lettered),
+        paint: (perMetre) => paintFace(document.createElement("canvas"), prop, color, w, h, faces, perMetre),
+      };
     } else {
       material = card ? card.propMaterial(color, prop.position) : this.material(color);
     }
@@ -654,8 +713,11 @@ export class SceneViewer {
     mesh.position.set(...prop.position);
     mesh.scale.set(...prop.size);
     mesh.rotation.y = -(prop.turn ?? 0) * DEG;
+    // (Euler XYZ: the cant about the box's own z comes first, then the turn.)
+    if (prop.cant) mesh.rotation.z = prop.cant * DEG;
     mesh.userData.walk = !!prop.walk; // a tap on its top walks
     if (prop.damage) mesh.userData.damage = prop.damage;
+    if (letter) mesh.userData.letter = letter;
     return mesh;
   }
 
@@ -909,6 +971,11 @@ export class SceneViewer {
       return;
     }
     const figure = hit?.object.userData.figure as Figure | undefined;
+    const readable = figure ? null : this.readableAt(hit);
+    if (readable) {
+      this.holdUp(readable);
+      return;
+    }
     const rung = figure ? null : this.ladderTapped(this.raycaster.ray, hit?.distance ?? Infinity);
     if (rung) {
       // A ladder: climb to the rung tapped (the top, if the tap is on its top).
@@ -921,6 +988,179 @@ export class SceneViewer {
       this.target.position.set(hit.point.x, hit.point.y + 0.02, hit.point.z);
     }
     this.onTap(figure ?? null);
+  }
+
+  /**
+   * What a tap along the raycaster's ray would hold up to read (`hit` is the first thing the ray meets), if anything:
+   * a sticker it meets first, or the lettered face of what it meets; either within READ of the eye and turned towards
+   * it. Only the face actually hit, so lettering on a side the player is not on stays unread.
+   */
+  private readableAt(hit: THREE.Intersection | undefined): Readable | null {
+    const ray = this.raycaster.ray;
+    let best: Readable | null = null;
+    let nearest = Math.min(READ, (hit?.distance ?? Infinity) + 0.01);
+    for (const s of this.built?.stickers ?? []) {
+      const hits: THREE.Intersection[] = [];
+      THREE.Mesh.prototype.raycast.call(s, this.raycaster, hits);
+      const h = hits[0];
+      if (!h || h.distance > nearest || !facing(new THREE.Vector3(0, 0, 1).transformDirection(s.matrixWorld), ray.direction)) continue;
+      const name = s.userData.sticker as string;
+      const size = s.scale.x;
+      best = {
+        mesh: s,
+        ...frame(s, QUAD_FACE),
+        paint: (perMetre) => stickerCanvas(name, size * perMetre),
+      };
+      nearest = h.distance;
+    }
+    if (best) return best;
+    const mesh = hit?.object;
+    const letter = mesh?.userData.letter as Lettered | undefined;
+    const index = hit?.face?.materialIndex ?? -1;
+    if (!hit || !(mesh instanceof THREE.Mesh) || !letter || hit.distance > READ || !letter.faces.includes(index)) return null;
+    const normal = hit.face!.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld)).normalize();
+    if (!facing(normal, ray.direction)) return null;
+    return {
+      mesh,
+      ...frame(mesh, BOX_FACES[index]),
+      paint: letter.paint,
+    };
+  }
+
+  /** Hold a face up to read: painted at the size it will be shown, with what is out of sight from here cut away. */
+  private holdUp(r: Readable): void {
+    const w = r.right.length();
+    const h = r.down.length();
+    const hw = this.host.clientWidth || 1;
+    const hh = this.host.clientHeight || 1;
+    const margin = Math.max(16, Math.min(hw, hh) * 0.06);
+    const shown = Math.max(1, Math.min((hw - 2 * margin) / w, (hh - 2 * margin) / h));
+    const perMetre = Math.min(shown * Math.min(window.devicePixelRatio || 1, 3), 4096 / Math.max(w, h));
+    const canvas = r.paint(perMetre);
+    this.cutAway(canvas, r);
+    this.keys.clear();
+    this.walkTo = null;
+    this.steer.x = this.steer.y = 0;
+    this.press = null;
+    this.holding = true;
+    this.renderer.domElement.style.cursor = "";
+    this.onInspect({ canvas });
+  }
+
+  /**
+   * Cut out of a face's painting (to clear) what of it is out of sight from the eye. Everything taps can hit between
+   * the eye and the face (walls, furniture, people) is projected from the eye onto the face and blotted out of a mask:
+   * each triangle as a tap ray would meet it (its sides as its material has them), clipped to the space between the
+   * face and the eye. Cut-out people, which hit only where they are drawn, are checked by sight lines instead.
+   */
+  private cutAway(canvas: HTMLCanvasElement, r: Readable): void {
+    const w = r.right.length();
+    const h = r.down.length();
+    const MW = Math.max(8, Math.round((MASK * w) / Math.max(w, h)));
+    const MH = Math.max(8, Math.round((MASK * h) / Math.max(w, h)));
+    const eye = this.camera.position.clone();
+    const n = r.right.clone().cross(r.down).normalize();
+    if (n.dot(eye.clone().sub(r.corner)) < 0) n.negate();
+    const E = n.dot(eye.clone().sub(r.corner));
+    if (E <= 0.03) return;
+    const hull = new THREE.Box3()
+      .setFromPoints([eye, r.corner, r.corner.clone().add(r.right), r.corner.clone().add(r.down), r.corner.clone().add(r.right).add(r.down)])
+      .expandByScalar(0.02);
+    const mask = document.createElement("canvas");
+    mask.width = MW;
+    mask.height = MH;
+    const m = mask.getContext("2d")!;
+    m.fillStyle = m.strokeStyle = "#000";
+    m.lineWidth = 1.5;
+    m.lineJoin = "round";
+    let blotted = false;
+    const ru = r.right.clone().divideScalar(w * w);
+    const rv = r.down.clone().divideScalar(h * h);
+    const rel = new THREE.Vector3();
+    /** Height above the face, towards the eye. */
+    const above = (q: THREE.Vector3): number => n.dot(rel.subVectors(q, r.corner));
+    const blot = (poly: THREE.Vector3[]): void => {
+      // Between the face (a hair above it, so what it lies on is no obstacle) and the eye.
+      poly = clip(clip(poly, (q) => above(q) - 0.002), (q) => E - 0.02 - above(q));
+      if (poly.length < 3) return;
+      m.beginPath();
+      for (const q of poly) {
+        const k = E / (E - above(q));
+        rel.subVectors(q, eye).multiplyScalar(k).add(eye).sub(r.corner);
+        m.lineTo(rel.dot(ru) * MW, rel.dot(rv) * MH);
+      }
+      m.closePath();
+      m.fill();
+      m.stroke();
+      blotted = true;
+    };
+    const cards: THREE.Object3D[] = [];
+    const box = new THREE.Box3();
+    const tri = new THREE.Box3();
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const ab = new THREE.Vector3();
+    const ac = new THREE.Vector3();
+    this.content.updateMatrixWorld();
+    this.content.traverse((o) => {
+      if (o === r.mesh || !this.raycaster.layers.test(o.layers) || !(o instanceof THREE.Mesh)) return;
+      // What takes no taps is no obstacle (as for a tap); cut-out people hit only where they are drawn.
+      if (o.raycast !== THREE.Mesh.prototype.raycast) {
+        if (o.userData.figure) cards.push(o);
+        return;
+      }
+      const g = o.geometry as THREE.BufferGeometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      if (!box.copy(g.boundingBox!).applyMatrix4(o.matrixWorld).intersectsBox(hull)) return;
+      const pos = g.attributes.position;
+      const index = g.index;
+      const count = index ? index.count : pos.count;
+      const vertex = (k: number, v: THREE.Vector3): THREE.Vector3 => v.fromBufferAttribute(pos, index ? index.getX(k) : k).applyMatrix4(o.matrixWorld);
+      const many = Array.isArray(o.material);
+      const ranges = many && g.groups.length ? g.groups : [{ start: 0, count, materialIndex: 0 }];
+      for (const range of ranges) {
+        const material = (many ? (o.material as THREE.Material[])[range.materialIndex ?? 0] : o.material) as THREE.Material | undefined;
+        if (!material) continue;
+        const end = Math.min(count, range.start + range.count);
+        for (let k = range.start; k + 2 < end; k += 3) {
+          vertex(k, a);
+          vertex(k + 1, b);
+          vertex(k + 2, c);
+          if (!tri.setFromPoints([a, b, c]).intersectsBox(hull)) continue;
+          if (material.side !== THREE.DoubleSide) {
+            const front = ab.subVectors(b, a).cross(ac.subVectors(c, a)).dot(rel.subVectors(eye, a)) > 0;
+            if (front !== (material.side === THREE.FrontSide)) continue;
+          }
+          blot([a.clone(), b.clone(), c.clone()]);
+        }
+      }
+    });
+    if (cards.length) {
+      const p = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      const cols = Math.max(2, Math.round((CARD_SAMPLES * w) / Math.max(w, h)));
+      const rows = Math.max(2, Math.round((CARD_SAMPLES * h) / Math.max(w, h)));
+      for (let j = 0; j <= rows; j++) {
+        for (let i = 0; i <= cols; i++) {
+          p.copy(r.corner).addScaledVector(r.right, i / cols).addScaledVector(r.down, j / rows);
+          dir.subVectors(p, eye);
+          const d = dir.length();
+          this.raycaster.set(eye, dir.divideScalar(d));
+          this.raycaster.far = d - 0.01;
+          if (!this.raycaster.intersectObjects(cards, false).length) continue;
+          m.fillRect(((i - 0.5) / cols) * MW, ((j - 0.5) / rows) * MH, MW / cols, MH / rows);
+          blotted = true;
+        }
+      }
+    }
+    if (!blotted) return;
+    const g = canvas.getContext("2d")!;
+    g.save();
+    g.globalCompositeOperation = "destination-out";
+    g.imageSmoothingEnabled = true;
+    g.drawImage(mask, 0, 0, canvas.width, canvas.height);
+    g.restore();
   }
 
   /** The ladder a tap along `ray` lands on (within a hand of its rails, and not behind what the tap hit), and where. */
@@ -1002,7 +1242,7 @@ export class SceneViewer {
     const o = hit?.object;
     const live = !!o && !!o.userData.damage && !this.inert.has(o.userData.damage as Id);
     const active = !!o && (live || !!o.userData.figure);
-    canvas.style.cursor = active ? "pointer" : "";
+    canvas.style.cursor = active ? "pointer" : this.readableAt(hit) ? "zoom-in" : "";
   }
 
   /** Which damage is within reach and in sight, and which of it is in the middle of the view. */
@@ -1183,6 +1423,74 @@ function firstHit(hits: THREE.Intersection[]): THREE.Intersection | undefined {
   return real.find((h) => h.distance <= first.distance + 0.01 && !h.object.userData.damage) ?? first;
 }
 
+/** The part of a polygon where `side` is not negative (Sutherland-Hodgman). */
+function clip(poly: THREE.Vector3[], side: (q: THREE.Vector3) => number): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    const sp = side(p);
+    const sq = side(q);
+    if (sp >= 0) out.push(p);
+    if (sp >= 0 !== sq >= 0) out.push(p.clone().lerp(q, sp / (sp - sq)));
+  }
+  return out;
+}
+
+/** A face turned towards an eye looking along `dir`: no more than EDGE_ON from square on. */
+function facing(normal: THREE.Vector3, dir: THREE.Vector3): boolean {
+  return -normal.dot(dir) >= Math.cos(EDGE_ON);
+}
+
+/** A face of a mesh's geometry by its corners as its painting has them (top left, top right, bottom left), local. */
+interface FaceCorners {
+  tl: THREE.Vector3;
+  tr: THREE.Vector3;
+  bl: THREE.Vector3;
+}
+
+/** The six faces of the unit box, in its face order (+x, -x, +y, -y, +z, -z), as their textures lie on them. */
+const BOX_FACES: FaceCorners[] = UNIT_BOX.groups.map((group) => {
+  const index = UNIT_BOX.index!;
+  const pos = UNIT_BOX.attributes.position;
+  const uv = UNIT_BOX.attributes.uv;
+  // Canvas row 0 is v = 1 (flipY).
+  const at = (u: number, v: number): THREE.Vector3 => {
+    for (let i = group.start; i < group.start + group.count; i++) {
+      const k = index.getX(i);
+      if (Math.abs(uv.getX(k) - u) < 1e-6 && Math.abs(uv.getY(k) - v) < 1e-6) return new THREE.Vector3().fromBufferAttribute(pos, k);
+    }
+    throw new Error("box face without a corner");
+  };
+  return { tl: at(0, 1), tr: at(1, 1), bl: at(0, 0) };
+});
+/** A sticker's quad (PlaneGeometry), facing +z. */
+const QUAD_FACE: FaceCorners = { tl: new THREE.Vector3(-0.5, 0.5, 0), tr: new THREE.Vector3(0.5, 0.5, 0), bl: new THREE.Vector3(-0.5, -0.5, 0) };
+
+/** A face of `mesh` in the world: its top-left corner, and its right and down edges. */
+function frame(mesh: THREE.Mesh, f: FaceCorners): { corner: THREE.Vector3; right: THREE.Vector3; down: THREE.Vector3 } {
+  mesh.updateWorldMatrix(true, false);
+  const m = mesh.matrixWorld;
+  const corner = f.tl.clone().applyMatrix4(m);
+  return { corner, right: f.tr.clone().applyMatrix4(m).sub(corner), down: f.bl.clone().applyMatrix4(m).sub(corner) };
+}
+
+/** A sticker's mesh (decals.ts), noted as one, so a tap that lands on it can hold it up. */
+function sticker(spot: StickerSpot, material: THREE.Material, all: THREE.Mesh[]): THREE.Mesh {
+  const mesh = stickerMesh(spot, material);
+  mesh.userData.sticker = spot.name;
+  all.push(mesh);
+  return mesh;
+}
+
+/** A sticker alone on a clear square `px` across, as its tile is drawn for the scene. */
+function stickerCanvas(name: string, px: number): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  const n = (canvas.width = canvas.height = Math.max(32, Math.round(px)));
+  drawSticker(canvas.getContext("2d")!, name, n / 2, n / 2, n * 0.88);
+  return canvas;
+}
+
 /** A tap that lands on a floor, or on the top of something you can stand on. */
 function isFloor(hit: THREE.Intersection): boolean {
   const o = hit.object;
@@ -1234,20 +1542,29 @@ function lettering(prop: Prop, background: string, w: number, h: number, faces: 
   // Painted paper is drawn finer: its printed lines are small (a character sheet's name box is 7% of its height).
   const scale = prop.paper ? Math.min(2400, 1400 / Math.max(w, h)) : Math.min(1200, (prop.cells ? 2048 : 1024) / Math.max(w, h));
   const canvas = document.createElement("canvas");
-  const W = (canvas.width = Math.max(32, Math.round(w * scale)));
-  const H = (canvas.height = Math.max(32, Math.round(h * scale)));
-  const g = canvas.getContext("2d")!;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
-  // Drawn as without the paper until its painting arrives; then the painting and what is printed on it, repainted.
+  paintFace(canvas, prop, background, w, h, faces, scale, () => (texture.needsUpdate = true));
+  return texture;
+}
+
+/**
+ * Paint a w x h metre face at `scale` canvas pixels a metre (the scene's texture, or the same face held up to read,
+ * finer): painted paper and what is printed on it, or lettering in code. Paper not yet loaded is drawn as without it,
+ * then repainted when it arrives (and `repainted` called).
+ */
+function paintFace(canvas: HTMLCanvasElement, prop: Prop, background: string, w: number, h: number, faces: Face[], scale: number, repainted?: () => void): HTMLCanvasElement {
+  const W = (canvas.width = Math.max(32, Math.round(w * scale)));
+  const H = (canvas.height = Math.max(32, Math.round(h * scale)));
+  const g = canvas.getContext("2d")!;
   const sheet = prop.paper ? paperImage(prop.paper, (img) => {
     paperFace(g, prop, img, W, H);
-    texture.needsUpdate = true;
+    repainted?.();
   }) : null;
   if (sheet) paperFace(g, prop, sheet, W, H);
   else letterFace(g, prop, background, W, H, faces);
-  return texture;
+  return canvas;
 }
 
 /** Painted paper sheets by name (public/paper), each loaded once; the faces waiting for one that is still loading. */
@@ -1364,9 +1681,23 @@ type Area = { x: number; y: number; w: number; h: number };
 const runs = (line: string): string[] => line.split(/(\{\w+\})/).filter(Boolean);
 const isMark = (run: string): boolean => run.startsWith("{");
 
+/** Drawn between two stickers on the calendar: a date night. A pen mark, not a sticker (nobody's sticker is a heart). */
+const HEART = "{heart}";
+function heart(g: CanvasRenderingContext2D, cx: number, cy: number, d: number): void {
+  const r = d / 2;
+  g.save();
+  g.fillStyle = "#c8322a";
+  g.beginPath();
+  g.moveTo(cx, cy + r * 0.95);
+  g.bezierCurveTo(cx - r * 1.5, cy - r * 0.1, cx - r * 0.75, cy - r * 1.25, cx, cy - r * 0.45);
+  g.bezierCurveTo(cx + r * 0.75, cy - r * 1.25, cx + r * 1.5, cy - r * 0.1, cx, cy + r * 0.95);
+  g.fill();
+  g.restore();
+}
+
 function lineWidth(g: CanvasRenderingContext2D, line: string, size: number): number {
   g.font = `700 ${size}px ${FONT}`;
-  return runs(line).reduce((sum, run) => sum + (isMark(run) ? size * 1.45 : g.measureText(run).width), 0);
+  return runs(line).reduce((sum, run) => sum + (run === HEART ? size * 0.75 : isMark(run) ? size * 1.45 : g.measureText(run).width), 0);
 }
 
 /** One line at font `size`, left-aligned at x (or centred on it), stickers inline. A line of "~" is a smudge. */
@@ -1382,7 +1713,10 @@ function drawLine(g: CanvasRenderingContext2D, line: string, x: number, y: numbe
   g.save();
   g.textAlign = "left";
   for (const run of runs(line)) {
-    if (isMark(run)) {
+    if (run === HEART) {
+      heart(g, cx + size * 0.375, y, size * 0.55);
+      cx += size * 0.75;
+    } else if (isMark(run)) {
       drawSticker(g, run.slice(1, -1), cx + size * 0.72, y, size * 1.3);
       cx += size * 1.45;
     } else {

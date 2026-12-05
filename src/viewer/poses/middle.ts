@@ -15,18 +15,21 @@ const EASY: Arm = { fwd: 10, out: 9, elbow: 25 };
 export const MIDDLE: PoseTable = {
   m5: {
     // Umbrella shaft in the right hand held out over mustard, the lifted spade's handle in the left; eyes on the dug bed.
-    violet: { head: -30, yaw: -15, lean: 10, reach: [[1.08, 0.95, -4.88], [1.0, 1.15, -4.85]] },
+    violet: { head: -28, yaw: -18, lean: 12, reach: [[1.08, 0.95, -4.88], [0.92, 1.18, -5.02]], pole: [[0.5, -0.8, -0.2], [-0.5, -0.7, -0.3]] },
     // Standing over the hole and the lolly stick, head bowed, hands clasped.
     mustard: { head: -40, lean: 10, roll: 6, arms: [CLASP, CLASP] },
     // Upstairs at the sunroom window, palms on the glass (in the data), looking down at the garden.
     green: { head: -30, lean: 8 },
   },
   m6: {
-    // Phone (right hand, from data) raised to the well, looking down at it; left hand open, the binder just dropped.
-    teal: { head: -25, lean: 10, arms: [STARTLED, STARTLED] },
+    // Leaning over the window well, the phone (right hand, from data) held out and down into it, looking down at it;
+    // left hand open, the binder just dropped.
+    teal: { head: -42, lean: 26, knees: 10, arms: [STARTLED, STARTLED] },
     // Half-risen from the back door step, feet on the patio below it, left hand out to teal (data), right braced on
     // the knee, looking up at her.
     navy: { head: 18, yaw: 10, lean: 30, knees: 60, step: [-0.2, -0.2], stride: 16, arms: [KNEE, KNEE] },
+    // Mid-leap out through the torn screen, stretched out, forelegs reaching.
+    cat: { leap: true },
     // At the plank, left hand on it, head turned to the sketchbook.
     rust: { head: -20, twist: 15, yaw: 35, reach: [[0.95, -1.57, -1.95], null], arms: [EASY, EASY] },
     // On the crate, holding the sketchbook open over the plank (data), looking down at it.
@@ -37,8 +40,9 @@ export const MIDDLE: PoseTable = {
     // gripping green's wrist (both from data); chin down, head turned to them, away from the door.
     teal: { lean: 26, head: -14, yaw: 38, roll: -4 },
     // Caught starting up off the cushion: hips just off it, knees still bent, shoulders thrown back, head jerked up to
-    // the phone in front of her face, mouth open; the glass hand flung up and out (data), her left wrist held.
-    green: { knees: 72, lean: -16, tilt: { back: 4 }, head: 8, yaw: -10, pole: [null, [0.5, -0.6, -0.6]] },
+    // the phone in front of her face, mouth open; the glass hand flung out low to her side (data), her left wrist held.
+    // (Knees less deep and the weight back on her heels: deeper, she read as hopping.)
+    green: { knees: 54, lean: -10, tilt: { back: 7 }, head: 8, yaw: -10, pole: [null, [1, -0.4, -0.2]] },
     // "I don't want to know": hunched right over, elbows on his knees, his head in both hands (from data).
     mustard: { head: -26, lean: 50, palm: [[-1, 0, 0], [1, 0, 0]] },
     // On the threshold, head thrown back laughing, turned to yellow: the open pizza box on his right palm, a slice up
@@ -72,9 +76,9 @@ export const MIDDLE: PoseTable = {
   m9: {
     // Crouched on her heels at the kick drum, peeling the sticker (right hand from data), left hand on her knee.
     red: { kind: "crouch", lean: 10, head: -10, arms: [KNEE, EASY] },
-    // Holding the bin bag out to navy, one hand from data and the other at its neck; looking at him.
-    violet: { head: -12, lean: 6, reach: [[2.72, -1.62, 0.8], null] },
-    // On the throne, sticks raised, looking up at the door.
-    navy: { head: 10, yaw: 10, reach: [[0.515, -1.12, 0.315], [0.515, -1.12, 0.685]] },
+    // A step short of the threshold, both hands on the neck of the bin bag held out to navy; looking at him, not the door.
+    violet: { head: -12, lean: 6, reach: [[2.72, -1.6, 0.79], null] },
+    // On the throne, playing on: head down to the snare, the left stick coming down on it, the right up high mid-beat.
+    navy: { head: -14, yaw: 6, reach: [[0.62, -1.84, 0.12], [0.66, -1.3, 0.86]] },
   },
 };

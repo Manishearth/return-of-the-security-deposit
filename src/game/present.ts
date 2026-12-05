@@ -371,7 +371,10 @@ export function openPaddedDoor(more: Partial<Prop> = {}): Prop[] {
 function basementDoor(open: boolean): Prop[] {
   const jamb = [
     dmg("m9", [3.06, y(0.2), 1.1], [3.12, y(0.5), 1.16], "#e0c898", { shape: "splinters" }),
-    dmg("m9", [3.06, y(1.75), 0.14], [3.1, y(1.95), 0.2], "#6a6a6a", { shape: "slab" }),
+    // The old door's hinges, at the edge of the opening: the top one still on the frame (its door leaf bent out), the
+    // lower one's seat torn out, as in the moment. (Turned to face the cellarway, the pin at the opening's edge.)
+    dmg("m9", [3.037, y(1.8), 0.163], [3.097, y(1.9), 0.177], STEEL, { turn: 270, shape: "hinge" }),
+    dmg("m9", [3.037, y(0.19), 0.164], [3.097, y(0.37), 0.176], "#e6dcc8", { turn: 270, shape: "hinge-torn" }),
   ];
   if (!open) {
     return [

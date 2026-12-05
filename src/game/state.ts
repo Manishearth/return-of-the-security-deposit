@@ -75,6 +75,12 @@ export interface State {
   /** The file has been turned past the instruction letter. */
   flipped: boolean;
   confirmed: Set<string>;
+  /**
+   * Person id -> one of STICKERS: the player's own pencilled guess at whose
+   * sticker is whose. A memory aid only: never checked, confirmed or counted,
+   * and nothing else reads it. The same sticker may be on several lines.
+   */
+  notes: Record<Id, string | null>;
 }
 
 export type Section = "A" | "B" | "C" | "D" | "E";
@@ -99,6 +105,8 @@ export const LINE_BATCH = 3;
 const OPEN_CHAPTERS = 4;
 
 export const LETTERS = "ABCDEFGHIJKL".split("");
+/** The tenants' personal stickers (src/art/stickers.ts), by their plain names, as a margin note may use them. */
+export const STICKERS = ["star", "acorn", "mushroom", "chilli", "yarn", "skull", "lightning", "die", "flame", "aeroplane", "leaf", "rainbow"];
 export const SHEET_C = "sheet:C";
 
 export const items = (game: Game): Item[] => game.chapters.flatMap((c) => c.items);
@@ -120,6 +128,7 @@ export function newState(game: Game): State {
     found: new Set(),
     flipped: false,
     confirmed: new Set(),
+    notes: map(people, () => null),
   };
 }
 
@@ -440,6 +449,8 @@ export function restore(game: Game, json: string | null): State | null {
   };
   for (const [k, v] of Object.entries(rec(raw.damage))) if (itemIds.has(k)) s.damage[k] = party(v, causes);
   for (const [k, v] of Object.entries(rec(raw.household))) if (people.has(k) && str(v) && LETTERS.includes(v)) s.household[k] = v;
+  // Margin notes came in after version 8 was set; a save without them has none.
+  for (const [k, v] of Object.entries(rec(raw.notes))) if (people.has(k) && str(v) && STICKERS.includes(v)) s.notes[k] = v;
   for (const q of game.closing) {
     s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => party(v, people));
   }
@@ -480,3 +491,9 @@ export function restore(game: Game, json: string | null): State | null {
   check(game, s);
   return s;
 }
+
+/** An item's number on the checklist: its place among all the items, from 1, in the order the file lists them. */
+export const itemNo = (game: Game, id: Id): string => {
+  const n = items(game).findIndex((i) => i.id === id);
+  return n < 0 ? id.toUpperCase() : String(n + 1);
+};

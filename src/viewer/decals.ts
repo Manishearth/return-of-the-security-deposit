@@ -173,6 +173,7 @@ export function stickerOf(prop: Prop): { alone: boolean; spots: StickerSpot[] } 
   // A few degrees askew, one way or the other.
   const spin = (h & 1 ? 1 : -1) * (3 + ((h >>> 3) % 6));
   const turn = new THREE.Quaternion().setFromAxisAngle(AXIS.y, -(prop.turn ?? 0) * DEG);
+  if (prop.cant) turn.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS.z, prop.cant * DEG));
   const spots = faces.map((face): StickerSpot => {
     const sign = face[0] === "-" ? -1 : 1;
     const axis = face[1] as "x" | "y" | "z";

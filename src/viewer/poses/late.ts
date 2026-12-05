@@ -31,14 +31,25 @@ export const LATE: PoseTable = {
     yellow: { head: -14, lean: 6, yaw: -10 },
     // Walking off towards the shed window, knitting as he goes.
     pink: { head: -18, lean: 8, knees: 12, stride: 34, arms: [KNIT, KNIT] },
-    // Onlookers: hands clasped, a hand to the mouth, the rest watching.
+    // Onlookers: hands clasped, a hand to the mouth, arms folded, the rest watching. (One hand to a mouth only: a
+    // second read as drinking.)
     mustard: { head: -8, roll: 8, arms: [CLASP, CLASP] },
     violet: { head: -10, arms: [FOLD, MOUTH] },
     sky: { head: -12, arms: [CLASP, CLASP], lean: 6 },
     red: { head: -6, yaw: -15, arms: [HIP, HANG] },
-    navy: { head: -8, arms: [HANG, MOUTH] },
+    navy: { head: -8, arms: [FOLD, FOLD] },
     // Sitting on the ridge, lighter and card in hand (data), head bent over them.
     grey: { head: -30, lean: 18 },
+  },
+  // The shed door lifted off; the two inside caught in each other's clothes.
+  m10a: {
+    // Leaning back from the ankles under the weight of the door (hands from data), knees bent, one foot forward.
+    pink: { tilt: { back: 10 }, knees: 22, stride: 24, lean: 6, head: 8 },
+    // A hand on his shoulder (data), leaning in.
+    sky: { lean: 8, head: -6 },
+    // Startled in the doorway: a hand to the mouth, the other flung up.
+    stripes: { tilt: { back: 6 }, knees: 12, head: 6, arms: [MOUTH, { fwd: 42, out: 24, elbow: 75, turn: -20 }] },
+    olive: { tilt: { back: 6 }, knees: 10, head: 4, arms: [{ fwd: 42, out: 24, elbow: 75, turn: -20 }, MOUTH] },
   },
   // The pergola ablaze; the truck reversed through the fence out of the fire engine's way; the arch dragged clear; the
   // roof rescue; the card handed over.

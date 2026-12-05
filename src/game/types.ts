@@ -183,6 +183,7 @@ export interface Prop {
   color?: string;
   /** Degrees clockwise (seen from above) about the prop's vertical axis. */
   turn?: number;
+  /** Degrees the prop is turned in its own x-y plane (about its own z, before `turn`): +x end up. Hanging doors. */ cant?: number;
   /**
    * Lettering on the prop. "\n" separates lines, "{acorn}" draws that sticker
    * inline, and a line of "~" is an unreadable smudge.
@@ -498,3 +499,9 @@ export interface Game {
   /** The instruction letter read at the start and kept on top of the clipboard: two reference lines, then paragraphs. */
   letter: string[];
 }
+
+/** Face paint only; independent of posture, clothes and identity. */
+export type FaceExpression = "neutral" | "content" | "laughing" | "shocked" | "furious" | "cold" | "hurt" | "crying" | "pleading" | "guilty" | "worried" | "straining" | "wincing" | "smug" | "concentrating" | "asleep" | "oblivious";
+
+/** Head-local gaze in degrees, or straight ahead. x positive to figure left, y positive down. */
+export type FaceEyes = "ahead" | readonly [horizontal: number, vertical: number];

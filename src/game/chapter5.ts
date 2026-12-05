@@ -243,11 +243,13 @@ function gardenThen(g: GardenState): Prop[] {
 // ---------------------------------------------------------------- 10. Pergola burnt
 
 const ARCH10: Vec3 = [4.0, 0, -7.5];
-const BART10: Vec3 = [3.75, 0, -6.75];
-const MARGO10: Vec3 = [3.85, 0, -5.65];
-const WEN10: Vec3 = [3.3, 0, -5.6];
-const JULES10: Vec3 = [5.1, 0, -7.0];
-const REMI10: Vec3 = [0.6, 0, -7.6];
+// Opened out into profile from the lawn: rust kneeling to the east of the arch's front, teal and green standing to the
+// west facing him, so the tall one no longer hides the kneeling one.
+const BART10: Vec3 = [4.32, 0, -6.55];
+const MARGO10: Vec3 = [3.26, 0, -6.1];
+const WEN10: Vec3 = [2.72, 0, -6.15];
+const JULES10: Vec3 = [5.15, 0, -7.0];
+const REMI10: Vec3 = [0.45, 0, -7.8];
 const SHED_WINDOW: Vec3 = [-1.25, 1.35, -9.6];
 const PIP10: Vec3 = [RIDGE.x, RIDGE.y, ROOF_NORTH + 0.4];
 
@@ -264,15 +266,17 @@ const LIGHTER10: Vec3 = [PIP10[0] + 0.24, PIP10[1] + 0.5, PIP10[2] - 0.28];
 /** Bart on one knee, holding the ring box open towards Margo. */
 const proposal = (): Prop[] => {
   const h = BART10_H;
-  // Held up at arm's length towards her face, a little larger than life so that it reads at the lawn's distance.
+  // Held up at arm's length towards her face, a little larger than life so that it reads at the lawn's distance;
+  // the box goes where he goes when the garden is enlarged.
   const box = near(BART10, h, [0.5, 1.0, 0]);
+  const his = { enlarge: { with: "rust" } } as const;
   return [
     ...arm("bart10-arm-a", near(BART10, h, [0.02, 0.92, -0.24]), near(BART10, h, [0.45, 0.98, -0.09]), RUST, 5, handOf("rust", "left")),
     ...arm("bart10-arm-b", near(BART10, h, [0.02, 0.92, 0.24]), near(BART10, h, [0.45, 0.98, 0.09]), RUST, 5, handOf("rust", "right")),
-    at("ring-box", box, [0.12, 0.07, 0.11], "#8a1c2a", { turn: h, shape: "jewel-box", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
-    at("ring-box-lid", near(BART10, h, [0.445, 1.09, 0]), [0.016, 0.1, 0.12], "#8a1c2a", { turn: h, shape: "slab" }),
-    at("ring-box-cushion", near(BART10, h, [0.51, 1.037, 0]), [0.08, 0.008, 0.08], CREAM, { turn: h, shape: "cushion" }),
-    at("ring", near(BART10, h, [0.51, 1.064, 0]), [0.05, 0.05, 0.016], BRASS, { turn: h + 90, shape: "band" }),
+    at("ring-box", box, [0.12, 0.07, 0.11], "#8a1c2a", { turn: h, shape: "jewel-box", ...his, heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
+    at("ring-box-lid", near(BART10, h, [0.445, 1.09, 0]), [0.016, 0.1, 0.12], "#8a1c2a", { turn: h, shape: "slab", ...his }),
+    at("ring-box-cushion", near(BART10, h, [0.51, 1.037, 0]), [0.08, 0.008, 0.08], CREAM, { turn: h, shape: "cushion", ...his }),
+    at("ring", near(BART10, h, [0.51, 1.064, 0]), [0.05, 0.05, 0.016], BRASS, { turn: h + 90, shape: "band", ...his }),
   ];
 };
 
@@ -322,18 +326,20 @@ const pipOnTheRoof = (): Prop[] => [
  */
 const kissInTheShed = (): Prop[] => {
   const z: [number, number] = [-10.07, -10.03];
-  const s = (id: string, x0: number, y0: number, x1: number, y1: number): Prop => b(`kiss-${id}`, [x0, y0, z[0]], [x1, y1, z[1]], INK);
+  const s = (id: string, x0: number, y0: number, x1: number, y1: number, shape = "round"): Prop =>
+    b(`kiss-${id}`, [x0, y0, z[0]], [x1, y1, z[1]], INK, { shape });
   return [
     // The flash on the back wall.
     b("shed-flash", [-1.95, 0.7, -11.56], [-0.6, 2.0, -11.53], "#f8ecc0"),
-    // Afro puff, the taller, stooping to kiss: body, neck, head, and the round puff, much wider than the head.
-    s("a-body", -1.78, 0, -1.48, 1.22), s("a-neck", -1.6, 1.18, -1.48, 1.3),
-    s("a-head", -1.52, 1.24, -1.28, 1.44), s("a-chin", -1.32, 1.26, -1.26, 1.34),
-    s("a-puff-1", -1.74, 1.38, -1.36, 1.66), s("a-puff-2", -1.79, 1.44, -1.31, 1.6), s("a-puff-3", -1.7, 1.34, -1.42, 1.7),
+    // Afro puff, the taller, stooping to kiss: rounded shoulders, neck, a round head tipped down, and the puff, much
+    // wider than the head. (Rounded shapes, not boxes: as boxes they read as blocks, not heads.)
+    s("a-body", -1.78, 0, -1.48, 1.22), s("a-neck", -1.6, 1.16, -1.48, 1.3, "cylinder-y"),
+    s("a-head", -1.52, 1.22, -1.28, 1.46, "dome"), s("a-chin", -1.33, 1.25, -1.24, 1.36),
+    s("a-puff", -1.8, 1.36, -1.38, 1.74, "dome"),
     // Hair past the shoulders: body, head tipped up, and the hair down its back to below the shoulder line.
-    s("b-body", -1.06, 0, -0.8, 1.2), s("b-neck", -1.08, 1.16, -0.98, 1.28),
-    s("b-head", -1.26, 1.26, -1.04, 1.47), s("b-hair-top", -1.18, 1.43, -0.94, 1.52),
-    s("b-hair", -1.04, 0.92, -0.86, 1.5),
+    s("b-body", -1.06, 0, -0.8, 1.18), s("b-neck", -1.08, 1.14, -0.98, 1.28, "cylinder-y"),
+    s("b-head", -1.26, 1.25, -1.03, 1.49, "dome"), s("b-chin", -1.28, 1.27, -1.19, 1.37),
+    s("b-hair-top", -1.18, 1.4, -0.92, 1.54, "dome"), s("b-hair", -1.04, 0.9, -0.86, 1.48),
   ];
 };
 
@@ -345,7 +351,7 @@ export const m10: Moment = {
   rooms: HOUSE_HATCH,
   vantages: vantages([
     ["lawn", [5.4, 1.6, -4.5], [4.0, 2.1, -7.5]],
-    ["slip", [4.35, 1.6, -7.1], SLIP10],
+    ["slip", [3.85, 1.6, -7.2], SLIP10],
     ["arch", [4.7, 1.6, -4.3], [4.2, 1.5, -7.5]],
     ["shed", [-1.1, 1.6, -8.3], SHED_WINDOW],
     ["back", [2.1, 1.6, -10.6], [PIP10[0], PIP10[1] - 0.6, PIP10[2]]],
@@ -408,23 +414,26 @@ export const m10: Moment = {
 // ---------------------------------------------------------------- 10a. Shed door off its hinges
 
 const SHED_DOORWAY: Vec3 = [-2.8, 0, -9.6];
-const REMI10A: Vec3 = [-1.75, 0, -8.35];
+const REMI10A: Vec3 = [-1.85, 0, -8.35];
 const REMI10A_H = toward(REMI10A, SHED_DOORWAY);
-const KEMI10A: Vec3 = [-3.3, 0, -9.05];
-const FITZ10A: Vec3 = [-2.15, 0, -9.1];
-const HANNE10A = near(REMI10A, REMI10A_H, [-0.45, 0, 0.12]);
+// The two caught in the shed doorway, one at each side of it.
+const KEMI10A: Vec3 = [-3.08, 0, -9.45];
+const FITZ10A: Vec3 = [-2.42, 0, -9.52];
+const HANNE10A = near(REMI10A, REMI10A_H, [-0.48, 0, 0.14]);
 const HANNE10A_H = toward(HANNE10A, KEMI10A);
-/** Where Remi holds the door: in front of him, its width across his arms, a hand's breadth off the grass. */
-const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.16, 0]);
+/** Where pink holds the door: in front of him, its width across his arms, lifted clear of the grass. */
+const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.4, 0]);
 
-/** Remi, arms out wide, the shed door held clear of its frame; Hanne's hand on his shoulder. */
+/** Pink, arms out wide, the shed door lifted clear of its frame; sky's hand on his shoulder. The lower hinge torn out of the jamb. */
 const doorHeld = (): Prop[] => {
   const h = REMI10A_H;
   return [
-    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: "loose", shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
-    ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.36, -0.2]), near(REMI10A, h, [0.38, 1.1, -0.42]), PINK, 5, handOf("pink", "left")),
-    ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.36, 0.2]), near(REMI10A, h, [0.38, 1.1, 0.42]), PINK, 5, handOf("pink", "right")),
+    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: { with: "pink" }, shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
+    ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.32, -0.22]), near(REMI10A, h, [0.4, 1.28, -0.41]), PINK, 5, handOf("pink", "left")),
+    ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.32, 0.22]), near(REMI10A, h, [0.4, 1.28, 0.41]), PINK, 5, handOf("pink", "right")),
     ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.27, 0.24]), SKY, 5, handOf("sky", "right")), // on the top of his arm, below the shoulder (not up by his hat)
+    // Where the lower hinge was: torn out of the jamb, screw holes and splinters.
+    b("shed-hinge-torn", [-3.24, 0.26, -9.62], [-3.18, 0.42, -9.56], "#b89a70", { shape: "hinge-torn" }),
   ];
 };
 
@@ -991,12 +1000,12 @@ const kemiElbow = (): Prop[] => {
 const ringAndScarf = (): Prop[] => {
   const loop: Prop[] = Array.from({ length: 10 }, (_, i) => {
     const t = (i / 10) * Math.PI * 2;
-    return at(`scarf-loop-${i}`, [SCARF_NECK[0] + Math.cos(t) * 0.13, SCARF_NECK[1] + (i % 2) * 0.03, SCARF_NECK[2] + Math.sin(t) * 0.13], [0.09, 0.09, 0.09], i === 3 ? PINK : OLIVE, { solid: false, strand: { profile: "flat", upright: true, width: 0.09, thick: 0.03 } });
+    return at(`scarf-loop-${i}`, [SCARF_NECK[0] + Math.cos(t) * 0.085, SCARF_NECK[1] - 0.07 + (i % 2) * 0.015, SCARF_NECK[2] + Math.sin(t) * 0.085], [0.06, 0.06, 0.06], i === 3 ? PINK : OLIVE, { solid: false, enlarge: { with: "sky" }, strand: { profile: "flat", upright: true, width: 0.07, thick: 0.03 } });
   });
   const end: Vec3 = [REMI_RIGHT_HAND[0] - 0.04, 0.55, REMI_RIGHT_HAND[2] + 0.06];
   return [
     ...loop,
-    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.12, SCARF_NECK[1], SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.09, thick: 0.03 })
+    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.08, SCARF_NECK[1] - 0.07, SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.07, thick: 0.03 })
       .map((p): Prop => (p.id === "scarf-run-3" ? { ...p, heldBy: [{ figure: "pink", side: "right" }] } : p)),
     ...strung(chain("scarf-hang", REMI_RIGHT_HAND, end, 7, 0.09, [OLIVE, OLIVE, PINK]), { profile: "flat", width: 0.09, thick: 0.03 }),
     ...[-0.03, 0.0, 0.03].map((dx, i) => b(`scarf-tassel-${i}`, [end[0] + dx - 0.008, end[1] - 0.14, end[2] - 0.008], [end[0] + dx + 0.008, end[1] - 0.04, end[2] + 0.008], OLIVE, { shape: "cylinder-y" })),

@@ -11,6 +11,8 @@ const FADE = 350; // ms
 const HOLD = 1000; // ms of black before the slip, at least
 const SLIP = 1700; // ms the slip stays up
 const REFUSAL = 3200; // ms a refusal slip stays up
+const SAID_IN = 500; // ms of black before the first overheard line
+const SAID_EACH = 2100; // ms a line has before the next
 
 const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -37,6 +39,8 @@ export class Beat {
 
   private veil: HTMLElement;
   private slip: HTMLElement;
+  private said: HTMLElement;
+  private saidTimers: number[] = [];
   private leave: HTMLButtonElement;
   private busy = false;
   private skip: (() => void) | null = null;
@@ -54,6 +58,9 @@ export class Beat {
     this.slip = document.createElement("div");
     this.slip.className = "beat-slip";
     this.veil.appendChild(this.slip);
+    this.said = document.createElement("div");
+    this.said.className = "beat-said";
+    this.veil.appendChild(this.said);
     host.appendChild(this.veil);
     // A tap or key during the slip shows the moment straight away.
     this.veil.addEventListener("pointerdown", () => void this.key());
@@ -114,8 +121,9 @@ export class Beat {
   /**
    * Into a moment: black, `swap` behind it, hold, the slip, then reveal. A tap or key during the slip reveals at
    * once; when the moment has been `seen` before, so does one during the black hold (a double click goes straight in).
+   * `said` is what is overheard in the black: a line a speaker's turn, each joining the last, cleared before the slip.
    */
-  async enter(item: string, line: Line, swap: () => void, seen = false): Promise<void> {
+  async enter(item: string, line: Line, swap: () => void, seen = false, said: string[] = []): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.again = seen;
@@ -143,7 +151,21 @@ export class Beat {
       });
     // Asked to hurry before the black was down: no sound, no hold.
     if (seen && this.eager) skipped = true;
-    else await pause(Math.max(HOLD, this.sound(item, (HOLD + SLIP) / 1000) * 1000 - SLIP), seen);
+    else {
+      const talk = said.length ? SAID_IN + said.length * SAID_EACH : 0;
+      const hold = Math.max(HOLD, talk, this.sound(item, (Math.max(HOLD, talk) + SLIP) / 1000) * 1000 - SLIP);
+      said.forEach((text, i) => {
+        this.saidTimers.push(window.setTimeout(() => {
+          const p = document.createElement("p");
+          p.textContent = text;
+          this.said.appendChild(p);
+        }, cut ? 0 : SAID_IN + i * SAID_EACH));
+      });
+      await pause(hold, seen);
+    }
+    this.saidTimers.forEach((t) => clearTimeout(t));
+    this.saidTimers = [];
+    this.said.textContent = "";
     if (!skipped) {
       this.slip.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p><p class="bs-date">${esc(line.date)}</p>`;
       this.slip.classList.add("show");

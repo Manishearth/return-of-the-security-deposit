@@ -1,9 +1,11 @@
 import "./style.css";
 import { loadCast } from "./art/cast";
 import { deposit } from "./game/deposit";
-import { access, chapterOf, enter, find, houseScene, items, newState, restore, serialize } from "./game/state";
+import { SAID } from "./game/said";
+import { access, chapterOf, enter, find, houseScene, itemNo, items, newState, restore, serialize } from "./game/state";
 import { built, type Id, type Moment } from "./game/types";
 import { Beat } from "./ui/beat";
+import { Inspect } from "./ui/inspect";
 import { Intro } from "./ui/intro";
 import { Notebook } from "./ui/notebook";
 import { SceneViewer, type Place, type Pose } from "./viewer/SceneViewer";
@@ -66,7 +68,6 @@ const beat = new Beat(sceneHost);
 if (query.get("sound") !== "0") import("./audio/play").then((a) => a.attach(beat)).catch(() => {});
 const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state);
 
-const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());
 const momentOf = (id: Id): Moment | undefined => items(game).find((i): i is Moment => i.id === id && built(i));
 
 /** Where to stand on going back to the house. */
@@ -96,11 +97,11 @@ function refuse(id: Id): void {
   const item = items(game).find((i) => i.id === id);
   if (n < 0 || !item) return;
   const list = game.chapters[n].items;
-  const line = { no: itemNo(id), wording: item.item, date: game.chapters[n].date };
+  const line = { no: itemNo(game, id), wording: item.item, date: game.chapters[n].date };
   if (access(game, state, id) === "later") {
     const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
     // The earlier item is named by number only once it has been found in the house.
-    const what = before && state.found.has(before.id) ? `item ${itemNo(before.id)}` : "an earlier item of this incident";
+    const what = before && state.found.has(before.id) ? `item ${itemNo(game, before.id)}` : "an earlier item of this incident";
     beat.refuse(line, "Pending", `To follow ${what}.`);
   } else {
     beat.refuse(line, "Sealed", `Sealed pending inspection of ${n === 4 ? "incidents 1 to 4" : `incident ${n}`}.`);
@@ -148,10 +149,10 @@ function go(id: Id, via: "touch" | "file"): void {
   notebook.refresh();
   viewer.frozen = true;
   void beat
-    .enter(id, { no: itemNo(id), wording: moment.item, date: chapter.date }, () => {
+    .enter(id, { no: itemNo(game, id), wording: moment.item, date: chapter.date }, () => {
       viewer.load(moment, game.faces, place);
       beat.inside(true);
-    }, seen)
+    }, seen, SAID[id] ?? [])
     .then(() => {
       viewer.frozen = false;
       if (document.activeElement === document.body || !document.activeElement) beat.focusLeave();
@@ -173,6 +174,11 @@ function leave(): void {
 }
 
 viewer.onTap = (figure) => notebook.select(figure);
+// A lettered face tapped up close is held up to read; the viewer stands still until it is put down.
+const inspect = new Inspect(sceneHost);
+viewer.onInspect = (held) => inspect.show(held.canvas);
+viewer.onPutDown = () => inspect.hide();
+inspect.onHide = () => viewer.putDown();
 viewer.onDamage = (id) => go(id, "touch");
 viewer.onNear = (id) => {
   if (state.found.has(id) || state.current !== null) return;

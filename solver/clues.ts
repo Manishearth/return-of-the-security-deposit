@@ -214,7 +214,7 @@ export const OBS: Obs[] = [
   // "A strip of the same painted paper on the pantry door reads JULES."
   { m: '1', id: 'pantry-strip', k: 'doorName', room: 'pantry room', name: 'JULES' },
   { m: '1', id: 'climbing-helmet', k: 'holds', who: 'face:braid', obj: 'climbing helmet', how: 'holds' }, // "a climbing helmet in her hand"; its flame sticker is seen in 13
-  // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRWAYS, CREW ROSTERING (printed sender line).
+  // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRWAYS, PAYROLL (printed small in the corner, as the sender).
   { m: '1', id: 'envelope', k: 'envelopeSender', lease: 'J. Brandt', sender: 'airline' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },

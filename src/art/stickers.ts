@@ -194,9 +194,19 @@ const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
     g.beginPath();
     g.ellipse(50, 78, 15, 16, 0, 0, Math.PI * 2);
     g.fill();
+    // The lug tread, as on the door in the moment: chevrons across the forefoot, square blocks on the heel.
     g.fillStyle = "#8a7a66";
-    for (let y = 12; y < 52; y += 9) g.fillRect(34, y, 32, 3);
-    for (let y = 68; y < 92; y += 8) g.fillRect(38, y, 24, 3);
+    for (let y = 12; y < 52; y += 9) {
+      g.beginPath();
+      g.moveTo(33, y + 5);
+      g.lineTo(50, y);
+      g.lineTo(67, y + 5);
+      g.lineTo(67, y + 8);
+      g.lineTo(50, y + 3);
+      g.lineTo(33, y + 8);
+      g.fill();
+    }
+    for (const [x, y] of [[40, 68], [53, 68], [40, 80], [53, 80]]) g.fillRect(x, y, 8, 8);
   },
   // The phone's screen: a photo taken from the patio at night, looking down at the basement window.
   patio: (g) => {

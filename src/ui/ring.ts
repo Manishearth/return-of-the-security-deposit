@@ -11,6 +11,8 @@ export interface RingNode {
   lx: number;
   ly: number;
   anchor: "start" | "middle" | "end";
+  /** Left edge of the room kept beside the label for a margin note, if one was asked for. */
+  mx: number | null;
 }
 
 export interface RingLayout {
@@ -42,15 +44,23 @@ function textWidth(text: string, font: number, family: string): number {
   return measurer.measureText(text).width;
 }
 
+/** The side of a margin note kept beside a label, for a label `font` px high. */
+export const noteSize = (font: number): number => Math.round(font * 1.3);
+const NOTE_GAP = 3;
+
 /**
  * `labels` are in lease order; node i of the result is lease line i.
- * `family` is the CSS font stack the labels are drawn in.
+ * `family` is the CSS font stack the labels are drawn in. `notes[i]` keeps
+ * room for a small margin note beside label i: after it, or before it where
+ * the label ends at its node.
  */
-export function ringLayout(width: number, labels: string[], family: string): RingLayout {
+export function ringLayout(width: number, labels: string[], family: string, notes: boolean[] = []): RingLayout {
   const w = Math.max(280, Math.floor(width));
   const font = w >= 520 ? 14 : 12;
   const r = Math.max(22, Math.min(32, Math.round(w / 17)));
-  const lw = labels.map((t) => textWidth(t, font, family) + 2);
+  const tw = labels.map((t) => textWidth(t, font, family) + 2);
+  const extra = labels.map((_, i) => (notes[i] ? NOTE_GAP + noteSize(font) : 0));
+  const lw = tw.map((t, i) => t + extra[i]);
   const lh = font * 1.2;
   const pad = 6;
   const gap = 5;
@@ -76,18 +86,22 @@ export function ringLayout(width: number, labels: string[], family: string): Rin
         const px = anchor === "start" ? x + r + gap : anchor === "end" ? x - r - gap : x;
         const x0 = anchor === "start" ? px : anchor === "end" ? px - lw[i] : px - lw[i] / 2;
         const top = anchor !== "middle" ? y - lh / 2 + (s * lh) / 2 : s < 0 ? y - r - gap - lh : y + r + gap;
-        lx = px;
+        // A centred label shifts left by half the note's room, so the two together are centred.
+        lx = anchor === "middle" ? px - extra[i] / 2 : px;
         ly = top + font * 0.95;
         box = [x0, top, x0 + lw[i], top + lh];
       } else {
         // Above the node in the top half of the ring, below it in the bottom half; kept inside the sheet.
         const half = lw[i] / 2;
-        lx = Math.min(Math.max(x, pad + half), w - pad - half);
+        const mid = Math.min(Math.max(x, pad + half), w - pad - half);
+        lx = mid - extra[i] / 2;
         const top = s < -0.01 ? y - r - gap - lh : y + r + gap;
         ly = top + font * 0.95;
-        box = [lx - half, top, lx + half, top + lh];
+        box = [mid - half, top, mid + half, top + lh];
       }
-      nodes.push({ x, y, lx, ly, anchor });
+      // The note goes on the outer side: before a label that ends at its node, otherwise after it.
+      const mx = !extra[i] ? null : anchor === "end" ? box[0] : box[2] - noteSize(font);
+      nodes.push({ x, y, lx, ly, anchor, mx });
       boxes.push(box);
     }
     return { nodes, boxes };

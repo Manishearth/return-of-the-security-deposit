@@ -19,10 +19,10 @@ export const EARLY: PoseTable = {
   m1: {
     // Steady at the front end, facing back along the wardrobe and walking it backwards: both hands under its end, body
     // upright, looking along it at the rear end, mouth open.
-    rust: { lean: 8, knees: 12, stride: 10, head: 8, reach: [[4.19, 0.56, 6.91], [3.57, 0.56, 6.78]] },
+    rust: { lean: 4, knees: 16, stride: 14, head: 10, reach: [[4.16, 0.72, 6.95], [3.58, 0.72, 6.83]] },
     // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the ruck in the mat, that
     // knee buckled to the floor, pitched forward and over to his left (the wall), head up at the corner in the plaster.
-    navy: { kneel: "right", lean: 22, tilt: { side: 7 }, head: 16, yaw: 10, reach: [[3.12, 0.62, 8.67], [3.67, 0.6, 8.79]] },
+    navy: { kneel: "right", lean: 22, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
     // Pointing at the pantry room door (the hand is in the data), turned and looking where she points; the other hand
     // on the tote strap.
     yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG] },
@@ -65,10 +65,9 @@ export const EARLY: PoseTable = {
   },
   g2: {
     olive: { head: -20, roll: 8, arms: [TABLE, TABLE] },
-    // Behind him, holding the knitting up across his shoulders, looking down at it. He sits most of a metre in front
-    // of her (the house enlarged round them), so she leans well in over the chair back, the chest turned to bring
-    // the far (right) hand round to it, the head turned back to look down at it.
-    pink: { lean: 34, knees: 14, twist: 28, yaw: -20, head: -22, reach: [[0.83, 1.16, 1.85], [0.42, 1.15, 1.86]] },
+    // Close behind him, holding the knitting wide across his shoulders by its two ends to measure it on him, looking
+    // down at it.
+    pink: { lean: 14, knees: 8, head: -20, reach: [[0.78, 1.24, 1.84], [0.22, 1.24, 1.84]] },
     // Half out of her chair, leaning back from the ankles as she rises, arms open (in the data), looking up at the
     // newcomer.
     stripes: { head: 24, tilt: { back: 10 }, lean: 18, knees: 40 },
@@ -76,14 +75,14 @@ export const EARLY: PoseTable = {
     mustard: { head: -28, lean: -10, arms: [RECOIL, TABLE] },
     violet: { head: -26, arms: [TABLE, FOLD] },
     yellow: { head: -22, arms: [TABLE, TABLE] },
-    // In the doorway, a hand back on the roller bag's handle.
-    sky: { head: -8, yaw: 12, reach: [[3.61, 1.0, 2.8], null] },
-    // The cat's right forepaw on the toppling candle (the cat has no other pose: only its paws reach).
-    cat: { reach: [null, [1.0, 0.915, 2.945]] },
+    // In the doorway, a hand back on the roller bag's handle, the other coming up in answer to the open arms.
+    sky: { head: -4, yaw: 22, reach: [[3.61, 1.0, 2.8], [2.96, 1.44, 2.4]] },
+    // The cat's right forepaw pressed down on the toppling candle (the cat has no other pose: only its paws reach).
+    cat: { reach: [null, [1.0, 0.96, 2.91]] },
   },
   m3: {
     // Hands still open where the jar was (in the data), looking down at it falling.
-    mustard: { lean: 10, head: -40, knees: 10 },
+    mustard: { lean: 10, head: -40, knees: 10, palm: [[0, -1, 0], [0, -1, 0]] },
     // Gloved (the gloves are her hands in the data), spraying the counter. Her hands are pinned only a hand's breadth
     // in front of her (the upper one round the spray bottle, the lower at her waist), so she stands up straight, the
     // chest turned a little left to give the bottle room, and both elbows go out and down to the sides: leaning in

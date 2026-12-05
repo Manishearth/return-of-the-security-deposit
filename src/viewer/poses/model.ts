@@ -90,6 +90,8 @@ export interface Pose {
    * held out palm up to take something, (0, -1, 0) palm down over it. Default: the back of the hand outward.
    */
   palm?: [Vec3 | null, Vec3 | null];
+  /** For the cat: stretched out mid-leap, pitched forward with forelegs reaching out and hind legs kicked back. */
+  leap?: boolean;
   /** Filled in from the scene data, never set in the tables. */
   hands?: HandData;
 }

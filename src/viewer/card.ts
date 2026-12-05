@@ -1175,7 +1175,8 @@ export class CardBuilder {
   shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string; glow?: boolean; bare?: boolean }[], world = false): void {
     const m = world
       ? new THREE.Matrix4()
-      : new THREE.Matrix4().compose(V(...prop.position), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(prop.turn ?? 0) * (Math.PI / 180)), V(1, 1, 1));
+      : new THREE.Matrix4().compose(V(...prop.position), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(prop.turn ?? 0) * (Math.PI / 180))
+        .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), (prop.cant ?? 0) * (Math.PI / 180))), V(1, 1, 1));
     for (const p of parts) {
       if (p.glow) {
         this.batches.geometry(this.batches.get(this.flame(p.color)), p.geometry, m);

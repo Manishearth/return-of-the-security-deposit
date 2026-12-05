@@ -286,6 +286,25 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .slip-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 14px; margin-top: 8px; border-top: 1px solid var(--rule); position: sticky; bottom: 0; background: var(--paper); }
 .slip-foot .danger { margin-right: auto; }
 
+/* ---------------- margin notes: the inspector's own pencilled stickers, never part of the file ---------------- */
+.pnote { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; margin-left: 4px; transform: rotate(var(--tilt, -4deg)); flex: none; pointer-events: none; -webkit-user-drag: none; }
+.party-top { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.party-name { white-space: nowrap; }
+.note-btn { flex: none; width: 40px; height: 40px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; color: #8d867c; }
+.note-btn:hover { color: var(--pencil); background: rgba(42,31,23,.05); }
+.note-btn .pnote { width: 28px; height: 28px; margin: 0; }
+.pn-blank { width: 22px; height: 22px; display: block; }
+.reg-text .pnote { width: 17px; height: 17px; margin-right: 2px; }
+.chip .pnote { width: 20px; height: 20px; margin-left: -2px; }
+.slip-head .pnote { width: 18px; height: 18px; }
+.node-note { pointer-events: none; }
+.pick-grid.notes { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.note-pick { flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px 4px; text-align: center; }
+.note-pick .pnote { width: 34px; height: 34px; margin: 0; transform: none; }
+.pn-name { font-size: .72rem; }
+.note-pick.used .pnote, .note-pick.used .pn-name { opacity: .45; }
+.pn-used { position: absolute; right: 4px; top: 0; font-size: .74rem; line-height: 1.2; }
+
 /* ---------------- toast ---------------- */
 .toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -140%); z-index: 40; max-width: min(520px, 92vw); background: var(--paper); color: var(--stamp);
   border: 3px double var(--stamp); padding: 8px 14px; font-family: var(--type); font-size: .86rem; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: transform .25s ease; visibility: hidden; pointer-events: none; }
@@ -321,6 +340,12 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .beat-slip { visibility: hidden; max-width: min(420px, 86%); background: var(--paper); color: var(--ink); padding: 16px 20px 14px; transform: rotate(-1.2deg);
   box-shadow: 0 6px 20px rgba(0,0,0,.6); font-family: var(--type); display: grid; gap: 6px; }
 .beat-slip.show { visibility: visible; }
+.beat-said { position: absolute; left: 0; right: 0; bottom: 14%; display: grid; gap: .55em; justify-items: center; padding: 0 7%; pointer-events: none;
+  color: #f1ead9; font-family: var(--type); font-size: clamp(1rem, 2.6vmin + .5rem, 1.35rem); line-height: 1.35; text-align: center; }
+.beat-said p { margin: 0; max-width: 34em; animation: said-in .35s ease both; }
+.beat-said p:not(:last-child) { opacity: .55; }
+@keyframes said-in { from { opacity: 0; transform: translateY(.3em); } }
+@media (prefers-reduced-motion: reduce) { .beat-said p { animation: none; } }
 .bs-no { font-weight: 700; font-size: .86rem; letter-spacing: .08em; }
 .bs-what { font-size: 1.05rem; line-height: 1.35; }
 .bs-date { font-size: .8rem; color: var(--muted); }
@@ -341,6 +366,19 @@ body.sheet-wide { --side: min(780px, 58vw); }
   background: linear-gradient(#b9b3a6, #8f887b); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .leave-btn svg { width: 26px; height: 26px; }
 .leave-btn[hidden] { display: none; }
+
+/* ---------------- a face from the scene held up to read ---------------- */
+/* Over the scene and its buttons, under the dark beat; the sheet is the scene's own painting, a shadow under its edge. */
+.inspect { position: absolute; inset: 0; z-index: 18; display: grid; place-items: center; background: rgba(28, 23, 18, .82);
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-out; outline: none; }
+.inspect[hidden] { display: none; }
+.inspect-sheet { display: block; filter: drop-shadow(0 6px 16px rgba(0,0,0,.6)); }
+@media (prefers-reduced-motion: no-preference) {
+  .inspect:not([hidden]) { animation: inspect-in .14s ease-out both; }
+  .inspect-sheet { animation: hold-up .2s ease-out both; }
+}
+@keyframes inspect-in { from { opacity: 0; } }
+@keyframes hold-up { from { transform: translateY(14px) scale(.94); } }
 
 /* ---------------- short landscape (phones on their side) ---------------- */
 @media (max-height: 520px) {

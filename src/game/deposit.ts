@@ -72,12 +72,24 @@ const arm = (id: string, from: Vec3, to: Vec3, color: string, n: number, hand: B
 const JULES: Vec3 = [3.75, 0, 5.6];
 // Margo stands well clear of the carry, under the gallery's edge with the welcome party, both hands on the binder.
 const MARGO: Vec3 = [4.2, 0, 4.45];
-/** The carried wardrobe: its centre and turn. Its rear west corner is in the hall wall, at the gouge. */
-const WARDROBE_AT: Vec3 = [3.677, 0.855, 7.795];
+/**
+ * The carried wardrobe: its centre and turn, and its pitch (degrees, its foot end down: the one at that end has let it
+ * drop). Its rear west corner is in the hall wall, at the gouge.
+ */
+const WARDROBE_AT: Vec3 = [3.677, 0.88, 7.795];
 const WARDROBE_TURN = 12;
+/** (As WARDROBE_PITCH in shapes/fittings.ts, which draws it.) */
+const WARDROBE_PITCH = 8;
+/** A point on the wardrobe: `[u, y, w]` as `turned` takes them for it lying level, pitched with it about its centre. */
+const onWardrobe = ([u, y, w]: Vec3): Vec3 => {
+  const a = WARDROBE_PITCH * DEG;
+  const dy = y - WARDROBE_AT[1];
+  return turned(WARDROBE_AT, WARDROBE_TURN, [u, WARDROBE_AT[1] + dy * Math.cos(a) - w * Math.sin(a), dy * Math.sin(a) + w * Math.cos(a)]);
+};
 // Bart at the front end, facing back along it, walking it backwards to the pantry room door; Nacho at the rear end.
-const BART1: Vec3 = [3.98, 0, 6.36];
-const NACHO1: Vec3 = [3.6, 0, 9.2];
+const BART1: Vec3 = [3.98, 0, 6.62];
+// (Clear of the open front door: its leaf is at x 3.43, from z 8.8 to the doorway.)
+const NACHO1: Vec3 = [3.98, 0, 9.0];
 
 /** Margo's binder, held open in front of her: covers out (gold star on the front), pages towards her. */
 const binder = (): Prop[] => {
@@ -90,21 +102,23 @@ const binder = (): Prop[] => {
 
 /**
  * The wardrobe, carried on its back towards the pantry room; legs at the rear end, one splintered. The rear has swung
- * west as the one carrying it stumbles: its rear west corner is in the plaster at the gouge, plaster falling from it.
+ * west and dropped as the one carrying it stumbles: its rear west corner is in the plaster at the gouge, plaster falling
+ * from it. (What runs along it is turned to lie along it and canted with it.)
  */
 const carriedWardrobe = (): Prop[] => {
   const c = WARDROBE_AT;
   const turn = WARDROBE_TURN;
+  const along = { turn: turn - 90, cant: WARDROBE_PITCH };
   const leg = (i: number, u: number, y: number, broken = false): Prop =>
-    at(`wardrobe-leg${i}`, turned(c, turn, [u, y, broken ? 0.97 : 1.0]), [0.07, 0.07, broken ? 0.04 : 0.1], broken ? "#e0c898" : WARDROBE, { turn, shape: "cylinder-z" });
+    at(`wardrobe-leg${i}`, onWardrobe([u, y, broken ? 0.97 : 1.0]), [broken ? 0.04 : 0.1, 0.07, 0.07], broken ? "#e0c898" : WARDROBE, { ...along, shape: "cylinder-x" });
   return [
-    at("wardrobe", c, [1.0, 0.55, 1.9], WARDROBE, { turn, shape: "wardrobe-lying" }),
-    at("wardrobe-seam", turned(c, turn, [-0.02, 1.135, 0]), [0.04, 0.01, 1.8], "#5a4636", { turn, covered: true }),
+    at("wardrobe", c, [1.0, 0.55, 1.9], WARDROBE, { turn, shape: "wardrobe-tilted" }),
+    at("wardrobe-seam", onWardrobe([-0.02, 1.135, 0]), [1.8, 0.01, 0.04], "#5a4636", { ...along, covered: true }),
     leg(0, -0.42, 0.65), leg(1, 0.42, 0.65), leg(2, 0.42, 1.06), leg(3, -0.42, 1.06, true),
-    at("splinter-a", turned(c, turn, [-0.4, 1.08, 1.0]), [0.015, 0.015, 0.09], "#e0c898", { turn: turn + 25, shape: "stick" }),
-    at("splinter-b", turned(c, turn, [-0.44, 1.04, 0.99]), [0.012, 0.012, 0.07], "#e0c898", { turn: turn - 30, shape: "stick" }),
+    at("splinter-a", onWardrobe([-0.4, 1.08, 1.0]), [0.015, 0.015, 0.09], "#e0c898", { turn: turn + 25, shape: "stick" }),
+    at("splinter-b", onWardrobe([-0.44, 1.04, 0.99]), [0.012, 0.012, 0.07], "#e0c898", { turn: turn - 30, shape: "stick" }),
     // A grey sock caught in the door.
-    at("sock", turned(c, turn, [-0.02, 1.16, -0.25]), [0.1, 0.05, 0.3], PIP_GREY, { turn, shape: "sock" }),
+    at("sock", onWardrobe([-0.02, 1.16, -0.25]), [0.3, 0.05, 0.1], PIP_GREY, { ...along, shape: "sock" }),
   ];
 };
 
@@ -129,7 +143,7 @@ const m1: Moment = {
     // Steady at the front end, carrying it properly, mouth open at what has happened behind him.
     fig("rust", BART1, 180 + WARDROBE_TURN, { dress: ["beard", "bib", "agape"] }),
     // Mid-stumble at the rear end, still gripping it: his right foot caught under the rucked-up doormat behind him.
-    fig("navy", NACHO1, toward(NACHO1, turned(WARDROBE_AT, WARDROBE_TURN, [-0.2, 0, 0.95])), { height: 0.75 }),
+    fig("navy", NACHO1, 348, { height: 0.75 }),
     fig("yellow", JULES, 180),
     fig("mustard", [3.3, 0, 5.5], JULES),
     fig("teal", MARGO, JULES),
@@ -149,26 +163,28 @@ const m1: Moment = {
     ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining"] }),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
     // A strip of the same painted paper over the pantry room door.
-    b("banner-strip", [3.05, 2.23, 6.2], [3.075, 2.45, 7.0], PAPER, { text: "JULES" }),
+    // An offcut of the banner taped flat to the wall, not a board: paper-thin, with a tab of tape at each top corner.
+    b("banner-strip", [3.05, 2.27, 6.36], [3.053, 2.42, 6.84], PAPER, { text: "JULES", solid: false }),
+    ...[6.37, 6.79].map((z0, i) => b(`banner-strip-tape-${i}`, [3.053, 2.395, z0], [3.055, 2.43, z0 + 0.04], "#e6dcb8", { solid: false })),
     // The front door, open into the hall and flat back against the west side of the doorway (as in the present day).
     { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, enlarge: "built", shape: "panel-door" },
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
-    // The gouge as the present day has it, painted through the wallpaper round the corner going in.
-    { id: "mark-gouge-hall-0", position: [3.04, 1.0, 8.62], size: [0, 0.207, 0.9], solid: false, decal: { name: "gouge-hall", face: "+x" } },
-    // Plaster knocked out of the wall by the corner: bits bursting out over the wardrobe's top and falling past its end,
-    // a puff of dust, and dust and chunks on the floor.
-    ...([[3.1, 1.22, 8.5], [3.18, 1.36, 8.58], [3.08, 1.45, 8.66], [3.24, 1.27, 8.46], [3.14, 1.18, 8.74], [3.28, 1.4, 8.54],
+    // The gouge as the present day has it, painted through the wallpaper where the dropped corner goes in.
+    { id: "mark-gouge-hall-0", position: [3.04, 0.96, 8.62], size: [0, 0.24, 0.96], solid: false, decal: { name: "gouge-hall", face: "+x" } },
+    // Plaster knocked out of the wall by the corner: small pale chips flying off the gouge and falling past its end, a
+    // little puff of dust, and dust and chunks on the floor.
+    ...([[3.09, 1.08, 8.5], [3.14, 1.16, 8.58], [3.08, 1.22, 8.66], [3.18, 1.12, 8.46], [3.12, 1.04, 8.74], [3.2, 1.18, 8.54],
       [3.08, 0.66, 8.5], [3.12, 0.5, 8.76], [3.09, 0.36, 8.58], [3.15, 0.22, 8.84], [3.2, 0.12, 8.56]] as const).map(([x, y, z], i) =>
-      at(`plaster-bit-${i}`, [x, y, z], [0.04, 0.035, 0.045], i % 2 ? "#e8e0d0" : "#f4efe4", { turn: i * 41, solid: false, shape: "rubble" })),
-    ...([[3.12, 1.2, 8.6, 0.16], [3.2, 1.32, 8.52, 0.2], [3.1, 1.36, 8.7, 0.14]] as const).map(([x, y, z, s], i) =>
-      at(`plaster-puff-${i}`, [x, y, z], [s, s, s], "#efe9de", { solid: false, shape: "puff" })),
+      at(`plaster-bit-${i}`, [x, y, z], [0.028, 0.024, 0.032], i % 2 ? "#f4efe4" : "#fbf7ee", { turn: i * 41, solid: false, shape: "rubble" })),
+    ...([[3.11, 1.05, 8.6, 0.07], [3.15, 1.12, 8.52, 0.085], [3.1, 1.15, 8.7, 0.06]] as const).map(([x, y, z, s], i) =>
+      at(`plaster-puff-${i}`, [x, y, z], [s, s, s], "#f6f2e8", { solid: false, shape: "puff" })),
     b("plaster-dust", [3.03, 0, 8.5], [3.32, 0.012, 9.0], "#ebe4d6", { shape: "heap" }),
     ...([[3.12, 8.58], [3.24, 8.84], [3.1, 8.96], [3.28, 8.68]] as const).map(([x, z], i) =>
-      at(`plaster-chunk-${i}`, [x, 0.02, z], [0.05, 0.035, 0.045], "#efe8da", { turn: i * 57, shape: "rubble" })),
-    // The doormat, rucked up into a fold over the toes of Nacho's back foot.
+      at(`plaster-chunk-${i}`, [x, 0.02, z], [0.04, 0.028, 0.036], "#f4efe4", { turn: i * 57, shape: "rubble" })),
+    // The doormat, rucked up into a fold over the toes of navy's back foot.
     b("doormat", [3.48, 0, 9.05], [4.38, 0.02, 9.92], "#6b5a3a", { shape: "mat" }),
-    b("doormat-ruck", [3.55, 0, 9.3], [4.3, 0.13, 9.52], "#6b5a3a", { shape: "ruck" }),
+    b("doormat-ruck", [3.62, 0, 9.28], [4.22, 0.1, 9.54], "#6b5a3a", { shape: "ruck" }),
     b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
@@ -183,11 +199,10 @@ const m1: Moment = {
     // Saoirse's climbing helmet, carried in her right hand by the front of its rim: crown out to the east, the strap
     // hanging below.
     at("climbing-helmet", [3.6, 0.695, 10.29], [0.22, 0.31, 0.15], "#3b4148", { turn: 270, shape: "climbing-helmet-held", heldBy: [{ figure: "red", side: "right" }] }),
-    // Movers' labels, in marker: a sheet taped to the wardrobe's side, and the name on the two boxes stacked in the
-    // porch.
-    at("wardrobe-label", turned(WARDROBE_AT, WARDROBE_TURN, [0.503, 0.87, 0.42]), [0.004, 0.21, 0.297], PAPER, { turn: WARDROBE_TURN, text: "JULES\nPANTRY ROOM", oneSide: true }),
-    ...[-0.13, 0.13].map((w, i) =>
-      at(`wardrobe-label-tape-${i}`, turned(WARDROBE_AT, WARDROBE_TURN, [0.506, 0.98, 0.42 + w]), [0.003, 0.03, 0.06], "#e6dcb8", { turn: WARDROBE_TURN, solid: false })),
+    // The mover's mark: the owner's name in marker on a strip of masking tape across the wardrobe's side, and on the
+    // two boxes stacked in the porch.
+    // (Flat on the carcass's east side, lying along it and pitched with it.)
+    at("wardrobe-label", onWardrobe([0.4865, 0.9, 0.42]), [0.2, 0.055, 0.003], "#e6dcb8", { turn: WARDROBE_TURN - 90, cant: WARDROBE_PITCH, text: "JULES", oneSide: true }),
     b("box-porch-a", [4.72, 0, 10.06], [5.22, 0.36, 10.46], "#c39a66", { shape: "packing-box" }),
     b("box-porch-a-name", [4.82, 0.13, 10.461], [5.12, 0.25, 10.463], "#c39a66", { text: "JULES", oneSide: true }),
     at("box-porch-b", [4.98, 0.52, 10.25], [0.44, 0.32, 0.36], "#b89a74", { turn: 8, shape: "packing-box" }),
@@ -195,7 +210,7 @@ const m1: Moment = {
     // Post in piles at the foot of the stairs, against the front wall; the tallest is J. BRANDT's, a large letter from
     // an airline, its sender printed above the address. The other two are topped with junk mail for nobody in particular.
     ...post("post-a", 4.63, 0, 9.78, { pile: [0.36, 0.2, 0.3], turn: 6, pieces: [
-      { id: "post-brandt", kind: "large", text: "NORDWIND AIRWAYS\nCREW ROSTERING\nJ. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
+      { id: "post-brandt", kind: "large", from: "NORDWIND AIRWAYS\nPAYROLL", text: "J. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
     ] }),
     ...post("post-b", 5.02, 0, 9.83, { pile: [0.3, 0.07, 0.28], turn: -8, rolls: [[0.0, 0.05, 78]], pieces: [
       { id: "post-b-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.01, -0.03], turn: 20 },
@@ -484,6 +499,10 @@ const g1: Moment = {
     // under it: pulled off plumb towards him and tipped.
     ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 8, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] }),
+    // The candle the game is lit by, standing where the cat will find it in the next moment.
+    b("candle-holder", [1.07, TABLE.top, 2.84], [1.21, TABLE.top + 0.02, 2.98], "#8d8f8c", { shape: "cylinder-y" }),
+    b("candle-stick", [1.115, TABLE.top + 0.02, 2.885], [1.165, TABLE.top + 0.22, 2.935], "#faf6ec", { shape: "cylinder-y" }),
+    b("candle-lit", [1.125, TABLE.top + 0.225, 2.895], [1.155, TABLE.top + 0.29, 2.925], "#f2a02c", { shape: "ball", solid: false }),
     ...strung(chain("lamp-flex", [0.745, 2.13, 2.225], G1_LAMP.top, 5, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
     at("lamp", G1_LAMP.at, [0.26, 0.2, 0.26], "#e6d7a8", { covered: true, enlarge: { with: "olive" } }),
     // The lamp drawn as a cream fabric drum tipped 30 degrees, its top towards him (which the flex hangs from).
@@ -510,23 +529,24 @@ const g2: Moment = {
   reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable()] },
   figures: [
     fig("olive", [0.5, 0.46, NORTH], 180, { sitting: true }),
-    // Remi stands behind Fitz holding the knitting up across his shoulders.
-    fig("pink", [0.95, 0, 1.62], [0.5, 0, NORTH]),
+    // Remi stands close behind Fitz holding the knitting up across his shoulders, to measure it on him.
+    fig("pink", [0.54, 0, 1.56], [0.5, 0, NORTH]),
     fig("stripes", KEMI_G2, KEMI_FACING, { height: 0.8 }),
     ...players(LAMP_DOWN),
     fig("sky", HANNE, 270),
-    fig("cat", [0.62, TABLE.top, 2.95], 90),
+    fig("cat", [0.7, TABLE.top, 2.9], 90),
   ],
   props: [
     ...gameRoom(),
     // Kemi's arms open towards Hanne.
     ...arm("kemi-arm-l", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, -0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, -0.52]), INK, 6, handOf("stripes", "left")),
     ...arm("kemi-arm-r", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, 0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, 0.52]), INK, 6, handOf("stripes", "right")),
-    // Held up just behind his shoulders (clear of his back).
-    b("knitting", [0.28, 1.1, 1.85], [0.74, 1.2, 1.88], OLIVE, { shape: "knit" }),
-    b("knitting-band", [0.5, 1.1, 1.845], [0.53, 1.2, 1.885], "#F0A3C0", { shape: "round" }),
-    b("needle-a", [0.74, 1.15, 1.84], [0.92, 1.17, 1.86], STEEL, { shape: "stick" }),
-    b("needle-b", [0.74, 1.12, 1.84], [0.92, 1.14, 1.86], STEEL, { shape: "stick" }),
+    // Held up wide right across his shoulders, a needle out at each end, just clear of his back; it goes where he
+    // goes when the room is enlarged. (Narrower and lower, behind him, it read as a stick.)
+    b("knitting", [0.22, 1.14, 1.84], [0.78, 1.32, 1.88], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
+    b("knitting-band", [0.44, 1.14, 1.835], [0.56, 1.32, 1.885], "#F0A3C0", { shape: "slab", enlarge: { with: "olive" } }),
+    b("needle-a", [0.76, 1.24, 1.83], [0.98, 1.26, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
+    b("needle-b", [0.04, 1.21, 1.83], [0.24, 1.23, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     // The screen, the party notes behind it and the players' sheets where they were (lifted where the map is under
     // them), and the plaster that came down with the lamp.
     ...screenAndNotes(0.005),
@@ -544,10 +564,11 @@ const g2: Moment = {
     // The painted dungeon map, its sheet's own proportions (the candle and the burn on its east half).
     b("map", [0.38, TABLE.top, 2.5], [1.23, TABLE.top + 0.005, 3.1], "#e8d9a8", { paper: "map", oneSide: true }),
     // The candle cubes and the paw cube are drawn by the candle's shape and the cat's own raised foreleg (poses/early.ts).
-    ...chain("candle", [1.12, TABLE.top + 0.03, 2.95], [0.98, TABLE.top + 0.17, 2.93], 5, 0.045, ["#f4efe2"]).map((p) => ({ ...p, covered: true as const })),
-    b("candle-flame", [0.92, TABLE.top + 0.17, 2.9], [0.97, TABLE.top + 0.24, 2.95], "#f2a02c", { covered: true }),
-    b("candle-body", [0.92, TABLE.top, 2.91], [1.16, TABLE.top + 0.25, 2.975], "#f4efe2", { shape: "candle-tipped", solid: false }),
-    b("paw", [0.88, TABLE.top + 0.17, 2.92], [1.0, TABLE.top + 0.22, 2.97], INK, { covered: true }),
+    // (A little larger than life, and going where the cat goes, so the paw stays on it.)
+    ...chain("candle", [1.14, TABLE.top + 0.03, 2.91], [0.98, TABLE.top + 0.21, 2.89], 5, 0.05, ["#faf6ec"]).map((p) => ({ ...p, covered: true as const, enlarge: { with: "cat" } })),
+    b("candle-flame", [0.92, TABLE.top + 0.2, 2.86], [0.98, TABLE.top + 0.29, 2.92], "#f2a02c", { covered: true, enlarge: { with: "cat" } }),
+    b("candle-body", [0.9, TABLE.top, 2.86], [1.18, TABLE.top + 0.31, 2.95], "#faf6ec", { shape: "candle-tipped", solid: false, enlarge: { with: "cat" } }),
+    b("paw", [0.88, TABLE.top + 0.17, 2.88], [1.0, TABLE.top + 0.22, 2.94], INK, { covered: true, enlarge: { with: "cat" } }),
     b("map-burn", [0.85, TABLE.top + 0.005, 2.72], [1.2, TABLE.top + 0.008, 3.05], "#3a2a1e", { shape: "char", shapeColors: ["#5a3a22", "#9a7448"] }),
     ...[[0.9, 2.78], [1.02, 2.85], [1.12, 2.76], [0.95, 3.0], [1.1, 2.98]].map(([x, z], i) =>
       b(`map-flame-${i}`, [x - 0.03, TABLE.top + 0.008, z - 0.03], [x + 0.03, TABLE.top + 0.08 + (i % 2) * 0.05, z + 0.03], i % 2 ? "#f2a02c" : "#f6d24a", { covered: true })),
@@ -581,6 +602,30 @@ const WEEK4 = calendar("WEEK OF 6 MAY", [
 
 /** The storage jar's glass: pale blue-grey. */
 const JAR_GLASS = "#b2cde0";
+const RUBBER_GLOVE = "#e6ca4e";
+const TEAL3: Vec3 = [-1.25, 0, -1.35];
+
+/**
+ * The jar of 3, dropped: tipped 24 degrees towards the window as it tumbles, its lid still clipped on, the sticker
+ * on the lid, the scrape marks down its glass; all of it turned about the jar's middle and moving with mustard.
+ */
+const fallingJar3 = (): Prop[] => {
+  const c: Vec3 = [0.16, 0.62, -1.3];
+  const tip = 24;
+  const s = Math.sin(tip * DEG);
+  const k = Math.cos(tip * DEG);
+  // A point of the upright jar, `[x, y, z]` from its middle (y up, z south), where it is tipped: the tip is about
+  // the east-west line, the top going north. (Turned 90, the box's own x runs south, so its cant tips it the same way.)
+  const p = ([x, y, z]: Vec3): Vec3 => [c[0] + x, c[1] + z * s + y * k, c[2] + z * k - y * s];
+  const more = { turn: 90, cant: tip, enlarge: { with: "mustard" } } as const;
+  return [
+    at("jar", c, [0.18, 0.23, 0.18], JAR_GLASS, { shape: "jar", ...more }),
+    ...[-0.06, 0, 0.06].map((x, i) => at(`jar-scrape-${i}`, p([x, -0.01, 0.09]), [0.012, 0.19, 0.004], "#b4cad0", { covered: true, ...more })),
+    at("jar-lid", p([0, 0.145, 0]), [0.2, 0.06, 0.2], JAR_GLASS, { shape: "clip-lid", ...more }),
+    // On top of the lid's crown, a little off its middle.
+    { ...sticker("jar-sticker", p([0.012, 0.1755, 0.008]), "mushroom", "y"), ...more },
+  ];
+};
 
 const kitchenVantages = vantages([
   ["door", [0.9, 1.6, 0.2], [-1.0, 1.0, -1.3]],
@@ -612,27 +657,27 @@ const m3: Moment = {
   reach: { walk: walkIn(ROOMS.kitchen), seen: [hallAtKitchen()] },
   figures: [
     fig("mustard", [-0.2, 0, -1.3], 90),
-    fig("teal", [-1.0, 0, -1.9], 270),
+    // Off the line from the kitchen door through mustard, so he does not hide her; turned south-west along the counter,
+    // so her raised bottle hand and the spray are side-on from the door.
+    fig("teal", TEAL3, 225),
     fig("cat", [2.2, 0, -2.55], 0),
   ],
   props: [
     ...houseFixtures({ clock: "6:40", week: 3, dress: ["kitchen", "hall"] }),
     ...kitchenPapers(),
-    // The jar in mid-air below Dev's open hands: lid on, empty, scraped to the glass.
-    b("jar", [0.07, 0.45, -1.39], [0.25, 0.68, -1.21], JAR_GLASS, { shape: "jar" }),
-    ...[0.1, 0.16, 0.22].map((x, i) => b(`jar-scrape-${i}`, [x, 0.47, -1.392], [x + 0.012, 0.66, -1.388], "#b4cad0", { covered: true })),
-    b("jar-lid", [0.06, 0.68, -1.4], [0.26, 0.74, -1.2], JAR_GLASS, { shape: "clip-lid" }),
-    // On top of the lid's crown, a little off its middle.
-    sticker("jar-sticker", [0.172, 0.7405, -1.292], "mushroom", "y"),
+    // The jar in mid-air a hand's breadth below Dev's open hands, tumbling as it falls: lid on, empty, scraped to the
+    // glass. (It goes where he goes when the house is enlarged.)
+    ...fallingJar3(),
     b("dev-hand-a", [0.04, 0.92, -1.52], [0.14, 0.97, -1.4], SKIN, { body: handOf("mustard", "left") }),
     b("dev-hand-b", [0.04, 0.92, -1.2], [0.14, 0.97, -1.08], SKIN, { body: handOf("mustard", "right") }),
-    // Margo, in cream rubber gloves, spraying bleach on the paw prints. (Worn: a figure with hands of its own wears them.)
-    b("glove-a", [-1.17, 1.2, -1.8], [-1.11, 1.32, -1.7], CREAM, { body: handOf("teal", "left") }),
-    b("glove-b", [-1.17, 0.95, -2.1], [-1.11, 1.07, -2.0], CREAM, { body: handOf("teal", "right") }),
-    b("spray-bottle", [-1.24, 1.26, -1.8], [-1.17, 1.5, -1.68], "#f2f2f2", { shape: "spray-bottle", heldBy: [{ figure: "teal", side: "left" }] }),
-    ...chain("spray", [-1.3, 1.42, -1.75], [-1.68, 0.95, -1.9], 5, 0.04, ["#e8f2f4"]).map((p) => ({ ...p, covered: true as const })),
-    // The spray drawn as a jet widening into a mist, in place of the cubes.
-    b("spray-mist", [-1.7, 0.93, -1.95], [-1.27, 1.445, -1.72], "#e8f2f4", { shape: "mist", solid: false }),
+    // Margo, in yellow rubber gloves, spraying bleach on the paw prints. (Worn: a figure with hands of its own wears them.)
+    at("glove-a", near(TEAL3, 225, [0.32, 1.12, -0.12]), [0.06, 0.12, 0.06], RUBBER_GLOVE, { body: handOf("teal", "left") }),
+    at("glove-b", near(TEAL3, 225, [0.14, 1.01, 0.15]), [0.06, 0.12, 0.06], RUBBER_GLOVE, { body: handOf("teal", "right") }),
+    // The bottle, the jet and the mist all go where she goes.
+    at("spray-bottle", near(TEAL3, 225, [0.28, 1.16, -0.11]), [0.07, 0.24, 0.12], "#f2f2f2", { turn: 315, shape: "spray-bottle", enlarge: { with: "teal" }, heldBy: [{ figure: "teal", side: "left" }] }),
+    ...chain("spray", near(TEAL3, 225, [0.36, 1.24, -0.11]), near(TEAL3, 225, [0.72, 0.93, 0]), 5, 0.04, ["#e8f2f4"]).map((p) => ({ ...p, covered: true as const, enlarge: { with: "teal" } })),
+    // The spray drawn as a jet widening into a mist, in place of the cubes, onto the paw prints on the counter.
+    at("spray-mist", near(TEAL3, 225, [0.56, 1.09, -0.05]), [0.36, 0.33, 0.2], "#e8f2f4", { turn: 315, shape: "mist", solid: false, enlarge: { with: "teal" } }),
     b("flour-sack", [1.95, 0, -2.2], [2.45, 0.55, -1.95], "#efe9dc", { shape: "sack" }),
     b("fruit-bowl", [-1.85, 0.9, -2.65], [-1.55, 1.0, -2.35], "#b07a4a", { shape: "bowl" }),
     ...([[-1.78, -2.55, "#e07a2a"], [-1.62, -2.45, "#c8322a"], [-1.7, -2.4, "#9bbf3a"]] as const).map(([x, z, c], i) =>
@@ -747,13 +792,13 @@ const m5: Moment = {
     ...flowerbed(),
     // (The spade and the umbrella are in Tamsin's hands: they move with her.)
     ...spade().map((p) => ({ ...p, enlarge: { with: "violet" } })),
-    b("hole", [0.3, 0.1, -4.9], [0.6, 0.125, -4.6], "#1e140c", { shape: "char", shapeColors: ["#3a2a1e", SOIL] }),
-    b("spoil", [0.62, 0.12, -4.6], [0.92, 0.22, -4.35], SOIL, { shape: "heap" }),
+    b("hole", [0.26, 0.1, -4.94], [0.64, 0.128, -4.58], "#1e140c", { shape: "char", shapeColors: ["#3a2a1e", SOIL] }),
+    b("spoil", [0.62, 0.12, -4.6], [0.94, 0.24, -4.34], SOIL, { shape: "heap" }),
     // A lolly stick stood in the soil like a headstone, a mushroom drawn on it.
-    b("lolly-stick", [0.41, 0.1, -4.57], [0.49, 0.38, -4.56], "#e8d3a0", { mark: "mushroom", markAt: { at: [0, 0.08] }, shape: "round" }),
-    // Tamsin holds the umbrella over Dev, not herself.
-    b("umbrella", [0.0, 1.95, -5.9], [0.9, 2.02, -5.0], INK, { shape: "umbrella", enlarge: { with: "violet" } }),
-    ...strung(chain("umbrella-shaft", [1.0, 1.15, -4.85], [0.48, 1.95, -5.45], 7, 0.03, [INK]), { profile: "round", width: 0.02 }).map((p) => ({ ...p, enlarge: { with: "violet" } })),
+    b("lolly-stick", [0.432, 0.1, -4.57], [0.468, 0.35, -4.56], "#e8d3a0", { mark: "mushroom", markAt: { at: [0, 0.07], size: 0.045 }, shape: "slab" }),
+    // Violet holds the umbrella low over mustard's head, not her own.
+    b("umbrella", [0.06, 1.76, -5.86], [0.88, 1.84, -5.04], INK, { shape: "umbrella", enlarge: { with: "violet" } }),
+    ...strung(chain("umbrella-shaft", [0.92, 1.18, -5.02], [0.47, 1.78, -5.45], 7, 0.028, [INK]), { profile: "round", width: 0.02 }).map((p) => ({ ...p, enlarge: { with: "violet" } })),
     // Upstairs: Wen at the sunroom window, palms on the glass.
     b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN, { body: handOf("green", "left") }),
     b("wen-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN, { body: handOf("green", "right") }),
@@ -828,17 +873,19 @@ const screenDoor = (): Prop[] => {
     f("frame-w", 3.9, 0.4, 3.96, 2.1), f("frame-e", 4.84, 0.4, 4.9, 2.1), f("frame-top", 3.9, 2.04, 4.9, 2.1),
     f("frame-mid", 3.9, 1.18, 4.9, 1.24), f("frame-low", 3.9, 0.4, 4.9, 0.48),
     f("mesh-upper", 3.96, 1.24, 4.84, 2.04, MESH),
-    // The lower mesh, round a ragged hole.
+    // The lower mesh, round a ragged hole, its torn flaps bent out round the edges where the cat went through.
     f("mesh-w", 3.96, 0.48, 4.2, 1.18, MESH), f("mesh-e", 4.62, 0.48, 4.84, 1.18, MESH),
     f("mesh-top", 4.2, 1.02, 4.62, 1.18, MESH), f("mesh-bottom", 4.2, 0.48, 4.62, 0.58, MESH),
-    b("mesh-flap-a", [4.72, 0.62, -3.2], [4.8, 0.98, -3.1], MESH, { enlarge: "built" }),
-    b("mesh-flap-b", [5.0, 0.85, -3.18], [5.1, 1.0, -3.1], MESH, { enlarge: "built" }),
+    b("mesh-flap-a", [4.66, 0.6, -3.22], [4.84, 1.02, -3.08], MESH, { enlarge: "built", shape: "screen-flap", solid: false }),
+    at("mesh-flap-b", [5.06, 0.91, -3.15], [0.16, 0.26, 0.14], MESH, { enlarge: "built", shape: "screen-flap", cant: 180, solid: false }),
+    at("mesh-flap-c", [4.9, 0.615, -3.14], [0.13, 0.28, 0.12], MESH, { enlarge: "built", shape: "screen-flap", cant: 90, solid: false }),
   ];
 };
 
-const MARGO6: Vec3 = [-0.25, 0, -4.45];
-const MARGO6_FACING = toward(MARGO6, [0.9, 0, -3.4]);
-// At the west end of the low step (towards Margo), clear of the hole in the screen: Veto comes out past him, not at
+// At the lip of the window well, on the paving, leaning over it.
+const MARGO6: Vec3 = [0.52, 0, -4.23];
+const MARGO6_FACING = toward(MARGO6, [1.0, 0, -2.5]);
+// At the west end of the low step (towards teal), clear of the hole in the screen: the cat comes out past him, not at
 // his feet, in plain view from the paving east of the steps.
 const NACHO6: Vec3 = [4.5, 0.2, -3.55];
 const NACHO6_FACING = toward(NACHO6, MARGO6);
@@ -871,7 +918,7 @@ const m6: Moment = {
   figures: [
     fig("teal", MARGO6, MARGO6_FACING),
     fig("navy", NACHO6, NACHO6_FACING, { height: 0.82 }),
-    fig("cat", [4.97, 0.62, -3.32], 0),
+    fig("cat", [4.92, 0.72, -3.22], 0),
     // Through the window: in shirtsleeves, their overalls and raincoat on the hook.
     fig("rust", BART6, 90, { dress: ["beard", "tee"] }),
     fig("yellow", JULES6, 270, { dress: ["curls", "tee"] }),
@@ -880,11 +927,11 @@ const m6: Moment = {
     ...houseFixtures({ week: 4, dress: ["garden", "patio", "basement", "hall"] }),
     ...basementWork(),
     ...screenDoor(),
-    // Margo's phone raised to the well; the binder dropped at her feet.
-    at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.32, 1.45, 0.08]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING, shape: "phone" }),
-    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.02, 1.32, 0.18]), near(MARGO6, MARGO6_FACING, [0.3, 1.4, 0.1]), "#1B6B72", 4, handOf("teal", "right")),
-    at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.3, 0.025, -0.25]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20, shape: "ring-binder" }),
-    // Nacho, half-risen on the steps, one hand out towards Margo.
+    // Teal's phone held out and down over the window well; the binder dropped at her feet.
+    at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.46, 1.18, 0.14]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING, shape: "phone", enlarge: { with: "teal" } }),
+    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.06, 1.24, 0.18]), near(MARGO6, MARGO6_FACING, [0.44, 1.14, 0.14]), "#1B6B72", 4, handOf("teal", "right")),
+    at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.24, 0.025, -0.34]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20, shape: "ring-binder", enlarge: { with: "teal" } }),
+    // Navy, half-risen on the steps, one hand out towards teal.
     ...arm("nacho6-arm", near(NACHO6, NACHO6_FACING, [0.03, NACHO6[1] + 1.12, -0.17]), near(NACHO6, NACHO6_FACING, [0.6, NACHO6[1] + 1.2, -0.2]), NAVY, 6, handOf("navy", "left")),
   ],
 };
@@ -900,8 +947,8 @@ const WEN7_FACING = 330;
 /** The phone teal thrusts at green: at green's eye level in front of her face, its screen (+x) turned south-east. */
 const PHONE7: Vec3 = [7.22, 1.12, 1.27];
 const PHONE7_TURN = 40;
-/** The wine leaving the tipped glass in green's flung-up hand: out and down in an arc onto the carpet. */
-const WINE7_ARC: Vec3[] = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.85, 1].map((s) => [7.64 + 0.18 * s, 1.27 + 0.1 * s - 1.35 * s * s, 1.33 - 0.13 * s]);
+/** The rim of the tipped glass in green's hand, low out at her right side, where the wine leaves it: over the stain. */
+const WINE7_RIM: Vec3 = near(WEN7, WEN7_FACING, [0.11, 0.78, 0.54]);
 const RUST7: Vec3 = [5.45, 0, -0.95];
 const YELLOW7: Vec3 = [5.62, 0, -0.38];
 
@@ -966,16 +1013,23 @@ const m7: Moment = {
     at("wen-wrist", near(WEN7, WEN7_FACING, [0.11, 0.74, -0.25]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "left"), heldBy: [{ figure: "teal", side: "right" }] }),
     // Green's right hand flung up and out as she starts up, the glass in it tipped right over, the wine leaving it in an
     // arc and landing on the carpet straight below: the first splash, where the stain is.
-    at("wen-hand-r", near(WEN7, WEN7_FACING, [0.06, 1.12, 0.34]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "right") }),
-    at("wine-glass", [7.584, 1.22, 1.328], [0.08, 0.14, 0.08], GLASS, { shape: "wine-glass", heldBy: [{ figure: "green", side: "right" }] }),
-    ...strung(WINE7_ARC.map((p, i): Prop => ({ id: `wine-${i}`, position: p, size: [0.035, 0.035, 0.035], color: "#6a1028", enlarge: "stretch" })), { profile: "round", width: 0.013 }),
-    at("wine-splash", [7.82, 0.016, 1.2], [0.24, 0.006, 0.2], "#6a1028", { shape: "puddle", shapeColors: ["#8e2a44"] }),
+    // (Low and out to her side, well off level, not at her face: up by her face it read as a phone call.)
+    at("wen-hand-r", near(WEN7, WEN7_FACING, [0.1, 0.8, 0.42]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "right") }),
+    // The glass tipped past upside down, its mouth out to her right; it goes where she goes.
+    at("wine-glass", near(WEN7, WEN7_FACING, [0.11, 0.8, 0.47]), [0.08, 0.14, 0.08], GLASS, {
+      turn: WEN7_FACING, cant: -95, shape: "wine-glass", enlarge: { with: "green" }, heldBy: [{ figure: "green", side: "right" }],
+    }),
+    // The wine: a short pour off the rim breaking into drops, falling straight down onto the stain; the first splash.
+    at("wine-pour", [WINE7_RIM[0], (WINE7_RIM[1] + 0.06) / 2, WINE7_RIM[2]], [0.1, WINE7_RIM[1] - 0.06, 0.1], "#8e1a36", { shape: "drip-fall", solid: false, shapeColors: ["#b04060"], enlarge: { with: "green" } }),
+    ...([[0.015, 0.34, -0.012, 0.044], [-0.018, 0.19, 0.014, 0.038]] as const).map(([dx, y, dz, r], i) =>
+      at(`wine-drop-${i}`, [WINE7_RIM[0] + dx, y, WINE7_RIM[2] + dz], [r, r * 1.4, r], "#8e1a36", { shape: "bead", solid: false, enlarge: { with: "green" } })),
+    at("wine-splash", [WINE7_RIM[0] + 0.03, 0.016, WINE7_RIM[2]], [0.26, 0.006, 0.22], "#6a1028", { shape: "puddle", shapeColors: ["#8e2a44"], enlarge: { with: "green" } }),
     b("wine-stain", [7.55, 0.01, 1.0], [8.1, 0.013, 1.4], "#5a1424", { shape: "char", shapeColors: ["#6a1a2c", "#7e3a46"] }),
     // Mustard hunched over, elbows on his knees, his head in both hands.
-    at("dev-hand-a", near(DEV7, 0, [0.48, 0.92, -0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "left"), heldBy: [{ figure: "mustard", part: "head" }] }),
-    at("dev-hand-b", near(DEV7, 0, [0.48, 0.92, 0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "right"), heldBy: [{ figure: "mustard", part: "head" }] }),
-    at("dev-elbow-a", near(DEV7, 0, [0.32, 0.62, -0.15]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "left", "elbow") }),
-    at("dev-elbow-b", near(DEV7, 0, [0.32, 0.62, 0.15]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "right", "elbow") }),
+    at("dev-hand-a", near(DEV7, 0, [0.47, 0.85, -0.105]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "left"), heldBy: [{ figure: "mustard", part: "head" }] }),
+    at("dev-hand-b", near(DEV7, 0, [0.47, 0.85, 0.105]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "right"), heldBy: [{ figure: "mustard", part: "head" }] }),
+    at("dev-elbow-a", near(DEV7, 0, [0.46, 0.53, -0.14]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "left", "elbow") }),
+    at("dev-elbow-b", near(DEV7, 0, [0.46, 0.53, 0.14]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "right", "elbow") }),
     // The pizza box rust and yellow share: open, rust's right hand under it, tipped to the room, the lid up on their side.
     at("pizza-box", [5.91, 1.195, -0.72], [0.42, 0.45, 0.34], "#d7b98a", { shape: "pizza-box", enlarge: { with: "rust" }, heldBy: [{ figure: "rust", side: "right" }] }),
     // A slice each: rust's in his left hand over the box, a string of cheese still running from its point down into the
@@ -999,7 +1053,7 @@ const BART8: Vec3 = [5.05, S, 4.75];
 const JULES8: Vec3 = [4.78, tread(5.55), 5.55];
 const DEV8: Vec3 = [3.75, S, 4.6];
 const WEN8: Vec3 = [3.42, S, -2.05];
-const MARGO8: Vec3 = [3.38, S, 0.45];
+const MARGO8: Vec3 = [3.84, S, 0.66];
 const REMI8: Vec3 = [5.1, S, 0.85];
 const NACHO8: Vec3 = [5.0, tread(7.85), 7.85];
 
@@ -1037,25 +1091,25 @@ const stainTin = (): Prop[] => {
   ];
 };
 
-/** The mattress, dragged flat behind Margo; its front end in her hands. */
+/** The mattress, dragged behind teal: flat on the boards, its front end curving up into her hands. */
 const mattress = (): Prop[] => {
   const x: [number, number] = [3.12, 4.02];
   return [
-    // Flat on the floor, its front end bent up into Margo's hands.
-    // (It and Margo move as the mattress's middle does, to stay over the drag marks, which grow with the floor.)
-    b("mattress", [x[0], S2(0), 1.08], [x[1], S2(0.2), 2.25], "#e8e2d4", { solid: true, enlarge: "anchor", shape: "soft" }),
-    b("mattress-end", [x[0], S2(0), 0.86], [x[1], S2(0.68), 1.08], "#e8e2d4", { solid: true, shape: "soft", heldBy: [{ figure: "teal", side: "left" }, { figure: "teal", side: "right" }] }),
-    b("mattress-ticking", [x[0] + 0.05, S2(0.2), 1.12], [x[1] - 0.05, S2(0.203), 2.2], "#b8c4d8", { shape: "ticking" }),
-    b("mattress-button-row", [x[0] + 0.05, S2(0.2), 1.6], [x[1] - 0.05, S2(0.206), 1.63], "#8a96aa", { shape: "buttons" }),
+    // One soft piece, ticking stripes along it, the front end bent up into teal's hands.
+    // (It and teal move as the mattress's middle does, to stay over the drag marks, which grow with the floor.)
+    b("mattress", [x[0], S2(0), 0.86], [x[1], S2(0.68), 2.25], "#ece6d8", {
+      solid: true, enlarge: "anchor", shape: "mattress-dragged", shapeColors: ["#9eb2c8"],
+      heldBy: [{ figure: "teal", side: "left" }, { figure: "teal", side: "right" }],
+    }),
     // Drag marks from inside the bedroom, through the door, to the mattress.
     ...[1.85, 2.2].flatMap((z, i) => [
       b(`drag-${i}-a`, [2.2, S2(0), z - 0.03], [3.0, S2(0.004), z + 0.03], "#6a5238", { enlarge: "built" }),
       b(`drag-${i}-b`, [3.0, S2(0), z - 0.03], [3.5, S2(0.004), z - 0.2], "#6a5238", { enlarge: "built" }),
     ]),
-    ...arm("margo8-arm-a", near(MARGO8, 0, [0.0, S2(1.3), -0.2]), [3.3, S2(0.62), 0.85], "#1B6B72", 6, handOf("teal", "left")),
-    ...arm("margo8-arm-b", near(MARGO8, 0, [0.0, S2(1.3), 0.2]), [3.85, S2(0.62), 0.85], "#1B6B72", 6, handOf("teal", "right")),
+    ...arm("margo8-arm-a", near(MARGO8, 340, [0.0, S2(1.24), -0.2]), [3.36, S2(0.69), 0.91], "#1B6B72", 6, handOf("teal", "left")),
+    ...arm("margo8-arm-b", near(MARGO8, 340, [0.0, S2(1.24), 0.2]), [3.91, S2(0.72), 0.89], "#1B6B72", 6, handOf("teal", "right")),
     // Her phone, in her cardigan pocket.
-    b("margo8-phone", [3.6, S2(0.82), 0.35], [3.64, S2(0.98), 0.43], INK, { shape: "phone" }),
+    b("margo8-phone", [4.06, S2(0.82), 0.56], [4.1, S2(0.98), 0.64], INK, { shape: "phone", enlarge: { with: "teal" } }),
   ];
 };
 
@@ -1084,7 +1138,7 @@ const m8: Moment = {
     seen: [seenIn(ROOMS.bigBedroom)],
   },
   figures: [
-    fig("teal", MARGO8, 0),
+    fig("teal", MARGO8, 340),
     fig("green", WEN8, SHELF_H),
     fig("rust", BART8, 0, { dress: ["beard", "bib", "agape"] }),
     fig("mustard", DEV8, BOX_H),
@@ -1097,10 +1151,11 @@ const m8: Moment = {
   props: [
     ...houseFixtures({ week: 5, dress: ["hall", "bigBedroom", "devRoom", "adeyemiRoom", "tamsinRoom", "sunroom", "upBath", "upBedroom"] }),
     ...mattress(),
-    // Wen holds out the shelf to Bart: empty, handmade, the acorn sticker on its front edge.
-    at("shelf", SHELF, [0.6, 0.04, 0.2], "#b08850", { turn: SHELF_H, shape: "slab" }),
-    at("shelf-back", near(SHELF, SHELF_H, [-0.1, S2(0.95), 0]), [0.04, 0.2, 0.6], "#b08850", { turn: SHELF_H - 90, shape: "slab" }),
-    at("shelf-edge", near(SHELF, SHELF_H, [0.1, S2(0.85), 0]), [0.02, 0.065, 0.6], "#c09860", { mark: "acorn", markAt: { face: "+x", at: [0.2, 0], size: 0.055 }, turn: SHELF_H - 90, shape: "slab" }),
+    // Green holds out the shelf to rust: empty, handmade, a wall shelf (a thin plank on two brackets), the acorn
+    // sticker on its front edge.
+    at("shelf", SHELF, [0.64, 0.028, 0.2], "#b08850", { turn: SHELF_H, shape: "slab", enlarge: { with: "green" } }),
+    ...[-0.22, 0.22].map((r, i) => at(`shelf-bracket-${i}`, near(SHELF, SHELF_H, [-0.04, S2(0.766), r]), [0.14, 0.14, 0.025], "#8a6638", { turn: SHELF_H, shape: "slab", enlarge: { with: "green" } })),
+    at("shelf-edge", near(SHELF, SHELF_H, [0.1, S2(0.85), 0]), [0.02, 0.055, 0.64], "#c09860", { mark: "acorn", markAt: { face: "+x", at: [0.2, 0], size: 0.055 }, turn: SHELF_H - 90, shape: "slab", enlarge: { with: "green" } }),
     ...arm("wen8-arm-a", near(WEN8, SHELF_H, [0.02, S2(0.95), -0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), -0.2]), "#3E9A4A", 4, handOf("green", "left")),
     ...arm("wen8-arm-b", near(WEN8, SHELF_H, [0.02, S2(0.95), 0.2]), near(WEN8, SHELF_H, [0.45, S2(0.85), 0.2]), "#3E9A4A", 4, handOf("green", "right")),
     // Post at her feet, against the skirting beside the sunroom door: a parcel for M. ZHAO on top, junk under it.
@@ -1155,8 +1210,8 @@ const m8: Moment = {
 
 const NACHO9: Vec3 = [0.35, B(0.5), 0.5];
 const TAMSIN9: Vec3 = [3.25, BASEMENT, 0.68];
-/** Crouched at the kick drum's front head, facing it. */
-const RED9: Vec3 = [1.8, BASEMENT, 0.42];
+/** Crouched at the kick drum's front head, by its south rim, turned in to the sticker (the way round the hanging door kept clear). */
+const RED9: Vec3 = [1.62, BASEMENT, 0.82];
 
 /** The drum kit, facing the door; stickers on the kick drum's front head. */
 const kit = (): Prop[] => [
@@ -1178,9 +1233,9 @@ const kit = (): Prop[] => [
   // The tutor book on the music stand, open towards the drummer.
   b("music-stand", [0.98, B(0), -0.72], [1.01, B(1.05), -0.69], STEEL, { shape: "stand" }),
   at("tutor-book", [0.96, B(1.15), -0.7], [0.02, 0.28, 0.34], "#f0e6cc", { text: "BACKBEAT", oneSide: true, turn: 180, shape: "slab" }),
-  // Sticks raised; headphones over his ears.
-  b("stick-a", [0.5, B(1.45), 0.3], [0.53, B(1.85), 0.33], "#d8c098", { shape: "stick" }),
-  b("stick-b", [0.5, B(1.45), 0.67], [0.53, B(1.85), 0.7], "#d8c098", { shape: "stick" }),
+  // Mid-beat: the left stick coming down on the snare, the right raised high; headphones over his ears.
+  b("stick-a", [0.6, B(0.745), 0.105], [0.98, B(0.775), 0.135], "#d8c098", { shape: "stick", heldBy: [{ figure: "navy", side: "left" }] }),
+  b("stick-b", [0.645, B(1.31), 0.845], [0.675, B(1.71), 0.875], "#d8c098", { shape: "stick", heldBy: [{ figure: "navy", side: "right" }] }),
   b("phones-a", [0.3, B(1.4), 0.38], [0.4, B(1.52), 0.42], "#333", { shape: "disc" }),
   b("phones-b", [0.3, B(1.4), 0.58], [0.4, B(1.52), 0.62], "#333", { shape: "disc" }),
 ];
@@ -1211,21 +1266,37 @@ const shrouded = (): Prop[] => {
   ];
 };
 
-/** The basement door, off its hinges, hanging from the top one into the room; a boot print and the gig poster on it. */
+/**
+ * The basement door, kicked in: swung 68 degrees into the room and hanging from its top hinge alone, canted in its own
+ * plane about that hinge (the bottom by the frame swung clear of it, the far end lifted), the lower hinge still on the
+ * door with the screws it tore out of the frame; a muddy boot print (part of the door's shape) and the gig poster on
+ * its outer face. On the frame: the top hinge, the torn seat of the lower one, and the strike plate burst out.
+ */
+const DOOR9 = { turn: 160, cant: 6, hinge: [2.96, 0, 0.2] as Vec3, pivot: 1.85 };
+/** A point of the hung door: `u` along it from its hinge edge, `h` up from the floor as if it hung square, `w` out from its middle (its outer face is -w). */
+const hung9 = (u: number, h: number, w: number): Vec3 => {
+  const c = DOOR9.cant * DEG;
+  const dh = h - DOOR9.pivot;
+  return turned(DOOR9.hinge, DOOR9.turn, [u * Math.cos(c) - dh * Math.sin(c), B(DOOR9.pivot + u * Math.sin(c) + dh * Math.cos(c)), w]);
+};
 const brokenDoor = (): Prop[] => {
-  const t = 160;
-  const hinge: Vec3 = [2.96, 0, 0.2];
-  const c = turned(hinge, t, [0.46, B(1.02), 0]);
-  const face = (u: number, y: number): Vec3 => turned(c, t, [u, y, -0.035]);
+  const { turn: t, cant } = DOOR9;
   return [
-    at("door", c, [0.9, 2.0, 0.045], "#c9b08a", { turn: t, shape: "door-panel" }),
-    at("door-boot", face(0.0, B(0.95)), [0.2, 0.3, 0.01], "#c9b08a", { mark: "boot", turn: t + 180 }),
-    at("door-poster", face(-0.05, B(1.55)), [0.5, 0.6, 0.01], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: t + 180 }),
-    b("hinge-top", [2.92, B(1.85), 0.18], [2.98, B(1.95), 0.25], STEEL, { shape: "round" }),
-    b("hinge-torn", [2.92, B(0.25), 0.18], [2.97, B(0.35), 0.23], "#6a6a6a", { shape: "round" }),
-    b("jamb-splinter", [2.93, B(0.2), 0.24], [2.97, B(0.45), 0.29], "#e0c898", { shape: "stick" }),
+    at("door", hung9(0.46, 1.02, 0), [0.9, 2.0, 0.045], "#c9b08a", { turn: t, cant, shape: "door-hung", shapeColors: ["#c8a038", "#a48a68", "#3a2a1c"] }),
+    // (Turned the other way round to read from outside, so canted the other way.)
+    at("door-poster", hung9(0.41, 1.55, -0.026), [0.5, 0.6, 0.004], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: t + 180, cant: -cant }),
+    b("hinge-top", [2.935, B(1.8), 0.2], [3.0, B(1.9), 0.214], STEEL, { shape: "hinge" }),
+    b("hinge-torn", [2.94, B(0.19), 0.2], [3.0, B(0.37), 0.212], "#e6dcc8", { shape: "hinge-torn" }),
+    b("strike-burst", [2.94, B(0.94), 1.088], [3.0, B(1.1), 1.1], STEEL, { turn: 180, shape: "strike-burst" }),
   ];
 };
+
+/** Muddy prints of red's boots, from the threshold to where she crouches, the mud thinning with each step. */
+const bootTrail9 = (): Prop[] =>
+  ([[2.82, 0.8, 0], [2.52, 0.66, 1], [2.22, 0.88, 2], [1.96, 0.76, 3]] as const).map(([x, z, i]) =>
+    at(`boot-print-${i}`, [x, B(0.002), z], [0.11, 0.003, 0.3], ["#4a3826", "#56432f", "#66543f", "#71614e"][i], {
+      turn: 266 + (i % 2 ? 6 : -4), shape: "boot-print", solid: false, shapeColors: [["#2b2016", "#33271b", "#3f3224", "#4a3d2f"][i]],
+    }));
 
 const m9: Moment = {
   id: "m9",
@@ -1243,7 +1314,7 @@ const m9: Moment = {
   // The basement and the cellarway outside its door, where the second visitor stands. Not the stair down to it.
   reach: { walk: [...walkIn(ROOMS.basement), ...walkIn(ROOMS.cellarway)] },
   figures: [
-    fig("red", RED9, 270, { dress: ["braid", "piping", "scrubs"] }),
+    fig("red", RED9, 320, { dress: ["braid", "piping", "scrubs"] }),
     fig("violet", TAMSIN9, 270),
     fig("navy", NACHO9, 90, { sitting: true, dress: ["shaggy", "headphones", "tee"] }),
   ],
@@ -1260,21 +1331,23 @@ const m9: Moment = {
     b("wall-clock", [-0.75, B(1.85), 1.45], [-0.45, B(2.15), 1.48], "#f4f1e8", { text: "7:05", shape: "round" }),
     // Saoirse peels the flame sticker; her lanyard and hospital staff ID (photo, hospital, name; no sticker), on a clip.
     // Crouched on her heels at the kick drum, peeling the flame sticker off its head with her right hand.
-    ...arm("saoirse-arm", [1.7, B(0.95), 0.3], [1.47, B(0.38), 0.41], "#D63B3B", 5, handOf("red", "right")),
+    ...arm("saoirse-arm", [1.64, B(0.95), 0.61], [1.385, B(0.33), 0.42], "#D63B3B", 5, handOf("red", "right")),
     // Her lanyard round her neck, the hospital ID hanging on her chest.
-    ...strung(chain("lanyard", [1.62, B(1.06), 0.42], [1.53, B(0.84), 0.42], 4, 0.02, ["#2a4a8a"]), { profile: "flat", width: 0.02, thick: 0.003 }),
-    at("badge", [1.525, B(0.79), 0.42], [0.1, 0.07, 0.006], "#ffffff", { text: "ST BRIDE'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 90, shape: "slab" }),
-    at("badge-clip", [1.527, B(0.836), 0.42], [0.018, 0.024, 0.008], STEEL, { turn: 90, shape: "slab" }),
-    // Saoirse's boots; Tamsin's white trainers.
-    b("saoirse-boot-a", [1.7, B(0), 0.25], [1.88, B(0.18), 0.37], "#2a2420", { body: handOf("red", "right", "foot") }),
-    b("saoirse-boot-b", [1.7, B(0), 0.47], [1.88, B(0.18), 0.59], "#2a2420", { body: handOf("red", "left", "foot") }),
+    ...strung(chain("lanyard", [1.5, B(1.06), 0.67], [1.46, B(0.84), 0.63], 4, 0.02, ["#2a4a8a"]), { profile: "flat", width: 0.02, thick: 0.003 }),
+    at("badge", [1.45, B(0.79), 0.62], [0.1, 0.07, 0.006], "#ffffff", { text: "ST BRIDE'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 140, shape: "slab" }),
+    at("badge-clip", [1.452, B(0.836), 0.622], [0.018, 0.024, 0.008], STEEL, { turn: 140, shape: "slab" }),
+    // Saoirse's boots, muddy (her prints lead back to the door); Tamsin's clean white trainers.
+    b("saoirse-boot-a", [1.646, B(0), 0.727], [1.826, B(0.18), 0.847], "#2a2420", { body: handOf("red", "right", "foot") }),
+    b("saoirse-boot-b", [1.478, B(0), 0.869], [1.658, B(0.18), 0.989], "#2a2420", { body: handOf("red", "left", "foot") }),
+    ...bootTrail9(),
     b("tamsin-shoe-a", [3.05, B(0), 0.56], [3.25, B(0.07), 0.64], "#f4f4f0", { body: handOf("violet", "right", "foot") }),
     b("tamsin-shoe-b", [3.05, B(0), 0.72], [3.25, B(0.07), 0.8], "#f4f4f0", { body: handOf("violet", "left", "foot") }),
     // Tamsin holds out a bin bag to Nacho, a denim vest hanging out of it.
     ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5, handOf("violet", "right")),
     // (The bag and the vest are in Tamsin's hand: they move with her.)
     b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a", { solid: false, shape: "binbag", enlarge: { with: "violet" }, heldBy: [{ figure: "violet", side: "left" }, { figure: "violet", side: "right" }] }),
-    ...strung(chain("vest", [2.4, B(0.95), 0.82], [2.42, B(0.45), 0.9], 6, 0.08, [NAVY]), { profile: "flat", width: 0.16, thick: 0.02, upright: true }).map((p): Prop => ({ ...p, enlarge: { with: "violet" } })),
+    // (Draped over the bag's rim and down its side, not standing up out of it.)
+    ...strung(chain("vest", [2.62, B(0.97), 0.72], [2.5, B(0.64), 0.87], 5, 0.06, [NAVY]), { profile: "flat", width: 0.14, thick: 0.02 }).map((p): Prop => ({ ...p, enlarge: { with: "violet" } })),
   ],
 };
 

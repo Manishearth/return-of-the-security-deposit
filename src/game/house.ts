@@ -375,6 +375,8 @@ export interface Piece {
   kind: "letter" | "old" | "large" | "flyer" | "padded" | "parcel";
   /** As typed: the name, then a line of "~" for the rest of the address. */
   text: string;
+  /** The sender, printed small in the top left corner of an envelope (`${id}-from`): who it is from, never what about. */
+  from?: string;
   /** A printed picture beside the address, on the label or the envelope (never a house sticker). */
   mark?: string;
   /** A parcel's or a padded envelope's printed logo: on the carrier, to the right of the label (`${pile id}-logo-<i>`). */
@@ -499,7 +501,7 @@ export function post(
           : q.kind === "flyer" ? { recipient: q.text } : { address: q.text };
         const text = q.redirect !== undefined ? `${q.text}\n${q.redirect}` : q.text;
         lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text, oneSide: true, paper: painted.paper, print });
-      } else lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });
+      } else lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });      if (q.from) lay({ id: `${q.id}-from`, position: on(-size[0] * 0.25, -size[2] * 0.33, top + 0.0005), size: [size[0] * 0.4, 0.001, size[2] * 0.2], color, turn, text: q.from, oneSide: true, solid: false, shape: "slab" });
     }
     if (q.strike) {
       const { u, v, w } = q.strike;
@@ -648,8 +650,11 @@ export const CALENDAR_PINS: [number, number][] = [[-1, -1], [-1, 1], [1, -1], [1
 /** The planner page, lettered as `more` gives (the week's title and days), and its four drawing pins. */
 export function calendar(more: Partial<Prop>): Prop[] {
   const { x, y, z, w, h } = CALENDAR;
+  // A date night is two stickers side by side: a small heart is drawn between them, so a pair reads as a pair and
+  // two people who each happen to be busy the same evening do not.
+  const paired: Partial<Prop> = more.cells ? { ...more, cells: more.cells.map((c) => c.replace(/\}\{/g, "}{heart}{")) } : more;
   return [
-    b("calendar", [x, y - h / 2, z - w / 2], [x + 0.003, y + h / 2, z + w / 2], PAPER, more),
+    b("calendar", [x, y - h / 2, z - w / 2], [x + 0.003, y + h / 2, z + w / 2], PAPER, paired),
     // Red plastic heads, a hair proud of the page.
     ...CALENDAR_PINS.map(([dy, dz], i) =>
       b(`calendar-pin-${i}`, [x + 0.002, y + dy - 0.007, z + dz - 0.007], [x + 0.009, y + dy + 0.007, z + dz + 0.007], "#c8322a")),

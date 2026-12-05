@@ -1099,7 +1099,7 @@ Lettering by moment, verbatim from the Facts:
 |---|---|---|
 | 1 | Banner, hand-painted | WELCOME JULES |
 | 1 | Strip on the pantry door | JULES |
-| 1 | Post, tallest pile at the foot of the stairs | NORDWIND AIRWAYS / CREW ROSTERING (printed sender line), then J. BRANDT and the address |
+| 1 | Post, tallest pile at the foot of the stairs | NORDWIND AIRWAYS / PAYROLL printed small in the top left corner as the sender; J. BRANDT and the address in the middle |
 | G1 | Character sheets, clockwise from Fitz | SIR PURL (Remi), BRICK (Kemi), GRAVEDIGGER NAN (Tamsin), BROTHER CRUMB (Dev), POCKET (Jules), MOSS (Wen) |
 | G1 | Party roster on the fridge, seven lines, each a name and a sticker, no other words | SIR PURL / BRICK / GRAVEDIGGER NAN / BROTHER CRUMB / POCKET / MOSS / DM |
 | 3 | Oven clock | 6:40 |

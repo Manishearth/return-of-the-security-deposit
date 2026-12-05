@@ -607,15 +607,17 @@ const gatepostBreaking = (): Prop[] => [
     at(`brick-dust-${i}`, [x, y, z], [0.05, 0.05, 0.05], i % 2 ? "#c89a7a" : BRICK, { turn: i * 37, shape: "rubble" })),
 ];
 
-/** The wardrobe, flat and split under the estate car between its axles; its door burst off on the drive. */
+/** The wardrobe, crushed and splintered under the estate car between its axles; its door burst off on the drive. */
 const crushedWardrobe = (): Prop[] => [
   at("wardrobe-crushed", [9.3, 0.16, 13.9], [1.9, 0.32, 1.0], WARDROBE, { turn: 8, shape: "wardrobe-crushed" }),
   at("wardrobe-split", [9.35, 0.321, 13.9], [1.7, 0.004, 0.05], "#3a2a1e", { turn: 14, shape: "slab" }),
   at("wardrobe-door-off", [8.75, 0.03, 15.05], [0.9, 0.04, 0.5], "#8b6b45", { turn: -25, shape: "panel-door" }),
-  at("wardrobe-splinters", [8.6, 0.33, 13.7], [0.4, 0.05, 0.12], "#e0c898", { turn: -20, shape: "splinters" }),
-  // Tyre marks across the lawn edge.
-  at("tyre-mark-a", [9.75, 0.004, 12.9], [0.2, 0.004, 1.4], "#3a3026"),
-  at("tyre-mark-b", [9.75, 0.004, 15.3], [0.2, 0.004, 1.0], "#3a3026"),
+  // Splinters off the split top, and more burst out on the drive by the door.
+  at("wardrobe-splinters", [8.62, 0.34, 13.72], [0.46, 0.06, 0.16], "#e0c898", { turn: -20, shape: "splinters" }),
+  at("wardrobe-splinters-b", [9.2, 0.06, 14.62], [0.38, 0.05, 0.12], "#e0c898", { turn: 28, shape: "splinters" }),
+  // Tyre marks across the lawn edge (flat, darker than the lawn).
+  at("tyre-mark-a", [9.75, 0.004, 12.9], [0.22, 0.004, 1.4], "#4a433c", { solid: false }),
+  at("tyre-mark-b", [9.75, 0.004, 15.3], [0.22, 0.004, 1.0], "#4a433c", { solid: false }),
 ];
 
 /** Jules on the tailgate, both arms straight out forward and down, as after a push. */
@@ -663,7 +665,7 @@ export const m13: Moment = {
   outside: "day",
   rooms: [...HOUSE, street],
   vantages: vantages([
-    ["gate", [7.95, 1.6, 15.45], [9.6, 0.75, 16.15]],
+    ["gate", [7.1, 1.6, 15.95], [9.6, 0.95, 14.2]],
     ["lawn", [0.6, 1.6, 14.85], [0.5, 1.0, 13.3]],
     ["cab", [4.35, 1.6, 12.05], [3.55, 1.3, 13.7]],
     ["estate", [9.05, 1.6, 13.0], [10.1, 1.2, 12.45]],

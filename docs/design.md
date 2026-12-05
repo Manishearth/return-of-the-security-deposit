@@ -243,7 +243,8 @@ A week-to-view wall planner, about 1.2 m by 0.8 m, pinned at eye height
 on the kitchen wall over the counter, in line with the kitchen door. It
 is seen from the hall and the living room, and read by walking up to it.
 Date nights are two stickers
-side by side on a day. It shows one week, so no single sighting lists the
+side by side on a day with a small red heart drawn between them (a pen
+mark, not a sticker); two single entries on one evening have none. It shows one week, so no single sighting lists the
 polycule; the three sightings between them cover the twelve declared
 couples, and nothing is ever crossed out.
 
@@ -284,8 +285,8 @@ Facts:
   headwrap and the widest figure with a beard.
 - Post in piles at the foot of the stairs. The tallest pile is addressed
   J. BRANDT; its top envelope is a large letter from an airline, the
-  sender printed above the address: NORDWIND AIRWAYS, CREW ROSTERING (no
-  emblem, no sticker). The two smaller piles
+  sender printed small in its top left corner: NORDWIND AIRWAYS, PAYROLL
+  (who it is from, never what it is about; no emblem, no sticker). The two smaller piles
   are topped with junk mail, one to THE OCCUPIER, one TO THE HOUSEHOLDER.
 Trap: blaming the wardrobe's owner, or whatever is inside it.
 

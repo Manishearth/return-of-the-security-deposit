@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { drawSticker } from "../art/stickers";
+import { FACES } from "../game/faces";
 import { deposit } from "../game/deposit";
-import { type Cue, type Face, type Figure, type Prop, type Vec3 } from "../game/types";
+import { type Cue, type Face, type FaceExpression, type FaceEyes, type Figure, type Prop, type Vec3 } from "../game/types";
 import type { CardMaterial } from "./figures";
 import { readSwitches } from "./looks";
 import { SHAPES as PROP_SHAPES } from "./shapes";
 import { type Pose } from "./poses/model";
-import { BUILDS, DEG, FALLBACK, SIDES, handShape, heft, joints, momentOf, orth, poseOf, shoeOf, shoeWarp, tableReach, toLocal, v3, type Build, type Joints } from "./skeleton";
+import { BUILDS, DEG, FALLBACK, POSES, SIDES, handShape, heft, joints, momentOf, orth, poseOf, shoeOf, shoeWarp, tableReach, toLocal, v3, type Build, type Joints } from "./skeleton";
 
 // `?fig=3d`: each person as a jointed low-poly mannequin, a painted card or
 // folded-paper figure built in code, instead of the drawn cutouts. Postures
@@ -49,8 +50,10 @@ const LOW = readSwitches().quality === "low";
 // ---------------------------------------------------------------- the painted atlas
 
 const TILE = LOW ? 64 : 128;
-const COLS = 8;
-const ROWS = 16;
+// 192 tiles, 2048 x 1536 (12 MiB) at normal quality. Visiting every moment paints 145: 57 for clothes and hair, 88 for
+// the faces cast in game/faces.ts (one per figure, expression and gaze). A tile past the end is painted plain.
+const COLS = 16;
+const ROWS = 12;
 const INSET = 1.5 / TILE;
 
 let atlasCanvas: HTMLCanvasElement | null = null;
@@ -78,7 +81,10 @@ function tile(key: string, draw: Draw): number {
   const known = tiles.get(key);
   if (known !== undefined) return known;
   const i = tiles.size;
-  if (i >= COLS * ROWS) return 0;
+  if (i >= COLS * ROWS) {
+    console.warn(`mannequin atlas full (${COLS * ROWS} tiles): ${key} painted plain`);
+    return 0;
+  }
   tiles.set(key, i);
   paintTile(i, draw);
   return i;
@@ -237,7 +243,9 @@ function flour(g: CanvasRenderingContext2D, spots: [number, number, number][]): 
 
 // ---- faces and hair
 
-interface FaceMarks {
+export interface FaceMarks {
+  face?: FaceExpression;
+  eyes?: FaceEyes;
   glasses?: boolean;
   freckles?: boolean;
   beard?: string;
@@ -252,7 +260,7 @@ interface FaceMarks {
 const FACE_PHI = 130;
 const FACE_THETA: [number, number] = [32, 140];
 function faceTile(skin: string, brow: string, f: FaceMarks, id?: string): Paint {
-  const key = `face:${skin}:${brow}:${f.glasses ? "g" : ""}${f.freckles ? "f" : ""}${f.beard ?? ""}${f.mouth ?? ""}${f.child ? "c" : ""}`;
+  const key = `face:${skin}:${brow}:${f.glasses ? "g" : ""}${f.freckles ? "f" : ""}${f.beard ?? ""}${f.face ?? f.mouth ?? ""}${f.child ? "c" : ""}:${f.eyes ? "gaze:" : ""}${eyeOffset(f.eyes).join(",")}`;
   if (SKINS && id && SKINNED.has(id)) {
     const name = `${id}-face${f.mouth === "laugh" ? "-glad" : f.mouth === "agape" ? "-alarm" : ""}`;
     return skinned(`p${key}:${id}`, name, (g, img) => {
@@ -282,7 +290,7 @@ function glasses(g: CanvasRenderingContext2D): void {
   g.restore();
 }
 
-function codeFace(g: CanvasRenderingContext2D, skin: string, brow: string, f: FaceMarks): void {
+export function codeFace(g: CanvasRenderingContext2D, skin: string, brow: string, f: FaceMarks): void {
   {
     fill(g, skin);
     g.save();
@@ -312,6 +320,13 @@ function codeFace(g: CanvasRenderingContext2D, skin: string, brow: string, f: Fa
       g.lineTo(60, 150);
       g.lineTo(-60, 150);
       g.fill();
+    }
+    const expression = f.face ?? (f.mouth === "laugh" ? "laughing" : f.mouth === "agape" ? "shocked" : "content");
+    if (f.face || f.eyes) {
+      expressiveMarks(g, skin, brow, f, expression, eyeX, eyeY);
+      if (f.glasses) glassesInFace(g, eyeX, eyeY);
+      g.restore();
+      return;
     }
     // Brows, in the hair's colour.
     for (const s of [-1, 1]) line(g, brow, 3.4, [[s * (eyeX - 7), 80], [s * eyeX, 77.5], [s * (eyeX + 7), 80.5]]);
@@ -347,6 +362,83 @@ function codeFace(g: CanvasRenderingContext2D, skin: string, brow: string, f: Fa
     else line(g, lip, 3, [[-8, 114], [0, 117], [8, 114]]);
     g.restore();
   }
+}
+
+/** Head-local degrees: positive x is the figure's left; positive y is down. Quantized to bound atlas variants. */
+function eyeOffset(eyes: FaceEyes = "ahead"): [number, number] {
+  if (eyes === "ahead") return [0, 0];
+  const finite = (n: number) => Number.isFinite(n) ? n : 0;
+  return [Math.round(Math.max(-20, Math.min(20, finite(eyes[0]))) / 5), Math.round(Math.max(-15, Math.min(15, finite(eyes[1]))) / 5)];
+}
+
+/** A small vocabulary of independent brow, eyelid and mouth shapes. Coordinates are head angles. */
+function expressiveMarks(g: CanvasRenderingContext2D, skin: string, brow: string, f: FaceMarks, face: FaceExpression, ex: number, ey: number): void {
+  const [dx, dy] = eyeOffset(f.eyes);
+  const expressionGlance = face === "guilty" ? -4 : 0;
+  const sad = ["hurt", "crying", "pleading", "worried", "guilty"].includes(face);
+  const angry = face === "furious";
+  const closed = ["laughing", "crying", "asleep", "oblivious", "wincing"].includes(face);
+  const cold = face === "cold" || face === "smug";
+  const lip = f.beard ? "#452721" : "#652e29";
+  for (const side of [-1, 1]) {
+    const x = side * ex;
+    const inner = face === "pleading" ? 68 : sad ? 73 : angry ? 87 : face === "shocked" ? 69 : 79;
+    const outer = face === "wincing" ? 85 : face === "straining" ? 74 : sad ? 82 : angry ? 75 : face === "shocked" ? 72 : 79;
+    const lift = face === "smug" && side === -1 ? -8 : 0;
+    line(g, f.beard ? shade(brow, 0.62) : brow, angry ? 5 : 4, [[side * (ex - 8), inner + lift], [x, (inner + outer) / 2 - 1 + lift], [side * (ex + 8), outer + lift]]);
+    if (closed) {
+      if (face === "wincing") line(g, INK, 3.5, [[x - side * 7, ey - 5], [x + side * 2, ey], [x - side * 7, ey + 5]]);
+      else if (face === "asleep") line(g, INK, 3, [[x - 7, ey - 2], [x, ey + 1], [x + 7, ey - 2]]);
+      else line(g, INK, 3.5, [[x - 7, ey + 2], [x, ey - 4], [x + 7, ey + 2]]);
+    } else {
+      const r = face === "shocked" ? 3.6 : face === "pleading" ? 6 : f.child ? 5.6 : 4.8;
+      oval(g, "#fbf6ec", x, ey, 8.5, face === "shocked" ? 9 : 7);
+      g.save(); g.beginPath(); g.ellipse(x, ey, 8.5, face === "shocked" ? 9 : 7, 0, 0, Math.PI * 2); g.clip();
+      oval(g, INK, x + (f.eyes ? dx : expressionGlance), ey + dy + (face === "pleading" ? -2 : 0), r, r * 1.08);
+      oval(g, "#fbf6ec", x + dx + 1.4, ey + dy - 2, 1.4, 1.2);
+      g.restore();
+      if (cold) {
+        // Opaque lids crop the eye rather than drawing an extra floating line.
+        g.save(); g.beginPath(); g.rect(x - 9, ey - 10, 18, 8); g.clip();
+        g.fillStyle = skin; g.fillRect(x - 9, ey - 10, 18, 8); g.restore();
+        line(g, INK, 3.5, [[x - 8, ey - 2], [x + 8, ey - 2]]);
+      }
+    }
+  }
+  const curve = (points: [number, number][], width = 3.5) => line(g, lip, width, points);
+  switch (face) {
+    case "neutral": curve([[-11, 115], [11, 115]], 4); break;
+    case "content": curve([[-12, 111], [-7, 117], [0, 120], [7, 117], [12, 111]], 4); break;
+    case "laughing":
+      oval(g, lip, 0, 118, 13, 10); line(g, "#fbf6ec", 4, [[-9, 112], [9, 112]]); break;
+    case "shocked": oval(g, lip, 0, 119, 7, 10); break;
+    case "furious":
+      g.fillStyle = lip; g.beginPath(); g.moveTo(-13, 123); g.quadraticCurveTo(0, 102, 13, 123); g.closePath(); g.fill(); break;
+    case "cold": curve([[-11, 117], [6, 117], [11, 114]], 4); break;
+    case "hurt": curve([[-11, 120], [-3, 114], [3, 114], [11, 120]]); break;
+    case "crying":
+      oval(g, lip, 0, 120, 11, 7);
+      for (const x of [-ex, ex]) { line(g, "#c4eff9", 5, [[x, 100], [x, 116]]); oval(g, "#c4eff9", x, 118, 3, 4); }
+      break;
+    case "pleading": curve([[-7, 119], [0, 115], [7, 119]], 3); oval(g, "#fbf6ec", -ex - 2, ey + 2, 2, 2); oval(g, "#fbf6ec", ex - 2, ey + 2, 2, 2); break;
+    case "guilty": curve([[-11, 117], [6, 117], [9, 120]]); line(g, "#fbf6ec", 3, [[-5, 118], [3, 118]]); oval(g, "#9ddde9", 35, 87, 5, 9); break;
+    case "worried": curve([[-10, 119], [0, 116], [10, 119]]); break;
+    case "straining":
+      oval(g, "#9ddde9", 35, 87, 5, 8);
+      g.fillStyle = lip; g.fillRect(-13, 112, 26, 12); g.fillStyle = "#fbf6ec"; g.fillRect(-10, 115, 20, 6);
+      line(g, lip, 1.8, [[0, 115], [0, 121]]); break;
+    case "wincing": curve([[-11, 120], [-4, 115], [3, 120], [10, 115]], 4); break;
+    case "smug": curve([[-10, 118], [2, 118], [12, 112]], 4); break;
+    case "concentrating": curve([[-11, 112], [11, 112]], 4); oval(g, "#b83b3b", 10, 117, 7, 7); line(g, "#f5a6a0", 2, [[10, 113], [10, 119]]); break;
+    case "asleep": oval(g, lip, 0, 118, 4, 3); break;
+    case "oblivious": curve([[-10, 115], [-2, 119], [4, 117]]); oval(g, lip, 13, 116, 5, 5); oval(g, "#fbf6ec", 14, 116, 2, 2); break;
+  }
+}
+
+function glassesInFace(g: CanvasRenderingContext2D, ex: number, ey: number): void {
+  g.strokeStyle = "#3a3026"; g.lineWidth = 2.6;
+  for (const side of [-1, 1]) { g.beginPath(); g.ellipse(side * ex, ey, 10.5, 8.4, 0, 0, Math.PI * 2); g.stroke(); }
+  line(g, "#3a3026", 2.2, [[-ex + 10.5, ey - 1], [ex - 10.5, ey - 1]]);
 }
 
 type Hair = "short" | "buzz" | "bob" | "long" | "shaggy" | "curls" | "sleek";
@@ -1164,7 +1256,7 @@ function dust(under: Paint, part: "thigh" | "knee" | "shin"): Paint {
   });
 }
 
-function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Around): void {
+function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Around, expression?: FaceMarks): void {
   const b = BUILDS[face.id] ?? FALLBACK;
   const cues = figure.dress ?? face.cues;
   const H = face.height - b.top;
@@ -1388,7 +1480,7 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
   m.seg(J.neck.clone().addScaledVector(J.up, -0.12 * u), J.neck.clone().addScaledVector(J.up, 0.38 * u), neckR * 1.08, neckR * 0.92, skin);
 
   torsoExtras(m, face, figure, cues, J, b, torsoAt);
-  m.within(J.head, () => head(m, face, cues, J, b, around));
+  m.within(J.head, () => head(m, face, cues, J, b, around, expression));
   if (around.wet) drips(m, J, o, u, torsoAt, sitting);
   m.wet = null;
 }
@@ -1587,7 +1679,7 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
 }
 
 /** The head, in its own frame (centre at the origin, front +z): face, hair, headgear. */
-function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: Around): void {
+function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: Around, expression?: FaceMarks): void {
   const { rx, ry, rz } = J;
   const H = shape().head;
   const skin = kept(b.skin);
@@ -1597,6 +1689,7 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
     freckles: face.id === "red",
     beard: has(cues, "beard") ? hairC : undefined,
     mouth: has(cues, "laugh") ? "laugh" : has(cues, "agape") ? "agape" : undefined,
+    ...expression,
     child: b.child,
   };
   // A skull a little narrower at the jaw, the chin forward.
@@ -1636,10 +1729,10 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
     for (const az of [-36, -12, 12, 36]) at(az, cover === "none" ? 50 : 40, 0.22);
   };
   if (has(cues, "beard")) {
-    m.ball(v3(0, -0.52 * ry, 0.4 * rz), v3(rx * 0.9, ry * 0.6, rz * 0.64), hair, { geo: H });
+    m.ball(v3(0, -0.52 * ry, 0.4 * rz), v3(rx * 0.9, ry * 0.6, rz * 0.32), hair, { geo: H });
     // A moustache over the mouth; open (laughing, agape), the mouth shows through the beard.
-    m.ball(v3(0, -0.3 * ry, rz * 0.92), v3(rx * 0.42, ry * 0.12, rz * 0.14), hair);
-    if (marks.mouth) m.ball(v3(0, -0.47 * ry, rz * 1.02), v3(rx * 0.2, ry * (marks.mouth === "laugh" ? 0.15 : 0.13), rz * 0.06), kept("#5a1e1e"));
+    m.ball(v3(0, -0.3 * ry, rz * 0.87), v3(rx * 0.42, ry * 0.08, rz * 0.08), hair);
+    if (marks.mouth && !marks.face) m.ball(v3(0, -0.47 * ry, rz * 1.02), v3(rx * 0.2, ry * (marks.mouth === "laugh" ? 0.15 : 0.13), rz * 0.06), kept("#5a1e1e"));
     shell("short", 1.06);
     // A pencil behind the ear.
     m.seg(v3(-rx * 1.02, 0.12 * ry, 0.25 * rz), v3(-rx * 1.02, 0.25 * ry, -0.6 * rz), 0.008, 0.006, flat("#e7b93c"));
@@ -1755,10 +1848,13 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
 
 // ---------------------------------------------------------------- the cat
 
-function cat(m: Mesher, face: Face, penned = false, paws: (THREE.Vector3 | null)[] = []): void {
+function cat(m: Mesher, face: Face, penned = false, paws: (THREE.Vector3 | null)[] = [], leap = false): void {
   const k = face.height / 0.44;
   const c = flat(face.color);
-  const L = face.width * 0.55 * k;
+  const L = face.width * (leap ? 0.68 : 0.55) * k;
+  if (leap) {
+    m.frame.makeTranslation(0, 0.04 * k, 0).multiply(new THREE.Matrix4().makeRotationX(-18 * DEG));
+  }
   // A body slung between the shoulders and haunches.
   m.ball(v3(0, 0.21 * k, 0), v3(0.075 * k, 0.085 * k, L / 2), c, { geo: shape().head, warp: (p) => {
     if (p.z > 0.3) p.y += (p.z - 0.3) * 0.15;
@@ -1808,13 +1904,35 @@ function cat(m: Mesher, face: Face, penned = false, paws: (THREE.Vector3 | null)
         m.ball(end, v3(0.019 * k, 0.014 * k, 0.022 * k), c);
         continue;
       }
+      if (leap) {
+        if (z > 0) {
+          // Forelegs stretched forward and slightly down for landing.
+          const sh = v3(s * 0.044 * k, 0.19 * k, z + 0.02 * k);
+          const el = v3(s * 0.052 * k, 0.11 * k, z + 0.1 * k);
+          const end = v3(s * 0.056 * k, 0.04 * k, z + 0.19 * k);
+          m.seg(sh, el, 0.021 * k, 0.017 * k, c);
+          m.seg(el, end, 0.017 * k, 0.013 * k, c);
+          m.ball(end, v3(0.018 * k, 0.013 * k, 0.024 * k), c);
+        } else {
+          // Hind legs kicked straight back and slightly up off the launch surface.
+          const hip = v3(s * 0.044 * k, 0.19 * k, z);
+          const kn = v3(s * 0.05 * k, 0.13 * k, z - 0.1 * k);
+          const end = v3(s * 0.052 * k, 0.11 * k, z - 0.21 * k);
+          m.seg(hip, kn, 0.023 * k, 0.017 * k, c);
+          m.seg(kn, end, 0.017 * k, 0.013 * k, c);
+          m.ball(end, v3(0.017 * k, 0.013 * k, 0.024 * k), c);
+        }
+        continue;
+      }
       m.seg(v3(s * 0.042 * k, 0.17 * k, z), v3(s * 0.04 * k, 0.015, z + 0.01), 0.02 * k, 0.014 * k, c);
       m.ball(v3(s * 0.04 * k, 0.012, z + 0.02), v3(0.016 * k, 0.012, 0.022 * k), c);
     }
-  // Shut in (a carrier), the tail is wrapped round the flank instead of raised behind.
+  // Shut in (a carrier), the tail is wrapped round the flank; mid-leap, streaming back; else raised behind.
   const tail = penned
     ? [v3(0, 0.2 * k, -L / 2), v3(0.05 * k, 0.09 * k, -L / 2 - 0.01 * k), v3(0.09 * k, 0.03 * k, -L / 2 + 0.07 * k), v3(0.1 * k, 0.025 * k, -L * 0.05), v3(0.08 * k, 0.025 * k, L * 0.3)]
-    : [v3(0, 0.22 * k, -L / 2), v3(0, 0.14 * k, -L / 2 - 0.08 * k), v3(0, 0.16 * k, -L / 2 - 0.17 * k), v3(0, 0.27 * k, -L / 2 - 0.22 * k), v3(0, 0.38 * k, -L / 2 - 0.2 * k)];
+    : leap
+      ? [v3(0, 0.22 * k, -L / 2), v3(0, 0.23 * k, -L / 2 - 0.09 * k), v3(0, 0.26 * k, -L / 2 - 0.19 * k), v3(0, 0.31 * k, -L / 2 - 0.28 * k)]
+      : [v3(0, 0.22 * k, -L / 2), v3(0, 0.14 * k, -L / 2 - 0.08 * k), v3(0, 0.16 * k, -L / 2 - 0.17 * k), v3(0, 0.27 * k, -L / 2 - 0.22 * k), v3(0, 0.38 * k, -L / 2 - 0.2 * k)];
   for (let i = 0; i + 1 < tail.length; i++) m.seg(tail[i], tail[i + 1], 0.017 * k, 0.014 * k, c);
 }
 
@@ -2017,7 +2135,7 @@ export function armCheck(figure: Figure, face: Face): { side: string; miss: numb
   });
 }
 
-export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, pose?: Pose): THREE.Group {
+export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, pose?: Pose, expression?: FaceMarks): THREE.Group {
   const group = new THREE.Group();
   group.position.set(...figure.position);
   group.rotation.y = (180 - figure.facing) * DEG;
@@ -2030,7 +2148,8 @@ export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, po
     // A paw put out to something (the pose table's `reach`, its own left then right): that foreleg raised to it.
     const moment = momentOf(figure);
     const paws = (moment ? tableReach(moment, figure) : null) ?? [null, null];
-    cat(m, face, penned, paws.map((p) => (p ? toLocal(figure, p) : null)));
+    const leap = Boolean(moment && POSES[moment.id]?.[figure.id]?.leap);
+    cat(m, face, penned, paws.map((p) => (p ? toLocal(figure, p) : null)), leap);
   }
   else {
     const b = BUILDS[face.id] ?? FALLBACK;
@@ -2039,7 +2158,7 @@ export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, po
       const back = (b.sw * 0.92 + 0.01) * (b.depth + 0.04) + b.belly * 0.3;
       m.frame.makeTranslation(0, back, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
     }
-    person(m, face, figure, posed, aroundOf(figure));
+    person(m, face, figure, posed, aroundOf(figure), expression ?? FACES[momentOf(figure)?.id ?? ""]?.[figure.face]);
   }
   const geo = m.geometry();
   const k = kitHooks(mat);
