@@ -406,7 +406,8 @@ export function progress(game: Game, state: State): Record<Section, Progress> {
   return {
     A: p(count(people, (x) => has(`lease:${x.id}`)), count(people, (x) => !!state.lease[x.id] && !has(`lease:${x.id}`)), people.length),
     B: p(count(all, (i) => has(`damage:${i.id}`)), count(all, (i) => !!state.damage[i.id] && !has(`damage:${i.id}`)), all.length),
-    C: { ink: cInk, pencil: state.lines.length - cInk, total: null, complete: has(SHEET_C) },
+    // No total (and so no proportion) until the sheet prints one: see lineTotalShown.
+    C: { ink: cInk, pencil: state.lines.length - cInk, total: lineTotalShown(game, state) ? game.scheduleC.truth.length : null, complete: has(SHEET_C) },
     D: p(count(people, (x) => has(`forward:${x.id}`)), count(people, (x) => !!state.household[x.id] && !has(`forward:${x.id}`)), people.length),
     E: {
       ...p(eInk, eInk ? 0 : count(game.closing, (q) => state.closing[q.id].filter(Boolean).length === q.answer.length), game.closing.length),

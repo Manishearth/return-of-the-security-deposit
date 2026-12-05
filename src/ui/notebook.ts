@@ -8,6 +8,12 @@ import {
 import { NOTE_BLANK, noteTilt, pencilSticker } from "./margin";
 import { bow, noteSize, quad, ringLayout, type Pt, type RingLayout } from "./ring";
 
+/**
+ * What the sheet calls each kind of line. The third is a relationship carried on in secret: a word for how it was
+ * conducted, so it still fits once the house has found out.
+ */
+const kindWord = (k: Id): string => (k === "undeclared" ? "in secret" : k);
+
 // The inspector's file (docs/design.md, "The form"; mockups/notebook/): a
 // clipboard with manila dividers A to E, a strip of sketches clipped to the
 // top, and one typed sheet at a time. Answers are pencilled until confirmed,
@@ -324,11 +330,11 @@ export class Notebook {
       const text = p.sealed ? "sealed" : p.total === null ? `${p.ink} filed` : `${p.ink}/${p.total}`;
       const sr = p.sealed ? "sealed" : p.total === null
         ? `${p.ink} line${p.ink === 1 ? "" : "s"} filed, ${p.pencil} pencilled${p.complete ? ", filed in full" : ""}`
-        : `${p.ink} of ${p.total} confirmed, ${p.pencil} pencilled`;
+        : `${p.ink} of ${p.total} ${t.id === "C" ? "filed" : "confirmed"}, ${p.pencil} pencilled`;
       const w = (n: number): number => (p.total ? Math.round((n / p.total) * 100) : 0);
       const meter = p.sealed ? "" : p.total === null
         ? `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${p.complete ? 100 : 0}%"></span><span class="m-pencil" style="width:${p.complete ? 0 : p.pencil ? 100 : 0}%"></span></span>`
-        : `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${w(p.ink)}%"></span><span class="m-pencil" style="width:${w(p.pencil)}%"></span></span>`;
+        : `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${w(p.ink)}%"></span><span class="m-pencil" style="width:${Math.min(w(p.pencil), 100 - w(p.ink))}%"></span></span>`;
       return `<button type="button" role="tab" id="tab-${t.id}" class="tab${sel ? " sel" : ""}${p.sealed ? " sealed" : ""}${p.complete ? " done" : ""}"
         aria-selected="${sel}" aria-controls="nb-panel" tabindex="${sel || (this.letter && t.id === "A") ? 0 : -1}" data-action="tab" data-id="${t.id}" data-key="tab-${t.id}"
         aria-label="${t.id}, ${t.long}: ${sr}">
@@ -480,14 +486,14 @@ export class Notebook {
     }).join("");
     const status = this.status.C ?? (sheet ? "" : "Draw a line from one party to another, or select each in turn. Select a line to describe it.");
     return this.formHead("SCHEDULE C", "Relationship disclosure",
-      "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the tenancy. A relationship entered on the house calendar (agreement 5) at any time is declared; one that never was is undeclared. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
+      "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the tenancy. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
       `<p class="web-status" aria-live="polite">${esc(status)}</p>
       <div class="ring-wrap">
         <div class="ring" data-ring></div>
         ${sheet ? stamp("Filed in full", "s-sheet", this.fresh.has(SHEET_C)) : ""}
       </div>
       <div class="legend" aria-label="Key to line styles">
-        <span>${sample("married")} married</span><span>${sample("partners")} partners</span><span>${sample("undeclared")} undeclared</span>
+        <span>${sample("married")} married</span><span>${sample("partners")} partners</span><span>${sample("undeclared")} in secret</span>
         <span><svg class="sample" viewBox="0 0 44 12" aria-hidden="true"><g class="strokes"><line x1="2" y1="6" x2="16" y2="6"/><line x1="28" y1="6" x2="42" y2="6"/></g><line class="snip" x1="16" y1="1" x2="16" y2="11"/><line class="snip" x1="28" y1="1" x2="28" y2="11"/></svg> ended; the numbered tag (Schedule C-2) is on the side of the party who ended it</span>
         <span><span class="typed" aria-hidden="true">(?)</span> outcome not yet entered: select the line and mark it continuing or ended</span>
       </div>
@@ -500,7 +506,7 @@ export class Notebook {
   }
 
   private lineSummary(l: Line): string {
-    const kind = KINDS.find(([k]) => k === l.kind)?.[0] ?? "kind not entered";
+    const kind = l.kind ? kindWord(l.kind) : "kind not entered";
     const out = l.ended === false ? "continuing" : l.ended
       ? `ended${l.by ? ` by ${this.person(l.by)!.name}` : ""}${l.how !== null ? `${l.by ? ", who" : ":"} ${esc(HOWS[l.how])}` : ""}`
       : "outcome not entered";
@@ -921,7 +927,7 @@ export class Notebook {
     const id = `${l.a}|${l.b}`;
     const choice = (action: string, val: string, on: boolean, inner: string, key: string): string =>
       `<button type="button" class="choice" data-action="${action}" data-id="${esc(id)}" data-val="${esc(val)}" data-key="${key}" aria-pressed="${on}"${dis}>${inner}</button>`;
-    const kinds = KINDS.map(([k, label]) => choice("line-kind", k, l.kind === k, `${sample(k)}<span>${esc(label[0].toUpperCase() + label.slice(1))}</span>`, `lk-${k}`)).join("");
+    const kinds = KINDS.map(([k]) => kindWord(k)).map((label, i) => choice("line-kind", KINDS[i][0], l.kind === KINDS[i][0], `${sample(KINDS[i][0])}<span>${esc(label[0].toUpperCase() + label.slice(1))}</span>`, `lk-${KINDS[i][0]}`)).join("");
     const outs = choice("line-out", "continuing", l.ended === false, "<span>Continuing</span>", "lo-c") +
       choice("line-out", "ended", l.ended === true, "<span>Ended</span>", "lo-e");
     const by = [A, B].map((p) => choice("line-by", p.id, l.by === p.id, `${this.photo(this.face(this.state.lease[p.id]), "mini")}<span>By ${esc(p.name)}</span>`, `lb-${p.id}`)).join("");
