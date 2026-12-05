@@ -74,11 +74,20 @@ const GLOW_FADE = 0.75;
 /** The glow's width in metres, from the size of the damage, but never less (a drill hole must show on a phone) nor more. */
 const GLOW_MIN = 0.3;
 const GLOW_MAX = 1.2;
-/** One rise and fall of the glow, in milliseconds (steady with reduced motion). */
-const GLOW_PERIOD = 1800;
-/** The glow is drawn this far in front of the damage, towards the eye, so the wall or floor it is on does not cut it. */
-const GLOW_LIFT = 0.3;
-const GLOW_COLOR = "#ffb13d";
+/**
+ * The glow is dust: this many motes drifting down in front of the damage, as if it were still settling, each catching
+ * the light a little. They hang still with reduced motion.
+ */
+const DUST_MOTES = 20;
+/** A mote's width in metres, smallest and largest. */
+const DUST_SIZE = [0.015, 0.04];
+/** How fast a mote sinks, metres a second, slowest and fastest. */
+const DUST_FALL = [0.025, 0.07];
+/** Motes hang this far in front of the damage, towards the eye (nearest and furthest), so its wall does not cut them. */
+const DUST_LIFT = [0.04, 0.22];
+const DUST_COLOR = "#ffe9b8";
+/** A faint warmth behind the motes, so they read on a pale wall: its opacity at most. */
+const DUST_HAZE = 0.16;
 /** A tag carries its number only if its face is at least this wide and tall, in metres (its string does not). */
 const TAG_FACE = 0.03;
 /**
@@ -437,7 +446,7 @@ export class SceneViewer {
         if (no !== undefined) (mesh.userData.number as ((no: string) => void) | undefined)?.(no);
       }
     }
-    for (const h of this.halos.children) (h as THREE.Sprite).material.dispose();
+    this.halos.traverse((o) => (o as THREE.Sprite).isSprite && (o as THREE.Sprite).material.dispose());
     this.halos.clear();
     for (const d of this.scene?.damage ?? []) {
       if (!this.glowing.has(d.item) || this.inert.has(d.item)) continue;
@@ -448,13 +457,20 @@ export class SceneViewer {
         box.expandByObject(m);
       }
       const size = box.isEmpty() ? 0 : Math.max(...box.getSize(new THREE.Vector3()).toArray());
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: GLOW_COLOR, transparent: true, depthWrite: false, opacity: 0 }));
-      halo.userData = { item: d.item, focus: new THREE.Vector3(...d.focus), width: THREE.MathUtils.clamp(size * 0.9, GLOW_MIN, GLOW_MAX) };
-      halo.raycast = () => {};
-      halo.renderOrder = 10;
-      // Drawn after the ink pass in the card look, so it takes no outline.
-      if (this.kit) halo.layers.set(1);
-      this.halos.add(halo);
+      const dust = new THREE.Group();
+      dust.userData = { item: d.item, focus: new THREE.Vector3(...d.focus), width: THREE.MathUtils.clamp(size * 0.9, GLOW_MIN, GLOW_MAX) };
+      // The haze first, then the motes: each mote has its own place across, height to fall from, depth, pace and twinkle.
+      for (let i = 0; i <= DUST_MOTES; i++) {
+        const mote = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTexture(), color: DUST_COLOR, transparent: true, depthWrite: false, opacity: 0 }));
+        const r = (k: number): number => { const x = Math.sin((i + 1) * 127.1 + k * 311.7 + d.focus[0] * 13.7) * 43758.5453; return x - Math.floor(x); };
+        mote.userData = i === 0 ? { haze: true } : { across: r(1) * 2 - 1, phase: r(2), depth: r(3), pace: r(4), size: r(5), twinkle: r(6) };
+        mote.raycast = () => {};
+        mote.renderOrder = 10;
+        // Drawn after the ink pass in the card look, so it takes no outline.
+        if (this.kit) mote.layers.set(1);
+        dust.add(mote);
+      }
+      this.halos.add(dust);
     }
   }
 
@@ -1387,19 +1403,40 @@ export class SceneViewer {
       }
     }
     const eye = this.camera.position;
-    const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin((now / GLOW_PERIOD) * 2 * Math.PI);
+    const lerp = THREE.MathUtils.lerp;
     for (const o of this.halos.children) {
-      const halo = o as THREE.Sprite;
-      const { focus, width } = halo.userData as { focus: THREE.Vector3; width: number };
+      const { focus, width } = o.userData as { focus: THREE.Vector3; width: number };
       const dist = eye.distanceTo(focus);
       const near = THREE.MathUtils.clamp((GLOW_RADIUS - dist) / GLOW_FADE, 0, 1);
-      halo.visible = near > 0;
+      o.visible = near > 0;
       if (!near) continue;
-      // Drawn a little towards the eye and shrunk to match, so it looks the same size where it is.
-      const lift = Math.min(GLOW_LIFT, dist * 0.5);
-      halo.position.copy(focus).addScaledVector(eye.clone().sub(focus).normalize(), lift);
-      halo.scale.setScalar(width * (1 + 0.08 * breath) * (dist > 0 ? (dist - lift) / dist : 1));
-      halo.material.opacity = near * (still ? 0.75 : 0.5 + 0.4 * breath);
+      // Across the view, up, and towards the eye: the motes fall in a shallow curtain between the eye and the damage.
+      const toEye = eye.clone().sub(focus).normalize();
+      const side = new THREE.Vector3(toEye.z, 0, -toEye.x);
+      if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+      side.normalize();
+      const tall = Math.max(width * 1.3, 0.55);
+      for (const c of o.children) {
+        const mote = c as THREE.Sprite;
+        const u = mote.userData as { haze?: boolean; across: number; phase: number; depth: number; pace: number; size: number; twinkle: number };
+        if (u.haze) {
+          mote.position.copy(focus).addScaledVector(toEye, Math.min(DUST_LIFT[0], dist * 0.5));
+          mote.scale.setScalar(width * 1.5);
+          mote.material.opacity = near * DUST_HAZE;
+          continue;
+        }
+        // Where it is in its fall, 0 at the top to 1 at the bottom, round and round; fixed with reduced motion.
+        const t = still ? u.phase : (u.phase + (now / 1000) * lerp(DUST_FALL[0], DUST_FALL[1], u.pace) / tall) % 1;
+        const sway = still ? 0 : 0.03 * Math.sin(now / 900 + u.twinkle * 40);
+        mote.position.copy(focus)
+          .addScaledVector(side, u.across * width * 0.55 + sway)
+          .addScaledVector(toEye, Math.min(lerp(DUST_LIFT[0], DUST_LIFT[1], u.depth), dist * 0.5));
+        mote.position.y += (0.6 - t) * tall;
+        mote.scale.setScalar(lerp(DUST_SIZE[0], DUST_SIZE[1], u.size));
+        const glint = still ? 0.8 : 0.65 + 0.35 * Math.sin(now / 420 + u.twinkle * 60);
+        // In at the top, out at the bottom.
+        mote.material.opacity = near * glint * Math.min(1, t * 5, (1 - t) * 4);
+      }
     }
     for (const [item, start] of this.rattles) {
       const t = (now - start) / 1000;
@@ -1645,24 +1682,22 @@ function dressShape(mesh: THREE.Mesh, prop: Prop, parts: Part[], card: CardBuild
 const INK = "#1f1b16";
 const FONT = "system-ui, sans-serif";
 
-/** The glow's painting, shared: a soft ring, faint in the middle so the damage shows through it. */
-let haloPainting: THREE.CanvasTexture | null = null;
-function haloTexture(): THREE.CanvasTexture {
-  if (haloPainting) return haloPainting;
+/** A mote's painting, shared: a soft round fleck, bright in the middle. */
+let motePainting: THREE.CanvasTexture | null = null;
+function moteTexture(): THREE.CanvasTexture {
+  if (motePainting) return motePainting;
   const canvas = document.createElement("canvas");
-  const n = (canvas.width = canvas.height = 128);
+  const n = (canvas.width = canvas.height = 64);
   const g = canvas.getContext("2d")!;
   const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-  r.addColorStop(0, "rgba(255,255,255,0.18)");
-  r.addColorStop(0.45, "rgba(255,255,255,0.3)");
-  r.addColorStop(0.72, "rgba(255,255,255,0.9)");
-  r.addColorStop(0.86, "rgba(255,255,255,0.45)");
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.35, "rgba(255,255,255,0.75)");
   r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r;
   g.fillRect(0, 0, n, n);
-  haloPainting = new THREE.CanvasTexture(canvas);
-  haloPainting.colorSpace = THREE.SRGBColorSpace;
-  return haloPainting;
+  motePainting = new THREE.CanvasTexture(canvas);
+  motePainting.colorSpace = THREE.SRGBColorSpace;
+  return motePainting;
 }
 
 /** The face of a tag w x h metres: manila, a reinforced punch hole at the top, and the item's number in ink. */
