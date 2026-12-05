@@ -37,8 +37,8 @@ export class Intro {
         ${letterHtml(company, lines)}
         <button type="button" class="btn intro-begin">Begin the inspection</button>
         <p class="intro-keys">${touch
-          ? "Drag to look. Tap the ground to walk. Tap a tag to touch it."
-          : "W A S D to walk, drag to look. Click a tag, or press Enter beside it, to touch it."}</p>
+          ? "Drag to look. Tap the ground to walk. Tap damage to touch it."
+          : "W A S D to walk, drag to look. Click damage, or press Enter beside it, to touch it."}</p>
       </div>`;
     host.append(this.el);
     this.el.querySelector("button")!.addEventListener("click", () => this.hide());

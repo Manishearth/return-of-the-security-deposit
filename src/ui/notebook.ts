@@ -1,7 +1,7 @@
 import { sketch } from "../art/sketch";
 import { letterHtml } from "./intro";
 import { CHAPTER_NAME } from "../game/names";
-import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
+import { HOWS, KINDS, OTHER_CAUSES, type Closing, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
   findLine, freeLetters, itemNo, items, leaseOf, lineKey, named, newState, partyLine, progress, sameParty, see, sketched,
@@ -421,14 +421,22 @@ export class Notebook {
     const chapters = g.chapters.map((c, n) => {
       const stamped = this.has(`damage:${c.items[0].id}`);
       const open = chapterOpen(g, s, n);
-      const list = c.items.map((it, k) => this.itemRow(it, k, stamped)).join("");
+      // Named on the form: every item viewed, and the one item that can be opened next (so the inspector knows what
+      // to go and find). The rest of an open chapter is a count only; a sealed one shows nothing but its size. An
+      // assessed chapter is listed in full.
+      const shown = c.items.map((it, k) => ({ it, k })).filter(({ it }) =>
+        stamped || s.viewed.has(it.id) || (open && access(g, s, it.id) === "open"));
+      const more = c.items.length - shown.length;
+      const list = shown.map(({ it, k }) => this.itemRow(it, k, stamped)).join("");
       const called = !c.epilogue && s.viewed.has(c.items[0].id) ? CHAPTER_NAME[c.id] : undefined;
       const name = c.epilogue ? "Epilogue" : `Chapter ${n + 1}${called ? `: ${called}` : ""}`;
+      const size = `${c.items.length} item${c.items.length === 1 ? "" : "s"}`;
       return `<section class="chapter${stamped ? " stamped" : ""}${open ? "" : " sealed"}" id="ch-${n}" aria-labelledby="chh-${n}">
-        <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
+        <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}${open ? "" : `<span class="ch-size"> &middot; ${size} &middot; sealed</span>`}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
         ${stamped ? stamp("Assessed", "s-assessed", this.fresh.has(`damage:${c.items[0].id}`)) : ""}
         ${open ? "" : `<p class="sealed-note">Sealed pending inspection of ${n === 4 ? "chapters 1 to 4" : "the chapter above"}.</p>`}
-        <ol class="items">${list}</ol>
+        ${list ? `<ol class="items">${list}</ol>` : ""}
+        ${open && more ? `<p class="more-note small-print">${more} more to follow.</p>` : ""}
       </section>`;
     }).join("");
     return this.formHead("SCHEDULE B", "Condition report",
@@ -771,20 +779,50 @@ export class Notebook {
       const bars = (q: string): string => q.split(" ").map((w) => `<span class="bar" style="width:${(w.length * 0.6).toFixed(1)}em"></span>`).join("");
       return this.formHead("SCHEDULE E", "Closing declarations",
         `This page is released when Schedules A and B are complete. A: ${pr.A.ink} of ${pr.A.total} verified. B: ${pr.B.ink} of ${pr.B.total} assessed.`) +
-        `<ol class="closing redacted" aria-label="Three questions, sealed">${g.closing.map((q) => `<li><span class="bars" aria-hidden="true">${bars(q.question)}</span><span class="sr">Sealed.</span></li>`).join("")}</ol>`;
+        `<ol class="closing redacted" aria-label="Questions, sealed">${this.closingEntries().map((e) => `<li><span class="bars" aria-hidden="true">${e.map((q) => bars(q.question)).join("")}</span><span class="sr">Sealed.</span></li>`).join("")}</ol>`;
     }
     const locked = this.has(`closing:${g.closing[0].id}`);
-    const qs = g.closing.map((q) => {
+    const hand = !locked && this.face(this.state.hand);
+    const qs = this.closingEntries().map((entry) => entry.map((q) => {
+      const said = this.closingSaid(q);
+      if (q.likeness) {
+        // A box to affix the occupant's likeness, as on Schedule A: a sketch only, since there is no name to give.
+        const v = this.state.closing[q.id][0] ?? null;
+        const f = v?.kind === "sketch" ? this.face(v.face) : undefined;
+        const enter = !locked && this.canEnterHand(v);
+        const inner = f ? this.photo(f, locked ? "inked" : "pencil") : `<span class="photo-box">${hand ? "Affix sketch in hand" : "Affix likeness"}</span>`;
+        return `<div class="q-likeness"><p class="typed">${esc(q.question)}:</p>
+          <button type="button" class="likeness${enter ? " ready" : ""}" data-action="closing-slot" data-id="${esc(q.id)}" data-n="0" data-key="cl-${esc(q.id)}-0"
+            aria-label="${esc(said)}, likeness: ${f ? esc(this.faceAlt(f)) : "blank"}${locked ? ", so declared" : enter ? ". Affix the sketch in hand." : ". Choose a sketch."}"${locked ? ` aria-disabled="true"` : ""}>${inner}</button></div>`;
+      }
       const slots = q.answer.map((_, k) => {
         const v = this.state.closing[q.id][k] ?? null;
         const enter = !locked && this.canEnterHand(v);
         return `<button type="button" class="blank-line${v ? (locked ? " inked" : " pencil") : ""}${enter ? " ready" : ""}" data-action="closing-slot" data-id="${esc(q.id)}" data-n="${k}" data-key="cl-${esc(q.id)}-${k}"
-          aria-label="${esc(q.question)}${q.answer.length > 1 ? `, ${k + 1} of ${q.answer.length}` : ""}: ${esc(this.partyLabel(v))}${locked ? ", so declared" : enter ? ". Enter the sketch in hand." : ""}"${locked ? ` aria-disabled="true"` : ""}>${v ? this.partyText(v, locked) : `<span class="blank-hint">${enter ? "enter sketch in hand" : "fill in"}</span>`}</button>`;
+          aria-label="${esc(said)}${q.answer.length > 1 ? `, ${k + 1} of ${q.answer.length}` : ""}: ${esc(this.partyLabel(v))}${locked ? ", so declared" : enter ? ". Enter the sketch in hand." : ""}"${locked ? ` aria-disabled="true"` : ""}>${v ? this.partyText(v, locked) : `<span class="blank-hint">${enter ? "enter sketch in hand" : "fill in"}</span>`}</button>`;
       }).join("");
-      return `<li class="q"><p class="typed">${esc(q.question)}:</p><div class="q-slots">${slots}</div></li>`;
-    }).join("");
-    return this.formHead("SCHEDULE E", "Closing declarations", "Answer all three. They are checked together.") +
+      return q.part
+        ? `<div class="q-part"><span class="typed">${esc(q.question)}</span><div class="q-slots">${slots}</div></div>`
+        : `<p class="typed">${esc(q.question)}:</p><div class="q-slots">${slots}</div>`;
+    }).join("")).map((body) => `<li class="q">${body}</li>`).join("");
+    return this.formHead("SCHEDULE E", "Closing declarations", "Answer every part. The page is checked as a whole.") +
       `<ol class="closing">${qs}</ol>${locked ? stamp("So declared", "s-declared", this.fresh.has(`closing:${g.closing[0].id}`)) : ""}`;
+  }
+
+  /** The closing questions grouped as the page prints them: a question and any parts that follow it. */
+  private closingEntries(): Closing[][] {
+    const out: Closing[][] = [];
+    for (const q of this.game.closing) {
+      if (q.part && out.length) out[out.length - 1].push(q);
+      else out.push([q]);
+    }
+    return out;
+  }
+
+  /** A closing question in full, for a screen reader or a slip: a part is read with the question it belongs to. */
+  private closingSaid(q: Closing): string {
+    const i = this.game.closing.indexOf(q);
+    return q.part && i > 0 ? `${this.game.closing[i - 1].question}, ${q.question}` : q.question;
   }
 
   // ---------------------------------------------------------------- slips
@@ -891,9 +929,15 @@ export class Notebook {
       }
       case "closing": {
         const q = g.closing.find((x) => x.id === slip.q)!;
-        return this.slipHead(esc(q.question), q.answer.length > 1 ? `Name ${slip.n + 1} of ${q.answer.length}.` : "") +
-          this.tenantGrid("set-closing", q.id, s.closing[q.id][slip.n] ?? null, `data-n="${slip.n}"`) +
-          this.sketchGrid("set-closing", q.id, s.closing[q.id][slip.n] ?? null, `data-n="${slip.n}"`) +
+        const v = s.closing[q.id][slip.n] ?? null;
+        const sketches = this.sketchGrid("set-closing", q.id, v, `data-n="${slip.n}"`);
+        // A likeness box: sketches only, as the party has no name on the lease.
+        const body = q.likeness
+          ? sketches || `<p class="small-print slip-empty">No sketches on file.</p>`
+          : this.tenantGrid("set-closing", q.id, v, `data-n="${slip.n}"`) + sketches;
+        const said = this.closingSaid(q);
+        return this.slipHead(esc(said[0].toUpperCase() + said.slice(1)),
+          q.likeness ? "Affix a likeness." : q.answer.length > 1 ? `Name ${slip.n + 1} of ${q.answer.length}.` : "") + body +
           this.slipFoot(s.closing[q.id][slip.n] ? `<button type="button" class="btn-quiet" data-action="set-closing" data-id="${esc(q.id)}" data-n="${slip.n}" data-val="" data-key="pk-none">Leave blank</button>` : "");
       }
       case "line": return this.lineSlip(slip.a, slip.b);
@@ -1098,10 +1142,13 @@ export class Notebook {
         }
         return this.openSlip({ kind: "closing", q, n }, `cl-${q}-${n}`);
       }
-      case "set-closing":
-        if (!this.has(`closing:${d.id}`) && closingReadable(g, s)) s.closing[d.id!][Number(d.n)] = parseParty(d.val);
+      case "set-closing": {
+        const p = parseParty(d.val);
+        const q = g.closing.find((x) => x.id === d.id);
+        if (q && !(q.likeness && p?.kind === "named") && !this.has(`closing:${q.id}`) && closingReadable(g, s)) s.closing[q.id][Number(d.n)] = p;
         this.closeSlip();
         return this.changed();
+      }
       case "node":
         if (performance.now() < this.suppressClick) return;
         return this.nodeTap(d.id!);

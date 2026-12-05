@@ -67,6 +67,20 @@ const TOUCH = 3.2;
 /** Damage within reach and this close to the middle of the view is what Enter touches. */
 const AIM = 50 * DEG;
 const RATTLE_SECONDS = 0.45;
+/** Unseen damage that can be opened glows when the eye is within this many metres of it (a few paces)... */
+const GLOW_RADIUS = 4;
+/** ...fading in over this last stretch of the approach, so it does not pop. */
+const GLOW_FADE = 0.75;
+/** The glow's width in metres, from the size of the damage, but never less (a drill hole must show on a phone) nor more. */
+const GLOW_MIN = 0.3;
+const GLOW_MAX = 1.2;
+/** One rise and fall of the glow, in milliseconds (steady with reduced motion). */
+const GLOW_PERIOD = 1800;
+/** The glow is drawn this far in front of the damage, towards the eye, so the wall or floor it is on does not cut it. */
+const GLOW_LIFT = 0.3;
+const GLOW_COLOR = "#ffb13d";
+/** A tag carries its number only if its face is at least this wide and tall, in metres (its string does not). */
+const TAG_FACE = 0.03;
 /**
  * Lettering is held up to read only this close, metres from the eye to the spot tapped (in the world as built; props
  * keep their real size). The game's own data has no per-prop reading distance; the solver's facts read at the counter,
@@ -117,9 +131,9 @@ export interface Pose {
 interface Built {
   group: THREE.Group;
   ways: Walkways;
-  /** Meshes that are part of each damage item, and the tag of each. */
+  /** Meshes that are part of each damage item, and the tag of each (the label and its string). */
   damage: Map<Id, THREE.Mesh[]>;
-  tags: Map<Id, THREE.Mesh>;
+  tags: Map<Id, THREE.Mesh[]>;
   lights: THREE.Light[];
   /** Built in the card look (its materials, layers and dressing). */
   card: boolean;
@@ -216,6 +230,19 @@ export class SceneViewer {
   private hover = { x: 0, y: 0, due: false };
   /** Damage that never responds: no glint, no pointer, no touch. */
   inert = new Set<Id>();
+  /** Damage the inspector has tagged, with the number on each tag. A scene's other tags are not there. */
+  private tagged = new Map<Id, string>();
+  /** Damage that glows when the player is near: it can be opened and has not been seen. */
+  private glowing = new Set<Id>();
+  /** The glows of the scene shown, one per glowing item in it. */
+  private halos = new THREE.Group();
+
+  /** Which damage carries its tag (and the number on it), and which glows; applied now and to every scene loaded. */
+  mark(tagged: Map<Id, string>, glowing: Set<Id>): void {
+    this.tagged = new Map(tagged);
+    this.glowing = new Set(glowing);
+    this.applyMarks();
+  }
   /** Input is ignored (a scene change is under way); freezing lets go of a captured pointer. */
   get frozen(): boolean {
     return this.isFrozen || this.holding;
@@ -286,7 +313,7 @@ export class SceneViewer {
     this.target.rotation.x = -Math.PI / 2;
     this.target.renderOrder = 11;
     this.target.visible = false;
-    this.world.add(this.hemi, this.sun, this.content, this.target);
+    this.world.add(this.hemi, this.sun, this.content, this.target, this.halos);
     this.camera.rotation.order = "YXZ";
 
     this.renderer.setPixelRatio(this.pixelRatio());
@@ -358,6 +385,7 @@ export class SceneViewer {
     this.built = built;
     this.ways = built.ways;
     this.content.add(built.group);
+    this.applyMarks();
     if (this.kit) {
       this.applyLook(lookFor(scene));
     } else {
@@ -394,6 +422,42 @@ export class SceneViewer {
     return true;
   }
 
+  /**
+   * Show the tags of the damage seen, each with its number, and hide the rest (a hidden tag takes no taps either); set a
+   * glow on each glowing item of the scene shown, at its focus, as wide as the damage (within GLOW_MIN and GLOW_MAX).
+   */
+  private applyMarks(): void {
+    const b = this.built;
+    if (!b) return;
+    for (const [item, parts] of b.tags) {
+      const no = this.tagged.get(item);
+      for (const mesh of parts) {
+        mesh.visible = no !== undefined;
+        mesh.raycast = no !== undefined ? THREE.Mesh.prototype.raycast : () => {};
+        if (no !== undefined) (mesh.userData.number as ((no: string) => void) | undefined)?.(no);
+      }
+    }
+    for (const h of this.halos.children) (h as THREE.Sprite).material.dispose();
+    this.halos.clear();
+    for (const d of this.scene?.damage ?? []) {
+      if (!this.glowing.has(d.item) || this.inert.has(d.item)) continue;
+      const tags = new Set(b.tags.get(d.item) ?? []);
+      const box = new THREE.Box3();
+      for (const m of b.damage.get(d.item) ?? []) {
+        if (tags.has(m) || !m.visible || (m.material as THREE.Material).visible === false) continue;
+        box.expandByObject(m);
+      }
+      const size = box.isEmpty() ? 0 : Math.max(...box.getSize(new THREE.Vector3()).toArray());
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexture(), color: GLOW_COLOR, transparent: true, depthWrite: false, opacity: 0 }));
+      halo.userData = { item: d.item, focus: new THREE.Vector3(...d.focus), width: THREE.MathUtils.clamp(size * 0.9, GLOW_MIN, GLOW_MAX) };
+      halo.raycast = () => {};
+      halo.renderOrder = 10;
+      // Drawn after the ink pass in the card look, so it takes no outline.
+      if (this.kit) halo.layers.set(1);
+      this.halos.add(halo);
+    }
+  }
+
   // ---------------------------------------------------------------- building
 
   private material(color: string): THREE.MeshLambertMaterial {
@@ -410,7 +474,7 @@ export class SceneViewer {
     if (this.kit) return this.buildCard(scene, faces, this.kit);
     const group = new THREE.Group();
     const damage = new Map<Id, THREE.Mesh[]>();
-    const tags = new Map<Id, THREE.Mesh>();
+    const tags = new Map<Id, THREE.Mesh[]>();
     const stickers: THREE.Mesh[] = [];
     for (const room of scene.rooms) group.add(this.buildRoom(room));
     for (const given of scene.props) {
@@ -427,7 +491,7 @@ export class SceneViewer {
         if (!damage.has(prop.damage)) damage.set(prop.damage, []);
         damage.get(prop.damage)!.push(mesh);
         mesh.userData.base = mesh.position.clone();
-        if (prop.tag) tags.set(prop.damage, mesh);
+        if (prop.tag) tags.set(prop.damage, [...(tags.get(prop.damage) ?? []), mesh]);
       }
     }
     for (const figure of scene.figures) {
@@ -457,7 +521,7 @@ export class SceneViewer {
     const card = new CardBuilder(kit, scene, look, this.quality);
     const group = new THREE.Group();
     const damage = new Map<Id, THREE.Mesh[]>();
-    const tags = new Map<Id, THREE.Mesh>();
+    const tags = new Map<Id, THREE.Mesh[]>();
     const stickers: THREE.Mesh[] = [];
     for (const room of scene.rooms) card.room(room);
     const keep = (prop: Prop, mesh: THREE.Mesh): void => {
@@ -466,7 +530,7 @@ export class SceneViewer {
         if (!damage.has(prop.damage)) damage.set(prop.damage, []);
         damage.get(prop.damage)!.push(mesh);
         mesh.userData.base = mesh.position.clone();
-        if (prop.tag) tags.set(prop.damage, mesh);
+        if (prop.tag) tags.set(prop.damage, [...(tags.get(prop.damage) ?? []), mesh]);
       }
     };
     // Props drawn as shapes, strands, or not at all (covered), where shapes are on.
@@ -681,6 +745,7 @@ export class SceneViewer {
     const color = prop.color ?? "#a89a87";
     let material: THREE.Material | THREE.Material[];
     let letter: Lettered | null = null;
+    let numbered: ((no: string) => void) | null = null;
     if (prop.hit) {
       material = new THREE.MeshBasicMaterial({ visible: false });
     } else if (prop.tag) {
@@ -688,6 +753,26 @@ export class SceneViewer {
       const m = new THREE.MeshLambertMaterial({ color, emissive: "#fff2c8", emissiveIntensity: 0.18 });
       card?.patchProp(m, prop.position);
       material = m;
+      // The label (not its string) carries the item's number on its two broad faces, painted when it is first shown.
+      const [sx, sy, sz] = prop.size;
+      const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
+      const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
+      if (Math.min(w, h) >= TAG_FACE) {
+        const canvas = document.createElement("canvas");
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 8;
+        const face = new THREE.MeshLambertMaterial({ map: texture, emissive: "#fff2c8", emissiveIntensity: 0.18 });
+        card?.patchProp(face, prop.position, true);
+        material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin ? face : m));
+        let painted = "";
+        numbered = (no: string): void => {
+          if (no === painted) return;
+          painted = no;
+          tagFace(canvas, color, w, h, no);
+          texture.needsUpdate = true;
+        };
+      }
     } else if (prop.text || prop.mark || prop.wedding || prop.paper) {
       // Painted paper is drawn on its face alone: its edges and back are left out, so nothing but the ragged sheet shows.
       const plain = prop.paper
@@ -718,6 +803,7 @@ export class SceneViewer {
     mesh.userData.walk = !!prop.walk; // a tap on its top walks
     if (prop.damage) mesh.userData.damage = prop.damage;
     if (letter) mesh.userData.letter = letter;
+    if (numbered) mesh.userData.number = numbered;
     return mesh;
   }
 
@@ -1282,16 +1368,38 @@ export class SceneViewer {
     this.onTarget(item);
   }
 
-  /** Tags glint when their damage is within reach (brightest for the one Enter touches); refused damage rattles. */
+  /**
+   * Tags glint when their damage is within reach (brightest for the one Enter touches); unseen damage that can be
+   * opened glows as the player comes near (pulsing, or steady with reduced motion); refused damage rattles.
+   */
   private animateDamage(now: number): void {
     const b = this.built;
     if (!b) return;
-    const pulse = reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-    for (const [item, tag] of b.tags) {
-      const m = tag.material as THREE.MeshLambertMaterial;
-      const rattling = this.rattles.has(item) && reducedMotion();
-      m.emissive.set(rattling ? "#ff9a7a" : "#fff2c8");
-      m.emissiveIntensity = item === this.aimed ? 0.45 + 0.4 * pulse : this.inReach.has(item) ? 0.3 + 0.15 * pulse : 0.15;
+    const still = reducedMotion();
+    const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+    for (const [item, parts] of b.tags) {
+      const rattling = this.rattles.has(item) && still;
+      for (const tag of parts) {
+        for (const m of [tag.material].flat() as THREE.MeshLambertMaterial[]) {
+          m.emissive.set(rattling ? "#ff9a7a" : "#fff2c8");
+          m.emissiveIntensity = item === this.aimed ? 0.45 + 0.4 * pulse : this.inReach.has(item) ? 0.3 + 0.15 * pulse : 0.15;
+        }
+      }
+    }
+    const eye = this.camera.position;
+    const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin((now / GLOW_PERIOD) * 2 * Math.PI);
+    for (const o of this.halos.children) {
+      const halo = o as THREE.Sprite;
+      const { focus, width } = halo.userData as { focus: THREE.Vector3; width: number };
+      const dist = eye.distanceTo(focus);
+      const near = THREE.MathUtils.clamp((GLOW_RADIUS - dist) / GLOW_FADE, 0, 1);
+      halo.visible = near > 0;
+      if (!near) continue;
+      // Drawn a little towards the eye and shrunk to match, so it looks the same size where it is.
+      const lift = Math.min(GLOW_LIFT, dist * 0.5);
+      halo.position.copy(focus).addScaledVector(eye.clone().sub(focus).normalize(), lift);
+      halo.scale.setScalar(width * (1 + 0.08 * breath) * (dist > 0 ? (dist - lift) / dist : 1));
+      halo.material.opacity = near * (still ? 0.75 : 0.5 + 0.4 * breath);
     }
     for (const [item, start] of this.rattles) {
       const t = (now - start) / 1000;
@@ -1536,6 +1644,56 @@ function dressShape(mesh: THREE.Mesh, prop: Prop, parts: Part[], card: CardBuild
 
 const INK = "#1f1b16";
 const FONT = "system-ui, sans-serif";
+
+/** The glow's painting, shared: a soft ring, faint in the middle so the damage shows through it. */
+let haloPainting: THREE.CanvasTexture | null = null;
+function haloTexture(): THREE.CanvasTexture {
+  if (haloPainting) return haloPainting;
+  const canvas = document.createElement("canvas");
+  const n = (canvas.width = canvas.height = 128);
+  const g = canvas.getContext("2d")!;
+  const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  r.addColorStop(0, "rgba(255,255,255,0.18)");
+  r.addColorStop(0.45, "rgba(255,255,255,0.3)");
+  r.addColorStop(0.72, "rgba(255,255,255,0.9)");
+  r.addColorStop(0.86, "rgba(255,255,255,0.45)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, n, n);
+  haloPainting = new THREE.CanvasTexture(canvas);
+  haloPainting.colorSpace = THREE.SRGBColorSpace;
+  return haloPainting;
+}
+
+/** The face of a tag w x h metres: manila, a reinforced punch hole at the top, and the item's number in ink. */
+function tagFace(canvas: HTMLCanvasElement, background: string, w: number, h: number, no: string): void {
+  const scale = 1600;
+  const W = (canvas.width = Math.max(32, Math.round(w * scale)));
+  const H = (canvas.height = Math.max(32, Math.round(h * scale)));
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = background;
+  g.fillRect(0, 0, W, H);
+  // The hole, at the end the string is on (the top of a hanging tag; the far end of one lying flat).
+  const hole = Math.min(W, H) * 0.09;
+  g.fillStyle = "#cdb47c";
+  g.beginPath();
+  g.arc(W / 2, H * 0.14, hole * 1.9, 0, 2 * Math.PI);
+  g.fill();
+  g.fillStyle = "#6a5a40";
+  g.beginPath();
+  g.arc(W / 2, H * 0.14, hole, 0, 2 * Math.PI);
+  g.fill();
+  g.fillStyle = "#241c16";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  let size = H * 0.5;
+  g.font = `700 ${size}px ${FONT}`;
+  const widest = W * 0.82;
+  const measured = g.measureText(no).width;
+  if (measured > widest) size *= widest / measured;
+  g.font = `700 ${size}px ${FONT}`;
+  g.fillText(no, W / 2, H * 0.6);
+}
 
 /** Texture for a w x h metre face: a photograph, or an optional mark (a sticker) then the text or a grid of it. */
 function lettering(prop: Prop, background: string, w: number, h: number, faces: Face[]): THREE.CanvasTexture {

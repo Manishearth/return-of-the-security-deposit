@@ -1,4 +1,4 @@
-import { OTHER_CAUSES, built, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
+import { OTHER_CAUSES, built, type Closing, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
 
 /**
  * A line the player has drawn on Schedule C between two lease lines (person
@@ -305,7 +305,7 @@ const batch = (right: number, open: number, size: number): number =>
  *   drawn and right, and no other line.
  * - D: every household at once, only when the whole grouping is right (a
  *   household confirming alone would let the section be guessed).
- * - E: the three closing answers, together.
+ * - E: every closing answer (the occupant's likeness included), together.
  * Nothing here ever says an answer is wrong.
  */
 export function check(game: Game, state: State): Confirmation[] {
@@ -358,14 +358,15 @@ export function check(game: Game, state: State): Confirmation[] {
   }
 
   // E
-  // The blanks of a question, as who they really are, against its answer, in any order.
-  const same = (x: (Party | null)[], y: Id[]): boolean => {
-    const got = x.filter(Boolean).map((p) => partyTruth(game, p) ?? "").sort();
-    const want = [...y].sort();
+  // The blanks of a question, as who they really are, against its answer, in any order. A likeness box takes sketches only.
+  const same = (c: Closing): boolean => {
+    const x = state.closing[c.id].filter((p): p is Party => !!p);
+    if (c.likeness && x.some((p) => p.kind !== "sketch")) return false;
+    const got = x.map((p) => partyTruth(game, p) ?? "").sort();
+    const want = [...c.answer].sort();
     return got.length === want.length && got.every((id, k) => id === want[k]);
   };
-  if (closingReadable(game, state) && !has(`closing:${game.closing[0].id}`) &&
-    game.closing.every((c) => same(state.closing[c.id], c.answer))) {
+  if (closingReadable(game, state) && !has(`closing:${game.closing[0].id}`) && game.closing.every(same)) {
     lock({ section: "E", keys: game.closing.map((c) => `closing:${c.id}`) });
   }
   return done;
@@ -461,8 +462,10 @@ export function restore(game: Game, json: string | null): State | null {
   for (const [k, v] of Object.entries(rec(raw.household))) if (people.has(k) && str(v) && LETTERS.includes(v)) s.household[k] = v;
   // Margin notes came in after version 8 was set; a save without them has none.
   for (const [k, v] of Object.entries(rec(raw.notes))) if (people.has(k) && str(v) && STICKERS.includes(v)) s.notes[k] = v;
+  // A likeness box takes no name, so nothing typed in one is kept.
+  const noNames = new Set<Id>();
   for (const q of game.closing) {
-    s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => party(v, people));
+    s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => party(v, q.likeness ? noNames : people));
   }
   for (const l of arr(raw.lines)) {
     const r = rec(l);
@@ -485,6 +488,18 @@ export function restore(game: Game, json: string | null): State | null {
   s.current = null;
   // Keep only confirmations that are still true, so a stale or edited save cannot lock a wrong answer.
   const claimed = new Set(arr(raw.confirmed).filter(str));
+  // The occupant's likeness box came in after version 8 was set. A save that had declared Schedule E without it
+  // keeps it declared, the box filled in with the right sketch (and that sketch on file). One that had not, starts
+  // the box empty.
+  const older = game.closing.filter((q) => !q.likeness);
+  for (const q of game.closing) {
+    if (!q.likeness || arr(rec(raw.closing)[q.id]).length || !older.every((x) => claimed.has(`closing:${x.id}`))) continue;
+    const faces = q.answer.map((id) => game.faces.find((f) => f.person === id && !f.cat));
+    if (faces.some((f) => !f)) continue;
+    for (const f of faces) see(s, f!.id);
+    s.closing[q.id] = faces.map((f) => sketched(f!.id));
+    claimed.add(`closing:${q.id}`);
+  }
   check(game, s);
   const kept = new Set([...s.confirmed].filter((k) => claimed.has(k)));
   // A batch confirmed in the past may differ from the batch `check` picks now; keep claimed right lines too.

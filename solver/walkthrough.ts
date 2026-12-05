@@ -5,8 +5,9 @@
 // present-day house at each stage (stuck doors and fencing present or gone,
 // checked by walking into them with the viewer's own collision), that the file
 // completes, that a cause or closing answer given as an unnamed sketch is
-// checked by who is in the sketch (not by any lease line), and that saves
-// (this version's and an older v7 one) load.
+// checked by who is in the sketch (not by any lease line), that Schedule E's
+// occupant box takes only the occupant's own sketch, and that saves (this
+// version's, an older v7 one, and ones from before the occupant box) load.
 // Exits non-zero on any failure.
 
 import { register } from "node:module";
@@ -183,7 +184,13 @@ for (const t of game.scheduleC.truth) {
 }
 game.households.forEach((members, k) => members.forEach((id) => (state.household[id] = S.LETTERS[k])));
 S.check(game, state);
-for (const q of game.closing) state.closing[q.id] = q.answer.map(S.named);
+// The occupant's box takes a likeness only: a sketch of whoever it is. Everything else by name.
+const likeness = (id: string) => {
+  const face = game.faces.find((f) => f.person === id && !f.cat)!.id;
+  S.see(state, face); // a sketch is entered only once collected
+  return S.sketched(face);
+};
+for (const q of game.closing) state.closing[q.id] = q.answer.map(q.likeness ? likeness : S.named);
 S.check(game, state);
 
 const prog = S.progress(game, state);
@@ -296,6 +303,36 @@ if (!prog.B.complete && unbuilt.length) {
   e3.closing = { ...st.closing, admitted: [sk(T.GUEST)] };
   S.check(game, e3);
   ok(!e3.confirmed.has("closing:admitted"), "Pip's own sketch does not answer who admitted him");
+  // The occupant's likeness box: only Pip's sketch is right; a tenant's sketch, another non-tenant's, or a name is not.
+  ok(game.closing.some((q) => q.id === "occupant" && q.likeness), "Schedule E has a likeness box for the occupant");
+  ok(S.sameParty(st.closing.occupant[0], sk(T.GUEST)) && st.confirmed.has("closing:occupant"), "the occupant declared as Pip's sketch");
+  for (const [p, what] of [[sk("jules"), "a tenant's sketch (Jules's)"], [S.sketched("charcoal"), "the firefighter's sketch"], [S.named(T.GUEST), "a name"], [null, "nothing"]] as const) {
+    const e = S.newState(game);
+    Object.assign(e, { ...st, confirmed: new Set([...st.confirmed].filter((k) => !k.startsWith("closing:"))) });
+    e.closing = { ...st.closing, occupant: [p] };
+    S.check(game, e);
+    ok(!game.closing.some((q) => e.confirmed.has(`closing:${q.id}`)), `Schedule E not declared with ${what} in the occupant's box`);
+  }
+  // Saves from before the likeness box: one that had declared Schedule E keeps it, the box filled in; one that had not starts it empty.
+  {
+    const raw = JSON.parse(S.serialize(st));
+    delete raw.closing.occupant;
+    raw.confirmed = raw.confirmed.filter((k: string) => k !== "closing:occupant");
+    raw.seen = raw.seen.filter((f: string) => f !== "grey");
+    raw.damage.m4 = "guest";
+    raw.damage.m10 = "guest";
+    const t = S.restore(game, JSON.stringify(raw));
+    ok(!!t && game.closing.every((q) => t.confirmed.has(`closing:${q.id}`)), "an older save with Schedule E declared keeps it declared");
+    ok(!!t && S.sameParty(t.closing.occupant[0], sk(T.GUEST)) && t.seen.includes("grey"), "and its occupant's box holds Pip's sketch, which is on file");
+    const t2 = t && S.restore(game, S.serialize(t));
+    ok(!!t2 && game.closing.every((q) => t2.confirmed.has(`closing:${q.id}`)), "and that survives another save");
+    raw.confirmed = raw.confirmed.filter((k: string) => !k.startsWith("closing:"));
+    const u = S.restore(game, JSON.stringify(raw));
+    ok(!!u && u.closing.occupant.length === 0 && !game.closing.some((q) => u.confirmed.has(`closing:${q.id}`)), "an older save without Schedule E declared starts the occupant's box empty");
+    raw.closing.occupant = [{ kind: "named", id: "jules" }];
+    const w = S.restore(game, JSON.stringify(raw));
+    ok(!!w && w.closing.occupant.every((p) => p === null), "a name in the occupant's box is not kept");
+  }
   ok(S.sameParty(st.damage.m10, sk(T.GUEST)) && st.confirmed.has("damage:m10"), "item 10 (the pergola) assessed with Pip's sketch as the cause");
 }
 

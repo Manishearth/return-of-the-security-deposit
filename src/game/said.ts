@@ -102,7 +102,7 @@ export const SAID: Record<Id, string[]> = {
     "“…Ooh. Wardrobe AND the gatepost.”",
   ],
   m14: [
-    "“Peace and quiet at last.”",
+    "“House to myself. Might as well make it official, keeping secrets sucks.”",
     "“…ten, eleven, twelve. Sorted. Just the wall now.”",
     "“Up a hair… straight as a die. Lovely.”",
   ],

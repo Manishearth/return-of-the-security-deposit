@@ -148,6 +148,8 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .s-assessed { right: 110px; top: -2px; font-size: .82rem; }
 .sealed-note { font-family: var(--type); font-size: .76rem; color: var(--stamp); margin: 4px 0; }
 .items { list-style: none; margin: 0; padding: 0; }
+.ch-size { font-weight: 400; font-size: .8rem; color: var(--muted); }
+.more-note { margin: 6px 0 0; font-style: italic; }
 .item { position: relative; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .item.current { background: linear-gradient(90deg, rgba(27,100,200,.08), transparent 70%); padding-left: 8px; margin-left: -8px; border-left: 4px solid var(--focus); }
 .here-flag { position: absolute; left: -2px; top: -9px; font-family: var(--type); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: #fff; background: var(--focus); padding: 1px 6px; border-radius: 2px; }
@@ -243,6 +245,12 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .closing .q { margin-bottom: 18px; }
 .closing .q p { font-size: .92rem; font-weight: 700; margin-bottom: 4px; }
 .q-slots { display: grid; gap: 6px; }
+/* The occupant: a likeness box as on Schedule A, then "admitted by" on a line beside it. */
+.q-likeness { display: flex; align-items: center; gap: 12px; }
+.closing .q .q-likeness p { margin: 0; }
+.q-part { display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.q-part > .typed { font-size: .86rem; color: var(--muted); padding-bottom: 10px; white-space: nowrap; }
+.q-part .q-slots { flex: 1; min-width: 0; }
 .redacted .bars { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 14px; }
 .redacted .bar { display: inline-block; height: 1.05em; background: var(--ink); border-radius: 1px; }
 .s-declared { right: 20px; bottom: 60px; font-size: 1rem; }

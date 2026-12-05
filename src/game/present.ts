@@ -5,9 +5,12 @@ import { K } from "./enlarge";
 
 // The house as the inspector finds it, a week after everyone left (docs/
 // house-plan.md, "The empty house as evidence"). Nobody is in it. The
-// seventeen damage items are where each happened, each with the inspector's
-// paper tag. Safe to show: pale rectangles where the two wedding photographs
-// hung, twelve empty hooks, the clean mattress-shaped patch, the scorched
+// seventeen damage items are where each happened, untagged: the inspector
+// tags each once its moment has been seen. Every tag is here, but the viewer
+// shows only those of the items seen, each numbered as on the damage
+// schedule (src/main.ts, markHouse); unseen damage that can be opened glows
+// instead as the player comes near. Safe to show: pale rectangles where the
+// two wedding photographs hung, twelve empty hooks, the clean mattress-shaped patch, the scorched
 // pergola, sawdust in the basement, the hole in the flowerbed with its lolly
 // stick, one mug in the drying rack. Never shown: a sticker, a name, the
 // calendar (four drawing-pin holes where it hung).
@@ -41,7 +44,7 @@ export const LETTER = [
 export const BRIEFING = [
   "Dear Inspector,",
   "The twelve tenants of the above left in a single weekend. They left seventeen items of damage and no forwarding addresses.",
-  "Each item has been tagged. Touch one and you will be shown the moment it happened, in the usual way. Nothing there can be moved. Note who is present and anything written down.",
+  "The items have not been tagged. Find each one and touch it, and you will be shown the moment it happened, in the usual way; tag it when you have seen it. Nothing there can be moved. Note who is present and anything written down.",
   "The enclosed file requires: who each tenant is, who caused each item, and where each of them has gone. The house agreements also oblige us to complete Schedule C. We apologise in advance.",
   "The company has not had the pleasure of meeting the tenants.",
 ];
@@ -50,21 +53,24 @@ const MANILA = "#e3cc96";
 const CHAR = "#241c16";
 const BRICK = "#9a6a52";
 
-/** The inspector's tag: a manila label on a string, hanging from `top`, its face across `axis`. */
+/**
+ * The inspector's tag: a manila label on a string, hanging from `top`, its face across `axis`. Both are the tag
+ * (`tag: true`): shown only once the item's moment has been seen, the label then carrying the item's number.
+ */
 function tag(item: string, top: Vec3, axis: "x" | "z"): Prop[] {
   const [x, y, z] = top;
   const [hx, hz] = axis === "x" ? [0.003, 0.035] : [0.035, 0.003];
   return [
-    b(`tag-string-${item}`, [x - 0.002, y - 0.07, z - 0.002], [x + 0.002, y, z + 0.002], "#d8d0c0", { damage: item }),
+    b(`tag-string-${item}`, [x - 0.002, y - 0.07, z - 0.002], [x + 0.002, y, z + 0.002], "#d8d0c0", { damage: item, tag: true }),
     b(`tag-${item}`, [x - hx, y - 0.16, z - hz], [x + hx, y - 0.07, z + hz], MANILA, { damage: item, tag: true }),
   ];
 }
 
-/** A tag lying flat on a floor or counter. */
+/** A tag lying flat on a floor or counter (shown and numbered as a hanging one is). */
 const flatTag = (item: string, at: Vec3, turn = 0): Prop =>
   ({ id: `tag-${item}`, position: [at[0], at[1] + 0.002, at[2]], size: [0.07, 0.004, 0.1], color: MANILA, turn, damage: item, tag: true });
 
-/** A touch area: invisible, never in the way. */
+/** A touch area: invisible, never in the way. It is what makes a small mark easy to tap with no tag beside it. */
 const hit = (item: string, centre: Vec3, size: Vec3): Prop =>
   ({ id: `hit-${item}`, position: centre, size, damage: item, hit: true, solid: false });
 

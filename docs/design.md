@@ -44,7 +44,13 @@ Conventions:
 You are a property inspector sent by Backbeat Properties Ltd to do the
 move-out walkthrough of a shared house that emptied in one weekend. You
 have the lease, a damage checklist, and Schedule C. Touching a damage item
-shows the frozen moment it happened. Damage items come in chapters: one
+shows the frozen moment it happened. The damage is not tagged: the player
+finds it by the marks themselves, and an item that can be opened and has
+not been seen glows softly when the player is within a few paces (steady,
+not pulsing, with reduced motion). Sealed and pending items do not glow,
+and touching one only gives the refusal slip. Once an item's moment has
+been seen it carries the inspector's paper tag, with its number from the
+damage schedule, from the next time the player is in the house. Damage items come in chapters: one
 incident, several moments. On the damage schedule each chapter gets a
 name once its first moment has been seen: 1 Move-in day, 2 Game night,
 3 Rest in yeast, 4 His Tuesdays, 5 Twenty years, 6 Farewells; the last
@@ -61,7 +67,7 @@ The form is the inspector's clipboard: five tabbed sheets. See
 | B. Damage | Who caused each item: a tenant, "pet", "guest or unauthorised occupant", or "fair wear and tear" | 17 |
 | C. Schedule C, relationship disclosure | Every relationship between tenants during the lease: who, what kind, and what became of it | 13 lines; the count is printed only late (see below) |
 | D. Forwarding | Which household each tenant left in | 12 |
-| E. Closing questions | Three questions | 3 |
+| E. Closing questions | Three questions, one in two parts | 4 |
 
 ### Schedule C
 
@@ -250,11 +256,13 @@ the basement (14), every rule written out and none picked out:
 4. NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING
 5. KEEP THE CALENDAR UP TO DATE
 6. NO DRUMS BEFORE NINE
-7. NOBODY DATES THE LANDLORD
+7. NOBODY DATES THE LANDLORD (WHOEVER THAT IS)
 8. BINS BY THE ROTA
 9. THE CAT DOES NOT GET A VOTE
 
-Rules 4 and 7 are the clues; the rest are colour.
+Rules 4 and 7 are the clues; the rest are colour. Rule 7 is the tenants' own joke: none of them has met the
+landlord, and the one who is the landlord sat through the house meeting that wrote it and said nothing. The
+company's form asks about it because the house agreements bind the company too.
 
 ### Households at move-out
 
@@ -657,7 +665,8 @@ Facts:
 | Question on the form | Answer | Rests on |
 |---|---|---|
 | Lessor or lessor's agent resident at the property | I. Beltrán | 9 (BACKBEAT), 11 (card), 14 |
-| Unauthorised occupant admitted by | J. Abernathy | 1, 2, 4 |
+| Unauthorised occupant (a box for a likeness: a sketch only, as the occupant has no lease name) | Pip's sketch | 2, 4 |
+| ...admitted by (the second part of the same entry) | J. Abernathy | 1, 2, 4 |
 | Tenants in breach of house agreement 7 (two) | T. Vale, S. Quinn | Schedule C lines 6 and 7, and the answer above |
 
 ## Answer key

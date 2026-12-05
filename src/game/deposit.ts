@@ -1400,7 +1400,9 @@ export const plan: Game = {
   households: [["margo", "wen"], ["bart", "jules"], ["dev", "tamsin"], ["hanne", "remi", "saoirse"], ["kemi", "fitz"], ["nacho"]],
   closing: [
     { id: "lessor", question: "Lessor or lessor's agent resident at the property", answer: ["nacho"] },
-    { id: "admitted", question: "Unauthorised occupant admitted by", answer: ["jules"] },
+    // Pip ("grey"): the one person in the house on no lease line, so a sketch is the only way to name him.
+    { id: "occupant", question: "Unauthorised occupant", answer: [GUEST], likeness: true },
+    { id: "admitted", question: "admitted by", answer: ["jules"], part: true },
     { id: "breach", question: "Tenants in breach of house agreement 7 (two)", answer: ["tamsin", "saoirse"] },
   ],
   house: present,

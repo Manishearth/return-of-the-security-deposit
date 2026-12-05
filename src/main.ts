@@ -95,8 +95,23 @@ function savedPose(): Pose | null {
 
 const asPlace = (p: Pose): Place => ({ x: p.x, z: p.z, foot: p.foot, yaw: p.yaw, pitch: p.pitch, eye: p.eye, exact: true });
 
+/**
+ * The inspector's tags on the damage seen, each with its number on the schedule, and a glow on the damage not yet seen
+ * that can be opened now. (The house's built scene is kept between visits, so this is set afresh rather than built in.)
+ */
+function markHouse(): void {
+  const tagged = new Map<Id, string>();
+  const glowing = new Set<Id>();
+  for (const item of items(game)) {
+    if (state.viewed.has(item.id)) tagged.set(item.id, itemNo(game, item.id));
+    else if (access(game, state, item.id) === "open") glowing.add(item.id);
+  }
+  viewer.mark(tagged, glowing);
+}
+
 /** The house as the gating stands now: a different Scene object per stage, so stuck doors come and go. */
 function showHouse(at: Pose | null): void {
+  markHouse();
   viewer.load(houseScene(game, state), game.faces, at ? asPlace(at) : undefined, true);
   beat.inside(false);
 }
@@ -107,7 +122,8 @@ function refuse(id: Id): void {
   const item = items(game).find((i) => i.id === id);
   if (n < 0 || !item) return;
   const list = game.chapters[n].items;
-  const line = { no: itemNo(game, id), wording: item.item, date: game.chapters[n].date };
+  // The schedule does not name an item before it may be opened, so neither does the slip.
+  const line = { no: "—", wording: "Further damage, not yet scheduled", date: game.chapters[n].date };
   if (access(game, state, id) === "later") {
     const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
     // The earlier item is named by number only once it has been found in the house.
@@ -204,6 +220,8 @@ notebook.onReset = () => {
 };
 notebook.onChange = (s) => {
   store(SAVE, serialize(s));
+  // (What can be opened may have changed with the file.)
+  markHouse();
   // A voided file starts again from the letter.
   if (begun && !s.flipped) intro.show();
   begun = s.flipped;

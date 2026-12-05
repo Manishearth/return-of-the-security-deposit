@@ -225,7 +225,10 @@ export interface Prop {
   walk?: boolean;
   /** Part of the present-day evidence of this damage item: touching it opens the moment. */
   damage?: Id;
-  /** The inspector's paper tag on a damage item: it glints when the item is within reach. */
+  /**
+   * The inspector's paper tag on a damage item (the label and its string): shown only once the item's moment has been
+   * seen, the label numbered; it glints when the item is within reach.
+   */
   tag?: boolean;
   /** Not drawn and never in the way: a generous touch area round a small piece of damage. */
   hit?: boolean;
@@ -454,8 +457,15 @@ export interface Chapter {
 export interface Closing {
   id: Id;
   question: string;
-  /** Ground truth: one person id per blank. */
+  /** Ground truth: one person id per blank (or, with `likeness`, PET, GUEST or another non-tenant id). */
   answer: Id[];
+  /**
+   * Answered with a sketch only, never a name: the answer is on no lease line.
+   * Drawn as an "affix likeness" box, like Schedule A's. A name in it is never right.
+   */
+  likeness?: boolean;
+  /** Printed as the second part of the entry above it ("admitted by"), not as an entry of its own. */
+  part?: boolean;
 }
 
 /** Schedule C. Kinds and "how" are the form's fixed lists (docs/design.md, "Schedule C"). */
