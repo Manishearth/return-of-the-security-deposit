@@ -47,22 +47,23 @@ export const REPLIES: Reply[] = [
     sheet: "A plain cream postcard, faintly dusted with flour",
     text: [
       "Dear Inspector,",
-      "You can\u2019t dock Dev for dropping an empty jar when someone ate four years of his life in the middle of the night. Margo was already bleaching paw prints off the counter, though Veto had nothing to do with it. As for the flowerbed, it\u2019s a garden, you\u2019re *supposed* to move soil around.",
+      "You can\u2019t dock Dev for dropping an empty jar when someone ate four years of his life in the night, and as for the flowerbed, it\u2019s a garden, you\u2019re *supposed* to move soil around. And charging me for Veto is absurd\u2014who puts a lit candle on a paper map in the dark, and if a cat goes through a screen door that\u2019s on the mesh.",
       "Margo popped over with her key last night; Veto still doesn\u2019t get a vote.",
       { sign: "Tamsin Vale & Dev Raghunathan" },
     ],
   },
   {
     id: "camper",
-    from: ["kemi", "fitz"],
+    // Theo writes, so he is first.
+    from: ["fitz", "kemi"],
     items: ["g1", "m12"],
     paper: "notepad",
     sheet: "A sheet torn from a party-notes pad, a streak of dried clay across one corner",
     text: [
       "Dear Inspector,",
-      "Look, Theo gets carried away running a game, I\u2019ll grant you that, but a ceiling rose shouldn\u2019t peel out of the plaster the second a staff brushes the cord. As for the glass, *you* try having a breakup while soaked and wearing someone else\u2019s gown.",
-      "The camper\u2019s cramped, yet my pottery wheel fits inside the sliding door and we\u2019re done sneaking about.",
-      { sign: "Kemi Adeyemi & Theo Marchetti" },
+      "Fair point on the lamp. I get really carried away during game night. As for the glass, *you* try having a breakup while soaked and wearing my dressing gown.",
+      "The camper\u2019s cramped, yet Kemi\u2019s pottery wheel fits inside the sliding door and we\u2019re done sneaking about.",
+      { sign: "Theo Marchetti & Kemi Adeyemi" },
     ],
   },
   {
@@ -100,7 +101,7 @@ export const REPLIES: Reply[] = [
     heading: "LINDQVIST & ABERNATHY JOINERY \u00b7 ESTIMATE",
     text: [
       "Dear Inspector,",
-      "First, Bart only sawed that pantry frame because I wouldn\u2019t let him open my wardrobe, and it was a very tidy cut. Second, the pergola was alight, the fire engine couldn\u2019t get past, and the firefighter was waving\u2014reverse is right by first, and a fence is cheaper than a house.",
+      "Fair enough on the pantry frame\u2014take it out of my deposit, Bart only sawed it because I wouldn\u2019t let him open my wardrobe, and it was a very tidy cut. On the side fence, though, the pergola was alight, the fire engine couldn\u2019t get past, and the firefighter was waving. A fence is cheaper than a house.",
       "We painted \u201c& Abernathy\u201d on the truck this week. Pip\u2019s sweeping sawdust and wanted to write separately.",
       { sign: "Jules Abernathy & Bart Lindqvist" },
     ],
