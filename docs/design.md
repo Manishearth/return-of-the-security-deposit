@@ -20,13 +20,35 @@ Conventions:
   under "Intended inferences" so they can be told apart from holes. If the
   solver needs a reading that is not listed there, that is a hole.
 
+## Since draft 6 (what the game does that the rest of this file predates)
+
+- **Overheard captions.** Before each moment the player overhears two to
+  five lines in the dark (`src/game/said.ts`): no names, no speaker
+  shown, never who did the damage. "No dialogue" below is no longer
+  true; the rules for the lines are in `handoff/19-what-is-overheard.md`.
+- **Tap to inspect.** A readable thing within 2.5 m can be tapped and is
+  held up as it lies (covered parts stay covered).
+- **Pencil notes.** A lease name can carry one pencilled sticker of the
+  player's own choosing, shown wherever the name is. Never checked.
+- **Schedule C.** "In secret" for the third kind; drawn, complete and
+  filed counts; the total printed late. See "Schedule C".
+- **Whose room.** The name strip over the pantry room door is gone; a
+  pile of post at that door, addressed J. ABERNATHY, says whose room it
+  is (post at a door with one named recipient gives that person the
+  room).
+- **Scene 10a.** Everyone is still in the garden; nine deal with the
+  fire while four are at the shed.
+
 ## Premise
 
 You are a property inspector sent by Backbeat Properties Ltd to do the
 move-out walkthrough of a shared house that emptied in one weekend. You
 have the lease, a damage checklist, and Schedule C. Touching a damage item
 shows the frozen moment it happened. Damage items come in chapters: one
-incident, several moments.
+incident, several moments. On the damage schedule each chapter gets a
+name once its first moment has been seen: 1 Move-in day, 2 Game night,
+3 Rest in yeast, 4 His Tuesdays, 5 Twenty years, 6 Farewells; the last
+is the Epilogue.
 
 ## The form
 
@@ -37,7 +59,7 @@ The form is the inspector's clipboard: five tabbed sheets. See
 |---|---|---|
 | A. Lease | Which face is each of the twelve tenants | 12 |
 | B. Damage | Who caused each item: a tenant, "pet", "guest or unauthorised occupant", or "fair wear and tear" | 17 |
-| C. Schedule C, relationship disclosure | Every relationship between tenants during the lease: who, what kind, and what became of it | 13 lines, not told how many |
+| C. Schedule C, relationship disclosure | Every relationship between tenants during the lease: who, what kind, and what became of it | 13 lines; the count is printed only late (see below) |
 | D. Forwarding | Which household each tenant left in | 12 |
 | E. Closing questions | Three questions | 3 |
 
@@ -50,7 +72,9 @@ The sheet is a ring of the twelve lease names (each shows its face once
 the player has affixed one). The player draws a line between two names
 and describes it:
 
-- Kind: married, partners (declared to the house), or undeclared.
+- Kind: married, partners, or in secret. (The sheet says "in secret": a
+  word for how it was carried on, so it still fits once the house has
+  found out. The code and the solver call that kind `undeclared`.)
 - Outcome: continuing at move-out, or ended.
 - If ended: ended by which of the two, and how.
 
@@ -68,7 +92,11 @@ and describes it:
 - left a note (never correct)
 - moved out without a word (never correct)
 
-Nothing is pre-printed. The sheet does not say how many lines there are.
+Nothing is pre-printed. The sheet does not say how many lines there are
+until late: once sections A, B and D are all confirmed, or nine lines are
+filed, the register and the tab show "n of 13 filed". Before that the
+register counts only lines drawn, complete (every part entered) and
+filed. A line with no outcome entered carries a pencil query on the ring.
 The player can draw any of the 66 possible lines, including ones that are
 wrong. The false affair is never offered as a question; the player draws
 it because they believe it, and has to rub it out themselves.
@@ -613,7 +641,8 @@ Facts:
 - Nacho drills a brass plate to the wall: BACKBEAT PROPERTIES LTD,
   REGISTERED OFFICE.
 - On the desk: twelve deposit envelopes, each with an initial and
-  surname and a pencilled deduction. I. BELTRÁN's reads LESS FRONT HALL
+  surname and a pencilled deduction (every tenant is docked; the envelopes
+  overlap so that only one note can be read). I. BELTRÁN's reads LESS FRONT HALL
   GOUGE.
 - The inspector's instruction letter, signed in the same hand as the
   lessor's line on the lease.
@@ -684,7 +713,7 @@ Schedule C:
 - A framed wedding photograph means married. A declared couple with no
   wedding photograph anywhere in the house are partners.
 - Two people kissing who are never side by side on the calendar are
-  undeclared.
+  in secret (`undeclared` in the solver).
 - A line needs evidence: a calendar pair or a kiss. With neither, there
   is no line, however it looks.
 - An ending is one frozen act from the "how" list, done by one person to
