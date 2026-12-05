@@ -170,6 +170,16 @@ export class Finale {
       </article>`;
   }
 
+  /** Lay the reply over the blank foot of the statement, so that everything printed on the statement shows. */
+  private lay(): void {
+    const slip = this.el.querySelector<HTMLElement>(".f-slip");
+    const last = slip?.querySelector<HTMLElement>(".f-right");
+    const desk = this.el.querySelector<HTMLElement>(".f-desk");
+    if (!slip || !last || !desk) return;
+    const over = slip.offsetHeight - (last.offsetTop + last.offsetHeight) - 10;
+    desk.style.setProperty("--over", `${Math.max(40, Math.round(over))}px`);
+  }
+
   private letters(n: number): void {
     this.n = n;
     const r = REPLIES[n];
@@ -187,6 +197,7 @@ export class Finale {
         <button type="button" class="f-btn f-close" data-f="close">Put away</button>
       </nav>`;
     this.el.scrollTop = 0;
+    this.lay();
     this.el.querySelector<HTMLElement>(n === REPLIES.length - 1 ? `[data-f="close"]` : `[data-f="next"]`)?.focus({ preventScroll: true });
   }
 }
