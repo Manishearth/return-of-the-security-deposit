@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { drawCutout } from "../art/cutout";
+import { drawnHead, drawnSides, headCrop, loadCast } from "../art/cast";
+import { CAST_PPM } from "../art/castData";
 import { PAPER_SHEETS } from "../art/paperSheets";
 import { drawSticker } from "../art/stickers";
 import { grow, growPoint } from "../game/enlarge";
@@ -1767,6 +1768,10 @@ function paintFace(canvas: HTMLCanvasElement, prop: Prop, background: string, w:
   }) : null;
   if (sheet) paperFace(g, prop, sheet, W, H);
   else letterFace(g, prop, background, W, H, faces);
+  if (prop.wedding || prop.id === "photo-strip") void loadCast().then(() => {
+    letterFace(g, prop, background, W, H, faces);
+    repainted?.();
+  });
   return canvas;
 }
 
@@ -1888,6 +1893,7 @@ function letterFace(g: CanvasRenderingContext2D, prop: Prop, background: string,
         : { x: 0, y: cy + d / 2, w: W, h: H - cy - d / 2 };
     }
   }
+  if (prop.id === "photo-strip") { booth(g, faces, W, H); return; }
   if (prop.wedding) wedding(g, prop.wedding.map((id) => faces.find((f) => f.id === id)!), W, H);
   if (prop.cells) {
     const top = H * 0.1;
@@ -1991,30 +1997,66 @@ function grid(g: CanvasRenderingContext2D, cells: string[], cols: number, a: Are
   });
 }
 
-/** A framed wedding photograph: the couple front on, confetti, a bouquet between them. */
+/** A photo-booth strip of the actual drawn pair, leaning in from opposite sides. */
+function booth(g: CanvasRenderingContext2D, faces: Face[], W: number, H: number): void {
+  g.fillStyle="#f8eee0";g.fillRect(0,0,W,H);
+  for(let i=0;i<3;i++) {
+    g.save();g.beginPath();g.rect(W*.07,H*(i/3+.025),W*.86,H*.285);g.clip();
+    g.fillStyle=["#bcbcaf","#c6b9ae","#aebbb2"][i];g.fillRect(0,H*i/3,W,H/3);
+    ["red","sky"].forEach((id,j)=>{
+      const face=faces.find(f=>f.id===id);if(!face)return;
+      const sides=drawnSides(face,{});if(!sides)return;
+      const head=document.createElement("canvas");head.width=180;head.height=200;
+      headCrop(j?sides.left.canvas:sides.right.canvas,CAST_PPM,head);
+      g.save();g.translate(W*(j?.69:.31),H*(i/3+.16));g.rotate((j?-1:1)*(.10+i*.035));
+      g.drawImage(head,-W*.36,-H*.145,W*.72,H*.30);g.restore();
+    });g.restore();
+  }
+}
+
+/** Wedding portraits reuse the notebook's drawn likenesses, dressed for the occasion. */
 function wedding(g: CanvasRenderingContext2D, people: Face[], W: number, H: number): void {
-  const frame = Math.min(W, H) * 0.08;
-  g.fillStyle = "#e9e4da";
-  g.fillRect(frame, frame, W - 2 * frame, H - 2 * frame);
-  const k = ((H - 2 * frame) * 0.9) / 1.9;
-  const cards = people.map((f) => drawCutout(f, "front"));
-  const total = cards.reduce((s, c) => s + (c.width / 240) * k, 0);
-  let x = W / 2 - total / 2;
-  for (const c of cards) {
-    const [w, h] = [(c.width / 240) * k, (c.height / 240) * k];
-    g.drawImage(c, x, H - frame - h, w, h);
-    x += w;
-  }
-  for (let i = 0; i < 40; i++) {
-    g.fillStyle = ["#e8a0b0", "#f6f0e4", "#c8d8f0"][i % 3];
-    g.fillRect(frame + ((i * 37) % 97) / 97 * (W - 2 * frame), frame + ((i * 53) % 89) / 89 * (H * 0.45), W * 0.012, W * 0.012);
-  }
-  for (const [dx, dy, c] of [[0, 0, "#f6f0e4"], [-0.03, 0.02, "#e8a0b0"], [0.03, 0.02, "#f6f0e4"], [0, 0.04, "#e8a0b0"]] as const) {
-    g.fillStyle = c;
-    g.beginPath();
-    g.arc(W / 2 + dx * W, H * 0.62 + dy * H, W * 0.03, 0, Math.PI * 2);
-    g.fill();
-  }
+  g.save();
+  g.scale(W / 600, H / 500);
+  g.fillStyle = "#6b4932"; g.fillRect(0, 0, 600, 500);
+  g.strokeStyle = "#c5a66d"; g.lineWidth = 5; g.strokeRect(13, 13, 574, 474);
+  g.fillStyle = "#f4ead7"; g.fillRect(28, 28, 544, 444);
+  g.beginPath(); g.rect(42,42,516,416); g.clip();
+  g.fillStyle = "#d4d7c7"; g.fillRect(42,42,516,416);
+  // A quiet garden backdrop, leaving the faces and joined shoulders dominant.
+  g.strokeStyle = "#b7bca6"; g.lineWidth = 18;
+  g.beginPath(); g.arc(300, 285, 218, Math.PI, 2*Math.PI); g.stroke();
+  g.fillStyle = "#eee4d0"; g.fillRect(42,350,516,108);
+  const poly = (pts: number[][], fill: string) => { g.fillStyle=fill;g.strokeStyle="#51483e";g.lineWidth=2;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke(); };
+  people.forEach((f,i) => {
+    const cx = i ? 399 : 204;
+    const top = f.id === "pink" ? 95 : 64;
+    const portrait = document.createElement("canvas");portrait.width=280;portrait.height=270;
+    const ready = drawnHead(f,portrait);
+    // Keep the sheet's hair, face, expression and headwear; tailor over its everyday shoulders.
+    if(ready) { g.save();g.beginPath();g.moveTo(cx-130,top);g.lineTo(cx+130,top);g.lineTo(cx+130,top+120);g.lineTo(cx+58,top+158);g.lineTo(cx-58,top+158);g.lineTo(cx-130,top+120);g.closePath();g.clip();g.drawImage(portrait,0,0,280,190,cx-130,top,260,176);g.restore(); }
+    const neck = top+153;
+    const bridal = f.id === "teal" || f.id === "stripes";
+    if(bridal) {
+      poly([[cx-53,neck],[cx-90,neck+19],[cx-120,460],[cx+120,460],[cx+88,neck+19],[cx+53,neck],[cx+25,neck+32],[cx-25,neck+32]],"#faf3e4");
+      // Colour survives as a sash; hair and skin come directly from the character sketch.
+      poly([[cx-101,neck+95],[cx+102,neck+95],[cx+105,neck+112],[cx-105,neck+112]],f.id==="teal"?"#276d6c":"#373432");
+      g.fillStyle="#ddd0b7";for(let j=0;j<9;j++){g.beginPath();g.arc(cx-27+j*7,neck+32-Math.abs(j-4)*2,3,0,Math.PI*2);g.fill();}
+    } else {
+      poly([[cx-50,neck],[cx-95,neck+16],[cx-119,460],[cx+116,460],[cx+94,neck+16],[cx+50,neck]],f.id==="rust"?"#454d48":"#554b57");
+      poly([[cx-35,neck],[cx+35,neck],[cx,neck+119]],"#faf4e8");
+      poly([[cx-51,neck],[cx-67,neck+47],[cx-28,neck+62],[cx,neck+119]],"#68716a");
+      poly([[cx+51,neck],[cx+67,neck+47],[cx+28,neck+62],[cx,neck+119]],"#68716a");
+      poly([[cx-22,neck+13],[cx,neck+24],[cx+22,neck+13],[cx+22,neck+38],[cx,neck+27],[cx-22,neck+38]],f.id==="rust"?"#a15d37":"#cf879f");
+      g.strokeStyle="#83a17c";g.lineWidth=4;g.beginPath();g.moveTo(cx+59,neck+61);g.lineTo(cx+65,neck+84);g.stroke();
+      g.fillStyle="#f5e9ce";g.beginPath();g.arc(cx+58,neck+58,8,0,Math.PI*2);g.fill();
+    }
+  });
+  // Bouquet ties the two shoulder-to-shoulder figures into one occasion.
+  g.strokeStyle="#61795a";g.lineWidth=5;
+  for(let i=0;i<7;i++){g.beginPath();g.moveTo(300,452);g.lineTo(267+i*11,390+(i%2)*12);g.stroke();}
+  for(let i=0;i<9;i++){const x=265+(i%5)*17,y=390+Math.floor(i/5)*20;g.fillStyle=i%2?"#d99b98":"#faf1d9";g.strokeStyle="#ba9b7d";g.lineWidth=1;g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();g.stroke();}
+  g.restore();
 }
 
 /** Draw `word` in small caps centred on (x, y), fitted to `maxWidth`. */

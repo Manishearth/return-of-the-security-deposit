@@ -1,4 +1,5 @@
 import type { Vec3 } from "../../game/types";
+import * as THREE from "three";
 import {
   alongAxis, axisOf, ball, block, dome, extra, lathe, part, ring, rod, roundBox, seg, torus, v3,
   type Shape, type ShapeInput,
@@ -29,6 +30,29 @@ function cylinder(s: ShapeInput, axis: 0 | 1 | 2, sides = 16) {
 const cyl = (axis?: 0 | 1 | 2): Shape => (s) => [part(s.color, cylinder(s, axis ?? axisOf(s.size)))];
 
 export const CORE: Record<string, Shape> = {
+  // The lower edge remains stuck while the upper paper curls away in the fingers.
+  "peeled-sticker": s => {
+    const [x,y,z]=s.size,points=[[-x/2,-y/2],[-x/2,-y*.1],[0,y*.1],[x/2,y*.36]];
+    const vertices:number[]=[];
+    for(let i=1;i<points.length;i++){
+      const [a,b]=[points[i-1],points[i]];
+      const q=[[a[0],a[1],-z/2],[a[0],a[1],z/2],[b[0],b[1],z/2],[b[0],b[1],-z/2]];
+      for(const j of [0,1,2,0,2,3,2,1,0,3,2,0])vertices.push(...q[j]);
+    }
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return [part(s.color,g)];
+  },
+  "yarn-ball": s => {
+    const r=Math.min(...s.size)/2;
+    return [part(s.color,ball(r,6)),part("#b7b987",torus(r*.96,.0025,6,3).rotateY(.5),torus(r*.96,.0025,6,3).rotateY(-.5))];
+  },
+  /** Open spoked bicycle wheel; the car-wheel hub discs are deliberately absent. */
+  "bicycle-wheel": s => {
+    const R=Math.min(s.size[0],s.size[2])/2,n=seg(s,24,12),h=s.size[1]/2;
+    const tyre=[ring(R*.91,R,n).translate(0,h,0),ring(R*.91,R,n).rotateX(Math.PI).translate(0,-h,0)];
+    const spokes=[];
+    for(let i=0;i<4;i++)for(const side of [-1,1])spokes.push(new THREE.PlaneGeometry(.008,R*1.82).rotateX(side*Math.PI/2).rotateY(i*Math.PI/4));
+    return [part(s.color,...tyre),part("#abb5bf",...spokes)];
+  },
   /** The box with its edges softened: the default upgrade for furniture. */
   round: (s) => {
     const r = Math.min(0.035, 0.2 * Math.min(...s.size));

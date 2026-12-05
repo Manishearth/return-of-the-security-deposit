@@ -1,4 +1,4 @@
-import { CLAP, FLUNG, FOLD, HANG, HIP, KNIT, MOUTH, TABLE, type Arm, type PoseTable } from "./model";
+import { CLAP, FLUNG, HANG, HIP, KNIT, MOUTH, TABLE, type Arm, type PoseTable } from "./model";
 
 // Local arm presets for these moments.
 /** Hugging the drawn-up knees. */
@@ -22,7 +22,7 @@ export const EARLY: PoseTable = {
     rust: { lean: 4, knees: 16, stride: 14, head: 10, reach: [[4.16, 0.72, 6.95], [3.58, 0.72, 6.83]] },
     // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the ruck in the mat, that
     // knee buckled to the floor, pitched forward and over to his left (the wall), head up at the corner in the plaster.
-    navy: { kneel: "right", lean: 8, spine: [{ bend: 3 }, { bend: 5 }], feet: [null, { at: [-.088, .02, -.344], toe: [0, 0, -1] }], tilt: { side: 7 }, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
+    navy: { kneel: "right", lean: -8, spine: [{ bend: 0 }, { bend: 0 }], feet: [null, { at: [-.088, .02, -.37], toe: [0, 0, -1] }], tilt: { side: 7 }, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
     // Pointing at the pantry room door (the hand is in the data), turned and looking where she points; the other hand
     // on the tote strap.
     yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG], handShape:["relaxed","point"] },
@@ -37,7 +37,7 @@ export const EARLY: PoseTable = {
     stripes: { head: 6, roll: -10, tilt: { side: -5 }, arms: [WAVE, HIP] },
     green: { head: 10, arms: [CLAP, CLAP] },
     // At the gallery edge, leaning to look down, clapping.
-    violet: { lean: 14, head: -35, arms: [{ ...CLAP, withBody: true }, { ...CLAP, withBody: true }] },
+    violet: { lean: 0, head: -35, arms: [{ ...CLAP, fwd: 75 }, { ...CLAP, fwd: 75 }] },
     // Just outside the doorway, the climbing helmet carried in her right hand by its rim (data), fingers over the top.
     red: { head: 4, reach: [null, [3.54, 0.86, 10.29]], palm: [null, [0, -1, 0]] },
   },
@@ -56,7 +56,7 @@ export const EARLY: PoseTable = {
       knees: 16, head: 40, yaw: 18, lean: -6, tilt: { back: 5 }, arms: [FLUNG, FLUNG],
       reach: [[0.74, 2.20, 2.22], null], pole: [[1, -0.4, 0.2], null],
     },
-    pink: { head: 25, arms: [KNIT, KNIT] },
+    pink: { head: 25, arms: [{...KNIT,fwd:60}, {...KNIT,fwd:60}] },
     stripes: { head: 30, lean: -12, arms: [TABLE, TABLE] },
     violet: { head: 30, lean: -14, arms: [RECOIL, RECOIL] },
     mustard: { head: 28, lean: -6, arms: [TABLE, TO_FACE] },
@@ -64,7 +64,7 @@ export const EARLY: PoseTable = {
     green: { head: 34, lean: -10, arms: [TABLE, TABLE] },
   },
   g2: {
-    olive: { head: -20, roll: 8, arms: [TABLE, TABLE] },
+    olive: { head: -20, roll: 8, arms: [TABLE, TO_FACE] },
     // Close behind him, holding the knitting wide across his shoulders by its two ends to measure it on him, looking
     // down at it.
     pink: { lean: 14, knees: 8, head: -20, reach: [[0.78, 1.24, 1.84], [0.22, 1.24, 1.84]] },
@@ -76,7 +76,7 @@ export const EARLY: PoseTable = {
     },
     green: { head: -25, arms: [TABLE, TABLE] },
     mustard: { head: -28, lean: -10, arms: [RECOIL, TABLE] },
-    violet: { head: -26, arms: [TABLE, FOLD] },
+    violet: { head: -26, arms: [TABLE, {fwd:90,out:35,elbow:100}] },
     yellow: { head: -22, arms: [TABLE, TABLE] },
     // In the doorway, a hand back on the roller bag's handle, the other coming up in answer to the open arms.
     sky: { head: -4, yaw: 22, reach: [[3.61, 1.0, 2.8], [2.96, 1.44, 2.4]] },
@@ -104,3 +104,4 @@ export const EARLY: PoseTable = {
     yellow: { head: -10, tilt: { back: 6 }, reach: [[2.99, 1.36, 0.06], [2.99, 1.36, -0.06]] },
   },
 };
+

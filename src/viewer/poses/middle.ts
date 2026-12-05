@@ -15,7 +15,7 @@ const EASY: Arm = { fwd: 10, out: 9, elbow: 25 };
 export const MIDDLE: PoseTable = {
   m5: {
     // Umbrella shaft in the right hand held out over mustard, the lifted spade's handle in the left; eyes on the dug bed.
-    violet: { head: -28, yaw: -18, lean: 12, reach: [[1.08, 0.95, -4.88], [0.92, 1.18, -5.02]], pole: [[1,-1,1], [-0.5, -0.7, -0.3]] },
+    violet: { head: -28, yaw: -18, lean: 12, reach: [[1.08, 0.95, -4.88], [0.92, 1.45, -5.02]], pole: [[1,-1,1], [-0.5, -0.7, -0.3]] },
     // Standing over the hole and the lolly stick, head bowed, hands clasped.
     mustard: { head: -40, lean: 10, roll: 6, arms: [CLASP, CLASP] },
     // Upstairs at the sunroom window, palms on the glass (in the data), looking down at the garden.
@@ -31,9 +31,9 @@ export const MIDDLE: PoseTable = {
     // Mid-leap through the screen.
     cat: { leap: true },
     // At the plank, left hand on it, head turned to the sketchbook.
-    rust: { head: -20, twist: 15, yaw: 35, reach: [[0.95, -1.57, -1.95], null], arms: [EASY, EASY] },
+    rust: { head: -20, twist: 15, yaw: 35, reach: [[0.62, -1.57, -1.95], null], arms: [EASY, EASY] },
     // On the crate, holding the sketchbook open over the plank (data), looking down at it.
-    yellow: { head: -26, yaw: -20, lean: 6, pole: [[1,0,-1],null] },
+    yellow: { head: -26, yaw: -20, lean: 6, pole: [[1,0,-1],[-1,-1,0]] },
   },
   m7: {
     // Accusing: leaning right in, the phone thrust out at arm's length in her left hand at green's face, her right
@@ -58,7 +58,7 @@ export const MIDDLE: PoseTable = {
       hipShift: [-.09, -.1], feet: [{ at: [.11, 0, .22] }, { at: [-.11, 0, -.22] }], handShape: ["edge", "edge"],
     },
     // Holding the shelf out (hands from data), looking down the hall at rust.
-    green: { head: 4, lean: 6, yaw: 10 },
+    green: { head: 4, lean: 6, yaw: 10, pole: [[0,1,-1],null] },
     // Recoiling from the dropped tin: agape, head back, leaning back from the hips; the right foot stepped back, both
     // feet on the floor; elbows bent, open palms up in front of him (data), elbows down and out.
     rust: { head: 14, lean: -14, spine: [{ bend: 4 }, { bend: -12 }], shoulders: [.025, .015], tilt: { back: 3 }, stride: 16, knees: 8, pole: [[0.6, -1, -0.3], [-0.6, -1, -0.3]] },
@@ -69,16 +69,16 @@ export const MIDDLE: PoseTable = {
     // Outside the door, knitting, eyes up from the needles to teal and the mattress.
     pink: { head: -4, yaw: -30, arms: [KNIT, KNIT] },
     // On the stairs facing down, one foot a tread lower, looking down at the key navy holds up.
-    violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .106] }, { at: [-.102, 0, -.106] }] },
+    violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .14] }, { at: [-.102, 0, -.106] }] },
     // Holding up the key (data), looking at it, one foot a tread up.
-    navy: { head: 18, yaw: 15, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.0935, -.2, -.096] }, { at: [-.0935, 0, .096] }] },
+    navy: { head: 18, yaw: 15, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.13, -.2, -.096] }, { at: [-.0935, 0, .096] }] },
     // Coming up the stairs, the left foot on the next tread, looking up at the key.
     red: { head: 24, arms: [EASY, EASY], step: [0.2, 0], stride: 30, lean: 6, feet: [{ at: [.102, 0, .188] }, { at: [-.102, -.2, -.188] }] },
   },
   m9: {
     // Crouched on her heels at the kick drum, peeling the sticker (right hand from data), left hand on her knee.
-    red: { kind: "crouch", lean: 10, spine: [{ bend: 10 }, { bend: 10 }], head: -10, arms: [KNEE, EASY],
-      grip: [null, { prop: "kick-head", offset: [.012, .1, -.1] }], handShape: ["relaxed", "pinch"],
+    red: { kind: "crouch", lean: 10, spine: [{ bend: 10 }, { bend: 10 }], head: -10, arms: [{fwd:0,out:35,elbow:65}, EASY],
+      grip: [null, { prop: "kick-flame", offset: [.02, .065, 0] }], handShape: ["relaxed", "pinch"],
     },
     // A step short of the threshold, both hands on the neck of the bin bag held out to navy; looking at him, not the door.
     violet: { head: -12, lean: 6, reach: [[2.72, -1.6, 0.79], null] },

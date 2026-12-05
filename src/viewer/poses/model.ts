@@ -140,7 +140,7 @@ export type PoseTable = Record<string, Record<string, Partial<Pose>>>;
 
 export const HANG: Arm = { fwd: 3, out: 7, elbow: 10 };
 export const LAP: Arm = { fwd: 30, out: 6, elbow: 50 };
-export const TABLE: Arm = { fwd: 45, out: 8, elbow: 35 };
+export const TABLE: Arm = { fwd: 70, out: 8, elbow: 60 };
 export const KNIT: Arm = { fwd: 22, out: -14, elbow: 95 };
 export const WHEEL: Arm = { fwd: 55, out: 6, elbow: 30 };
 export const FLUNG: Arm = { fwd: 20, out: 128, elbow: 18 };

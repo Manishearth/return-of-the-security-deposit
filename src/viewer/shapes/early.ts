@@ -1019,7 +1019,19 @@ export const EARLY: Record<string, Shape> = {
       const a = (i / 8) * Math.PI * 2;
       return ball(0.008, 6).translate(Math.cos(a) * R, Y / 2 - depth, -Math.sin(a) * R);
     });
-    return [part(s.color, top, ferrule), part(extra(s, 0, tone(s.color, 1.6)), under), part("#c9ccd1", ...tips)];
+    const ribs = Array.from({ length: 8 }, (_, i) => {
+      const a = i / 8 * Math.PI * 2;
+      return tube(Array.from({length: 6}, (_, j): Vec3 => {
+        const t = j / 5;
+        return [Math.cos(a) * R * t, Y / 2 - depth * t ** 1.8 + 0.006, Math.sin(a) * R * t];
+      }), 0.006, 4, 5);
+    });
+    return [part(s.color, top, ferrule), part(extra(s, 0, tone(s.color, 1.6)), under), part("#a8b5c3", ...tips, ...ribs)];
+  },
+
+  "umbrella-crook": (s) => {
+    const [X,Y,Z] = s.size;
+    return [part(s.color, tube([[0,Y/2,0],[0,-Y*.15,0],[X*.15,-Y*.38,0],[X*.48,-Y*.4,0],[X*.7,-Y*.2,0],[X*.7,0,0]], Z/2, 6, 12))];
   },
 
   /** A loose page of a book (thin along its thinnest side), bowed gently out from its spine edge. */
@@ -1495,9 +1507,13 @@ export const EARLY: Record<string, Shape> = {
   },
 
   /** A piece of knitting on its needles (thin along z): rows of stitches as soft ribs across x. */
+  "knit-swatch": (s) => {
+    const [X,Y,Z]=s.size;
+    return softRibbon(s,[[0,Y/2,0],[X*.12,0,Z*.2],[0,-Y/2,Z*.35]],X,.006,s.color,{steps:4,side:[1,0,0]});
+  },
   knit: (s) => {
     const [X,Y,Z]=s.size;
-    const path:[number,number,number][]=[[-X/2,-.01,-Z/2],[-X*.31,Y*.32,0],[0,Y*.38,Z*.12],[X*.31,Y*.32,0],[X/2,-.01,-Z/2]];
+    const path:[number,number,number][]=[[-X/2,-.01,-Z/2],[-X*.31,-Y*.40,-Z*.45],[0,-Y*.48,-Z*.40],[X*.31,-Y*.40,-Z*.45],[X/2,-.01,-Z/2]];
     const pieces=softRibbon(s,path,.13,.018,s.color,{steps:12,side:[0,0,1]});
     // A coloured band is printed on the same curved skin, not a separate slab.
     const out:Part[]=[];

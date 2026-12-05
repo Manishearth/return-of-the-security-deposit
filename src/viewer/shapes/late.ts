@@ -2,7 +2,7 @@ import { SMOKE } from "./smoke";
 import { glowPart as stagingGlow, block as stagingBlock } from "./model";
 import * as THREE from "three";
 import {
-  alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, rod, roundBox, seg, torus, tube, v3,
+  alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod, roundBox, seg, torus, tube, v3,
   type Part, type Shape, type ShapeInput, type V3,
 } from "./model";
 
@@ -982,8 +982,10 @@ function shedDoor(s: ShapeInput): Part[] {
       ...[-1, 1].map(side => block([0.085, M * 0.42, 0.008]).translate(k * L, M * 0.29, side * (T / 2 + 0.003))),
       rod(v3(k * L - 0.075, M / 2, 0), v3(k * L + 0.075, M / 2, 0), 0.019, 0.019, 8),
     ]);
-    const handle = torus(0.045, 0.009, 12, 4).translate(0, -M * 0.32, T / 2 + 0.015);
-    return [part(s.color, ...boards), part(tone(s.color, 0.88), ...ledges, ...braces), part("#32383e", ...iron, handle)];
+    // Hardware on both faces remains visible whichever side the carried leaf shows.
+    const handles = [-1,1].map(side => ring(0.053, 0.077, 12).rotateX(side*Math.PI/2).translate(0, -M * 0.32, side * (T / 2 + 0.025)));
+    const plates = [-1,1].map(side => block([.16,.1,.008]).translate(0,-M*.32,side*(T/2+.008)));
+    return [part(s.color, ...boards), part(tone(s.color, 0.88), ...ledges, ...braces), part("#32383e", ...iron, ...plates),part("#c2a15d",...handles)];
   });
 }
 

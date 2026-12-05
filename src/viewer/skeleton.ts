@@ -333,7 +333,7 @@ export const LIE_ARM: Arm = { fwd: 0, out: 16, elbow: 14 };
 export const isHang = (a: Arm): boolean => a.fwd === HANG.fwd && a.out === HANG.out && a.elbow === HANG.elbow;
 
 /** Head size as a fraction of the height unit (a child's is bigger). */
-export const headScale = (b: Build): number => (b.child ? 1.14 : 1);
+export const headScale = (b: Build): number => (b.child ? 1.25 : 1);
 
 /**
  * How heavy-set a build is, 0 to 1, from its limb bulk: 0 up to 1 (every slim build, drawn exactly as before), 1 at

@@ -41,8 +41,8 @@ const faces: Face[] = [
   { id: "sky", person: "hanne", color: "#93C6EE", height: 1.71, width: 0.48, cues: ["pillbox", "wings", "neckscarf"] },
   { id: "green", person: "wen", color: "#3E9A4A", height: 1.38, width: 0.54, cues: ["bob", "zigzag"] },
   { id: "yellow", person: "jules", color: YELLOW, height: 1.57, width: 0.46, cues: ["helmet", "toggles", "curls"] },
-  // Pip: a head shorter than Jules, skinny, the same curls under a grey hood.
-  { id: "grey", person: GUEST, color: PIP_GREY, height: 1.36, width: 0.4, cues: ["hood", "curls"] },
+  // Pip is ten: a child-sized body and rounder head, the same curls under a grey hood.
+  { id: "grey", person: GUEST, color: PIP_GREY, height: 1.24, width: 0.4, cues: ["hood", "curls"] },
   { id: "cat", person: PET, color: INK, height: 0.44, width: 0.72, cues: [], cat: true },
   { id: "charcoal", person: "firefighter", color: "#3B3833", height: 1.76, width: 0.6, cues: ["firehelmet", "bands"] },
 ];
@@ -180,7 +180,7 @@ const m1: Moment = {
       at(`plaster-chunk-${i}`, [x, 0.02, z], [0.04, 0.028, 0.036], "#f4efe4", { turn: i * 57, shape: "rubble" })),
     // The doormat, rucked up into a fold over the toes of navy's back foot.
     b("doormat", [3.48, 0, 9.05], [4.38, 0.02, 9.92], "#6b5a3a", { shape: "mat" }),
-    b("doormat-ruck", [3.62, 0, 9.28], [4.22, 0.1, 9.54], "#6b5a3a", { shape: "ruck" }),
+    b("doormat-ruck", [3.62, 0, 9.28], [4.22, 0.025, 9.54], "#6b5a3a", { shape: "ruck" }),
     b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
@@ -314,7 +314,7 @@ const table = (): Prop[] => {
 const gameRoom = (): Prop[] => [
   ...houseFixtures({ week: 2, dress: ["dining", "hall", "kitchen"] }),
   ...table(),
-  ...chair("chair-wen", -0.2, NORTH, 0, CHAIRS[0]),
+  ...chair("chair-wen", -0.2, NORTH, 0, CHAIRS[0]).map(p => p.id === "chair-wen-rung" ? {...p, position: [p.position[0],p.position[1],p.position[2]-.14] as Vec3} : p),
   ...chair("chair-fitz", 0.5, NORTH, 0, CHAIRS[1]),
   ...chair("chair-remi", 1.2, NORTH, 0, CHAIRS[2]),
   ...chair("chair-dev", -0.2, SOUTH, 2, CHAIRS[3]),
@@ -493,7 +493,10 @@ const g1: Moment = {
     b("ceiling-rose", [0.415, 2.64, 2.665], [0.585, 2.8, 2.835], "#ddd6c8", { shape: "rose-torn" }),
     // The flex, taut on the diagonal from the rose to his raised wrist, wound round it, then down to the lamp swinging
     // under it: pulled off plumb towards him and tipped.
-    ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 8, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
+    // His improvised staff has snagged the pendant flex. The bowed loose flex
+    // still loops round his wrist, but the long pole supplies the missing reach.
+    ...strung(chain("game-staff", [0.85, 1.84, 1.87], [0.55, 2.77, 2.88], 12, 0.035, ["#987247"]), { profile: "round", width: 0.035 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
+    ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p, i): Prop => ({ ...p, position: [p.position[0] - 0.13 * Math.sin(i / 11 * Math.PI), p.position[1] - 0.12 * Math.sin(i / 11 * Math.PI), p.position[2]], enlarge: "stretch" })),
     at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] }),
     // The candle the game is lit by, standing where the cat will find it in the next moment.
     b("candle-holder", [1.07, TABLE.top, 2.84], [1.21, TABLE.top + 0.02, 2.98], "#8d8f8c", { shape: "candle-holder" }),
@@ -539,6 +542,8 @@ const g2: Moment = {
     b("knitting", [0.22, 1.12, 1.84], [0.78, 1.38, 2.16], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     b("needle-a", [0.76, 1.24, 1.83], [0.98, 1.26, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     b("needle-b", [0.04, 1.21, 1.83], [0.24, 1.23, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
+    at("yarn-ball", [.84,.065,1.45], [.12,.12,.12], OLIVE, {shape:"yarn-ball",solid:false,enlarge:{with:"pink"}}),
+    ...strung(chain("yarn-feed", [.78,1.24,1.84], [.84,.10,1.45], 4,.006,[OLIVE]),{profile:"round",width:.003}).map(p=>({...p,solid:false,enlarge:"stretch" as const})),
     // The screen, the party notes behind it and the players' sheets where they were (lifted where the map is under
     // them), and the plaster that came down with the lamp.
     ...screenAndNotes(0.005),
@@ -548,10 +553,10 @@ const g2: Moment = {
     // The rose gone from the ceiling: the hole, a wire, and the flex still hanging from it down to the lamp.
     b("ceiling-hole", [0.28, 2.785, 2.53], [0.72, 2.793, 2.97], "#2a221c", { shape: "hole" }),
     b("ceiling-wire", [0.53, 2.6, 2.7], [0.545, 2.79, 2.715], "#8a3020", { shape: "cylinder-y" }),
-    ...strung(chain("lamp-cord", [0.5, 2.78, 2.75], [0.22, 0.98, 2.94], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    b("lamp", [0.02, TABLE.top, 2.77], [0.34, TABLE.top + 0.2, 3.12], "#e6d7a8", { turn: 25, covered: true }),
+    ...strung(chain("lamp-cord", [0.5, 2.76, 2.75], [0.60, 2.16, 2.75], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p, i): Prop => ({ ...p, position: [p.position[0] + 0.12 * Math.sin(i / 11 * Math.PI * 1.5), p.position[1], p.position[2] + 0.04 * Math.sin(i / 11 * Math.PI)], enlarge: "stretch" })),
+    b("lamp", [-1.52, 0.01, 1.72], [-1.18, 0.21, 2.07], "#e6d7a8", { turn: 25, covered: true }),
     // The lamp drawn as a fabric drum shade a third of a metre across, fallen on its side, in place of the box.
-    b("lamp-drum", [0.03, TABLE.top, 2.775], [0.33, TABLE.top + 0.32, 3.115], "#f3e7c4", { turn: 25, shape: "shade-fallen", solid: false, enlarge: { with: "lamp" } }),
+    b("lamp-drum", [-1.50, 0.01, 1.725], [-1.20, 0.33, 2.065], "#f3e7c4", { turn: 25, shape: "shade-fallen", solid: false, enlarge: { with: "lamp" } }),
     // Veto's paw on the toppling candle; the map under it alight.
     // The painted dungeon map, its sheet's own proportions (the candle and the burn on its east half).
     b("map", [0.38, TABLE.top, 2.5], [1.23, TABLE.top + 0.005, 3.1], "#e8d9a8", { paper: "map", oneSide: true }),
@@ -706,9 +711,9 @@ const m4: Moment = {
     ...houseFixtures({ clock: "3:10", week: 3, dress: ["kitchen", "hall"] }),
     // Irregular browned scorch halo and smoke wisps directly under the hot bare griddle on the counter.
     { id: "mark-scorch-counter-m4", position: [-1.72, 0.903, -1.2], size: [0.58, 0, 0.72], solid: false, decal: { name: "scorch-counter", face: "+y" }, enlarge: { with: "griddle" } },
-    b("scorch", [-1.99, 0.901, -1.52], [-1.44, 0.903, -0.88], "#4a3222", { shape: "slab", solid: false, enlarge: { with: "griddle" } }),
+    b("scorch", [-2.04, 0.901, -1.64], [-1.36, 0.903, -0.76], "#201713", { shape: "char", shapeColors: ["#704020", "#a86b32"], solid: false, enlarge: { with: "griddle" } }),
     ...([[-1.48, 0.98, -1.04, 0.055], [-1.52, 1.07, -0.98, 0.07], [-1.46, 1.15, -1.08, 0.05]] as const).map(([x, y, z, s], i) =>
-      at(`scorch-smoke-${i}`, [x, y, z], [s*.7, s*3, s*.7], "#d8d4cc", { solid: false, shape: "cooking-smoke", enlarge: { with: "griddle" } })),
+      at(`scorch-smoke-${i}`, [x, y, z], [s*.7, s*3, s*.7], "#766a5f", { solid: false, shape: "cooking-smoke", enlarge: { with: "griddle" } })),
     b("griddle", [-1.95, 0.904, -1.45], [-1.5, 0.94, -0.95], INK, { shape: "griddle" }),
     b("cooking-pancake", [-1.85, 0.94, -1.36], [-1.63, 0.967, -1.14], "#e6b965", { shape: "pancakes", enlarge: { with: "griddle" } }),
     b("turner-blade", [-1.7, 0.97, -1.26], [-1.55, 0.985, -1.12], STEEL, { shape: "slab", enlarge: { with: "griddle" } }),
@@ -793,8 +798,9 @@ const m5: Moment = {
     // A lolly stick stood in the soil like a headstone, a mushroom drawn on it.
     b("lolly-stick", [0.432, 0.1, -4.57], [0.468, 0.35, -4.56], "#e8d3a0", { mark: "mushroom", markAt: { at: [0, 0.07], size: 0.045 }, shape: "slab" }),
     // Violet holds the umbrella low over mustard's head, not her own.
-    b("umbrella", [0.06, 1.76, -5.86], [0.88, 1.84, -5.04], INK, { shape: "umbrella", enlarge: { with: "violet" } }),
-    ...strung(chain("umbrella-shaft", [0.92, 1.18, -5.02], [0.47, 1.78, -5.45], 7, 0.028, [INK]), { profile: "round", width: 0.02 }).map((p) => ({ ...p, enlarge: { with: "violet" } })),
+    b("umbrella", [-0.04, 1.91, -5.96], [0.98, 2.13, -4.94], "#26313d", { shape: "umbrella", shapeColors: ["#617184"], cant: 14, enlarge: { with: "violet" } }),
+    ...strung(chain("umbrella-shaft", [0.92, 1.45, -5.02], [0.47, 2.06, -5.45], 7, 0.022, ["#a7a9ac"]), { profile: "round", width: 0.015 }).map((p) => ({ ...p, enlarge: { with: "violet" } })),
+    at("umbrella-crook", [0.94, 1.39, -5.015], [0.13, 0.19, 0.035], "#68482f", { shape: "umbrella-crook", enlarge: { with: "violet" }, solid: false }),
     // Upstairs: Wen at the sunroom window, palms on the glass.
     b("wen-hand-a", [0.12, S2(1.18), -2.98], [0.22, S2(1.3), -2.94], SKIN, { body: handOf("green", "left") }),
     b("wen-hand-b", [0.58, S2(1.18), -2.98], [0.68, S2(1.3), -2.94], SKIN, { body: handOf("green", "right") }),
@@ -807,7 +813,7 @@ const m5: Moment = {
 const B = (y: number): number => BASEMENT + y;
 
 // In 6, Bart and Jules stand at the far side of a plank on trestles, 1.3 m in from the window wall.
-const BART6: Vec3 = [0.85, BASEMENT, -1.7];
+const BART6: Vec3 = [0.70, BASEMENT, -1.7];
 // Jules is on an upturned crate to see over the plank, her head beside Bart's.
 const JULES6: Vec3 = [1.17, BASEMENT + 0.18, -1.7];
 const HEM = -0.9; // bottom of the clothes on the hook
@@ -832,7 +838,7 @@ const basementWork = (): Prop[] => [
   ]),
   b("plank", [0.25, B(0.95), -2.3], [1.75, B(1.0), -1.9], "#c8a878", { shape: "slab" }),
   // A tape measure, its tape run out along the plank.
-  b("tape-case", [0.42, B(1.0), -2.2], [0.52, B(1.08), -2.12], "#e8c020", { shape: "round" }),
+  b("tape-case", [0.30, B(1.0), -2.2], [0.40, B(1.08), -2.12], "#e8c020", { shape: "round" }),
   b("tape", [0.52, B(1.0), -2.17], [1.25, B(1.005), -2.15], "#f2e070", { shape: "slab" }),
   // Sawdust on the plank and on the floor under it.
   b("sawdust-plank", [1.3, B(1.0), -2.25], [1.6, B(1.02), -1.95], SAWDUST, { shape: "heap" }),
@@ -879,7 +885,7 @@ const screenDoor = (): Prop[] => {
 };
 
 // At the lip of the window well, on the paving, leaning over it.
-const MARGO6: Vec3 = [0.52, 0, -4.23];
+const MARGO6: Vec3 = [2.02, 0, -4.48];
 const MARGO6_FACING = toward(MARGO6, [1.0, 0, -2.5]);
 // At the west end of the low step (towards teal), clear of the hole in the screen: the cat comes out past him, not at
 // his feet, in plain view from the paving east of the steps.
@@ -1107,7 +1113,7 @@ const mattress = (): Prop[] => {
     ...arm("margo8-arm-a", near(MARGO8, 340, [0.0, S2(1.24), -0.2]), [3.36, S2(0.69), 0.91], "#1B6B72", 6, handOf("teal", "left")),
     ...arm("margo8-arm-b", near(MARGO8, 340, [0.0, S2(1.24), 0.2]), [3.91, S2(0.72), 0.89], "#1B6B72", 6, handOf("teal", "right")),
     // Her phone, in her cardigan pocket.
-    b("margo8-phone", [4.06, S2(0.82), 0.56], [4.1, S2(0.98), 0.64], INK, { shape: "phone", enlarge: { with: "teal" } }),
+    b("margo8-phone", [4.06, S2(0.82), 0.56], [4.1, S2(0.98), 0.64], INK, { shape: "phone", solid: false, enlarge: { with: "teal" } }),
   ];
 };
 
@@ -1209,18 +1215,19 @@ const m8: Moment = {
 const NACHO9: Vec3 = [0.35, B(0.5), 0.5];
 const TAMSIN9: Vec3 = [3.25, BASEMENT, 0.68];
 /** Crouched at the kick drum's front head, by its south rim, turned in to the sticker (the way round the hanging door kept clear). */
-const RED9: Vec3 = [1.62, BASEMENT, 0.82];
+const RED9: Vec3 = [1.80, BASEMENT, 0.94];
 
 /** The drum kit, facing the door; stickers on the kick drum's front head. */
 const kit = (): Prop[] => [
   b("throne", [0.2, B(0), 0.35], [0.5, B(0.5), 0.65], INK, { shape: "throne" }),
   b("kick", [0.95, B(0), 0.2], [1.35, B(0.56), 0.8], "#7a1f2a", { shape: "drum-x" }),
-  b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc", { shape: "disc", heldBy: [{ figure: "red", side: "right" }] }),
+  b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc", { shape: "disc" }),
   sticker("kick-lightning", [1.371, B(0.36), 0.62], "lightning", "x"),
   // Where the flame sat: a paler patch, the sticker half peeled.
   b("kick-patch", [1.37, B(0.265), 0.415], [1.373, B(0.335), 0.485], "#f8f4ea", { shape: "disc" }),
   // Lifted off the head a centimetre and slid half off the patch: peeling.
-  sticker("kick-flame", [1.382, B(0.315), 0.42], "flame", "x"),
+  { ...sticker("kick-flame", [1.51, B(0.35), 0.42], "flame", "x", 0.17, -55), heldBy: [{ figure: "red", side: "right" }] },
+  at("kick-sticker-backing", [1.45, B(.32), .42], [.16,.18,.18], "#fffdf2", { shape: "peeled-sticker", solid: false }),
   b("snare", [0.65, B(0.55), -0.05], [0.95, B(0.68), 0.25], "#c9ccd1", { shape: "drum-y" }),
   b("snare-stand", [0.78, B(0), 0.08], [0.82, B(0.55), 0.12], STEEL, { shape: "stand" }),
   b("floor-tom", [0.6, B(0), 0.85], [0.95, B(0.5), 1.2], "#7a1f2a", { shape: "drum-y" }),
@@ -1270,7 +1277,9 @@ const shrouded = (): Prop[] => {
  * door with the screws it tore out of the frame; a muddy boot print (part of the door's shape) and the gig poster on
  * its outer face. On the frame: the top hinge, the torn seat of the lower one, and the strike plate burst out.
  */
-const DOOR9 = { turn: 160, cant: 6, hinge: [2.96, 0, 0.2] as Vec3, pivot: 1.85 };
+// The leaf has pulled clear of the hinge pins and leans into the room, leaving
+// the doorway passable. The torn hardware remains on the original jamb.
+const DOOR9 = { turn: 160, cant: 18, hinge: [2.78, 0, -0.25] as Vec3, pivot: 1.85 };
 /** A point of the hung door: `u` along it from its hinge edge, `h` up from the floor as if it hung square, `w` out from its middle (its outer face is -w). */
 const hung9 = (u: number, h: number, w: number): Vec3 => {
   const c = DOOR9.cant * DEG;

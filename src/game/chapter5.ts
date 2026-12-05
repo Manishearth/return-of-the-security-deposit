@@ -173,15 +173,17 @@ function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
     // Scorched: charred flat on the carved side, the wood still showing on the other.
     const half: Vec3 = [size[0], size[1], size[2] / 2];
     return [
-      at(`${id}-${part}-front`, turned(c, turn, [u, c[1] + y, size[2] / 4]), half, CHAR, { turn, shape: "timber-charred" }),
+      at(`${id}-${part}-front`, turned(c, turn, [u, c[1] + y, size[2] / 4]), half, "#62503b", { turn, shape: "timber-charred" }),
       at(`${id}-${part}-back`, turned(c, turn, [u, c[1] + y, -size[2] / 4]), half, "#7a5a3a", { turn, shape: "timber" }),
     ];
   };
   return [
     ...piece("post-w", -0.77, 1.0, [0.14, 2.0, 0.14]),
     ...piece("post-e", 0.77, 1.0, [0.14, 2.0, 0.14]),
-    ...piece("head", 0, 1.825, [1.68, 0.45, 0.14], "M & B"),
-    ...piece("rail", 0, 1.3, [1.4, 0.24, 0.12], "XX YEARS"),
+    ...piece("head", 0, look.scorched ? 2.0 : 1.825, [1.68, look.scorched ? 0.16 : 0.45, 0.14], "M & B"),
+    // The low crossrail has burnt through: the surviving two posts and arched
+    // crown form a clear opening instead of reading as a carried headboard.
+    ...(look.scorched ? [] : piece("rail", 0, 1.3, [1.4, 0.24, 0.12], "XX YEARS")),
     // The curved top over the head, as drawn in the sketchbook: drawn only, never in the way.
     at(`${id}-crest`, p(0, 2.05 + 0.16), [1.68, 0.32, 0.14], wood, { turn, solid: false, shape: look.scorched ? "arch-crest-burnt" : "arch-crest" }),
   ];
@@ -413,9 +415,9 @@ const SHED_DOORWAY: Vec3 = [-2.8, 0, -9.6];
 const REMI10A: Vec3 = [-1.85, 0, -8.35];
 const REMI10A_H = toward(REMI10A, SHED_DOORWAY);
 // The two caught in the shed doorway, one at each side of it.
-const KEMI10A: Vec3 = [-3.08, 0, -9.45];
+const KEMI10A: Vec3 = [-3.08, 0, -9.17];
 const FITZ10A: Vec3 = [-2.42, 0, -9.52];
-const HANNE10A = near(REMI10A, REMI10A_H, [-0.48, 0, 0.14]);
+const HANNE10A = near(REMI10A, REMI10A_H, [-0.62, 0, 0.04]);
 const HANNE10A_H = toward(HANNE10A, KEMI10A);
 /** Where pink holds the door: in front of him, its width across his arms, lifted clear of the grass. */
 const DOOR10A = near(REMI10A, REMI10A_H, [0.38, 1.35, 0]);
@@ -427,7 +429,7 @@ const doorHeld = (): Prop[] => {
     at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, cant: 24, solid: true, enlarge: { with: "pink" }, shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.32, -0.22]), near(REMI10A, h, [0.4, 1.28, -0.41]), PINK, 5, handOf("pink", "left")),
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.32, 0.22]), near(REMI10A, h, [0.4, 1.28, 0.41]), PINK, 5, handOf("pink", "right")),
-    ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.27, 0.24]), SKY, 5, handOf("sky", "right")), // on the top of his arm, below the shoulder (not up by his hat)
+    ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.40, 0.30]), SKY, 5, handOf("sky", "right")), // on the shoulder surface
     // Where the lower hinge was: torn out of the jamb, screw holes and splinters.
     b("shed-hinge-torn", [-3.24, 0.26, -9.62], [-3.18, 0.42, -9.56], "#d6b98b", { shape: "hinge-torn" }),
     b("shed-upper-hinge-torn", [-3.24, 1.58, -9.62], [-3.18, 1.76, -9.56], "#d6b98b", { shape: "hinge-torn" }),
@@ -523,7 +525,7 @@ const NACHO11: Vec3 = [11.75, 0, -4.55];
 const NACHO11_H = toward(NACHO11, FIREFIGHTER);
 const FIREFIGHTER_H = toward(FIREFIGHTER, NACHO11);
 const CARD11 = near(NACHO11, NACHO11_H, [0.44, 1.22, 0.08]);
-const SAOIRSE11: Vec3 = [9.12, roofAt(9.12, -2.25) ?? 5.8, -2.25];
+const SAOIRSE11: Vec3 = [8.94, roofAt(8.94, -2.25) ?? 5.8, -2.25];
 const PIP11: Vec3 = [9.3, roofAt(9.3, -2.5) ?? 5.7, -2.5];
 const FIRE_AT: Vec3 = [4.0, 0, -7.5];
 const REMI11: Vec3 = [0.8, 0, -6.3];
@@ -807,8 +809,8 @@ const roofRescue = (): Prop[] => {
   const harness: Vec3 = [SAOIRSE11[0], SAOIRSE11[1] + 0.95, SAOIRSE11[2] - 0.05];
   return [
     ...strung(chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]), { profile: "round", width: 0.028 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.07, PIP11[1] + 0.83, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
-    b("pip11-hand", [PIP11[0] - 0.26, PIP11[1], PIP11[2] - 0.05], [PIP11[0] - 0.18, PIP11[1] + 0.05, PIP11[2] + 0.05], SKIN, { body: handOf("grey", "left") }),
+    ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.02, PIP11[1] + 0.90, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
+    b("pip11-hand", [PIP11[0] - 0.26, PIP11[1], PIP11[2] - 0.35], [PIP11[0] - 0.18, PIP11[1] + 0.05, PIP11[2] - 0.25], SKIN, { body: handOf("grey", "left") }),
   ];
 };
 
@@ -939,7 +941,7 @@ const FITZ12_H = toward(FITZ12, FITZ_REACH);
 const SCARF_NECK: Vec3 = [HANNE12[0], 1.34, HANNE12[2]];
 const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.36, 1.0, -0.2]);
-const RING12: Vec3 = [1.88, 0.88, 1.45];
+const RING12: Vec3 = [1.65, 1.18, 1.65];
 
 /** The table in 12: the burn from game night on it. */
 const table12 = (): Prop[] => {
@@ -1035,7 +1037,7 @@ const ringAndScarf = (): Prop[] => {
     at("remi12-palm", REMI_LEFT_HAND, [0.09, 0.03, 0.09], SKIN, { turn: REMI12_H, body: handOf("pink", "left") }),
     ...[-0.04, -0.013, 0.013, 0.04].map((d, i) => at(`remi12-finger-${i}`, near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1], d * 1.4]), [0.06, 0.015, 0.015], SKIN, { turn: REMI12_H - 90 + d * 400, body: true })),
     // The ring, in mid-air, on its way to the table in front of Kemi.
-    at("wedding-ring", RING12, [0.05, 0.05, 0.012], BRASS, { turn: 30, shape: "band" }),
+    at("wedding-ring", RING12, [0.065, 0.065, 0.012], "#f2cf62", { turn: 30, shape: "band" }),
     at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: 30, covered: true }),
   ];
 };

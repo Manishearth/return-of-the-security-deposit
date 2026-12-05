@@ -55,7 +55,7 @@ export const LATE: PoseTable = {
     // Leaning back from the ankles under the weight of the door (hands from data), knees bent, one foot forward.
     pink: { handShape: ["edge", "edge"], grip: [{ prop: "shed-door", offset: [-0.4, -0.06, 0.025] }, { prop: "shed-door", offset: [0.4, -0.06, 0.025] }], tilt: { back: 10 }, knees: 22, stride: 24, lean: 6, head: 8 },
     // A hand on his shoulder (data), leaning in.
-    sky: { lean: 8, head: -6 },
+    sky: { lean: 8, head: -6, pole: [null, [-1,-1,0]] },
     // Startled in the doorway: a hand to the mouth, the other flung up.
     stripes: { tilt: { back: 6 }, knees: 12, head: 6, arms: [MOUTH, { fwd: 42, out: 24, elbow: 75, turn: -20 }] },
     olive: { tilt: { back: 6 }, knees: 10, head: 4, arms: [{ fwd: 42, out: 24, elbow: 75, turn: -20 }, MOUTH] },
@@ -135,7 +135,7 @@ export const LATE: PoseTable = {
     // On the tailgate, arms out after the push (data), looking down at the wardrobe.
     yellow: { lean: 22, head: -26, knees: 16 },
     // Setting the key into her palm (data), his hand palm down on its bow, looking down at it.
-    mustard: { lean: 10, head: -28, roll: 6, knees: 8, palm: [null, [0, -1, 0]] },
+    mustard: { lean: 10, head: -28, roll: 6, knees: 8, palm: [null, [0, -1, 0]], handShape: ["relaxed", "pinch"] },
     // Pressed up behind him, her head at his right shoulder, one arm round his waist and a hand on his arm, looking
     // past it at the key.
     violet: {
@@ -143,7 +143,7 @@ export const LATE: PoseTable = {
       reach: [[0.95, 1.0, 13.33], [0.97, 1.2, 13.0]], pole: [[0.7, -0.4, -0.5], [-0.6, -0.6, -0.4]],
     },
     // Her hand held out palm up under the key (data); the other down at her side in the cardigan one's hand (data).
-    teal: { head: -26, lean: 6, palm: [[0, 1, 0], null], pole: [null, [-0.3, -1, 0.1]] },
+    teal: { head: -26, lean: 6, palm: [[0, 1, 0], null], handShape: ["open", "relaxed"], pole: [null, [-0.3, -1, 0.1]] },
     green: { head: -14, yaw: 15 },
     // The hand with the ring hanging at the side (data).
     rust: { head: -8 },

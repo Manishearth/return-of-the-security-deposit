@@ -833,6 +833,19 @@ function outfit(face: Face, figure: Figure, cues: Cue[], b: Build): Outfit {
   const tee = pale(g);
   const base: Outfit = { torso: flat(g), sleeve: flat(g), sleeves: "long", arm: skin, forearm: has(cues, "clay") ? flat(CLAY) : skin, thigh: ink, shin: ink, foot: ink };
   const fid = face.id;
+  if (momentOf(figure)?.id === "m6" && has(cues, "tee") && (fid === "rust" || fid === "yellow")) {
+    // Deep blue/green cloth stays distinct from skin through the narrow clear
+    // window slot. Contrast collar and sleeve hems identify everyday T-shirts.
+    const cloth = fid === "rust" ? "#285478" : "#23675d";
+    return { ...base, short: true, sleeves: "short",
+      torso: painted(`basement-tee:${cloth}`, c => {
+        fill(c, cloth); fill(c, "#b5d5df", 0, 0.015, 1, 0.055);
+      }),
+      sleeve: painted(`basement-sleeve:${cloth}`, c => {
+        fill(c, cloth); fill(c, "#b5d5df", 0, 0.86, 1, 0.07);
+      }),
+    };
+  }
   const glassesChain = (c: CanvasRenderingContext2D): void => {
     line(c, "#b5a27a", 0.006, [[0.44, 0], [0.5, 0.3], [0.56, 0]]);
     c.strokeStyle = INK;
@@ -1685,6 +1698,9 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       g.dispose();
     }
     for (const s of SIDES) m.seg(mid.clone().add(v3(s * 0.13, 0.08, 0)), mid.clone().add(v3(-s * 0.06, -0.02, 0.02)), 0.006, 0.006, flat("#b9b9b4"));
+    const yarn=mid.clone().add(v3(.20,-.10,.025));
+    m.ball(yarn,v3(.044,.04,.044),painted('knitting-yarn',c=>ribs(c,KNIT_OLIVE,"#a8ab72",9)));
+    m.seg(yarn,mid.clone().add(v3(.08,-.035,.03)),.003,.003,flat(KNIT_OLIVE));
   }
 }
 

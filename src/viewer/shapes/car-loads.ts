@@ -383,12 +383,13 @@ function knittingBagStowed(s:ShapeInput):Part[]{
 }
 function climbingHelmetStowed(s:ShapeInput,X:number):Part[]{
   const a=X/2-.004,R:[number,number,number]=[a,a*1.05,a*1.2],edge=-R[1]*Math.sin(12*Math.PI/180);
-  const shell=new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,102*Math.PI/180).scale(...R);
-  const rim=loft([edge-.008,edge+.008].map(y=>Array.from({length:8},(_,i)=>v3(Math.cos(i*Math.PI/4)*a*.978,y,Math.sin(i*Math.PI/4)*R[2]*.978))));
+  const n=seg(s,16,8);
+  const shell=new THREE.SphereGeometry(1,n,5,0,Math.PI*2,0,102*Math.PI/180).scale(...R);
+  const rim=loft([edge-.008,edge+.008].map(y=>Array.from({length:n},(_,i)=>v3(Math.cos(i*Math.PI*2/n)*a*.978,y,Math.sin(i*Math.PI*2/n)*R[2]*.978))));
   const vents=[[-55,38],[-125,38],[55,38],[125,38],[-90,64],[90,64]].map(([lon,lat])=>{
     const p=onShell(R,lat,lon),n=shellNormal(R,p),g=new THREE.PlaneGeometry(.035,.014);
     g.applyMatrix4(new THREE.Matrix4().makeBasis(v3(0,1,0).cross(n).normalize(),n.clone().cross(v3(0,1,0).cross(n).normalize()),n).setPosition(p.clone().addScaledVector(n,.002)));return g;
   });
   const straps=[-1,1].map(k=>flatStrip([v3(k*a*.85,edge,0),v3(k*a*.4,edge-.055,.06),v3(0,edge-.06,.07)],.017,v3(1,0,0)));
-  return [part(s.color,shell),part(extra(s,0,"#b5bac0"),rim),part(extra(s,1,"#d6cfbf"),...vents),part(extra(s,2,"#5d646c"),...straps)];
+  return [part(s.color,shell),part(extra(s,0,"#b5bac0"),rim),part(extra(s,1,"#343a3b"),...vents),part(extra(s,2,"#5d646c"),...straps)];
 }

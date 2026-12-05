@@ -14,7 +14,12 @@
 // 4. Feet: for every standing (or crouching, kneeling) figure, the gap from the bottom of each shoe to the floor,
 //    stair or prop top under it. FAIL over 1 cm either way (floating, or sunk in).
 // 5. Self-intersections: elbow centres and forearm midpoints inside a conservative torso proxy.
-//    FAIL deeper than 1.5 cm; this is not a general mesh/prop collision certification.
+//    FAIL deeper than 1.5 cm.
+// 6. Head, chest, pelvis and limb capsules of every figure, including the cat,
+//    against every other figure and solid prop. FAIL deeper than 2 cm.
+//    Named held objects and explicitly listed seat/lean supports are intentional
+//    contacts. Shaped props are refined against their rendered triangles.
+//    This is a body-volume proxy audit, not garment/hair mesh certification.
 //
 // Surfaces: a hand is the mitten the mannequin draws, as a capsule along the forearm's line through its length
 // with its half-thickness for radius; an elbow a ball of the forearm's radius; a head a ball of its smaller radius;
@@ -39,6 +44,7 @@ const { deposit: game } = await import("../src/game/deposit.ts");
 const T = await import("../src/game/types.ts");
 const S = await import("../src/viewer/skeleton.ts");
 const THREE = await import("three");
+const { Shaper } = await import("../src/viewer/shapes/index.ts");
 
 type Vec = [number, number, number];
 type Moment = import("../src/game/types.ts").Moment;
@@ -156,6 +162,7 @@ interface Arm {
   elbowBlob: Blob;
 }
 interface Posed {
+  capsules: Capsule[];
   figure: Figure;
   face: Face;
   kind: string;
@@ -270,7 +277,145 @@ function pose(m: Moment, figure: Figure): Posed | null {
       soles[i] = low;
     }
   }
-  return { figure, face, kind: p.kind, arms, head, soles, reach, supportMiss: J.footMiss, selfIntersections, torso: {a: W(J.pelvis), b: W(J.neck), r: b.sw*b.depth} };
+  const capsules: Capsule[] = [];
+  const cap = (name: string, a: V3, z: V3, r: number) => capsules.push({name, a: W(a), b: W(z), r});
+  const hr = Math.min(J.rx, J.ry, J.rz);
+  cap('head', S.v3(0, -J.ry + hr, 0).applyMatrix4(J.head), S.v3(0, J.ry - hr, 0).applyMatrix4(J.head), hr);
+  const chest = J.waist.clone().lerp(J.neck, .58);
+  const cr = b.sw * b.depth * .8;
+  cap('chest', chest.clone().addScaledVector(J.side, -b.sw + cr), chest.clone().addScaledVector(J.side, b.sw - cr), cr);
+  const pr = b.hw * b.depth;
+  cap('pelvis', J.pelvis.clone().addScaledVector(J.side, -b.hw * .45), J.pelvis.clone().addScaledVector(J.side, b.hw * .45), pr);
+  for (let i=0;i<2;i++) {
+    cap(`${SIDE[i]} upper arm`, J.shoulder[i], J.elbow[i], .16*u*b.bulk**1.15);
+    cap(`${SIDE[i]} forearm`, J.elbow[i], J.wrist[i], .13*u*b.bulk**1.1);
+    cap(`${SIDE[i]} thigh`, J.hip[i], J.knee[i], J.thighR);
+    cap(`${SIDE[i]} shin`, J.knee[i], J.ankle[i], .18*u*b.bulk);
+  }
+  return { capsules, figure, face, kind: p.kind, arms, head, soles, reach, supportMiss: J.footMiss, selfIntersections, torso: {a: W(J.pelvis), b: W(J.neck), r: b.sw*b.depth} };
+}
+
+interface Capsule { name: string; a: Vec; b: Vec; r: number }
+/** Cat dimensions and leg paths mirror mannequin.cat, including its leap frame. */
+function catCapsules(figure: Figure, face: Face): Capsule[] {
+  const p=S.poseOf(figure),k=face.height/.44,L=face.width*(p.leap?.68:.55)*k;
+  const frame=p.leap?new THREE.Matrix4().makeTranslation(0,.04*k,0).multiply(new THREE.Matrix4().makeRotationX(-18*Math.PI/180)):new THREE.Matrix4();
+  const W=(v:Vec)=>S.toWorld(figure,S.v3(...v).applyMatrix4(frame));
+  const caps:Capsule[]=[];
+  const cap=(name:string,a:Vec,b:Vec,r:number)=>caps.push({name,a:W(a),b:W(b),r});
+  cap('head',[0,.31*k,L/2+.035*k],[0,.31*k,L/2+.035*k],.064*k);
+  cap('chest',[0,.21*k,0],[0,.21*k,Math.max(0,L/2-.075*k)],.075*k);
+  cap('pelvis',[0,.21*k,Math.min(0,-L/2+.075*k)],[0,.21*k,0],.075*k);
+  for(const [i,s]of [1,-1].entries())for(const z of [L*.33,-L*.33]){
+    const front=z>0,side=i?'right':'left',name=`${side} ${front?'foreleg':'hindleg'}`;
+    const paw=front?p.reach[i]:null;
+    if(paw){const sh=S.v3(s*.04*k,.19*k,z+.03*k),to=S.toLocal(figure,paw).sub(sh);to.setLength(Math.min(to.length(),.24*k));const end=sh.clone().add(to),el=sh.clone().lerp(end,.45).add(S.v3(0,-.025*k,0));cap(name,vec(sh),vec(el),.021*k);cap(name+' lower',vec(el),vec(end),.017*k);}
+    else if(p.leap){const sh:Vec=[s*.044*k,.19*k,z+(front?.02*k:0)],el:Vec=[s*(front?.052:.05)*k,(front?.11:.13)*k,z+(front?.1:-.1)*k],end:Vec=[s*(front?.056:.052)*k,(front?.04:.11)*k,z+(front?.19:-.21)*k];cap(name,sh,el,.023*k);cap(name+' lower',el,end,.017*k);}
+    else cap(name,[s*.042*k,.17*k,z],[s*.04*k,.015,z+.01],.02*k);
+  }return caps;
+}
+const mixPoint = (a: Vec,b: Vec,t: number): Vec => a.map((v,i)=>v+(b[i]-v)*t) as Vec;
+/** Exact closest distance of two finite capsule axes, including zero-length axes. */
+function segmentDistance(a: Vec,b: Vec,c: Vec,d: Vec): number {
+  const A=S.v3(...a),B=S.v3(...b),C=S.v3(...c),D=S.v3(...d);
+  const u=B.clone().sub(A),v=D.clone().sub(C),w=A.clone().sub(C);
+  const aa=u.dot(u),bb=u.dot(v),cc=v.dot(v),dd=u.dot(w),ee=v.dot(w);
+  const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+  let s=aa<1e-12?0:cc<1e-12?clamp(-dd/aa):clamp((bb*ee-cc*dd)/(aa*cc-bb*bb||1));
+  let t=cc<1e-12?0:(bb*s+ee)/cc;
+  if(t<0){t=0;s=aa?clamp(-dd/aa):0;}else if(t>1){t=1;s=aa?clamp((bb-dd)/aa):0;}
+  return A.addScaledVector(u,s).distanceTo(C.addScaledVector(v,t));
+}
+function signedBox(p: Vec,b: Box): number {
+  const q=S.v3(p[0]-b.c[0],p[1]-b.c[1],p[2]-b.c[2]);
+  q.applyAxisAngle(S.v3(0,1,0),b.t).applyAxisAngle(S.v3(0,0,1),-b.cant);
+  const d=q.toArray().map((x,i)=>Math.abs(x)-b.h[i]);
+  return Math.hypot(...d.map(x=>Math.max(0,x)))+Math.min(0,Math.max(...d));
+}
+function capsuleBox(c: Capsule,b: Box): number {
+  // Signed distance to a convex box is convex along this finite segment.
+  let lo=0,hi=1;
+  for(let i=0;i<70;i++){const a=lo+(hi-lo)/3,z=hi-(hi-lo)/3;
+    if(signedBox(mixPoint(c.a,c.b,a),b)<signedBox(mixPoint(c.a,c.b,z),b))hi=z;else lo=a;}
+  return c.r-Math.min(signedBox(c.a,b),signedBox(c.b,b),signedBox(mixPoint(c.a,c.b,(lo+hi)/2),b));
+}
+
+/** Refine shaped props against their actual surfaces, not empty corners of
+ * their authored boxes (knitting, rails, open furniture and bent objects). */
+function meshTriangles(q: Prop, shaper: InstanceType<typeof Shaper>): import('three').Triangle[] | null {
+  const role=shaper.role(q);
+  if(role.kind==='none')return [];
+  if(role.kind==='box')return null;
+  const matrix=new THREE.Matrix4().makeTranslation(...q.position)
+    .multiply(new THREE.Matrix4().makeRotationY(-(q.turn??0)*Math.PI/180))
+    .multiply(new THREE.Matrix4().makeRotationZ((q.cant??0)*Math.PI/180));
+  const gs=role.kind==='shape'?role.parts.map(p=>p.geometry):role.pieces.map(p=>p.geometry);
+  const triangles: import('three').Triangle[]=[];
+  for(const g of gs){const pos=g.getAttribute('position'),idx=g.index;
+    for(let i=0;i<(idx?.count??pos.count);i+=3){const points=[0,1,2].map(j=>{const v=new THREE.Vector3().fromBufferAttribute(pos,idx?idx.getX(i+j):i+j);return role.kind==='shape'?v.applyMatrix4(matrix):v;});triangles.push(new THREE.Triangle(...points as [V3,V3,V3]));}g.dispose();
+  }return triangles;
+}
+function capsuleMesh(c: Capsule, triangles: import('three').Triangle[]): number {
+  let nearest=Infinity;const out=new THREE.Vector3(),origin=new THREE.Vector3();
+  const a=V(c.a),b=V(c.b),length=a.distanceTo(b),crossings=[0,1];
+  const axis=new THREE.Ray(a,b.clone().sub(a).normalize());
+  for(const tri of triangles){
+    for(const point of [a,b]){tri.closestPointToPoint(point,out);nearest=Math.min(nearest,point.distanceTo(out));}
+    for(const [u,v]of [[tri.a,tri.b],[tri.b,tri.c],[tri.c,tri.a]])nearest=Math.min(nearest,segmentDistance(c.a,c.b,vec(u),vec(v)));
+    if(length>1e-9&&axis.intersectTriangle(tri.a,tri.b,tri.c,false,out)&&a.distanceTo(out)<=length+1e-9){nearest=0;crossings.push(Math.min(1,a.distanceTo(out)/length));}
+  }
+  let depth=c.r-nearest;
+  // Also catch an axis wholly buried in a closed prop. Surface distance alone
+  // would miss a head completely inside a wardrobe. Three skew rays avoid
+  // treating an open fabric panel as an enclosing solid; shared-edge hits count once.
+  crossings.sort((a,b)=>a-b);
+  const probes=[0,.5,1,...crossings.slice(1).map((v,i)=>(v+crossings[i])/2)];
+  for(const t of probes){
+    origin.set(...mixPoint(c.a,c.b,t));let votes=0,insideDistance=Infinity;
+    for(const tri of triangles){tri.closestPointToPoint(origin,out);insideDistance=Math.min(insideDistance,origin.distanceTo(out));}
+    for(const direction of [S.v3(1,.173,.291),S.v3(.237,1,.319),S.v3(.193,.271,1)]){
+      const ray=new THREE.Ray(origin.clone(),direction.normalize()),hits:number[]=[];
+      for(const tri of triangles)if(ray.intersectTriangle(tri.a,tri.b,tri.c,false,out))hits.push(origin.distanceTo(out));
+      hits.sort((a,b)=>a-b);const unique=hits.filter((v,i)=>i===0||v-hits[i-1]>1e-6);
+      if(unique.length%2===1)votes++;
+    }
+    if(votes>=2)depth=Math.max(depth,c.r+insideDistance);
+  }
+  return depth;
+}
+
+/** Numerical regression cases for the audit's failure boundary and enclosed solids. */
+function auditRegressions(): void {
+  const close=(label:string,a:number,b:number)=>{if(Math.abs(a-b)>1e-6)throw Error(`collision regression ${label}: ${a}, expected ${b}`);};
+  close('crossed axes',segmentDistance([-1,0,0],[1,0,0],[0,-1,0],[0,1,0]),0);
+  close('parallel axes',segmentDistance([0,0,0],[2,0,0],[.5,.4,0],[1.5,.4,0]),.4);
+  close('degenerate axes',segmentDistance([0,0,0],[0,0,0],[0,1,0],[0,2,0]),1);
+  const box:Box={c:[0,0,0],h:[1,1,1],t:0,cant:0};
+  const cap:Capsule={name:'test',a:[1.08,0,0],b:[1.08,0,0],r:.1};
+  close('two centimetre boundary',capsuleBox(cap,box),.02);
+  const prop:Prop={id:'audit-regression',position:[0,0,0],size:[2,2,2],shape:'packed-board'};
+  const triangles=meshTriangles(prop,new Shaper([prop],1))!;
+  close('mesh two centimetre boundary',capsuleMesh(cap,triangles),.02);
+  close('wholly enclosed head',capsuleMesh({...cap,a:[0,0,0],b:[0,0,0]},triangles),1.1);
+  close('axis passes through solid',capsuleMesh({...cap,a:[-2,0,0],b:[2,0,0]},triangles),1.1);
+  console.log('collision geometry regression cases: all passed');
+}
+auditRegressions();
+
+/** Authored support contacts, separate from hand holds. A seated person's
+ * own seat/back and the roof they sit on are intentional contact surfaces.
+ * These declarations never suppress collisions with another figure. */
+function supports(moment: string, figure: string, prop: string): boolean {
+  const chairs: Record<string,string>={olive:'fitz',pink:'remi',stripes:'kemi',green:'wen',mustard:'dev',violet:'tamsin',yellow:'jules'};
+  if((moment==='g1'||moment==='g2') && chairs[figure] && new RegExp(`^chair-${chairs[figure]}-(seat|back)$`).test(prop))return true;
+  const declared: Record<string,RegExp>={
+    'm1/pink':/^step-(7|8)$/,
+    'm7/teal':/^sofa-seat$/, 'm7/green':/^sofa-seat$/, 'm7/mustard':/^sofa-seat$/,
+    'm10/grey':/^roof-main-\d+-0$/, 'm10a/grey':/^roof-main-\d+-0$/,
+    'm11/grey':/^roof-east-3-0$/,
+    'm13/sky':/^estate-floor$/,
+  };
+  return declared[`${moment}/${figure}`]?.test(prop)??false;
 }
 
 // ---------------------------------------------------------------- the ground under a foot
@@ -309,6 +454,8 @@ const badContacts: Row[] = [];
 const meant: Row[] = [];
 const feet: Row[] = [];
 const selfIntersections: Row[] = [];
+const bodyIntersections: Row[] = [];
+const intersection = (moment: string,text: string): void => {fail(`${moment} INTERSECTION ${text}`);bodyIntersections.push({moment,text});};
 let hands = 0;
 let contacts = 0;
 
@@ -402,6 +549,27 @@ for (const m of moments) {
   }
 
   // 5: conservative self-intersection probes, including arms without hand targets.
+  // 6: whole-body capsule audit. Explicitly held props are intentional contact.
+  const bodies: {figure:Figure;capsules:Capsule[]}[]=[...posed.values()];
+  for(const figure of m.figures){const face=game.faces.find(f=>f.id===figure.face);if(face?.cat)bodies.push({figure,capsules:catCapsules(figure,face)});}
+  const shaper=new Shaper(m.props,1), meshes=new Map<Prop,import('three').Triangle[]|null>();
+  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++) {
+    const a=bodies[i],b=bodies[j];
+    for(const ac of a.capsules)for(const bc of b.capsules){
+      const depth=ac.r+bc.r-segmentDistance(ac.a,ac.b,bc.a,bc.b);
+      if(depth>.0200001)intersection(m.id,`${a.figure.id}/${ac.name} against ${b.figure.id}/${bc.name}: ${cm(depth)}`);
+    }
+  }
+  for(const body of bodies)for(const q of m.props){
+    // The open book is one held object, split into cover, pages and binding.
+    if(m.id==='m6'&&body.figure.id==='yellow'&&q.id.startsWith('sketchbook-'))continue;
+    if(q.body||q.hit||q.decal||q.solid===false||q.covered||q.heldBy?.some(g=>g.figure===body.figure.id)||supports(m.id,body.figure.id,q.id))continue;
+    for(const cap of body.capsules){let depth=capsuleBox(cap,boxOf(q));if(depth<=.02)continue;
+      if(!meshes.has(q))meshes.set(q,meshTriangles(q,shaper));const triangles=meshes.get(q)!;
+      if(triangles)depth=capsuleMesh(cap,triangles);
+      if(depth>.0200001)intersection(m.id,`${body.figure.id}/${cap.name} against prop ${q.id}: ${cm(depth)}`);
+    }
+  }
   for (const p of posed.values()) for (const text of p.selfIntersections) {
     fail(`${m.id} ${text}`);
     selfIntersections.push({ moment: m.id, text });
@@ -439,6 +607,7 @@ const list = (title: string, rows: Row[]): void => {
   }
 };
 list("Body intersection probes", selfIntersections);
+list("Body/prop capsule intersections (over 2 cm)", bodyIntersections);
 list("Unreachable hands", unreachable);
 list("Declared contacts that fail", badContacts);
 list("Probably meant to touch (3 to 25 cm, undeclared)", meant);

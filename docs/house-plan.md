@@ -197,14 +197,16 @@ shortcut the form.
 
 ### Gating, in the house
 
-- Chapters 1 to 4 are open from the start: their damage is on the ground
-  floor, upstairs and on the patio.
+- Moments open one at a time in schedule order; only item 1 is open at
+  the start. Chapters 1 to 4 are on the ground floor, upstairs and on the
+  patio.
 - Chapter 5 (the garden) opens when every moment in 1 to 4 has been
   viewed: until then the French windows and the side gate are stuck, and
   the garden is seen only through glass.
 - Chapter 6 (the front lawn) is in view from the first second but does
   not respond until chapter 5 is viewed.
-- The epilogue is behind the basement door.
+- The epilogue is behind the basement door, which opens once every
+  earlier item has been viewed and Schedule A is confirmed.
 - A sealed item rattles, or the clipboard shows a "pending" stamp on
   that line. No message.
 - Damage the player has not found yet is unnumbered on the checklist

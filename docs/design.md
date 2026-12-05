@@ -45,10 +45,15 @@ You are a property inspector sent by Backbeat Properties Ltd to do the
 move-out walkthrough of a shared house that emptied in one weekend. You
 have the lease, a damage checklist, and Schedule C. Touching a damage item
 shows the frozen moment it happened. The damage is not tagged: the player
-finds it by the marks themselves, and an item that can be opened and has
-not been seen glows softly when the player is within a few paces (steady,
-not pulsing, with reduced motion). Sealed and pending items do not glow,
-and touching one only gives the refusal slip. Once an item's moment has
+finds it by the marks themselves. The inspector carries the Tenanto Mori, a
+company-issue pocket watch that shows a piece of damage as it happened (an
+open nod to the watch in Return of the Obra Dinn). It comes up into a
+corner of the view when the next item to inspect is within a few paces and
+ticks faster the closer it is; a little dust also drifts in front of that
+item (the motes hang still with reduced motion). Touching the damage uses
+the watch: it swells, the view goes dark, and the overheard lines play.
+Items out of turn get neither watch nor dust, and touching one only gives
+the refusal slip. Once an item's moment has
 been seen it carries the inspector's paper tag, with its number from the
 damage schedule, from the next time the player is in the house. Damage items come in chapters: one
 incident, several moments. On the damage schedule each chapter gets a
@@ -129,10 +134,16 @@ act on Schedule C is to erase Bart and Jules.
 
 ### Order
 
-Chapters 1 to 4 are open from the start. Chapter 5 opens when every moment
-in 1 to 4 has been viewed; chapter 6 after 5; the epilogue after 6. Inside
-a chapter, moments open in checklist order. Section E becomes readable when
-sections A and B are fully confirmed.
+Moments open one at a time, in schedule order (chapters in order, items in
+order): the tags go on in sequence, so an item opens once every item before
+it has been viewed. Only chapter 1 is open at the start, and the schedule
+names only the next item; chapters not yet reached say "Explore earlier
+chapters first." The epilogue is the one sealed thing: item 17 is "under
+separate cover" until every earlier item has been viewed and Schedule A is
+fully confirmed (the solver has all twelve names forced by the end of
+chapter 5). Seen moments can be revisited from the file in any order.
+Section E becomes readable when sections A and B are fully confirmed.
+`?admin` waives both gates.
 
 ## What the game tells you
 
@@ -343,7 +354,8 @@ Facts:
 - Fitz is up off his chair behind a three-sided cardboard game screen, both
   arms flung up, head turned up. The pendant lamp's flex is wound round his
   raised left wrist: the shade hangs off plumb, pulled towards him, the
-  cord taut on the diagonal to a ceiling rose torn half out of a ragged
+  flex snagged by the long wooden staff he has brandished, bowing loose
+  below its tip, with the ceiling rose torn half out of a ragged
   hole (lath showing, two wires). Plaster falls in mid-air and lies on the
   table and the sheets. Die sticker on the outside of the screen.
 - Six players sit round the table. In front of each, a character sheet
@@ -366,7 +378,8 @@ Trap: nothing here looks like a secret yet.
 **G2. Burn, dining table (the lamp cord is still swinging).** Cause: pet.
 Facts:
 - Present: the same seven, Hanne, Veto.
-- The lamp is on the table. Veto is on the table with one paw on a
+- The broken lamp has been put on the floor by the wall; a short slack
+  flex hangs from the ceiling hole. Veto is on the table with one paw on a
   toppling candle; the map under it is alight.
 - As in G1, still on the table: the game screen with the party notes
   behind it, the character sheets, and plaster. A wire hangs from the
@@ -568,7 +581,9 @@ Facts:
   open, one hand flung up off the wheel.
 - Bart, on his own, drags the scorched arch clear of the burning pergola
   by its post, leaning back under its weight, looking round at the crash.
-  The grass is scored from where it stood.
+  Its low crossrail has burnt through, leaving the posts and arched crown.
+  The grass is scored from where it stood. The same surviving frame is
+  carried through the door in 12 and packed on the truck in 13.
 - The firefighter waves the truck back with one arm; Nacho hands the
   firefighter a card: BACKBEAT PROPERTIES LTD.
 - Saoirse, in a climbing harness, roped to the chimney, is bringing Pip

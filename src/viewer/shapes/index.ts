@@ -53,7 +53,9 @@ export class Shaper {
   private heads = new Map<Prop, Prop[]>();
   private links = new Set<Prop>();
 
-  constructor(props: Prop[], private detail: number) {
+  private detail: number;
+  constructor(props: Prop[], detail: number) {
+    this.detail = detail;
     for (const run of findStrands(props)) {
       this.heads.set(run[0], run);
       for (const p of run) this.links.add(p);
