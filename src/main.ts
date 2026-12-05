@@ -3,10 +3,11 @@ import { loadCast } from "./art/cast";
 import { deposit, plan } from "./game/deposit";
 import { growAt, growPoint } from "./game/enlarge";
 import { SAID } from "./game/said";
-import { access, chapterOf, enter, find, heldUnderCover, houseScene, itemNo, items, newState, nextItem, restore, serialize } from "./game/state";
+import { access, chapterOf, enter, find, heldUnderCover, houseScene, itemNo, items, newState, nextItem, progress, restore, serialize } from "./game/state";
 import { built, EYE_HEIGHT, type Id, type Moment, type Scene, type Vec3 } from "./game/types";
 import { POSES } from "./viewer/skeleton";
 import { Beat } from "./ui/beat";
+import { Finale } from "./ui/finale";
 import { Inspect } from "./ui/inspect";
 import { Intro } from "./ui/intro";
 import { Notebook } from "./ui/notebook";
@@ -19,6 +20,8 @@ const SAVE = "deposit.file";
 const OLD_SAVES = ["deposit.file.v7", "deposit.file.v6"];
 /** Where the player stands in the house, so a reload puts them back there. */
 const WHERE = "deposit.where.v1";
+/** Set once the replies of Schedule F have been shown: the ending plays once, and after that the post is in the file. */
+const POST = "deposit.post.v1";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `<main id="scene" aria-label="Scene"></main><aside id="notebook" aria-label="Inspection file"></aside>`;
@@ -248,7 +251,8 @@ notebook.onChange = (s) => {
   // A voided file starts again from the letter.
   if (begun && !s.flipped) intro.show();
   begun = s.flipped;
-  viewer.frozen = intro.showing || beat.running;
+  viewer.frozen = intro.showing || beat.running || finale.showing;
+  ending();
 };
 
 // The opening: the letter in full, before the house.
@@ -262,6 +266,34 @@ if (!state.flipped) {
   viewer.frozen = true;
 }
 beat.onLeave = leave;
+
+// The ending: once every schedule is filed, the file is closed, a week passes and the replies arrive (Schedule F).
+// It plays once, for a file finished now or one finished before there was an ending; after that the post can be
+// read again from a button on the file. `?post` plays it whatever the file's state, for looking at.
+const finale = new Finale(app, game);
+const reopen = document.createElement("button");
+reopen.type = "button";
+reopen.className = "f-reopen";
+reopen.textContent = "Schedule F: post";
+reopen.hidden = true;
+reopen.addEventListener("click", () => {
+  finale.open();
+  viewer.frozen = true;
+});
+document.querySelector("#notebook")!.append(reopen);
+finale.onClose = () => {
+  viewer.frozen = intro.showing || beat.running;
+};
+const closed = (): boolean => Object.values(progress(game, state)).every((p) => p.complete);
+function ending(): void {
+  const done = closed();
+  reopen.hidden = !done && !query.has("post");
+  if (!done || load(POST) || finale.showing || intro.showing || beat.running) return;
+  // (An admin page never writes the file, and does not use up the ending either.)
+  if (!ADMIN) store(POST, "1");
+  viewer.frozen = true;
+  void finale.play();
+}
 
 window.addEventListener("keydown", (e) => {
   if (beat.running) {
@@ -291,6 +323,10 @@ showHouse(savedPose());
 notebook.refresh();
 // The drawn cast loads in the background; the notebook's likenesses switch to it when it arrives.
 void loadCast().then(() => notebook.refresh());
+if (query.has("post")) {
+  viewer.frozen = true;
+  void finale.play();
+} else ending();
 
 // ---------------------------------------------------------------- hooks for checks and snapshots
 // Used from the console and by scripts/shots.mjs (docs/tools.md). None of them touches the file or the state of play.

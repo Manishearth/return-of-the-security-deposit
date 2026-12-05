@@ -1,0 +1,194 @@
+// The end of the file: a short "file closed" card, a black "One week later", and then Schedule F, the replies that
+// came back. Each reply is shown laid over the statement of deductions it answers, so most of the statement shows.
+// The replies stay to be read again afterwards (open()).
+
+import { REPLIES, SCHEDULE_F, type Block, type Reply } from "../game/letters";
+import { itemNo, items } from "../game/state";
+import type { Game } from "../game/types";
+
+const esc = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+const CLOSED = 4200; // ms the "file closed" card stays if it is not dismissed
+const LATER = 2200; // ms of "One week later"
+
+export class Finale {
+  private el: HTMLElement;
+  private last: Element | null = null;
+  private n = 0;
+  private skip: (() => void) | null = null;
+  /** The replies were put away. */
+  onClose: () => void = () => {};
+
+  constructor(host: HTMLElement, private game: Game) {
+    this.el = document.createElement("div");
+    this.el.className = "finale";
+    this.el.hidden = true;
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-modal", "true");
+    host.append(this.el);
+    this.el.addEventListener("click", (e) => this.click(e));
+    this.el.addEventListener("keydown", (e) => {
+      // Keys typed here are not for the house behind.
+      e.stopPropagation();
+      if (this.skip) {
+        if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+          e.preventDefault();
+          this.skip();
+        }
+        return;
+      }
+      if (e.key === "Escape") this.close();
+      else if (e.key === "ArrowRight") this.turn(1);
+      else if (e.key === "ArrowLeft") this.turn(-1);
+    });
+  }
+
+  get showing(): boolean {
+    return !this.el.hidden;
+  }
+
+  /** The whole ending: the file is closed, a week passes, the post arrives. */
+  async play(): Promise<void> {
+    if (this.showing) return;
+    this.show();
+    this.el.dataset.stage = "closed";
+    this.el.setAttribute("aria-label", "The file is closed");
+    this.el.innerHTML = `<div class="f-card">
+        <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE</p>
+        <h1 class="f-closed-title">12 Halfpenny Lane</h1>
+        <p class="stamp f-closed-stamp">File closed</p>
+        <p class="typed f-closed-text">Schedules A to E are filed in full. The company thanks the inspector for a thorough inspection.</p>
+        <button type="button" class="btn f-continue">Continue</button>
+      </div>`;
+    this.el.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
+    await this.hold(CLOSED);
+    this.el.dataset.stage = "later";
+    this.el.setAttribute("aria-label", "One week later");
+    this.el.innerHTML = `<p class="f-later typed" role="status">One week later</p>`;
+    await this.hold(reduced() ? LATER / 2 : LATER);
+    this.letters(0);
+  }
+
+  /** Schedule F again, from the file. */
+  open(): void {
+    if (this.showing) return;
+    this.show();
+    this.letters(this.n);
+  }
+
+  private show(): void {
+    this.last = document.activeElement;
+    this.el.hidden = false;
+    this.el.scrollTop = 0;
+  }
+
+  private close(): void {
+    if (this.skip) return;
+    this.el.hidden = true;
+    this.el.innerHTML = "";
+    if (this.last instanceof HTMLElement) this.last.focus();
+    this.onClose();
+  }
+
+  /** Wait `ms`, or until the player presses on. */
+  private hold(ms: number): Promise<void> {
+    return new Promise((done) => {
+      let over = false;
+      const end = (): void => {
+        if (over) return;
+        over = true;
+        this.skip = null;
+        done();
+      };
+      this.skip = end;
+      void wait(ms).then(end);
+    });
+  }
+
+  private click(e: Event): void {
+    if (this.skip) {
+      this.skip();
+      return;
+    }
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-f]");
+    if (!b) return;
+    if (b.dataset.f === "close") this.close();
+    else if (b.dataset.f === "prev") this.turn(-1);
+    else if (b.dataset.f === "next") this.turn(1);
+    else if (b.dataset.f === "go") this.letters(Number(b.dataset.n));
+  }
+
+  private turn(by: number): void {
+    const to = this.n + by;
+    if (to < 0 || to >= REPLIES.length) return;
+    this.letters(to);
+  }
+
+  private name(id: string): string {
+    return this.game.people.find((p) => p.id === id)?.name ?? id;
+  }
+
+  /** The office's statement of deductions for a reply's household: what the reply is answering. */
+  private statement(r: Reply): string {
+    const all = items(this.game);
+    const rows = r.items.map((id) => {
+      const it = all.find((i) => i.id === id);
+      const who = it && r.from.includes(it.cause) ? this.name(it.cause) : "";
+      return `<li><span class="typed f-no">Item ${esc(itemNo(this.game, id))}</span><span class="typed f-what">${esc(it?.item ?? id)}</span><span class="f-less">less ${esc(who)}</span></li>`;
+    }).join("");
+    const to = r.from.length ? r.from.map((id) => esc(this.name(id).toUpperCase())).join(", ") : esc((r.unnamed ?? "").toUpperCase());
+    return `<article class="f-slip" aria-label="Statement of deductions">
+        <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
+        <p class="form-ref">RETURN OF DEPOSIT &middot; STATEMENT OF DEDUCTIONS</p>
+        <p class="typed f-to"><span class="small-print">To</span> ${to}</p>
+        <p class="typed f-re"><span class="small-print">Re</span> 12 Halfpenny Lane, as assessed on Schedule B</p>
+        ${rows
+          ? `<ol class="f-rows">${rows}</ol><p class="typed f-total">Balance returned herewith.</p>`
+          : `<p class="typed f-none">No deposit held. No statement issued.</p>`}
+        <p class="small-print f-right">A party may dispute a deduction in writing to the independent inspector within fourteen days of this statement.</p>
+        ${r.from.length ? "" : `<p class="stamp f-slip-stamp">Not on lease</p>`}
+      </article>`;
+  }
+
+  private reply(r: Reply): string {
+    const block = (b: Block): string =>
+      typeof b === "string" ? `<p>${esc(b)}</p>`
+        : "sign" in b ? `<p class="f-sign">${esc(b.sign)}</p>`
+          : `<p class="f-ps">${esc(b.ps)}</p>`;
+    return `<article class="f-letter ${r.paper}" aria-label="Reply: ${esc(r.sheet)}">
+        ${r.heading ? `<p class="f-heading typed">${esc(r.heading)}</p>` : ""}
+        <div class="f-text">${r.text.map(block).join("")}</div>
+      </article>`;
+  }
+
+  private letters(n: number): void {
+    this.n = n;
+    const r = REPLIES[n];
+    this.el.dataset.stage = "letters";
+    this.el.setAttribute("aria-label", "Schedule F, correspondence received");
+    const dots = REPLIES.map((_, i) =>
+      `<button type="button" class="f-dot${i === n ? " cur" : ""}" data-f="go" data-n="${i}" aria-label="Reply ${i + 1} of ${REPLIES.length}"${i === n ? ` aria-current="true"` : ""}></button>`).join("");
+    this.el.innerHTML = `<div class="f-in">
+        <header class="form-head f-head">
+          <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE &middot; SCHEDULE F</p>
+          <h1 class="form-title">${esc(SCHEDULE_F.title)}</h1>
+          <p class="small-print">${esc(SCHEDULE_F.small)}</p>
+        </header>
+        <div class="f-desk">${this.statement(r)}${this.reply(r)}</div>
+        <p class="small-print f-caption">Reply ${n + 1} of ${REPLIES.length}. ${esc(r.sheet)}.</p>
+        <nav class="f-nav" aria-label="Replies">
+          <button type="button" class="btn-quiet" data-f="prev"${n === 0 ? " disabled" : ""}>Previous</button>
+          <span class="f-dots">${dots}</span>
+          ${n === REPLIES.length - 1
+            ? `<button type="button" class="btn" data-f="close">Close the file</button>`
+            : `<button type="button" class="btn" data-f="next">Next</button>`}
+        </nav>
+        <button type="button" class="void-btn f-put-away" data-f="close">Put the post away</button>
+      </div>`;
+    this.el.scrollTop = 0;
+    this.el.querySelector<HTMLElement>(n === REPLIES.length - 1 ? `[data-f="close"]` : `[data-f="next"]`)?.focus({ preventScroll: true });
+  }
+}
