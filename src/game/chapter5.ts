@@ -733,22 +733,55 @@ const ringAndScarf = (): Prop[] => {
   ];
 };
 
-/** Hanne holds out a necklace of clay beads to Kemi by its two ends, the clasp undone. */
+/**
+ * Hanne holds out a necklace of clay beads to Kemi by its two ends, the clasp undone: a cord hanging in a deep loop
+ * between her pinching fingers, the beads strung close together round the bottom of it, a few centimetres of bare
+ * cord and half a clasp at each end.
+ */
 const necklace = (): Prop[] => {
   const h = HANNE12_H;
   const handA = near(HANNE12, h, [0.48, 1.2, -0.1]);
   const handB = near(HANNE12, h, [0.48, 1.2, 0.1]);
-  const beads: Prop[] = Array.from({ length: 11 }, (_, i) => {
-    const t = i / 10;
-    const p: Vec3 = [handA[0] + (handB[0] - handA[0]) * t, 1.18 - Math.sin(t * Math.PI) * 0.2, handA[2] + (handB[2] - handA[2]) * t];
-    return at(`bead-${i}`, near(p, h, [0.03, p[1], 0]), [0.035, 0.035, 0.035], i % 3 ? CLAY : CREAM, { solid: false, shape: "ball" });
+  // The cord hangs as a catenary from the clasps (just under the fingers), 0.2 m apart, half a metre of cord.
+  const half = 0.1;
+  const len = 0.25; // half the cord
+  let lo = 0.01;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const a = (lo + hi) / 2;
+    if (a * Math.sinh(half / a) > len) lo = a;
+    else hi = a;
+  }
+  const a = (lo + hi) / 2;
+  const top = 1.18; // the bottom of each clasp, the ring tucked up into her fingers
+  const sag = a * (Math.cosh(half / a) - 1);
+  // A point on the cord by its distance along from the middle (negative towards hand A).
+  const along = (d: number): Vec3 => {
+    const x = a * Math.asinh(d / a);
+    const y = top - sag + a * (Math.cosh(x / a) - 1);
+    return near(HANNE12, h, [0.48, y, x]);
+  };
+  // Eleven beads, a little uneven in size, threaded close round the bottom of the loop.
+  // All of it moves with her as one piece (the loop hangs free of her arms, so would otherwise stay put).
+  const hers = { enlarge: { with: "sky" } } as const;
+  const sizes = Array.from({ length: 11 }, (_, i) => 0.035 * (0.88 + 0.24 * ((i * 7) % 5) / 4));
+  const run = sizes.reduce((t, d) => t + d, 0) + 0.002 * 10;
+  let d = -run / 2;
+  const beads: Prop[] = sizes.map((size, i) => {
+    const c = d + size / 2;
+    d += size + 0.002;
+    return at(`bead-${i}`, along(c), [size, size, size], i % 3 ? CLAY : CREAM, { solid: false, shape: "ball", ...hers });
   });
+  // The cord through them, clasp to clasp.
+  const cord: Prop[] = Array.from({ length: 15 }, (_, i) => at(`necklace-cord-${i}`, along(-len + (2 * len * i) / 14), [0.004, 0.004, 0.004], "#4a3a2c", { solid: false, strand: { profile: "round", width: 0.003 }, ...hers }));
   return [
     ...arm("hanne12-arm-a", near(HANNE12, h, [0.0, 1.38, -0.2]), handA, SKY, 5, handOf("sky", "left")),
     ...arm("hanne12-arm-b", near(HANNE12, h, [0.0, 1.38, 0.2]), handB, SKY, 5, handOf("sky", "right")),
     ...beads,
-    b("clasp-a", [handA[0] - 0.012, 1.15, handA[2] - 0.012], [handA[0] + 0.012, 1.17, handA[2] + 0.012], BRASS, { shape: "cylinder-y" }),
-    b("clasp-b", [handB[0] - 0.012, 1.15, handB[2] - 0.012], [handB[0] + 0.012, 1.17, handB[2] + 0.012], BRASS, { shape: "cylinder-y" }),
+    ...cord,
+    // The two halves of the undone clasp on the cord's ends, pinched in her fingers: a ring, and a hook.
+    at("clasp-a", [handA[0], 1.19, handA[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-ring", ...hers }),
+    at("clasp-b", [handB[0], 1.19, handB[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-hook", ...hers }),
   ];
 };
 

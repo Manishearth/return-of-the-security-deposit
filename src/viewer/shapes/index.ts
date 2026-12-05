@@ -5,7 +5,7 @@ import { CORE } from "./core";
 import { EARLY } from "./early";
 import { HOME } from "./home";
 import { LATE } from "./late";
-import type { Part, Shape } from "./model";
+import { withDetail, type Part, type Shape } from "./model";
 import { findStrands, plainLink, strandPieces } from "./strand";
 
 // Every shape by name (Prop.shape), and how a scene's props are drawn once
@@ -60,13 +60,13 @@ export class Shaper {
     const shape = shapeNamed(prop.shape);
     if (!shape) return { kind: "box" };
     try {
-      const parts = shape({
+      const parts = withDetail(this.detail, () => shape({
         size: prop.size,
         color: prop.color ?? "#a89a87",
         colors: prop.shapeColors ?? [],
         rand: seeded(hash(prop.id)),
         detail: this.detail,
-      });
+      }));
       return parts.length ? { kind: "shape", parts } : { kind: "box" };
     } catch (e) {
       console.warn(`shape "${prop.shape}" failed for "${prop.id}": drawn as a box`, e);

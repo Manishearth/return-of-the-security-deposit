@@ -79,6 +79,12 @@ export interface Pose {
   step?: [number, number];
   /** Degrees the ground under a standing figure rises ahead of it (negative: falls away) and to its left. The feet follow it. */
   slope?: { ahead?: number; left?: number };
+  /**
+   * For an arm that reaches (`reach`, or the scene's own hand): the way its elbow points, in the figure's frame (its
+   * left +x, up +y, front +z), left arm then right. Default down, out and a little back; set it where a hand is close
+   * to the body and the elbow must go out to the side (spraying, holding something to the chest).
+   */
+  pole?: [Vec3 | null, Vec3 | null];
   /** Filled in from the scene data, never set in the tables. */
   hands?: HandData;
 }

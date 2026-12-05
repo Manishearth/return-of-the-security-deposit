@@ -483,7 +483,7 @@ export function presentScene(gates: Gates): Scene {
     markers: false,
     figures: [],
     props: [
-      ...houseFixtures({ now: true, basementDoor: gates.basement ? "none" : "shut" }),
+      ...houseFixtures({ now: true, basementDoor: gates.basement ? "none" : "shut", addition: "open" }),
       ...dressing,
       ...damage,
       ...basementDoor(gates.basement),

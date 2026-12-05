@@ -51,8 +51,8 @@ export function dressFacade({ kit, batches, roof, props }: FacadeParts): void {
     onZ(batches, lintel, x0 - 0.1, x1 + 0.1, y1, y1 + 0.16, front, 1);
     onZ(batches, stone, x0 - 0.07, x1 + 0.07, y0 - 0.08, y0, front, 1);
   }
-  // Upstairs, over the front door, and on the east wing's front: windows with their curtains drawn.
-  for (const [x0, x1, z] of [[g(3.75), g(4.75), front], [g(7.0), g(8.0), g(2.5) + 0.05]] as const) {
+  // Upstairs, over the front door: a window with its curtains drawn. (The east wing's front is behind the addition.)
+  for (const [x0, x1, z] of [[g(3.75), g(4.75), front]] as const) {
     curtained(batches, kit, x0, x1, S + 0.8, S + 2.0, z, stone, frame);
   }
 
@@ -82,12 +82,14 @@ export function dressFacade({ kit, batches, roof, props }: FacadeParts): void {
   // ---- air bricks in the plinth ----
   const air = mat("#4d443d");
   for (const x of [0.3, 2.45]) onZ(batches, air, g(x), g(x) + 0.22, 0.12, 0.195, front, 1);
-  for (const x of [5.85, 9.0]) onZ(batches, air, g(x), g(x) + 0.22, 0.12, 0.195, g(2.5) + 0.05, 1);
-  for (const z of [-2.2, 1.0]) onX(batches, air, g(z), g(z) + 0.22, 0.12, 0.195, g(9.5) + 0.05, 1);
+  // The addition's front, and the east side of the east wing and the addition.
+  for (const x of [6.9, 9.0]) onZ(batches, air, g(x), g(x) + 0.22, 0.12, 0.195, g(6.2) + 0.05, 1);
+  for (const z of [-2.2, 1.0, 4.6]) onX(batches, air, g(z), g(z) + 0.22, 0.12, 0.195, g(9.5) + 0.05, 1);
   for (const z of [-2.4, 2.4]) onX(batches, air, g(z), g(z) + 0.22, 0.12, 0.195, g(-2) - 0.05, -1);
 
   // ---- downpipes, from the gutters, on stretches of blank wall ----
-  for (const [x, z] of [[g(-2) - 0.09, g(-2.88)], [g(-0.09), g(9.86)], [g(9.33), g(2.6)], [g(9.33), g(-3.09)]] as const) {
+  // (The addition's: on its east side by its front corner, from the eave there.)
+  for (const [x, z] of [[g(-2) - 0.09, g(-2.88)], [g(-0.09), g(9.86)], [g(9.5) + 0.09, g(6.05)], [g(9.33), g(-3.09)]] as const) {
     const top = roof.gutterAt(x, z);
     if (top !== null) roof.downpipe(batches, kit, x, z, top);
   }

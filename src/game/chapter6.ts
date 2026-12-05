@@ -540,27 +540,42 @@ const kemiFitz = (): Prop[] => [
 const nachoDoorway = (): Prop[] => {
   const h = 180;
   const mug = near(NACHO13, h, [0.14, 0.95, 0.25]);
-  const ring = near(NACHO13, h, [0.16, 0.86, -0.25]);
+  // The key ring: a steel hoop a hand across, hanging from the fingers of his left hand in front of his hip.
+  const ring = near(NACHO13, h, [0.18, 0.835, -0.24]);
+  const R = 0.052;
+  // The whole bunch moves with him (src/game/enlarge.ts), not with whatever else it happens to touch.
+  const his = { enlarge: { with: "navy" } } as const;
   const out: Prop[] = [
     // The front door, open into the hall.
     { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, shape: "panel-door" },
     ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
     at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea", { shape: "mug-body" }),
     at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea", { shape: "cup-handle-w" }),
-    ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + 0.04, ring[2]], NAVY, 5, handOf("navy", "left")),
-    at("key-ring", ring, [0.07, 0.07, 0.01], STEEL, { shape: "band" }),
+    // The hand closed round the top of the hoop.
+    ...arm("nacho13-arm-keys", near(NACHO13, h, [0.02, 1.32, -0.2]), [ring[0], ring[1] + R + 0.012, ring[2]], NAVY, 5, handOf("navy", "left")),
+    at("key-ring", ring, [2 * R, 2 * R, 0.008], STEEL, { shape: "band", ...his }),
   ];
-  // Eleven identical keys, each on a plain tag numbered 1 to 11: two rows facing out of the door.
+  // Eleven identical keys threaded on the ring, fanned round its lower half, each with a plain tag numbered 1 to 11
+  // hanging from it on a cord. The tags face out of the door in two staggered rows (1-6 above, 7-11 below and between),
+  // spread just far enough that no tag covers another's number; the cords splay out from the ring to reach them.
   for (let i = 0; i < 11; i++) {
+    // Round the bottom of the hoop, in order from the viewer's left (west) to right.
+    const a = ((i - 5) / 5) * 70 * (Math.PI / 180);
+    const kx = ring[0] + Math.sin(a) * R;
+    const ky = ring[1] - Math.cos(a) * R - 0.025;
+    const kz = ring[2] + (i % 2 ? 0.004 : -0.004);
     const row = i < 6 ? 0 : 1;
     const k = row ? i - 6 : i;
-    const n = row ? 5 : 6;
-    const x = ring[0] + (k - (n - 1) / 2) * 0.072;
-    const yk = ring[1] - 0.06 - row * 0.15;
-    const z = ring[2] + 0.02 + row * 0.03;
+    const tx = ring[0] + (row ? k - 2 : k - 2.5) * 0.066;
+    const ty = ring[1] - 0.17 - row * 0.088;
+    // The upper row hangs in front, so the lower row's cords pass behind its numbers.
+    const tz = ring[2] + (row ? 0.002 : 0.016);
     out.push(
-      at(`house-key-${i + 1}`, [x, yk, z], [0.02, 0.05, 0.006], BRASS, { shape: "brass-key" }),
-      at(`key-tag-${i + 1}`, [x, yk - 0.075, z], [0.062, 0.08, 0.004], PAPER, { text: `${i + 1}` }),
+      at(`house-key-${i + 1}`, [kx, ky, kz], [0.02, 0.05, 0.006], BRASS, { shape: "key-hanging", ...his }),
+      at(`key-tag-${i + 1}`, [tx, ty, tz], [0.062, 0.08, 0.004], PAPER, { text: `${i + 1}`, ...his }),
+      // The tag's cord, from the key's bow down to the top of the tag.
+      ...strung(chain(`key-cord-${i + 1}`, [kx, ky + 0.018, Math.min(kz + 0.002, tz)], [tx, ty + 0.038, tz], 2, 0.006, ["#4a4038"]), { profile: "round", width: 0.0035 })
+        .map((p) => ({ ...p, ...his })),
     );
   }
   // Slippers.

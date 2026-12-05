@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Vec3 } from "../../game/types";
 import {
-  alongAxis, alongDir, axisOf, ball, block, capRing, cone, dome, extra, extrude, lathe, loft, part, ribbon, ring, rod,
+  alongAxis, alongDir, axisOf, ball, barePart, block, capRing, cone, dome, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod,
   roundBox, roundRect, seg, sheet, torus, tube, v3,
   type Part, type Shape, type ShapeInput, type V3,
 } from "./model";
@@ -95,20 +95,27 @@ function fronted(name: string, build: Build): Record<string, Shape> {
  * colour (the hot base) and the upper in another. Returns both parts' geometry.
  */
 function tongue(at: V3, h: number, r: number, lean: [number, number], rand: () => number, sides: number, split = 0.42) {
-  const n = 7;
+  const n = 8;
   const ph = rand() * Math.PI * 2;
-  const amp = r * (0.6 + rand() * 0.4);
+  const amp = r * (0.45 + rand() * 0.35);
+  // A blade, not a cone: flattened across a random direction, a round belly low down, then a long curling lick
+  // drawn in to a fine point (concave), swaying one way then the other as it rises.
+  const flat = rand() * Math.PI;
+  const [fc, fs] = [Math.cos(flat), Math.sin(flat)];
   const rings: V3[][] = [];
   for (let j = 0; j <= n; j++) {
     const t = j / n;
-    const rr = j === n ? 0.0001 : r * Math.pow(1 - t, 0.8) * (0.8 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 2.5)) * 0.4);
-    const cx = at.x + lean[0] * t * t + amp * Math.sin(3.2 * t + ph) * t;
-    const cz = at.z + lean[1] * t * t + amp * Math.cos(2.7 * t + ph) * t * 0.7;
+    const belly = t < 0.22 ? 0.45 + 0.55 * Math.sin((t / 0.22) * Math.PI / 2) : Math.pow((1 - t) / 0.78, 1.7);
+    const rr = j === n ? 0.0001 : r * belly;
+    const cx = at.x + lean[0] * t * t + amp * Math.sin(4.4 * t + ph) * t * t;
+    const cz = at.z + lean[1] * t * t + amp * Math.cos(3.6 * t + ph) * t * t * 0.7;
     const ringPts: V3[] = [];
     for (let i = 0; i < sides; i++) {
       const a = (-i / sides) * Math.PI * 2;
-      const k = 1 + (rand() - 0.5) * 0.08;
-      ringPts.push(v3(cx + Math.cos(a) * rr * k, at.y + h * t, cz + Math.sin(a) * rr * k));
+      const k = 1 + (rand() - 0.5) * 0.1;
+      const u = Math.cos(a) * rr * k;
+      const w = Math.sin(a) * rr * k * 0.55;
+      ringPts.push(v3(cx + u * fc - w * fs, at.y + h * t, cz + u * fs + w * fc));
     }
     rings.push(ringPts);
   }
@@ -262,8 +269,8 @@ export const EARLY: Record<string, Shape> = {
     return [
       part(s.color, body, drip),
       part("#2a2420", wick),
-      part(extra(s, 0, "#ffc61a"), f.low),
-      part(extra(s, 1, "#ff5e14"), f.high),
+      glowPart(extra(s, 0, "#ffc61a"), f.low),
+      glowPart(extra(s, 1, "#ff5e14"), f.high),
     ];
   },
 
@@ -291,7 +298,7 @@ export const EARLY: Record<string, Shape> = {
       add(tongue(v3(Math.cos(a) * d, base, Math.sin(a) * d), Y * (0.36 + r() * 0.3), R * (0.34 + r() * 0.1),
         [Math.cos(a) * R * 0.4, Math.sin(a) * R * 0.4], r, sides, 0.5));
     }
-    return [part(extra(s, 0, "#ffc61a"), ...lo), part(extra(s, 1, "#ff5e14"), ...hi)];
+    return [glowPart(extra(s, 0, "#ffc61a"), ...lo), glowPart(extra(s, 1, "#ff5e14"), ...hi)];
   },
 
   /**
@@ -304,19 +311,23 @@ export const EARLY: Record<string, Shape> = {
     const lo: THREE.BufferGeometry[] = [];
     const hi: THREE.BufferGeometry[] = [];
     const r = s.rand;
-    const n = s.detail < 1 ? 6 : 9;
-    const R = Math.min(X, Z) * 0.09;
-    for (let i = 0; i < n; i++) {
-      const inner = i >= n - 2;
-      const a = (i / (n - 2)) * Math.PI * 2 + r() * 0.5;
-      const d = inner ? 0.12 + r() * 0.15 : 0.6 + r() * 0.25;
-      const at = v3(Math.cos(a) * (X / 2 - R) * d, -Y / 2, Math.sin(a) * (Z / 2 - R) * d);
-      const h = Y * (inner ? 0.95 : 0.45 + r() * 0.4);
-      const t = tongue(at, h, R * (inner ? 1.25 : 0.8 + r() * 0.4), [Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8], r, sides, 0.45);
+    // Shoulder to shoulder, so they read as one burning sheet and not a ring of candle flames: an outer ring of
+    // low broad licks leaning out, a middle ring taller, and a tall heart, each overlapping its neighbours.
+    const outer = s.detail < 1 ? 6 : 8;
+    const middle = s.detail < 1 ? 3 : 5;
+    const R = Math.min(X, Z) * 0.13;
+    const ring0 = r() * Math.PI * 2;
+    const tongues: { a: number; d: number; h: number; w: number }[] = [];
+    for (let i = 0; i < outer; i++) tongues.push({ a: ring0 + (i / outer) * Math.PI * 2 + (r() - 0.5) * 0.4, d: 0.62 + r() * 0.15, h: 0.3 + r() * 0.25, w: 1.1 + r() * 0.3 });
+    for (let i = 0; i < middle; i++) tongues.push({ a: ring0 + ((i + 0.5) / middle) * Math.PI * 2 + (r() - 0.5) * 0.5, d: 0.3 + r() * 0.12, h: 0.6 + r() * 0.25, w: 1.05 + r() * 0.25 });
+    tongues.push({ a: r() * Math.PI * 2, d: 0.05, h: 0.98, w: 1.35 });
+    for (const q of tongues) {
+      const at = v3(Math.cos(q.a) * (X / 2 - R) * q.d, -Y / 2, Math.sin(q.a) * (Z / 2 - R) * q.d);
+      const t = tongue(at, Y * q.h, R * q.w, [Math.cos(q.a) * R * 0.9 * q.d, Math.sin(q.a) * R * 0.9 * q.d], r, sides, 0.45);
       lo.push(t.low);
       hi.push(t.high);
     }
-    return [part(extra(s, 0, "#ffc61a"), ...lo), part(extra(s, 1, "#ff5e14"), ...hi)];
+    return [glowPart(extra(s, 0, "#ffc61a"), ...lo), glowPart(extra(s, 1, "#ff5e14"), ...hi)];
   },
 
   /**
@@ -448,17 +459,19 @@ export const EARLY: Record<string, Shape> = {
     const a0 = s.rand() * Math.PI * 2;
     for (let i = 0; i < branches; i++) {
       let a = a0 + i * (0.9 + s.rand() * 0.8);
-      let p: [number, number] = [(s.rand() - 0.5) * X * 0.15, (s.rand() - 0.5) * Z * 0.15];
-      const len = [1.0, 0.6, 0.4][i] * (0.8 + s.rand() * 0.2);
+      // From two fifths of the way out (clear of a ceiling rose or fitting at the middle) to the edge of the box.
+      let p: [number, number] = [Math.cos(a) * X * 0.2, Math.sin(a) * Z * 0.2];
+      const len = [1.0, 0.75, 0.5][i] * (0.8 + s.rand() * 0.2);
       for (let k = 0; k < 5; k++) {
         a += (s.rand() - 0.5) * 0.9;
-        const step = len / 5;
+        const step = (len * 0.75) / 5;
         const q: [number, number] = [p[0] + Math.cos(a) * step * (X / 2), p[1] + Math.sin(a) * step * (Z / 2)];
-        bars.push(bar(p, q, 0, 0.004 * (1 - k * 0.12), Y));
+        bars.push(bar(p, q, 0, 0.012 * (1 - k * 0.14), Y));
         p = q;
       }
     }
-    return [part(s.color, ...bars)];
+    // Darker than the paint it is drawn in (colors[0]), so a hairline still reads across a room against a pale ceiling.
+    return [part(extra(s, 0, tone(s.color, 0.6)), ...bars)];
   },
 
   /**
@@ -534,7 +547,8 @@ export const EARLY: Record<string, Shape> = {
     const pad = plate(blobPts(0.011 * k, 0.0085 * k, s.rand, Math.min(n, 12), 0.08, 0.04, 0, 0.006 * k), Y, -Y / 2);
     const toes = [[-0.0145, -0.004], [-0.0055, -0.0125], [0.0055, -0.0125], [0.0145, -0.004]].map(([x, z]): THREE.BufferGeometry =>
       plate(blobPts(0.0042 * k, 0.0052 * k, s.rand, 8, 0.06, 0.05, x * k, z * k), Y, -Y / 2));
-    return [part(s.color, pad, ...toes)];
+    // Uninked: at five centimetres an outline would swallow the flour and leave a grey ring.
+    return [barePart(s.color, pad, ...toes)];
   },
 
   /**
@@ -613,9 +627,10 @@ export const EARLY: Record<string, Shape> = {
       const c = a.clone().lerp(end, t);
       const spread = R * t;
       const off = v3(s.rand() - 0.5, s.rand() - 0.5, s.rand() - 0.5).multiplyScalar(2 * spread);
-      drops.push(ball(0.003 + s.rand() * 0.006 * t, 6).translate(c.x + off.x, c.y + off.y, c.z + off.z));
+      drops.push(ball(0.004 + s.rand() * 0.008 * t, 6).translate(c.x + off.x, c.y + off.y, c.z + off.z));
     }
-    return [part(s.color, jet, ...drops)];
+    // The drops uninked: outlined, a fine spray reads as flies or grit.
+    return [part(s.color, jet), barePart(s.color, ...drops)];
   },
 
   /**
@@ -714,10 +729,10 @@ export const EARLY: Record<string, Shape> = {
     const glass = block([W - 0.16, H * 0.32, 0.004]).translate(0, -H / 2 + 0.08 + H * 0.3, D / 2 + 0.011);
     const handle = rod(v3(-W / 2 + 0.07, -H / 2 + 0.08 + H * 0.53, D / 2 + 0.035), v3(W / 2 - 0.07, -H / 2 + 0.08 + H * 0.53, D / 2 + 0.035), 0.01, 0.01, 8);
     const posts = [-1, 1].map((k) => rod(v3(k * (W / 2 - 0.09), -H / 2 + 0.08 + H * 0.53, D / 2), v3(k * (W / 2 - 0.09), -H / 2 + 0.08 + H * 0.53, D / 2 + 0.035), 0.007, 0.007, 6));
-    const knobs = [-1.5, -0.5, 0.5, 1.5].map((k) => rod(v3(k * W * 0.2, H / 2 - 0.08, D / 2), v3(k * W * 0.2, H / 2 - 0.08, D / 2 + 0.025), 0.018, 0.016, 10));
+    const knobs = [-1.5, -0.5, 0.5, 1.5].map((k) => rod(v3(k * W * 0.2, H / 2 - 0.08, D / 2), v3(k * W * 0.2, H / 2 - 0.08, D / 2 + 0.025), 0.018, 0.016, seg(s, 8, 6)));
     const hob = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) =>
-      torus(0.06 + (i * j > 0 ? 0.015 : 0), 0.008, seg(s, 16, 8), 4).rotateX(Math.PI / 2).translate(i * W * 0.23, H / 2 + 0.004, j * D * 0.22));
-    const burners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => rod(v3(i * W * 0.23, H / 2, j * D * 0.22), v3(i * W * 0.23, H / 2 + 0.008, j * D * 0.22), 0.025, 0.025, seg(s, 12, 6)));
+      torus(0.06 + (i * j > 0 ? 0.015 : 0), 0.008, seg(s, 12, 8), 3).rotateX(Math.PI / 2).translate(i * W * 0.23, H / 2 + 0.004, j * D * 0.22));
+    const burners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => rod(v3(i * W * 0.23, H / 2, j * D * 0.22), v3(i * W * 0.23, H / 2 + 0.008, j * D * 0.22), 0.025, 0.025, seg(s, 10, 6)));
     return [
       part(s.color, body, door),
       part(extra(s, 0, "#2c2c2e"), glass, ...hob, ...burners),
@@ -1473,8 +1488,9 @@ export const EARLY: Record<string, Shape> = {
         }
       }
     }
-    const knobs = [-1, 1].map((k) => ball(0.028, 8).translate(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07));
-    const stems = [-1, 1].map((k) => rod(v3(0, -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), v3(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), 0.01, 0.01, 6));
+    // At low quality the knobs are little blocks: from a doorway away they are a dot of brass either way.
+    const knobs = [-1, 1].map((k) => (s.detail < 1 ? block([0.04, 0.04, 0.04]) : ball(0.028, 6)).translate(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07));
+    const stems = [-1, 1].map((k) => rod(v3(0, -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), v3(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), 0.01, 0.01, 4));
     const parts = [part(s.color, slab), part(tone(s.color, 0.9), ...panels), part(extra(s, 0, "#c8a038"), ...knobs, ...stems)];
     if (!thinX) for (const p of parts) p.geometry.rotateY(Math.PI / 2);
     return parts;
@@ -1483,7 +1499,7 @@ export const EARLY: Record<string, Shape> = {
   /** A coat hook sticking out towards +x from a rail: a short arm turning up at its end. */
   hook: (s) => {
     const [X, Y] = s.size;
-    const g = tube([v3(-X / 2, Y * 0.2, 0), v3(X * 0.1, -Y * 0.1, 0), v3(X / 2 - 0.006, Y * 0.05, 0), v3(X / 2 - 0.004, Y / 2 - 0.004, 0)], 0.005, 5, seg(s, 6, 4));
+    const g = tube([v3(-X / 2, Y * 0.2, 0), v3(X * 0.1, -Y * 0.1, 0), v3(X / 2 - 0.006, Y * 0.05, 0), v3(X / 2 - 0.004, Y / 2 - 0.004, 0)], 0.005, 4, seg(s, 6, 4));
     return [part(s.color, g)];
   },
 };

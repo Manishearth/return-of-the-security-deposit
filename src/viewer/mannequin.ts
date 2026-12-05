@@ -695,7 +695,7 @@ const BUILDS: Record<string, Build> = {
   stripes: { skin: "#5b3826", hair: "#17120f", top: 0.15, sw: 0.18, hw: 0.13, depth: 0.6, belly: 0, bulk: 0.95 },
   pink: { skin: "#4f3022", hair: "#17120f", top: 0.03, sw: 0.2, hw: 0.18, depth: 0.95, belly: 0.06, bulk: 1.25 },
   violet: { skin: "#f2d6c4", hair: "#efe8d4", top: 0.005, sw: 0.16, hw: 0.12, depth: 0.64, belly: 0, bulk: 1 },
-  navy: { skin: "#c79670", hair: "#15121a", top: 0.03, sw: 0.17, hw: 0.11, depth: 0.58, belly: 0, bulk: 0.85 },
+  navy: { skin: "#c79670", hair: "#15121a", top: 0.03, sw: 0.17, hw: 0.11, depth: 0.58, belly: 0, bulk: 1 },
   olive: { skin: "#d8b48e", hair: "#2b211a", top: 0.01, sw: 0.16, hw: 0.12, depth: 0.6, belly: 0, bulk: 0.9 },
   red: { skin: "#f3d2be", hair: "#b0502c", top: 0.01, sw: 0.17, hw: 0.12, depth: 0.6, belly: 0, bulk: 1 },
   sky: { skin: "#f3dccb", hair: "#e6d196", top: 0.05, sw: 0.16, hw: 0.12, depth: 0.6, belly: 0, bulk: 0.9 },
@@ -947,7 +947,8 @@ function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
       } else {
         const d = t.clone().sub(sh);
         t.addScaledVector(d.divideScalar(Math.max(d.length(), 1e-6)), -0.18 * u);
-        const [el, wr] = bend(sh, t, upper, fore, v3(s * 0.6, -1, -0.5));
+        const pole = pose.pole?.[i];
+        const [el, wr] = bend(sh, t, upper, fore, pole ? v3(...pole) : v3(s * 0.6, -1, -0.5));
         elbow.push(el);
         wrist.push(wr);
       }
@@ -1731,11 +1732,19 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       m.seg(v3(0, neckY + 0.6 * u, back + 0.05), v3(0, neckY - 0.8 * u, back - 0.004), 0.42 * u, 0.44 * u, flat(b.hair), { depth: 0.32 });
     }
     if (has(cues, "headphones")) {
+      // Round the neck: the two ear cups resting on the collarbones either side of the throat, their grey cushions
+      // facing out from the chest, and the headband up round the back of the neck joining them (a horseshoe, open at
+      // the front), so they read as headphones and not as lumps.
       const dark = flat("#2a2a2a");
-      for (const s of SIDES) m.ball(v3(s * 0.07, neckY - 0.03, 0.035), v3(0.036, 0.042, 0.022), dark);
-      m.seg(v3(0.07, neckY - 0.02, 0.0), v3(-0.07, neckY - 0.02, 0.0), 0.012, 0.012, dark, { front: v3(0, 1, 0) });
-      m.seg(v3(-0.08, neckY - 0.025, -0.01), v3(0, neckY - 0.02, -0.075), 0.011, 0.011, dark);
-      m.seg(v3(0, neckY - 0.02, -0.075), v3(0.08, neckY - 0.025, -0.01), 0.011, 0.011, dark);
+      const pad = flat("#6a6a6e");
+      for (const s of SIDES) {
+        m.ball(v3(s * 0.085, neckY - 0.04, 0.05), v3(0.04, 0.042, 0.02), dark);
+        m.ball(v3(s * 0.085, neckY - 0.04, 0.066), v3(0.03, 0.032, 0.008), pad);
+        // Each end of the band from its cup up the side of the neck and round to the back.
+        m.seg(v3(s * 0.085, neckY - 0.012, 0.045), v3(s * 0.09, neckY + 0.005, -0.02), 0.009, 0.009, dark);
+        m.seg(v3(s * 0.09, neckY + 0.005, -0.02), v3(s * 0.045, neckY + 0.01, -0.07), 0.009, 0.009, dark);
+      }
+      m.seg(v3(0.045, neckY + 0.01, -0.07), v3(-0.045, neckY + 0.01, -0.07), 0.009, 0.009, dark);
     }
     if (has(cues, "vest")) for (const s of [-0.03, 0.02]) m.seg(v3(s - 0.05, -0.12, back + 0.02), v3(s - 0.04, 0.12, back - 0.005), 0.009, 0.009, flat("#c9a76a"));
     if (has(cues, "neckscarf")) {
@@ -2212,6 +2221,34 @@ void main() {
  * (userData.figure on the mesh), and a paper rim drawn as a hull behind it.
  * `pose` overrides the figure's own (for looking at a posture on its own).
  */
+/**
+ * Dev only (from the console): each arm of a posed figure, how far its wrist ends from what the hand is put on (the
+ * wrist sits a little short by design), and how deep its elbow and the middle of its forearm are inside the torso
+ * (metres; positive means through the body).
+ */
+export function armCheck(figure: Figure, face: Face): { side: string; miss: number; elbowIn: number; foreIn: number }[] {
+  if (face.cat) return [];
+  const pose = poseOf(figure);
+  const b = BUILDS[face.id] ?? FALLBACK;
+  const J = joints(face.height - b.top, b, pose, figure);
+  // Inside the torso: within its half-width across and its half-depth front to back, between hips and neck.
+  const inside = (p: THREE.Vector3): number => {
+    const rel = p.clone().sub(J.pelvis);
+    const along = rel.dot(J.up);
+    const len = J.neck.clone().sub(J.pelvis).dot(J.up);
+    if (along < 0 || along > len) return -1;
+    const across = Math.abs(rel.dot(J.side));
+    const depth = Math.abs(rel.dot(J.chestFront));
+    return Math.min(b.sw * 0.9 - across, b.sw * b.depth - depth);
+  };
+  return SIDES.map((_, i) => {
+    const target = pose.reach[i];
+    const miss = target ? J.wrist[i].distanceTo(toLocal(figure, target)) : 0;
+    const mid = J.elbow[i].clone().lerp(J.wrist[i], 0.5);
+    return { side: i ? "right" : "left", miss: +miss.toFixed(3), elbowIn: +inside(J.elbow[i]).toFixed(3), foreIn: +inside(mid).toFixed(3) };
+  });
+}
+
 export function buildMannequin(figure: Figure, face: Face, mat: CardMaterial, pose?: Pose): THREE.Group {
   const group = new THREE.Group();
   group.position.set(...figure.position);

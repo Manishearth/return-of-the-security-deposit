@@ -21,8 +21,12 @@ import { rectsMinus, type Figure, type BodyPart, type Prop, type Rect, type Room
 // bedroom (over the dining room), Dev's room (over the pantry room), the
 // Adeyemis' room and Tamsin's room (over the living room).
 //
+// The addition, two storeys on the front of the east wing (ADD): on each floor
+// a lobby along the stairwell, a bathroom and a bedroom; entered from the
+// stairwell under the gallery and from the gallery landing.
+//
 // Basement (y BASEMENT): one room under the kitchen, its high window into the
-// window well in the patio. Outside: patio, garden with the flowerbed under
+// window well in the patio; a shower room east of the cellarway. Outside: patio, garden with the flowerbed under
 // the sunroom, pergola, shed with its window facing the house, the side fence
 // between the garden and the drive, the drive down the east side to the
 // pavement, the front lawn with the gatepost, the west side path.
@@ -60,6 +64,25 @@ export const WELL = -1.85;
 /** The back stair's shaft in plan: the down flight on the west, the up flight on the east, a landing at the north end. */
 const BS = { x0: 3, xm: 3.65, x1: 4.3, z0: -3, landing: -2.3, z1: -0.6 };
 
+/**
+ * The addition: two storeys on the front of the east wing, on what was the lawn east of the stairwell. On each floor a
+ * lobby strip along the stairwell (x0 to xl), the bathroom (z0 to zm) and a bedroom (zm to z1) east of it. Its south
+ * wall stops short of the window over the main stair. The ground-floor lobby is entered from the stairwell under the
+ * gallery, the upper one from the gallery landing (where the landing window was).
+ */
+const ADD = {
+  x0: 5.5, xl: 6.6, x1: 9.5, z0: 2.5, zm: 4.1, z1: 6.2,
+  // (The two doors in the stairwell's east wall must not overlap along it: a wall's openings are cut one after another.)
+  stairDoor: [4.36, 5.2], galleryDoor: [3.5, 4.32], bathDoor: [3.15, 4.0], bedDoor: [4.3, 5.15],
+} as const;
+/** The cellar shower room, east of the cellarway under the hall; its door from the cellarway. */
+const CS = { x0: BS.x1, x1: 5.5, z0: BS.z1, z1: 1.5, door: [0.6, 1.4] } as const;
+/**
+ * Fittings and beds are built (they grow on plan with the house, src/game/enlarge.ts, by 1.25): author them at their
+ * real plan size times this, so a 1.7 m bath comes out 1.7 m long. Heights are real.
+ */
+const REAL = 0.8;
+
 const room = (id: string, min: [number, number], max: [number, number], more: Partial<Room> = {}): Room =>
   ({ id, min, max, height: S, ...more });
 const outdoor = (id: string, min: [number, number], max: [number, number], floor: string, more: Partial<Room> = {}): Room =>
@@ -75,7 +98,8 @@ export const ROOMS = {
       { wall: "w", from: 6, to: 7.2 }, // pantry room
       { wall: "w", from: 4.25, to: 5.05, bottom: S, top: S + 2.1 }, // Dev, off the gallery landing
       { wall: "e", from: 6.4, to: 7.8, bottom: 2.0, top: 3.4 }, // window over the stair
-      { wall: "e", from: 3.7, to: 4.9, bottom: S + 0.8, top: S + 2.0 }, // window on the landing
+      { wall: "e", from: ADD.stairDoor[0], to: ADD.stairDoor[1] }, // the addition's lobby, under the gallery
+      { wall: "e", from: ADD.galleryDoor[0], to: ADD.galleryDoor[1], bottom: S, top: S + 2.1 }, // the addition upstairs, off the gallery
     ],
   }),
   hall: room("hall", [3, -3], [5.5, 3.4], {
@@ -116,7 +140,28 @@ export const ROOMS = {
       { wall: "w", from: -1.4, to: 0.9 },
       { wall: "n", from: 7.4, to: 8.4 }, // glazed door to the patio
       { wall: "e", from: -1.8, to: 1.4, bottom: 0.7, top: 2.2 }, // bay
-      { wall: "s", from: 6.5, to: 8.5, bottom: 0.8, top: 2.1 },
+      // (No window in the south wall: the addition is built against it.)
+    ],
+  }),
+  // ---- the addition, on the east wing's front: a lobby strip on the west, the bathroom and a bedroom east of it ----
+  eastLobby: room("eastLobby", [ADD.x0, ADD.z0], [ADD.xl, ADD.z1], {
+    openings: [
+      { wall: "w", from: ADD.stairDoor[0], to: ADD.stairDoor[1] },
+      { wall: "e", from: ADD.bathDoor[0], to: ADD.bathDoor[1] },
+      { wall: "e", from: ADD.bedDoor[0], to: ADD.bedDoor[1] },
+      { wall: "s", from: 5.75, to: 6.35, bottom: 0.9, top: 2.0 },
+    ],
+  }),
+  eastBath: room("eastBath", [ADD.xl, ADD.z0], [ADD.x1, ADD.zm], {
+    openings: [
+      { wall: "w", from: ADD.bathDoor[0], to: ADD.bathDoor[1] },
+      { wall: "e", from: 2.65, to: 3.45, bottom: 1.1, top: 1.9 }, // frosted
+    ],
+  }),
+  eastBedroom: room("eastBedroom", [ADD.xl, ADD.zm], [ADD.x1, ADD.z1], {
+    openings: [
+      { wall: "w", from: ADD.bedDoor[0], to: ADD.bedDoor[1] },
+      { wall: "s", from: 7.3, to: 8.5, bottom: 0.8, top: 2.1 },
     ],
   }),
   // ---- the back stair and the cellarway ----
@@ -124,7 +169,15 @@ export const ROOMS = {
     y: BASEMENT, height: S + UP - BASEMENT, walls: "ne", sky: true, floor: CELLAR,
     openings: [{ wall: "e", from: BS.z0, to: BS.z1, bottom: -BASEMENT, top: S + UP - BASEMENT }],
   }),
-  cellarway: room("cellarway", [BS.x0, BS.z1], [BS.x1, 1.5], { y: BASEMENT, height: -BASEMENT, walls: "se", floor: CELLAR }),
+  cellarway: room("cellarway", [BS.x0, BS.z1], [BS.x1, 1.5], {
+    y: BASEMENT, height: -BASEMENT, walls: "se", floor: CELLAR,
+    openings: [{ wall: "e", from: CS.door[0], to: CS.door[1] }],
+  }),
+  // A shower room and WC east of the cellarway, under the hall; its door opens out into the cellarway.
+  cellarShower: room("cellarShower", [CS.x0, CS.z0], [CS.x1, CS.z1], {
+    y: BASEMENT, height: -BASEMENT,
+    openings: [{ wall: "w", from: CS.door[0], to: CS.door[1] }],
+  }),
   basement: room("basement", [-2, -3], [3, 1.5], {
     y: BASEMENT, height: -BASEMENT, floor: CELLAR,
     openings: [{ wall: "n", from: 0.4, to: 1.4, bottom: 1.35, top: 2.55 }, { wall: "e", from: 0.2, to: 1.1 }],
@@ -164,11 +217,37 @@ export const ROOMS = {
     y: S, height: UP,
     openings: [{ wall: "w", from: -1.2, to: -0.3 }, { wall: "n", from: 7.0, to: 8.5, bottom: 0.8, top: 2.0 }],
   }),
+  // The addition upstairs: the same plan as below, reached from the gallery landing.
+  upLobby: room("upLobby", [ADD.x0, ADD.z0], [ADD.xl, ADD.z1], {
+    y: S, height: UP,
+    openings: [
+      { wall: "w", from: ADD.galleryDoor[0], to: ADD.galleryDoor[1] },
+      { wall: "e", from: ADD.bathDoor[0], to: ADD.bathDoor[1] },
+      { wall: "e", from: ADD.bedDoor[0], to: ADD.bedDoor[1] },
+      { wall: "s", from: 5.75, to: 6.35, bottom: 0.9, top: 2.0 },
+    ],
+  }),
+  upBath: room("upBath", [ADD.xl, ADD.z0], [ADD.x1, ADD.zm], {
+    y: S, height: UP,
+    openings: [
+      { wall: "w", from: ADD.bathDoor[0], to: ADD.bathDoor[1] },
+      { wall: "e", from: 2.65, to: 3.25, bottom: 1.1, top: 1.9 }, // frosted
+    ],
+  }),
+  upBedroom: room("upBedroom", [ADD.xl, ADD.zm], [ADD.x1, ADD.z1], {
+    y: S, height: UP,
+    openings: [
+      { wall: "w", from: ADD.bedDoor[0], to: ADD.bedDoor[1] },
+      { wall: "s", from: 7.3, to: 8.5, bottom: 0.8, top: 2.0 },
+      { wall: "e", from: 5.35, to: 6.05, bottom: 0.8, top: 2.0 },
+    ],
+  }),
   // ---- outside ----
   pavement: outdoor("pavement", [-4.5, 16], [12.5, 18], "#a7a39b"),
   frontLawn: outdoor("frontLawn", [-4.5, 11.6], [9.5, 16], LAWN),
   lawnWest: outdoor("lawnWest", [-4.5, 10], [3, 11.6], LAWN),
-  lawnEast: outdoor("lawnEast", [5.5, 2.5], [9.5, 11.6], LAWN),
+  // The front garden east of the stairwell, in front of the addition.
+  lawnEast: outdoor("lawnEast", [5.5, ADD.z1], [9.5, 11.6], LAWN),
   nook: outdoor("nook", [-2, 5], [0, 10], LAWN),
   sideWest: outdoor("sideWest", [-4.5, -4], [-2, 10], LAWN),
   drive: outdoor("drive", [9.5, -12], [12.5, 16], "#7a766e"),
@@ -357,7 +436,7 @@ function hallStorage(): Prop[] {
     b("rack-mid", [3.04, 0.21, z0], [3.36, 0.24, z1], WOOD, { shape: "slab" }),
     b("rack-base", [3.04, 0, z0], [3.36, 0.04, z1], WOOD, { shape: "slab" }),
     b("post-shelf", [3.04, 1.05, 9.3], [3.3, 1.08, 9.85], WOOD, { shape: "slab" }),
-    b("post-shelf-bracket", [3.04, 0.9, 9.55], [3.2, 1.05, 9.6], STEEL),
+    b("post-shelf-bracket", [3.04, 0.9, 9.55], [3.2, 1.05, 9.6], STEEL, { shape: "slab" }),
   ];
   for (let i = 0; i < 12; i++) {
     const z = z0 + 0.06 + i * 0.12;
@@ -365,7 +444,7 @@ function hallStorage(): Prop[] {
   }
   for (let i = 0; i <= 6; i++) {
     const z = z0 + (i * (z1 - z0)) / 6;
-    out.push(b(`rack-div-${i}`, [3.04, 0.04, z - 0.012], [3.36, 0.43, z + 0.012], WOOD));
+    out.push(b(`rack-div-${i}`, [3.04, 0.04, z - 0.012], [3.36, 0.43, z + 0.012], WOOD, { shape: "slab" }));
   }
   return out;
 }
@@ -390,8 +469,8 @@ export function kitchenFixtures(clock?: string): Prop[] {
   return [
     b("counter", [-2, 0, -3], [-1.4, 0.9, 0.5], "#cfc6b5", { shape: "counter-e" }),
     b("oven", [-1.3, 0, -0.1], [-0.7, 0.9, 0.5], "#d8d8d8", { shape: "oven-n" }),
-    b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8"),
-    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", clock ? { text: clock } : {}),
+    b("oven-back", [-1.3, 0.9, 0.42], [-0.7, 1.22, 0.5], "#e8e8e8", { shape: "slab" }),
+    b("oven-clock", [-1.17, 0.96, 0.41], [-0.83, 1.14, 0.415], "#b8d4a8", { shape: "slab", ...(clock ? { text: clock } : {}) }),
     b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], WOOD, { shape: "slab" }),
     b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#eeeeee", { shape: "fridge-s" }),
   ];
@@ -456,7 +535,7 @@ function basementWindow(): Prop[] {
     b("frost-shard-c", [hole.x, lo + 0.03, z - 0.01], [hole.x + 0.03, lo + 0.12, z + 0.01], FROST),
     // Inside: a shelf under the transom and a crate of offcuts under the sill.
     b("window-shelf", [-0.2, mid - 0.08, z + 0.04], [2.0, mid - 0.05, z + 0.45], WOOD, { shape: "slab" }),
-    ...[0.0, 1.6].map((x, i) => b(`shelf-bracket-${i}`, [x, mid - 0.3, z + 0.04], [x + 0.04, mid - 0.08, z + 0.3], STEEL)),
+    ...[0.0, 1.6].map((x, i) => b(`shelf-bracket-${i}`, [x, mid - 0.3, z + 0.04], [x + 0.04, mid - 0.08, z + 0.3], STEEL, { shape: "slab" })),
     b("offcut-crate", [0.2, y(0), z + 0.04], [1.6, y(0.95), z + 0.55], "#7e6248", { shape: "crate" }),
   ];
 }
@@ -466,14 +545,144 @@ export function paddedDoor(): Prop[] {
   const y = (h: number): number => BASEMENT + h;
   return [
     b("padded-door", [2.96, y(0), 0.2], [3.06, y(2.05), 1.1], "#5a3a3a", { shape: "soft" }),
-    ...[0.45, 0.85, 1.25, 1.65].map((h, i) => b(`padded-button-${i}`, [3.06, y(h), 0.3], [3.075, y(h + 0.03), 1.0], "#3e2626")),
-    b("padded-handle", [3.06, y(1.0), 0.95], [3.11, y(1.06), 1.04], STEEL),
+    ...[0.45, 0.85, 1.25, 1.65].map((h, i) => b(`padded-button-${i}`, [3.06, y(h), 0.3], [3.075, y(h + 0.03), 1.0], "#3e2626", { shape: "round" })),
+    b("padded-handle", [3.06, y(1.0), 0.95], [3.11, y(1.06), 1.04], STEEL, { shape: "round" }),
   ];
 }
 
 /** Sunroom: the sill under its window, where Wen's hands go on the glass in 5. */
 function upstairsFixtures(): Prop[] {
   return [b("sunroom-sill", [-1.6, S2(0.75), -2.98], [2.4, S2(0.8), -2.75], WOOD, { shape: "slab" })];
+}
+
+// ---- fittings, beds, and the addition ----
+
+const SANITARY = "#f4f2ec";
+const CHROME = "#c9ccd1";
+const FROST = "#e4ecee";
+const MATTRESS = "#ece6d8";
+const WARDROBE = "#a88a66";
+/** How far a fitting's back stands off a wall's line: half a wall. */
+const INSET = 0.035;
+
+/**
+ * A fitting with its back to a room's wall (on line `at`: x for an e or w wall, z for n or s), centred `along` it, its
+ * front to the room. `size` is real metres across, tall and deep (front to back), from floor height `y`. The shape's
+ * front is its local +z: turned to face the room.
+ */
+function against(id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number, size: Vec3, color: string, shape: string, more: Partial<Prop> = {}): Prop {
+  const [w, h, d] = [size[0] * REAL, size[1], size[2] * REAL];
+  const off = INSET + d / 2;
+  const [x, z, turn] =
+    wall === "n" ? [along, at + off, 0] : wall === "s" ? [along, at - off, 180] : wall === "e" ? [at - off, along, 90] : [at + off, along, 270];
+  return { id, position: [x, y + h / 2, z], size: [w, h, d], color, ...(turn ? { turn } : {}), shape, ...more };
+}
+
+/** A bed with its head to a wall: single (0.9 by 1.95 m) or double (1.4 m). */
+const bed = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number, double = false): Prop =>
+  against(id, wall, at, along, y, [double ? 1.4 : 0.9, 0.95, 1.95], WOOD, "bed", { shapeColors: [MATTRESS, "#f7f3ea"] });
+
+/** A wardrobe with its back to a wall: 1.0 m wide, 0.6 deep. */
+const wardrobe = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop =>
+  against(id, wall, at, along, y, [1.0, 2.0, 0.6], WARDROBE, "wardrobe");
+
+/** A basin on its pedestal with the mirror cabinet over it, on a wall. */
+const basin = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop[] => [
+  against(`${id}-basin`, wall, at, along, y, [0.55, 0.88, 0.45], SANITARY, "basin", { shapeColors: ["#e3e9ea", CHROME] }),
+  against(`${id}-cabinet`, wall, at, along, y + 1.3, [0.5, 0.6, 0.13], SANITARY, "mirror-cabinet", { shapeColors: ["#b9c7cc"] }),
+];
+
+const toilet = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop =>
+  against(id, wall, at, along, y, [0.38, 0.8, 0.68], SANITARY, "toilet", { shapeColors: ["#c4d4d8", CHROME] });
+
+const towelRail = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop =>
+  against(id, wall, at, along, y + 0.3, [0.5, 1.0, 0.1], CHROME, "towel-rail", { solid: false });
+
+const radiator = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop =>
+  against(id, wall, at, along, y + 0.12, [0.6, 0.6, 0.1], SANITARY, "radiator", { solid: false, shapeColors: [CHROME] });
+
+/** A shower cubicle, 0.9 m square, in a corner: its back to `wall`, its other wall on its left (local -x). */
+const cubicle = (id: string, wall: "n" | "e" | "s" | "w", at: number, along: number, y: number): Prop =>
+  against(id, wall, at, along, y, [0.9, 2.0, 0.9], GLASS, "shower-cubicle", { shapeColors: [SANITARY, CHROME] });
+
+/** A frosted pane in a window opening that looks along x (an e or w wall at `x`): z from z0 to z1, heights from the floor y. */
+const frostX = (id: string, x: number, z0: number, z1: number, y0: number, y1: number): Prop =>
+  b(id, [x - 0.02, y0, z0], [x - 0.012, y1, z1], FROST, { solid: false });
+
+/** A plain door, shut in its doorway in a wall along z at `x`. */
+const shutDoor = (id: string, x: number, z0: number, z1: number, y: number): Prop =>
+  b(id, [x - 0.02, y, z0], [x + 0.02, y + 2.06, z1], DOOR, { shape: "door-panel" });
+
+/** The bathroom on each floor of the addition, and the shower room off the cellarway. */
+function bathrooms(): Prop[] {
+  const { xl, x1, z0, zm } = ADD;
+  const out: Prop[] = [];
+  // Ground floor: the bath along the south wall at the east end, the shower over it; the WC on the east wall under
+  // the frosted window; the basin on the north wall; a towel rail beside the door, a radiator by the bath.
+  const bathX = x1 - INSET - 0.68;
+  out.push(
+    against("eastBath-bath", "s", zm, bathX, 0, [1.7, 0.62, 0.7], SANITARY, "bath", { shapeColors: ["#e3e9ea", CHROME] }),
+    against("eastBath-shower", "e", x1, zm - INSET - 0.3, 0.95, [0.15, 1.2, 0.12], CHROME, "shower-riser"),
+    // The screen on the bath's rim at its shower end, along its open side.
+    b("eastBath-screen", [x1 - INSET - 0.6, 0.56, zm - INSET - 0.56 - 0.012], [x1 - INSET, 2.0, zm - INSET - 0.56 + 0.012], GLASS, { solid: false, shape: "bath-screen", shapeColors: [CHROME] }),
+    toilet("eastBath-wc", "e", x1, 2.95, 0),
+    ...basin("eastBath", "n", z0, 7.92, 0),
+    towelRail("eastBath-rail", "w", xl, 2.85, 0),
+    radiator("eastBath-radiator", "s", zm, 7.8, 0),
+    frostX("eastBath-frost", x1, 2.65, 3.45, 1.1, 1.9),
+  );
+  // Upstairs: a shower cubicle in the south-east corner, the WC under the frosted window, the basin on the north wall.
+  out.push(
+    cubicle("upBath-shower", "s", zm, x1 - INSET - 0.36, S),
+    toilet("upBath-wc", "e", x1, 2.9, S),
+    ...basin("upBath", "n", z0, 7.92, S),
+    towelRail("upBath-rail", "w", xl, 2.85, S),
+    radiator("upBath-radiator", "s", zm, 7.8, S),
+    frostX("upBath-frost", x1, 2.65, 3.25, S + 1.1, S + 1.9),
+  );
+  // The cellar shower room: the cubicle in the north-east corner, the WC on the east wall, the basin on the south.
+  out.push(
+    cubicle("cellarShower-shower", "e", CS.x1, CS.z0 + INSET + 0.36, BASEMENT),
+    toilet("cellarShower-wc", "e", CS.x1, 0.75, BASEMENT),
+    ...basin("cellarShower", "s", CS.z1, 5.1, BASEMENT),
+    towelRail("cellarShower-rail", "w", CS.x0, -0.2, BASEMENT),
+  );
+  return out;
+}
+
+/**
+ * Beds, wardrobes and radiators. Couples share a double; everyone else has a single. The big bedroom's bed is left
+ * to the moments (its frame stands in 8, after the mattress is dragged out; the present day has only the clean patch).
+ * The basement's is left to them too (6, 9 and 14 happen there).
+ */
+function bedrooms(): Prop[] {
+  const { xl, x1, z1 } = ADD;
+  return [
+    // The addition: two singles downstairs (two who share a room), one single upstairs with floor for a second.
+    bed("eastBedroom-bed-a", "e", x1, 4.55, 0),
+    bed("eastBedroom-bed-b", "e", x1, 5.75, 0),
+    wardrobe("eastBedroom-wardrobe", "w", xl, 5.75, 0),
+    radiator("eastBedroom-radiator", "s", z1, 7.4, 0),
+    bed("upBedroom-bed", "e", x1, 4.55, S),
+    wardrobe("upBedroom-wardrobe", "w", xl, 5.75, S),
+    radiator("upBedroom-radiator", "s", z1, 7.4, S),
+    // The rooms of the house as it was.
+    bed("pantry-bed", "s", ROOMS.pantry.max[1], 0.43, 0),
+    // (Ids by place, not by whose room it is.)
+    bed("frontUp-bed", "n", ROOMS.devRoom.min[1], 0.43, S),
+    bed("eastNorthUp-bed", "e", ROOMS.tamsinRoom.max[0], -0.44, S),
+    bed("eastSouthUp-bed", "n", ROOMS.adeyemiRoom.min[1], 7.6, S, true),
+    bed("sunroom-bed", "s", ROOMS.sunroom.max[1], -1.6, S),
+  ];
+}
+
+/** The addition's doors from the house (and the cellar shower room's), shut: in the moments it is somebody's room. */
+function additionDoors(): Prop[] {
+  return [
+    shutDoor("addition-door-hall", ADD.x0, ADD.stairDoor[0], ADD.stairDoor[1], 0),
+    shutDoor("addition-door-gallery", ADD.x0, ADD.galleryDoor[0], ADD.galleryDoor[1], S),
+    shutDoor("cellar-shower-door", CS.x0, CS.door[0], CS.door[1], BASEMENT),
+  ];
 }
 
 // ---- the roof ----
@@ -498,6 +707,10 @@ const PITCHES: Pitch[] = [
   { id: "roof-main", x0: -2.1, z0: -3.15, x1: 5.6, z1: 3.65, ridge: "z", courses: 16 },
   { id: "roof-front", x0: -0.1, z0: 3.6, x1: 5.6, z1: 10.15, ridge: "z", courses: 12 },
   { id: "roof-east", x0: 2.7, z0: -3.15, x1: 9.6, z1: 2.65, ridge: "x", courses: 12 },
+  // The addition's roof: a lower ridge running south from the east wing's south slope (it starts where its ridge meets
+  // that slope, so it is never above the east wing's roof north of there) to a gable over the front garden; west, it
+  // meets the front roof's eave.
+  { id: "roof-addition", x0: 5.6, z0: 0.45, x1: 9.6, z1: ADD.z1 + 0.1, ridge: "z", courses: 9 },
 ];
 
 /** Course `k` of a roof in plan: the slope steps in across the ridge. */
@@ -643,6 +856,11 @@ export interface FixtureOptions {
   garden?: boolean;
   /** The loft hatch open, the ladder up to it, and a hole through the roof: use with HOUSE_HATCH. */
   hatch?: boolean;
+  /**
+   * The doors from the house into the addition (from the stairwell and the gallery) and into the cellar shower room:
+   * shut (default: in the moments those rooms are private and add nothing), or open doorways (the empty house).
+   */
+  addition?: "shut" | "open";
 }
 
 /** Everything built into the house: the same in every moment and in the present day. */
@@ -657,6 +875,9 @@ export function houseFixtures(o: FixtureOptions = {}): Prop[] {
     ...basementWindow(),
     ...(o.basementDoor === "none" ? [] : paddedDoor()),
     ...upstairsFixtures(),
+    ...bathrooms(),
+    ...bedrooms(),
+    ...(o.addition === "open" ? [] : additionDoors()),
     ...grounds(),
     ...roofs(!!o.hatch),
     ...(o.hatch ? loftLadder() : []),

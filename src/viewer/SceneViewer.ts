@@ -1136,7 +1136,7 @@ function aim(from: THREE.Vector3, at: Vec3): { yaw: number; pitch: number } {
 function dressShape(mesh: THREE.Mesh, prop: Prop, parts: Part[], card: CardBuilder): void {
   const [sx, sy, sz] = prop.size;
   for (const p of parts) {
-    const child = new THREE.Mesh(p.geometry, card.propMaterial(p.color, prop.position));
+    const child = new THREE.Mesh(p.geometry, p.glow ? card.flame(p.color) : p.bare ? card.bare(p.color) : card.propMaterial(p.color, prop.position));
     child.scale.set(1 / sx, 1 / sy, 1 / sz);
     child.raycast = () => {};
     child.receiveShadow = true;

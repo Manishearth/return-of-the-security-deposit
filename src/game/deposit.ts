@@ -321,8 +321,10 @@ const g1: Moment = {
     b("ceiling-crack", [0.3, 2.792, 2.58], [0.7, 2.797, 2.92], "#7a6a5a", { shape: "crack" }),
     b("ceiling-rose", [0.42, 2.72, 2.67], [0.58, 2.8, 2.83], "#ddd6c8", { shape: "rose" }),
     ...strung(chain("lamp-cord", [0.5, 2.72, 2.72], [0.5, 2.12, 2.42], 7, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    b("lamp", [0.36, 1.92, 2.28], [0.64, 2.12, 2.52], "#e6d7a8", { shape: "shade" }),
-    ...chain("fitz-hem", [0.62, 1.55, 2.1], [0.56, 1.95, 2.3], 5, 0.07, [OLIVE, OLIVE, CREAM]),
+    b("lamp", [0.36, 1.92, 2.28], [0.64, 2.12, 2.52], "#e6d7a8", { covered: true }),
+    // The lamp drawn as a cream fabric drum, wider than the box (which stays what the cord ends on).
+    b("lamp-drum", [0.29, 1.9, 2.19], [0.71, 2.14, 2.61], "#f3e7c4", { shape: "shade", solid: false, enlarge: { with: "lamp" } }),
+    ...strung(chain("fitz-hem", [0.62, 1.55, 2.1], [0.56, 1.95, 2.3], 5, 0.07, [OLIVE, OLIVE, CREAM]), { profile: "flat", width: 0.09, thick: 0.012 }),
     ...limb(chain("fitz-arm", [0.75, 1.75, 2.06], [0.95, 2.15, 2.12], 4, 0.06, [OLIVE]), handOf("olive", "left")),
   ],
 };
@@ -362,7 +364,9 @@ const g2: Moment = {
     b("needle-b", [0.74, 1.12, 1.84], [0.92, 1.14, 1.86], STEEL, { shape: "stick" }),
     b("ceiling-hole", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26", { shape: "hole" }),
     ...strung(chain("lamp-cord", [0.5, 2.78, 2.75], [0.42, 0.98, 2.72], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    b("lamp", [0.22, TABLE.top, 2.55], [0.54, TABLE.top + 0.2, 2.9], "#e6d7a8", { turn: 25, shape: "shade-fallen" }),
+    b("lamp", [0.22, TABLE.top, 2.55], [0.54, TABLE.top + 0.2, 2.9], "#e6d7a8", { turn: 25, covered: true }),
+    // The lamp drawn as a fabric drum shade a third of a metre across, fallen on its side, in place of the box.
+    b("lamp-drum", [0.23, TABLE.top, 2.555], [0.53, TABLE.top + 0.32, 2.895], "#f3e7c4", { turn: 25, shape: "shade-fallen", solid: false, enlarge: { with: "lamp" } }),
     // Veto's paw on the toppling candle; the map under it alight.
     b("map", [-0.05, TABLE.top, 2.5], [1.25, TABLE.top + 0.005, 3.1], "#e8d9a8", { shape: "map" }),
     // The candle cubes and the paw cube are drawn by the candle's shape and the cat's own raised foreleg (poses/early.ts).
@@ -624,7 +628,7 @@ const basementWork = (): Prop[] => [
   b("pencil-tip", [0.64, -0.97, -1.732], [0.66, -0.96, -1.718], "#3a2a1e", { shape: "round" }),
   // A joist across the ceiling with one hook, and on it rust overalls and a yellow raincoat.
   b("joist", [-2, B(2.48), -1.99], [3, B(2.6), -1.93], WOOD, { enlarge: "built", shape: "round" }),
-  b("hook", [0.76, -0.2, -1.97], [0.8, -0.12, -1.95], STEEL),
+  b("hook", [0.76, -0.2, -1.97], [0.8, -0.12, -1.95], STEEL, { shape: "hook" }),
   b("overalls", [0.6, HEM, -1.99], [0.96, -0.24, -1.96], RUST, { shape: "overalls" }),
   b("overalls-bib", [0.68, -0.4, -2.0], [0.88, -0.24, -1.99], "#6e2e15", { shape: "slab" }),
   ...strung(chain("overalls-strap", [0.66, -0.24, -1.975], [0.78, -0.16, -1.975], 3, 0.03, ["#6e2e15"]), { profile: "flat", width: 0.03, thick: 0.006, upright: true }),
@@ -766,7 +770,7 @@ const m7: Moment = {
     // Wen's right hand, and the tipping glass.
     b("wen-hand-r", [7.52, 0.8, 1.5], [7.6, 0.88, 1.58], SKIN, { body: handOf("green", "right") }),
     b("wine-glass", [7.58, 0.84, 1.48], [7.66, 0.98, 1.56], GLASS, { turn: 30, shape: "wine-glass" }),
-    ...strung(chain("wine", [7.66, 0.9, 1.5], [7.8, 0.02, 1.25], 7, 0.035, ["#6a1028"]), { profile: "round", width: 0.02 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
+    ...strung(chain("wine", [7.66, 0.9, 1.5], [7.8, 0.02, 1.25], 7, 0.035, ["#6a1028"]), { profile: "round", width: 0.013 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     b("wine-stain", [7.55, 0.01, 1.0], [8.1, 0.013, 1.4], "#5a1424", { shape: "char", shapeColors: ["#6a1a2c", "#7e3a46"] }),
     // Dev's head in his hands.
     b("dev-hand-a", [8.17, 1.2, 1.86], [8.26, 1.34, 1.92], SKIN, { body: handOf("mustard", "left") }),

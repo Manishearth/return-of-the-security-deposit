@@ -1,6 +1,6 @@
 import type { Vec3 } from "../../game/types";
 import {
-  alongAxis, axisOf, ball, dome, extra, lathe, part, ring, rod, roundBox, seg, torus, v3,
+  alongAxis, axisOf, ball, block, dome, extra, lathe, part, ring, rod, roundBox, seg, torus, v3,
   type Shape, type ShapeInput,
 } from "./model";
 
@@ -13,7 +13,10 @@ const across = (size: Vec3, axis: 0 | 1 | 2): [number, number] => [size[(axis + 
 /** A cylinder along `axis`, filling the box (elliptical where the box is not square across it). */
 function cylinder(s: ShapeInput, axis: 0 | 1 | 2, sides = 16) {
   const len = s.size[axis];
-  const g = rod(v3(0, -len / 2, 0), v3(0, len / 2, 0), 0.5, 0.5, seg(s, sides, 6));
+  // Thin ones (a dowel, a peg, a pipe) need fewer sides to look round: 8 under 5 cm across, 12 under 15 cm.
+  const across0 = Math.max(...across(s.size, axis));
+  const n = across0 < 0.05 ? Math.min(sides, 8) : across0 < 0.15 ? Math.min(sides, 12) : sides;
+  const g = rod(v3(0, -len / 2, 0), v3(0, len / 2, 0), 0.5, 0.5, seg(s, n, 6));
   // Scale the unit-diameter rod to the box's two sizes across, before turning it.
   const [a, b] = across(s.size, axis);
   // Across y (before turning) the rod's x and z map to: axis x -> (y, z); y -> (x, z); z -> (x, y).
@@ -35,6 +38,8 @@ export const CORE: Record<string, Shape> = {
   /** A thin board with fully rounded edges: a shelf, a tread, a tray, a lid. */
   slab: (s) => {
     const thin = Math.min(...s.size);
+    // At low quality a board is a box: there are a great many boards.
+    if (s.detail < 1) return [part(s.color, block(s.size))];
     // One step round each edge: a board's edges are small, and there are a lot of boards.
     return [part(s.color, roundBox(s.size, Math.min(thin * 0.45, 0.02), 1))];
   },
@@ -107,9 +112,10 @@ export const CORE: Record<string, Shape> = {
     const R = Math.min(a, b) / 2;
     const w = s.size[axis];
     const tube = Math.min(w / 2, R * 0.28);
-    const sides = seg(s, 24, 10);
+    // Twelve round reads as round at a car's length away (the tyre's normals are smooth); a small one fewer.
+    const sides = seg(s, R < 0.12 ? 10 : 12, 8);
     // The tyre: a fat torus squashed to the wheel's width.
-    const tyre = torus(R - tube, tube, sides, seg(s, 8, 5));
+    const tyre = torus(R - tube, tube, sides, seg(s, 5, 4));
     tyre.scale(1, 1, w / 2 / tube);
     // The hub: a disc each side, a little in.
     const hubR = (R - tube * 1.6);

@@ -46,6 +46,14 @@ const WALL_BANDS: Record<string, Band[]> = {
   cellarway: [{ to: 99, slot: "wall-cellar" }],
   backStair: [{ to: 99, slot: "wall-cellar" }],
   shed: [{ to: 99, slot: "wall-shed" }],
+  // The addition and the cellar shower room (stand-in slots until they have tiles of their own).
+  eastLobby: HALL,
+  upLobby: HALL,
+  eastBath: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
+  upBath: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
+  cellarShower: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
+  eastBedroom: [{ to: 99, slot: "wall-bedroom" }],
+  upBedroom: [{ to: 99, slot: "wall-bedroom" }],
 };
 
 const FLOORS: Record<string, Slot> = {
@@ -57,6 +65,8 @@ const FLOORS: Record<string, Slot> = {
   pavement: "ground-slabs", drive: "ground-gravel",
   frontLawn: "ground-lawn", lawnWest: "ground-lawn", lawnEast: "ground-lawn", nook: "ground-lawn",
   sideWest: "ground-lawn", garden: "ground-lawn",
+  eastLobby: "floor-boards", upLobby: "floor-boards", eastBedroom: "floor-boards", upBedroom: "floor-boards",
+  eastBath: "floor-lino", upBath: "floor-lino", cellarShower: "floor-lino",
 };
 
 /** Props of these colours are painted with a surface (world-mapped), when they are plain fixtures. */
@@ -76,7 +86,10 @@ const NO_GLASS = new Set(["basement"]);
  */
 /** Plain door leaves that get painted panels. */
 const DOOR_LEAF = /^(front-door|back-door|living-door-[ab]|door)$/;
-const BARS = new Set(["devRoom:s", "stairwell:e", "living:s", "living:e", "bigBedroom:w", "adeyemiRoom:e", "tamsinRoom:n"]);
+const BARS = new Set([
+  "devRoom:s", "stairwell:e", "living:e", "bigBedroom:w", "adeyemiRoom:e", "tamsinRoom:n",
+  "eastBedroom:s", "upBedroom:s", "upBedroom:e", "eastLobby:s", "upLobby:s",
+]);
 /** The height range of an opening beside the end of a wall piece. */
 type Span = [bottom: number, top: number] | null;
 type Piece = { from: number; to: number; lo: number; hi: number; openLo: Span; openHi: Span };
@@ -138,7 +151,27 @@ type MatOpts = {
   glow?: number;
   /** Never inked (sash bars, lettering). */
   noInk?: boolean;
+  /**
+   * A flame: its colour as painted, whatever the light (no shading, no night), and undone against the colour grade so
+   * the grade leaves it as painted too. Still inked.
+   */
+  flame?: boolean;
 };
+
+/** A flame's light: none taken from the scene, its own colour given out instead. */
+const FLAME_LIGHT_F = /* glsl */ `
+reflectedLight.directDiffuse = vec3(0.0);
+reflectedLight.indirectDiffuse = vec3(0.0);
+totalEmissiveRadiance = diffuseColor.rgb;
+`;
+/** A flame's colour taken back through the grade (the pass's or the surface's own), so it comes out as painted. */
+const FLAME_UNGRADE_F = /* glsl */ `
+{
+  vec3 fm = (gl_FragColor.rgb - uGradeLift) / max(uGradeTint, vec3(1e-3));
+  float fl = dot(fm, vec3(0.2126, 0.7152, 0.0722));
+  gl_FragColor.rgb = max(vec3(fl) + (fm - fl) / max(uGradeSat, 0.05), 0.0);
+}
+`;
 
 /** Materials and the shared lighting uniforms of the card look. */
 export class Kit {
@@ -234,7 +267,7 @@ export class Kit {
         m.polygonOffsetFactor = 0;
         m.polygonOffsetUnits = o.offset === 2 ? -8 : -4;
       }
-      this.patch(m, !!o.outdoor, !!o.noInk);
+      this.patch(m, !!o.outdoor, !!o.noInk, !!o.flame);
       this.mats.set(key, m);
     }
     return m;
@@ -251,7 +284,7 @@ export class Kit {
   }
 
   /** Turn a Lambert material into a card surface: two-tone light, paper grain, and an id for the ink pass. */
-  patch(m: THREE.MeshLambertMaterial, outdoor: boolean, noInk = false): void {
+  patch(m: THREE.MeshLambertMaterial, outdoor: boolean, noInk = false, flame = false): void {
     // Ids run from 3/255; 1/255 marks a surface the ink pass leaves alone (lettering, stickers).
     const id = { value: noInk ? 1 / 255 : (((this.ids++ * 37) % 250) + 3) / 255 };
     const u = this.u;
@@ -274,11 +307,11 @@ export class Kit {
             "getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= uCardSun;",
           ),
         )
-        .replace("#include <aomap_fragment>", `#include <aomap_fragment>${TONE_F}`)
-        .replace("#include <colorspace_fragment>", `${GRADE_F}#include <colorspace_fragment>`)
+        .replace("#include <aomap_fragment>", `#include <aomap_fragment>${TONE_F}${flame ? FLAME_LIGHT_F : ""}`)
+        .replace("#include <colorspace_fragment>", `${flame ? FLAME_UNGRADE_F : ""}${GRADE_F}#include <colorspace_fragment>`)
         .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n\tgl_FragColor.a = uGradeOn > 0.5 ? 1.0 : uCardId;");
     };
-    m.customProgramCacheKey = () => "card-surface";
+    m.customProgramCacheKey = () => (flame ? "card-flame" : "card-surface");
   }
 
   /** Figure cards: the drawing as is, optionally with a thin paper-white rim inside its edge, and dimmed at night. */
@@ -536,6 +569,16 @@ export class CardBuilder {
   /** The material a prop is painted with, by where it stands. */
   propMaterial(color: string, at: Vec3): THREE.MeshLambertMaterial {
     return this.kit.mat({ color, outdoor: !this.indoor(at[0], at[1], at[2]) });
+  }
+
+  /** A flame's material: its colour as painted, unlit and ungraded (see MatOpts.flame). */
+  flame(color: string): THREE.MeshLambertMaterial {
+    return this.kit.mat({ color, flame: true });
+  }
+
+  /** A part never inked (Part.bare). */
+  bare(color: string): THREE.MeshLambertMaterial {
+    return this.kit.mat({ color, noInk: true });
   }
 
   /** Patch a prop's own material (lettering, tags) for the card look. Lettering is never inked over. */
@@ -991,11 +1034,21 @@ export class CardBuilder {
   }
 
   /** Coloured pieces of a plain fixture's shape, in the frame of `prop`'s box (or in the world, with `world`), merged. */
-  shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string }[], world = false): void {
+  shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string; glow?: boolean; bare?: boolean }[], world = false): void {
     const m = world
       ? new THREE.Matrix4()
       : new THREE.Matrix4().compose(V(...prop.position), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(prop.turn ?? 0) * (Math.PI / 180)), V(1, 1, 1));
     for (const p of parts) {
+      if (p.glow) {
+        this.batches.geometry(this.batches.get(this.flame(p.color)), p.geometry, m);
+        p.geometry.dispose();
+        continue;
+      }
+      if (p.bare) {
+        this.batches.geometry(this.batches.get(this.bare(p.color)), p.geometry, m);
+        p.geometry.dispose();
+        continue;
+      }
       const f = this.fixture(p.color, prop.position);
       this.batches.geometry(this.batches.get(f.mat), p.geometry, m, f.uv);
       p.geometry.dispose();
@@ -1238,14 +1291,18 @@ export class CardBuilder {
   }
 }
 
-/** A furnishing colour, dustier: a third of its chroma taken out toward its own grey (hue and luminance kept). */
+/**
+ * A furnishing colour, a little dustier: an eighth of its chroma taken out toward its own grey (hue and luminance
+ * kept). It was a third while furnishings were bare boxes; drawn as real things they need their colour to say what
+ * they are, and the authored colours are already muted, so the cast still carries the strongest colour.
+ */
 function dusty(hex: string): string {
   const c = new THREE.Color(hex);
   const [r, g, b] = [c.r, c.g, c.b].map((v) => THREE.MathUtils.clamp(v, 0, 1));
   const chroma = Math.max(r, g, b) - Math.min(r, g, b);
   if (chroma < 0.04) return hex;
   const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const k = 0.68;
+  const k = 0.875;
   c.setRGB(l + (r - l) * k, l + (g - l) * k, l + (b - l) * k);
   return `#${c.getHexString()}`;
 }

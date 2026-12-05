@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {
-  alongAxis, axisOf, ball, block, extra, extrude, lathe, loft, part, ribbon, rod, roundBox, seg, torus, tube, v3,
+  alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, rod, roundBox, seg, torus, tube, v3,
   type Part, type Shape, type ShapeInput, type V3,
 } from "./model";
 
@@ -183,7 +183,7 @@ function carQuarter(s: ShapeInput, crushed: boolean): Part[] {
   // The rear wheel's centre is 0.61 m from the quarter's rear (-x) end.
   let outline: [number, number][] = underside(-l / 2, l / 2, yb, [[-l / 2 + CAR.wheelIn - 0.04, yb, CAR.wheelR]], seg(s, 12, 6));
   outline.push([l / 2, h / 2], [-l / 2 + 0.03, h / 2], [-l / 2, h / 2 - 0.05]);
-  if (crushed) outline = densify(outline, 0.07);
+  if (crushed) outline = densify(outline, s.detail < 1 ? 0.14 : 0.09);
   let g = panel(outline, t, 0.01);
   if (crushed) g = crumple(g, v3(-l / 2, 0, 0), 0.75, v3(0.18, -0.03, 0.12), 0.05);
   return [part(s.color, g)];
@@ -224,7 +224,7 @@ function seatBack(s: ShapeInput): Part[] {
   const W = thinX ? z : x;
   const back = roundBox([t, h * 0.76, W], Math.min(0.05, t * 0.45), 1).translate(0, -h / 2 + h * 0.38, 0);
   const rests = (W > 0.9 ? [-W / 4, W / 4] : [0]).map((zz) =>
-    roundBox([t * 0.8, h * 0.18, Math.min(0.28, W * 0.5)], Math.min(0.04, t * 0.38), 1).translate(0, h / 2 - h * 0.09, zz));
+    (s.detail < 1 ? block([t * 0.8, h * 0.18, Math.min(0.28, W * 0.5)]) : roundBox([t * 0.8, h * 0.18, Math.min(0.28, W * 0.5)], Math.min(0.04, t * 0.38), 1)).translate(0, h / 2 - h * 0.09, zz));
   const posts = (W > 0.9 ? [-W / 4, W / 4] : [0]).flatMap((zz) => [-0.06, 0.06].map((d) => rod(v3(0, -h / 2 + h * 0.76, zz + d), v3(0, h / 2 - h * 0.17, zz + d), 0.007, 0.007, 4)));
   const parts = [part(s.color, back, ...rests), part(extra(s, 0, "#8d8f90"), ...posts)];
   return thinX ? parts : parts.map((p) => ({ ...p, geometry: p.geometry.rotateY(Math.PI / 2) }));
@@ -235,7 +235,7 @@ function steeringWheel(s: ShapeInput): Part[] {
   return oriented(s, ([a, b, t]) => {
     const R = Math.min(a, b) / 2;
     const tube = Math.min(0.018, R * 0.14, t / 2);
-    const rim = torus(R - tube, tube, seg(s, 22, 10), seg(s, 8, 5));
+    const rim = torus(R - tube, tube, seg(s, 16, 10), seg(s, 6, 4));
     const hub = rod(v3(0, 0, -t / 2), v3(0, 0, t / 2), R * 0.24, R * 0.24, seg(s, 12, 6));
     const spokes = [0, 180, 270].map((deg) => {
       const r = (deg * Math.PI) / 180;
@@ -255,8 +255,8 @@ function cabFront(s: ShapeInput): Part[] {
   const gy = -h / 2 + Math.min(0.3, h * 0.38);
   const grille = block([0.02, Math.min(0.22, h * 0.3), W * 0.46]).translate(d / 2, gy, 0);
   const slats = [-1, 0, 1].map((k) => block([0.014, 0.022, W * 0.44]).translate(d / 2 + 0.008, gy + k * Math.min(0.06, h * 0.08), 0));
-  const lamps = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.03, 0), 0.075, 0.075, seg(s, 16, 8)), 0).translate(d / 2 - 0.006, gy, k * (W / 2 - 0.2)));
-  const rims = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.022, 0), 0.09, 0.09, seg(s, 16, 8)), 0).translate(d / 2 - 0.012, gy, k * (W / 2 - 0.2)));
+  const lamps = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.03, 0), 0.075, 0.075, seg(s, 12, 8)), 0).translate(d / 2 - 0.006, gy, k * (W / 2 - 0.2)));
+  const rims = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.022, 0), 0.09, 0.09, seg(s, 12, 8)), 0).translate(d / 2 - 0.012, gy, k * (W / 2 - 0.2)));
   const bumper = roundBox([d + 0.06, 0.16, W + 0.02], 0.035, 2).translate(0.03, -h / 2 - 0.07, 0);
   return [
     part(s.color, face),
@@ -401,8 +401,8 @@ function lightBar(s: ShapeInput): Part[] {
 function vanFront(s: ShapeInput): Part[] {
   const [d, h, W] = s.size;
   const nose = roundBox([d, h, W], Math.min(0.1, d * 0.4, h * 0.3), seg(s, 4, 2));
-  const lamps = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.03, 0), 0.085, 0.085, seg(s, 16, 8)), 0).translate(d / 2 - 0.02, 0.02, k * (W / 2 - 0.3)));
-  const rims = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.02, 0), 0.1, 0.1, seg(s, 16, 8)), 0).translate(d / 2 - 0.028, 0.02, k * (W / 2 - 0.3)));
+  const lamps = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.03, 0), 0.085, 0.085, seg(s, 12, 8)), 0).translate(d / 2 - 0.02, 0.02, k * (W / 2 - 0.3)));
+  const rims = [-1, 1].map((k) => alongAxis(rod(v3(0, 0, 0), v3(0, 0.02, 0), 0.1, 0.1, seg(s, 12, 8)), 0).translate(d / 2 - 0.028, 0.02, k * (W / 2 - 0.3)));
   const grille = block([0.03, 0.05, W * 0.3]).translate(d / 2 - 0.01, -h / 2 + 0.16, 0);
   const bumper = roundBox([0.16, 0.14, W + 0.02], 0.04, 2).translate(d / 2 - 0.07, -h / 2 - 0.05, 0);
   return [
@@ -539,40 +539,59 @@ function flame(s: ShapeInput): Part[] {
   const [w, h, d] = s.size;
   const r0 = Math.min(w, d) / 2;
   const ratio = Math.min(w, d) / h;
-  const count = Math.max(1, Math.min(3, Math.round(ratio * 3)));
-  const sides = seg(s, 6, 4);
-  const rings = seg(s, 5, 3);
+  // A squat box holds a cluster of licks; a tall narrow one a single lick.
+  const count = ratio > 0.75 ? 3 : ratio > 0.3 ? 2 : 1;
+  const sides = seg(s, 6, 5);
+  const rings = seg(s, 6, 4);
   const g: THREE.BufferGeometry[] = [];
+  const core: THREE.BufferGeometry[] = [];
   for (let k = 0; k < count; k++) {
     const main = k === 0;
-    const hi = h * (main ? 1 : 0.5 + s.rand() * 0.35);
-    const rr = r0 * (main ? 0.9 : 0.5 + s.rand() * 0.2);
-    const bx = main ? 0 : (s.rand() - 0.5) * (w - 2 * rr);
-    const bz = main ? 0 : (s.rand() - 0.5) * (d - 2 * rr);
-    const sx = (s.rand() - 0.5) * w * 0.5;
-    const sz = (s.rand() - 0.5) * d * 0.5;
-    const lumps = Array.from({ length: sides }, () => 0.8 + s.rand() * 0.35);
+    const hi = h * (main ? 1 : 0.5 + s.rand() * 0.3);
+    const rr = r0 * (main ? (count === 1 ? 0.95 : 0.75) : 0.45 + s.rand() * 0.15);
+    const ang = s.rand() * Math.PI * 2;
+    const off = main ? 0 : r0 - rr;
+    const bx = Math.cos(ang) * off;
+    const bz = Math.sin(ang) * off;
+    // Each lick leans out from the middle and curls back once (an S), wider than a cone in its belly.
+    const lean = main ? 0 : r0 * 0.5;
+    const curl = r0 * (count === 1 ? 0.3 : 0.4);
+    const thin = count === 1 ? 0.85 : 0.6;
     const phase = s.rand() * Math.PI * 2;
+    const flat = s.rand() * Math.PI;
+    const [fc, fs] = [Math.cos(flat), Math.sin(flat)];
+    const lumps = Array.from({ length: sides }, () => 0.88 + s.rand() * 0.24);
     const loops: V3[][] = [];
     for (let j = 0; j <= rings; j++) {
       const t = j / rings;
       const y = -h / 2 + t * hi;
-      const rad = rr * Math.pow(1 - t, 0.85) * (1 + 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.6)));
-      const cx = bx + sx * t * t + Math.sin(phase + t * 5) * rr * 0.15 * t;
-      const cz = bz + sz * t * t;
+      const belly = t < 0.25 ? 0.4 + 0.6 * Math.sin((t / 0.25) * Math.PI / 2) : Math.pow((1 - t) / 0.75, count === 1 ? 1.15 : 1.6);
+      const rad = rr * belly;
+      const sway = curl * Math.sin(phase + t * 4.2) * t;
+      const cx = bx + Math.cos(ang) * lean * t * t + Math.cos(phase) * sway;
+      const cz = bz + Math.sin(ang) * lean * t * t + Math.sin(phase) * sway;
       const ring: V3[] = [];
       for (let i = 0; i < sides; i++) {
         const a = (-i / sides) * Math.PI * 2;
         const q = j === rings ? 0 : rad * lumps[(i + j) % sides];
-        ring.push(v3(cx + Math.cos(a) * q, y, cz + Math.sin(a) * q));
+        const u = Math.cos(a) * q;
+        const v = Math.sin(a) * q * thin;
+        ring.push(v3(cx + u * fc - v * fs, y, cz + u * fs + v * fc));
       }
       loops.push(ring);
     }
     // Keep it inside the box.
     for (const ring of loops) for (const p of ring) { p.x = Math.max(-w / 2, Math.min(w / 2, p.x)); p.z = Math.max(-d / 2, Math.min(d / 2, p.z)); }
-    g.push(loft(loops, { start: true }));
+    if (count === 1) {
+      // A lone lick (a lighter's, a tip): a pale hot core at its root.
+      const k = Math.max(1, Math.round(rings * 0.3));
+      core.push(loft(loops.slice(0, k + 1), { start: true }));
+      g.push(loft(loops.slice(k)));
+    } else g.push(loft(loops, { start: true }));
   }
-  return [part(s.color, ...g)];
+  const parts = [glowPart(s.color, ...g)];
+  if (core.length) parts.push(glowPart(extra(s, 0, `#${new THREE.Color(s.color).lerp(new THREE.Color("#fffbe8"), 0.55).getHexString()}`), ...core));
+  return parts;
 }
 
 /** A puff of smoke: a lumpy ball filling the box. */
@@ -592,8 +611,9 @@ function timber(s: ShapeInput): Part[] {
 function timberBurnt(s: ShapeInput, ends = true): Part[] {
   const axis = axisOf(s.size);
   const len = s.size[axis];
-  const n: [number, number, number] = [2, 2, 2];
-  n[axis] = Math.max(4, Math.min(14, Math.round(len / 0.18)));
+  // Pitted at every corner of a step along it, one every 22 cm or so.
+  const n: [number, number, number] = [1, 1, 1];
+  n[axis] = seg(s, Math.max(4, Math.min(12, Math.round(len / 0.22))), 3);
   const salt = s.rand() * 100;
   const thin = Math.min(...s.size);
   const g = bend(fineBox(s.size as [number, number, number], n), (p) => {
@@ -632,7 +652,8 @@ function rafter(s: ShapeInput, burnt: boolean): Part[] {
     outline.push([L / 2 - run + run * t, -H / 2 + cut * (1 - Math.cos((t * Math.PI) / 2))]);
   }
   outline.push([L / 2, H / 2], [-L / 2, H / 2]);
-  let g = panel(burnt ? densify(outline, 0.3) : outline, W, Math.min(0.01, W * 0.12));
+  // Burnt, its edges are pitted and ragged anyway: no bevel to round them (a third of the triangles).
+  let g = burnt ? extrude(densify(outline, s.detail < 1 ? 0.6 : 0.35), W, 0) : panel(outline, W, Math.min(0.01, W * 0.12));
   if (burnt) {
     const salt = s.rand() * 100;
     g = bend(g, (p) => {
@@ -771,7 +792,8 @@ function pierCap(s: ShapeInput): Part[] {
 /** A chimney pot: a flared foot, a tapering body, a rolled rim, dark inside. */
 function chimneyPot(s: ShapeInput): Part[] {
   const [w, h, d] = s.size;
-  const n = seg(s, 16, 8);
+  // Up on the roof, seen from the garden: ten round.
+  const n = seg(s, 10, 8);
   const body = lathe([[0.5, 0], [0.5, 0.07], [0.4, 0.16], [0.35, 0.82], [0.43, 0.87], [0.43, 0.97], [0.34, 0.97], [0.34, 0.8]], n);
   const inside = lathe([[0, 0.8], [0.34, 0.8]].reverse() as [number, number][], n);
   for (const g of [body, inside]) g.scale(w, h, d).translate(0, -h / 2, 0);
@@ -785,7 +807,8 @@ function band(s: ShapeInput): Part[] {
   return oriented(s, ([a, b, t]) => {
     const R = Math.min(a, b) / 2;
     const tube = Math.min(t / 2, R * 0.28);
-    const g = torus(R - tube, tube, seg(s, 20, 10), seg(s, 8, 5));
+    // A finger's width across: a dozen round is plenty.
+    const g = torus(R - tube, tube, seg(s, 12, 8), 5);
     g.scale(1, 1, t / 2 / tube);
     return [part(s.color, g)];
   });
@@ -795,10 +818,12 @@ function band(s: ShapeInput): Part[] {
 function key(s: ShapeInput): Part[] {
   return oriented(s, ([L, M, T]) => {
     const R = Math.min(M / 2, L * 0.28);
-    const bow = torus(R * 0.62, R * 0.38, seg(s, 10, 6), 4).scale(1, 1, T / 2 / (R * 0.38)).translate(-L / 2 + R, 0, 0);
+    // A key is a few centimetres: an eight-sided bow and a toothed blade are plenty (about 60 triangles).
+    const bow = torus(R * 0.62, R * 0.38, s.detail < 1 ? 5 : 6, 3).scale(1, 1, T / 2 / (R * 0.38)).translate(-L / 2 + R, 0, 0);
     const bl = L - 2 * R;
     const blade = block([bl, M * 0.32, T * 0.8]).translate(-L / 2 + 2 * R + bl / 2 - 0.002, M * 0.08, 0);
-    const teeth = [0.2, 0.45, 0.7].map((k, i) => block([bl * 0.12, M * (0.12 + 0.08 * (i % 2)), T * 0.8]).translate(-L / 2 + 2 * R + bl * k, M * 0.08 - M * 0.16 - M * 0.05, 0));
+    // One tooth at low quality.
+    const teeth = (s.detail < 1 ? [0.4] : [0.2, 0.6]).map((k, i) => block([bl * 0.2, M * (0.12 + 0.08 * (i % 2)), T * 0.8]).translate(-L / 2 + 2 * R + bl * k, M * 0.08 - M * 0.16 - M * 0.05, 0));
     return [part(s.color, bow, blade, ...teeth)];
   });
 }
@@ -959,7 +984,8 @@ function fencePanel(s: ShapeInput): Part[] {
     const bw = L / count;
     const boards = Array.from({ length: count }, (_, i) => {
       const len = M * (0.97 + s.rand() * 0.03);
-      return roundBox([bw - 0.012, len, T * 0.45], 0.004, 1).translate(-L / 2 + bw * (i + 0.5), (len - M) / 2, T * 0.25);
+      // Sawn boards: square edges (a rounding of 4 mm cannot be seen across a garden, and there are many boards).
+      return block([bw - 0.012, len, T * 0.45]).translate(-L / 2 + bw * (i + 0.5), (len - M) / 2, T * 0.25);
     });
     const rails = [-0.3, 0.3].map((k) => block([L, 0.09, T * 0.5]).translate(0, k * M, -T * 0.22));
     return [part(s.color, ...boards), part(tone(s.color, 0.8), ...rails)];
@@ -1194,6 +1220,23 @@ export const LATE: Record<string, Shape> = {
   band,
   /** A key in the plane of the box's two larger sides: bow, blade, teeth. */
   "brass-key": key,
+  /** Half a necklace's clasp: a small brass ring standing upright (across x), the cord tied to its foot. */
+  "clasp-ring": (s) => {
+    const [w, h] = s.size;
+    const R = Math.min(w, h) / 2 - 0.002;
+    return [part(s.color, torus(R, Math.min(0.0018, R * 0.3), seg(s, 12, 8), 5).translate(0, 0.002, 0))];
+  },
+  /** The other half: a hook, a wire bent into a J with a little barrel below where the cord goes in. */
+  "clasp-hook": (s) => {
+    const [w, h] = s.size;
+    const r = Math.min(0.0016, w * 0.08);
+    const R = Math.min(w, h) * 0.22;
+    const wire = tube([v3(0, -h * 0.2, 0), v3(0, h * 0.25, 0), v3(R, h / 2 - r, 0), v3(2 * R, h * 0.25, 0), v3(2 * R * 0.9, h * 0.08, 0)].map((p) => p.clone().add(v3(-R, 0, 0))), r, 5, 10);
+    const barrel = rod(v3(-R, -h / 2, 0), v3(-R, -h * 0.2, 0), r * 2.2, r * 2.2, 8);
+    return [part(s.color, wire, barrel)];
+  },
+  /** A key hanging from a ring: the same, its bow at the top of the box and the blade pointing down. */
+  "key-hanging": (s) => key(s).map((q) => ({ ...q, geometry: q.geometry.rotateZ(Math.PI) })),
   /** A mug, upright, tea inside. colors: tea. */
   "mug-body": mug,
   /** A mug's handle bulging out along -x. */

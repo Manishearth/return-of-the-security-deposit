@@ -68,7 +68,8 @@ export function strandPieces(links: Prop[], detail: number): { link: Prop; geome
   let turn = 0;
   for (let i = 1; i + 1 < points.length; i++) turn += points[i].clone().sub(points[i - 1]).angleTo(points[i + 1].clone().sub(points[i]));
   const along = Math.max(n, Math.round(Math.min(96, n + (turn * 180) / Math.PI / 6) * detail));
-  const sides = s.profile === "flat" ? 4 : Math.max(5, Math.round((width > 0.02 ? 8 : 6) * Math.max(detail, 0.7)));
+  // A cord of a few millimetres goes down to four sides at low quality (a key's cord, a necklace's).
+  const sides = s.profile === "flat" ? 4 : Math.max(width < 0.008 && detail < 1 ? 4 : 5, Math.round((width > 0.02 ? 8 : 6) * Math.max(detail, 0.7)));
   const paths: V3[][] = [];
   if (s.pair) {
     // Two strands, together at the first link and spread across the width to `pair` apart at the last.

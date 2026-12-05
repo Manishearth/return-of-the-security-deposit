@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Vec3 } from "../../game/types";
 
@@ -45,6 +44,16 @@ export interface ShapeInput {
 export interface Part {
   geometry: THREE.BufferGeometry;
   color: string;
+  /**
+   * Light of its own (a flame, an ember): painted its colour whatever the scene's light or the night, still inked.
+   * Keep such colours flat and few (two or three tones a fire).
+   */
+  glow?: true;
+  /**
+   * Never inked: a mark too small for an outline (a floury paw print, a drip), which a line round it would turn
+   * into a grey ring. Painted and lit like any other part.
+   */
+  bare?: true;
 }
 
 export type Shape = (s: ShapeInput) => Part[];
@@ -54,6 +63,21 @@ export const v3 = (x: number, y: number, z: number): V3 => new THREE.Vector3(x, 
 const vec = (p: V3 | Vec3): V3 => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(...p));
 const DEG = Math.PI / 180;
 
+/**
+ * Whether the shape being made is for the low quality level. Set by the Shaper round each shape it makes, so
+ * helpers that are not handed the ShapeInput (roundBox) can save triangles too.
+ */
+let lowDetail = false;
+export function withDetail<T>(detail: number, make: () => T): T {
+  const was = lowDetail;
+  lowDetail = detail < 1;
+  try {
+    return make();
+  } finally {
+    lowDetail = was;
+  }
+}
+
 /** `n` segments at full detail, fewer at low quality, never under `min`. */
 export const seg = (s: ShapeInput, n: number, min = 3): number => Math.max(min, Math.round(n * s.detail));
 
@@ -62,6 +86,12 @@ export const extra = (s: ShapeInput, i: number, fallback: string): string => s.c
 
 /** A part: one colour, any number of pieces merged. */
 export const part = (color: string, ...gs: THREE.BufferGeometry[]): Part => ({ geometry: merge(...gs), color });
+
+/** A part with light of its own (a flame): see Part.glow. */
+export const glowPart = (color: string, ...gs: THREE.BufferGeometry[]): Part => ({ geometry: merge(...gs), color, glow: true });
+
+/** A part never inked: see Part.bare. */
+export const barePart = (color: string, ...gs: THREE.BufferGeometry[]): Part => ({ geometry: merge(...gs), color, bare: true });
 
 /** Index of the longest (or, with `least`, shortest) of three sizes: 0 x, 1 y, 2 z. */
 export function axisOf(size: Vec3, least = false): 0 | 1 | 2 {
@@ -128,8 +158,83 @@ export function triangles(parts: Part[]): number {
 /** A box `size` with its edges rounded to radius `r` (`segs` steps round each edge), centred. */
 export function roundBox(size: Vec3, r: number, segs = 2): THREE.BufferGeometry {
   const [w, h, d] = size;
+  // At low quality an edge rounded by under a centimetre and a bit is not worth 32 triangles: a plain box.
+  if (lowDetail && segs <= 1 && r < 0.012) return block(size);
   const rr = Math.max(1e-4, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4));
-  return new RoundedBoxGeometry(w, h, d, Math.max(1, segs), rr);
+  return softBox([w / 2, h / 2, d / 2], rr, Math.max(1, segs));
+}
+
+/**
+ * A rounded box as rings round it, without the flat faces subdivided (three's RoundedBoxGeometry grids every face:
+ * 108 triangles at one step round an edge, 300 at two; this is 44 and 108). Normals are exact (the direction from
+ * the box shrunk by r), so the faces stay flat and the roundings smooth.
+ */
+function softBox(half: Vec3, r: number, n: number): THREE.BufferGeometry {
+  const [a, b, c] = [half[0] - r, half[1] - r, half[2] - r];
+  // Round the corner arcs of each ring: the corners of the inner rectangle, each swept through a quarter.
+  const corners: [number, number, number][] = [[a, c, 0], [-a, c, 90], [-a, -c, 180], [a, -c, 270]];
+  const around: [number, number, number, number][] = []; // inner x, inner z, cos, sin
+  for (const [cx, cz, start] of corners) {
+    for (let i = 0; i <= n; i++) {
+      const t = ((start + (90 * i) / n) * Math.PI) / 180;
+      around.push([cx, cz, Math.cos(t), Math.sin(t)]);
+    }
+  }
+  // Rings up the box: the bottom rounding (from straight down to level), then the top (level to straight up).
+  const ups: [number, number][] = []; // inner y, angle from level (-90..90)
+  for (let i = 0; i <= n; i++) ups.push([-b, -90 + (90 * i) / n]);
+  for (let i = 0; i <= n; i++) ups.push([b, (90 * i) / n]);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const idx: number[] = [];
+  const k = around.length;
+  for (const [y0, deg] of ups) {
+    const e = (deg * Math.PI) / 180;
+    const [ce, se] = [Math.cos(e), Math.sin(e)];
+    for (const [x0, z0, ca, sa] of around) {
+      const nx = ca * ce;
+      const ny = se;
+      const nz = sa * ce;
+      pos.push(x0 + nx * r, y0 + ny * r, z0 + nz * r);
+      nor.push(nx, ny, nz);
+    }
+  }
+  const tri = (p: number, q: number, s: number): void => {
+    // Wound to face along the normals, whatever order the rings came in.
+    const P = v3(pos[3 * p], pos[3 * p + 1], pos[3 * p + 2]);
+    const Q = v3(pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]).sub(P);
+    const S = v3(pos[3 * s], pos[3 * s + 1], pos[3 * s + 2]).sub(P);
+    const N = v3(nor[3 * p] + nor[3 * q] + nor[3 * s], nor[3 * p + 1] + nor[3 * q + 1] + nor[3 * s + 1], nor[3 * p + 2] + nor[3 * q + 2] + nor[3 * s + 2]);
+    const cr = Q.cross(S);
+    if (cr.lengthSq() < 1e-14) return; // a corner pinched to a point
+    if (cr.dot(N) >= 0) idx.push(p, q, s);
+    else idx.push(p, s, q);
+  };
+  for (let j = 0; j + 1 < ups.length; j++) {
+    for (let i = 0; i < k; i++) {
+      const p = j * k + i;
+      const q = j * k + ((i + 1) % k);
+      const s = (j + 1) * k + ((i + 1) % k);
+      const t = (j + 1) * k + i;
+      tri(p, q, s);
+      tri(p, s, t);
+    }
+  }
+  // Flat caps, their own vertices facing straight down and up.
+  for (const [y, ny] of [[-half[1], -1], [half[1], 1]] as const) {
+    const base = pos.length / 3;
+    for (const [x0, z0] of [[a, c], [-a, c], [-a, -c], [a, -c]]) {
+      pos.push(x0, y, z0);
+      nor.push(0, ny, 0);
+    }
+    tri(base, base + 1, base + 2);
+    tri(base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
 }
 
 /** A plain box, centred (hard edges). */

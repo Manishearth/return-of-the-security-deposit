@@ -66,8 +66,10 @@ export const EARLY: PoseTable = {
   },
   g2: {
     olive: { head: -20, roll: 8, arms: [TABLE, TABLE] },
-    // Behind him, holding the knitting up across his shoulders, looking down at it.
-    pink: { lean: 10, head: -25, reach: [[0.83, 1.16, 1.85], [0.42, 1.15, 1.86]] },
+    // Behind him, holding the knitting up across his shoulders, looking down at it. He sits most of a metre in front
+    // of her (the house enlarged round them), so she leans well in over the chair back, the chest turned to bring
+    // the far (right) hand round to it, the head turned back to look down at it.
+    pink: { lean: 34, knees: 14, twist: 28, yaw: -20, head: -22, reach: [[0.83, 1.16, 1.85], [0.42, 1.15, 1.86]] },
     // Half out of her chair, leaning back from the ankles as she rises, arms open (in the data), looking up at the
     // newcomer.
     stripes: { head: 24, tilt: { back: 10 }, lean: 18, knees: 40 },
@@ -83,12 +85,15 @@ export const EARLY: PoseTable = {
   m3: {
     // Hands still open where the jar was (in the data), looking down at it falling.
     mustard: { lean: 10, head: -40, knees: 10 },
-    // Gloved (the gloves are her hands in the data), spraying the counter, leaning over it.
-    teal: { lean: 14, head: -32 },
+    // Gloved (the gloves are her hands in the data), spraying the counter. Her hands are pinned only a hand's breadth
+    // in front of her (the upper one round the spray bottle, the lower at her waist), so she stands up straight, the
+    // chest turned a little left to give the bottle room, and both elbows go out and down to the sides: leaning in
+    // put her chest through her own hands.
+    teal: { lean: 2, head: -30, twist: 14, pole: [[1, -0.7, -0.1], [-1, -0.8, -0.2]] },
   },
   m4: {
     // At the counter over the griddle: one hand on the counter by it, the other up at the mouth, eating.
-    grey: { lean: 12, head: -18, reach: [[-1.48, 0.96, -1.0], null], arms: [TABLE, EAT] },
+    grey: { lean: 18, head: -18, reach: [[-1.48, 0.96, -1.0], null], arms: [TABLE, EAT] },
     // In the doorway, both hands over the mouth (one box in the data), recoiling.
     yellow: { head: -10, tilt: { back: 6 }, reach: [[2.99, 1.36, 0.06], [2.99, 1.36, -0.06]] },
   },

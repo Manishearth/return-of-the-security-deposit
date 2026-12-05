@@ -118,8 +118,9 @@ export const LATE: PoseTable = {
     olive: { head: 8, roll: -8 },
     // Knitting at the chest, head bent over it.
     pink: { head: -30, lean: 8, arms: [KNIT, KNIT] },
-    // In the doorway, mug and keys (data), twisted round to look out towards the gate.
-    navy: { twist: 30, yaw: 45, head: -4 },
+    // In the doorway, mug and keys (data), twisted round to look out towards the gate. Both elbows hang down by his
+    // sides: the mug held at the hip with the forearm forward, the key ring hanging from the other hand.
+    navy: { twist: 30, yaw: 45, head: -4, pole: [[0.35, -1, -0.1], [-0.35, -1, -0.1]] },
     // The boy in the hood, hands in its pocket, turned towards the noise at the gate.
     grey: { yaw: -30, twist: -10, head: -2, arms: [POCKET, POCKET] },
   },
