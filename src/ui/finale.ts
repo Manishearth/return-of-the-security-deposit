@@ -2,7 +2,7 @@
 // came back. Each reply is shown laid over the statement of deductions it answers, so most of the statement shows.
 // The replies stay to be read again afterwards (open()).
 
-import { REPLIES, SCHEDULE_F, type Block, type Reply } from "../game/letters";
+import { REPLIES, type Block, type Reply } from "../game/letters";
 import { itemNo, items } from "../game/state";
 import type { Game } from "../game/types";
 
@@ -48,6 +48,11 @@ export class Finale {
 
   get showing(): boolean {
     return !this.el.hidden;
+  }
+
+  /** How many replies there are. */
+  get count(): number {
+    return REPLIES.length;
   }
 
   /** The whole ending: the file is closed, a week passes, the post arrives. */
@@ -171,23 +176,15 @@ export class Finale {
     this.el.setAttribute("aria-label", "Schedule F, correspondence received");
     const dots = REPLIES.map((_, i) =>
       `<button type="button" class="f-dot${i === n ? " cur" : ""}" data-f="go" data-n="${i}" aria-label="Reply ${i + 1} of ${REPLIES.length}"${i === n ? ` aria-current="true"` : ""}></button>`).join("");
-    this.el.innerHTML = `<div class="f-in">
-        <header class="form-head f-head">
-          <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE &middot; SCHEDULE F</p>
-          <h1 class="form-title">${esc(SCHEDULE_F.title)}</h1>
-          <p class="small-print">${esc(SCHEDULE_F.small)}</p>
-        </header>
-        <div class="f-desk">${this.statement(r)}${this.reply(r)}</div>
-        <p class="small-print f-caption">Reply ${n + 1} of ${REPLIES.length}. ${esc(r.sheet)}.</p>
-        <nav class="f-nav" aria-label="Replies">
-          <button type="button" class="btn-quiet" data-f="prev"${n === 0 ? " disabled" : ""}>Previous</button>
-          <span class="f-dots">${dots}</span>
-          ${n === REPLIES.length - 1
-            ? `<button type="button" class="btn" data-f="close">Close the file</button>`
-            : `<button type="button" class="btn" data-f="next">Next</button>`}
-        </nav>
-        <button type="button" class="void-btn f-put-away" data-f="close">Put the post away</button>
-      </div>`;
+    // The papers lie straight on the darkened screen; the only chrome is a bar floating at the foot of it.
+    this.el.innerHTML = `<h1 class="sr">Schedule F: correspondence received. Reply ${n + 1} of ${REPLIES.length}.</h1>
+      <div class="f-desk">${this.statement(r)}${this.reply(r)}</div>
+      <nav class="f-bar" aria-label="Replies">
+        <button type="button" class="f-btn" data-f="prev" aria-label="Previous reply"${n === 0 ? " disabled" : ""}>&larr;</button>
+        <span class="f-dots">${dots}</span>
+        <button type="button" class="f-btn" data-f="next" aria-label="Next reply"${n === REPLIES.length - 1 ? " disabled" : ""}>&rarr;</button>
+        <button type="button" class="f-btn f-close" data-f="close">Put away</button>
+      </nav>`;
     this.el.scrollTop = 0;
     this.el.querySelector<HTMLElement>(n === REPLIES.length - 1 ? `[data-f="close"]` : `[data-f="next"]`)?.focus({ preventScroll: true });
   }

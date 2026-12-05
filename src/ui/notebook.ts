@@ -65,6 +65,10 @@ export class Notebook {
   onReset: () => void = () => {};
   /** The form changed and should be saved. */
   onChange: (state: State) => void = () => {};
+  /** The post has come (Schedule F): how many replies, or 0 for none yet. Shown as a sheaf of papers under the tabs. */
+  post = 0;
+  /** The sheaf was picked up. */
+  onPost: () => void = () => {};
 
   private tab: Section = "A";
   /** The instruction letter is on top of the file. */
@@ -342,7 +346,12 @@ export class Notebook {
         <span class="tab-letter" aria-hidden="true">${t.id}</span><span class="tab-word" aria-hidden="true">${t.word}</span>
         <span class="tab-count" aria-hidden="true">${text}</span>${meter}
       </button>`;
-    }).join("");
+    }).join("") + (this.post
+      ? `<button type="button" class="tab tab-post" data-action="post" data-key="tab-F" aria-label="F, correspondence received: ${this.post} replies. Opens the letters.">
+        <span class="sheaf" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="tab-letter" aria-hidden="true">F</span><span class="tab-word" aria-hidden="true">Post</span>
+      </button>`
+      : "");
   }
 
   private renderPanel(): void {
@@ -1090,6 +1099,8 @@ export class Notebook {
     const g = this.game;
     const val = d.val || null;
     switch (d.action) {
+      case "post":
+        return this.onPost();
       case "tab":
         if (this.phone.matches && !this.open) this.open = true;
         this.letter = false;

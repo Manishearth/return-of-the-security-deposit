@@ -269,25 +269,23 @@ beat.onLeave = leave;
 
 // The ending: once every schedule is filed, the file is closed, a week passes and the replies arrive (Schedule F).
 // It plays once, for a file finished now or one finished before there was an ending; after that the post can be
-// read again from a button on the file. `?post` plays it whatever the file's state, for looking at.
+// read again from the sheaf of papers under the file's tabs (tab F). `?post` plays it whatever the file's state, for looking at.
 const finale = new Finale(app, game);
-const reopen = document.createElement("button");
-reopen.type = "button";
-reopen.className = "f-reopen";
-reopen.textContent = "Schedule F: post";
-reopen.hidden = true;
-reopen.addEventListener("click", () => {
+notebook.onPost = () => {
   finale.open();
   viewer.frozen = true;
-});
-document.querySelector("#notebook")!.append(reopen);
+};
 finale.onClose = () => {
   viewer.frozen = intro.showing || beat.running;
 };
 const closed = (): boolean => Object.values(progress(game, state)).every((p) => p.complete);
 function ending(): void {
   const done = closed();
-  reopen.hidden = !done && !query.has("post");
+  const post = done || query.has("post") ? finale.count : 0;
+  if (post !== notebook.post) {
+    notebook.post = post;
+    notebook.refresh();
+  }
   if (!done || load(POST) || finale.showing || intro.showing || beat.running) return;
   // (An admin page never writes the file, and does not use up the ending either.)
   if (!ADMIN) store(POST, "1");
