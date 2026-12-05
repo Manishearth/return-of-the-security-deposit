@@ -55,6 +55,9 @@ export const CORE: Record<string, Shape> = {
   /** A ball (an ellipsoid) filling the box. */
   ball: (s) => [part(s.color, ball([s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], seg(s, 14, 8)))],
 
+  /** A ball a few centimetres across (a bead): fewer facets, as more would not show at that size. */
+  bead: (s) => [part(s.color, ball([s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], seg(s, 8, 6)))],
+
   /** Half a ball, its flat side on the box's floor. */
   dome: (s) => {
     const g = dome([s.size[0] / 2, s.size[1], s.size[2] / 2], seg(s, 16, 8));

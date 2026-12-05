@@ -1,5 +1,5 @@
 import type { BodyPart, Figure, Moment, Prop, Room, Vec3 } from "./types";
-import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, strung, vantages } from "./house";
+import { BASEMENT, CREAM, GLASS, HOUSE, INK, PAPER, ROOMS, SKIN, STEEL, WOOD, agreementsPoster, b, chain, fig, handOf, houseFixtures, limb, pergola, sticker, strung, vantages } from "./house";
 import { LETTER, openPaddedDoor } from "./present";
 import { fenceDown } from "./chapter5";
 import { box, floorArea, seenIn, walkIn } from "./reach";
@@ -512,7 +512,7 @@ const lawn = (): Prop[] => [
   ...arm("dev13-arm", near(DEV13, 270, [0.02, 1.25, 0.2]), [KEY[0] + 0.05, KEY[1] + 0.022, KEY[2]], MUSTARD, 6, handOf("mustard", "right")),
   ...arm("margo13-arm", near(MARGO13, 90, [0.02, 1.2, -0.2]), [KEY[0] - 0.02, KEY[1] - 0.028, KEY[2]], "#9ed0d4", 6, handOf("teal", "left")),
   b("margo13-palm", [KEY[0] - 0.09, KEY[1] - 0.055, KEY[2] - 0.05], [KEY[0] + 0.01, KEY[1] - 0.035, KEY[2] + 0.05], SKIN, { body: true }),
-  b("door-key", [KEY[0] - 0.04, KEY[1] - 0.007, KEY[2] - 0.012], [KEY[0] + 0.04, KEY[1] + 0.007, KEY[2] + 0.012], BRASS, { shape: "brass-key" }),
+  b("door-key", [KEY[0] - 0.04, KEY[1] - 0.007, KEY[2] - 0.012], [KEY[0] + 0.04, KEY[1] + 0.007, KEY[2] + 0.012], BRASS, { shape: "brass-key", heldBy: [{ figure: "mustard", side: "right" }, { figure: "teal", side: "left" }] }),
   at("key-ring", [KEY[0] + 0.048, KEY[1] - 0.017, KEY[2]], [0.026, 0.026, 0.004], STEEL, { shape: "band" }),
   at("key-fob", [KEY[0] + 0.055, KEY[1] - 0.065, KEY[2]], [0.055, 0.07, 0.006], "#7a4a2a", { mark: "mushroom", markAt: { size: 0.05 }, shape: "slab" }),
   // Margo's other hand holds Wen's, whose cardigan sleeve is teal.
@@ -735,8 +735,9 @@ const plate = (): Prop[] => [
 const drilling = (): Prop[] => {
   const body = near(NACHO14, NACHO14_FACING, [0.3, B(1.36), 0.05]);
   return [
-    ...strung(chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]), { profile: "round", width: 0.075 }),
-    b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK, { shape: "drill-grip" }),
+    ...strung(chain("drill-body", body, [BIT[0] - 0.05, BIT[1] - 0.02, BIT[2] - 0.12], 3, 0.09, ["#2a6a8a"]), { profile: "round", width: 0.075 })
+      .map((p): Prop => (p.id === "drill-body-0" ? { ...p, heldBy: [{ figure: "navy", side: "right" }] } : p)),
+    b("drill-grip", [body[0] - 0.03, body[1] - 0.2, body[2] - 0.03], [body[0] + 0.03, body[1] - 0.02, body[2] + 0.03], INK, { shape: "drill-grip", heldBy: [{ figure: "navy", side: "left" }] }),
     at("drill-battery", [body[0], body[1] - 0.225, body[2]], [0.08, 0.05, 0.09], "#2a6a8a", { solid: false, shape: "drill-battery" }),
     ...strung(chain("drill-bit", [BIT[0] - 0.03, BIT[1] - 0.01, BIT[2] - 0.09], BIT, 4, 0.012, [STEEL]), { profile: "round", width: 0.01 }),
     ...arm("nacho14-arm-a", near(NACHO14, NACHO14_FACING, [0.02, B(1.4), -0.18]), [body[0] - 0.02, body[1] - 0.1, body[2]], NAVY, 5, handOf("navy", "left")),
@@ -798,12 +799,8 @@ function signature(x: number, y: number, z: number): Prop[] {
   return pts.map(([dx, dz], i) => at(`letter-signature-${i}`, [x + dx, y, z + 0.06 - dz], [0.014, 0.002, 0.014], INK, { turn: 30 + i * 25 }));
 }
 
-/** The house agreements on the north wall: everything smudged but rule 7. */
-const agreements = (): Prop =>
-  b("agreements-basement", [-1.85, B(0.95), -2.955], [-0.65, B(2.2), -2.94], PAPER, {
-    shape: "slab",
-    text: "HOUSE AGREEMENTS\n~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n7. NOBODY DATES THE LANDLORD\n~~~~~~~~~~~~~~~",
-  });
+/** The house agreements on the north wall, at eye height: the same poster as the kitchen's in 3, every rule written. */
+const agreements = (): Prop => agreementsPoster("agreements-basement", -1.25, B(1.55), -2.94, "s");
 
 export const m14: Moment = {
   id: "m14",
@@ -815,7 +812,7 @@ export const m14: Moment = {
     ["wall", [1.7, B(1.6), 0.15], [0.7, B(1.45), 1.45]],
     ["desk", [-0.55, B(1.6), -0.6], [-1.6, B(0.76), -0.6]],
     ["tray", [-0.7, B(1.6), 0.95], [-1.56, B(0.78), 1.0]],
-    ["poster", [-1.25, B(1.6), -1.3], [-1.25, B(1.6), -2.95]],
+    ["poster", [-1.25, B(1.6), -2.25], [-1.25, B(1.55), -2.95]],
     ["door", [3.7, B(1.6), 0.65], [0.6, B(1.3), 1.2]],
   ]),
   start: "wall",

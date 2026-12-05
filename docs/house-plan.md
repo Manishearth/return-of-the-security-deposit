@@ -169,7 +169,7 @@ Outside:
 
 | Fact | From | To |
 |---|---|---|
-| Calendar, moments 7 and 12 | Living room; dining room | Kitchen wall, through an open door or the glazed door |
+| Calendar, moments 7 and 12 | Living room; dining room | Kitchen wall: seen through an open door or the glazed door, read by walking into the kitchen |
 | Roster on the fridge, G1 | Dining room | Kitchen, through the passage |
 | Wen at the window, 5 | Flowerbed | Sunroom, above |
 | Heads and one hook, 6 | Standing on the patio | Basement, through the well's upper pane |

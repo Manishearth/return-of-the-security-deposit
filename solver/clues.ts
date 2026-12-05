@@ -257,7 +257,7 @@ export const OBS: Obs[] = [
   { m: '3', id: 'jar-mushroom', k: 'mark', obj: 'jar', sticker: 'mushroom' }, // falling, not held
   rota('OKAFOR', 'gold star'), rota('RAGHUNATHAN', 'mushroom'), rota('VALE', 'skull'), rota('ZHAO', 'leaf'),
   { m: '3', id: 'calendar', k: 'calendar', week: 3, pairs: PAGES[3], singles: THU },
-  { m: '3', id: 'poster', k: 'scene', text: 'house agreements poster, rules 4 and 7' },
+  { m: '3', id: 'poster', k: 'scene', text: 'house agreements poster, all nine rules readable; rules 4 and 7 are the clues' },
 
   // ---- 4. Scorched counter ----
   cause('4', 'face:teen'),

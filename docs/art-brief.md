@@ -547,9 +547,10 @@ line.
 - **Calendar**: a week-to-view planner page, seven day columns side by
   side, each with a heading space and a tall empty box. One blank page,
   used three times; stickers and words go on in code (see "The calendar").
-- **House agreements poster**: a heading space and at least eight numbered
-  rule lines; rules 4 and 7 are lettered in code, the rest are marker
-  scribbles.
+- **House agreements poster**: under A1 (about 48 x 68 cm), a heading and
+  nine numbered rules, all lettered in code and all readable, none
+  emphasised (the wording is in docs/design.md, "House agreements"). The
+  basement copy is the same poster.
 - **Drawings inside the sketchbook** (an arch; a staircase) are the only
   line drawings in the game: thin ink lines on the cream page, as a sketch
   would be. Measurement numbers on the staircase drawing are lettering,
@@ -955,8 +956,8 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 12 | Game screen | G1, G2, 13 (in the camper van's back window) | Folded three-panel cardboard screen, dragon and castle doodles. Sticker: die, on the outside |
 | 13 | Map | G2 | Paper map on the table, alight under the candle |
 | 14 | Bin rota | 3 | On the fridge, torn off below the fourth row. Lettering and stickers |
-| 15 | Calendar page | 3 (week 3), 7 (week 4, through the doorway), 12 (week 7, through the door) | One blank week-to-view page; three sets of decals (see "The calendar") |
-| 16 | House agreements poster | 3 (kitchen), 14 (basement) | Lettering: rules 4 and 7 in 3; rule 7 in 14 |
+| 15 | Calendar page | 3 (week 3), 7 (week 4, seen through the doorways, read in the kitchen), 12 (week 7, seen through the door, read in the kitchen) | A wall planner about 1.2 x 0.8 m, four drawing pins; three sets of decals (see "The calendar") |
+| 16 | House agreements poster | 3 (kitchen), 14 (basement) | Under A1. Lettering: all nine rules, the same in both |
 | 17 | Phone | 6 (raised), 7 (held out, screen lit), 8 (in Margo's cardigan pocket) | Ink brown. In 7 the screen shows the patio view from 6: a screenshot of the engine from the patio vantage |
 | 18 | Key on a tag | 8 | One key on a cream tag. Lettering |
 | 19 | Hospital staff ID and lanyard | 9 | Clip-on staff ID card: a photo square, ST BRIDE'S HOSPITAL, S. QUINN RN. No sticker on the card or the lanyard. Lettering |
@@ -1104,7 +1105,7 @@ Lettering by moment, verbatim from the Facts:
 | 3 | Oven clock | 6:40 |
 | 3 | Bin rota on the fridge, four rows, torn below | OKAFOR / RAGHUNATHAN / VALE / ZHAO |
 | 3 | Calendar, week 3 | Thursday: GAME PREP; KILN (see "The calendar") |
-| 3 | House agreements poster, readable rules only | 4. NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING / 7. NOBODY DATES THE LANDLORD |
+| 3 | House agreements poster, all nine rules | HOUSE AGREEMENTS / 1. DISHES DONE THE SAME DAY / 2. QUIET AFTER ELEVEN / 3. LABEL YOUR FOOD / 4. NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING / 5. KEEP THE CALENDAR UP TO DATE / 6. NO DRUMS BEFORE NINE / 7. NOBODY DATES THE LANDLORD / 8. BINS BY THE ROTA / 9. THE CAT DOES NOT GET A VOTE |
 | 4 | Oven clock | 3:10 |
 | 5 | Oven clock, through the window | 8:15 |
 | 7 | Calendar, week 4 | Tuesday: OUT; LIFE DRAWING. Thursday: GAME PREP; KILN |
@@ -1133,7 +1134,7 @@ Lettering by moment, verbatim from the Facts:
 | 14 | Brass plate | BACKBEAT PROPERTIES LTD, REGISTERED OFFICE |
 | 14 | Deposit envelopes on the desk, twelve | Each an initial and surname, one per lease line, with a pencilled deduction; I. BELTRÁN's reads LESS FRONT HALL GOUGE |
 | 14 | Instruction letter | Signed in the same hand as the lessor's line on the lease |
-| 14 | House agreements poster | Rule 7 readable: 7. NOBODY DATES THE LANDLORD |
+| 14 | House agreements poster | The same nine rules as in 3 |
 | 14 | Desk tray label | HOLD |
 | 14 | Sheet in the tray | NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: HIS TUESDAYS, dated week 6, no countersignature |
 

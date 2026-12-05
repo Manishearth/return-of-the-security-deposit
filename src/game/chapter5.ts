@@ -1,7 +1,7 @@
 import { GUEST, type Figure, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, ROOMS, S, S2, SAWDUST, SKIN, STEEL, WOOD,
-  b, CHAIRS, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
+  b, CALENDAR, CHAIRS, calendar, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
 } from "./house";
 import {
   BACK_SHAFT, PERGOLA, STOREY, UP_FLIGHT, box, floorArea, flight, gardenBack, gardenFront, loftLadder, mainRoof, rect, seenIn,
@@ -269,7 +269,7 @@ const proposal = (): Prop[] => {
   return [
     ...arm("bart10-arm-a", near(BART10, h, [0.02, 0.92, -0.24]), near(BART10, h, [0.45, 0.98, -0.09]), RUST, 5, handOf("rust", "left")),
     ...arm("bart10-arm-b", near(BART10, h, [0.02, 0.92, 0.24]), near(BART10, h, [0.45, 0.98, 0.09]), RUST, 5, handOf("rust", "right")),
-    at("ring-box", box, [0.12, 0.07, 0.11], "#8a1c2a", { turn: h, shape: "jewel-box" }),
+    at("ring-box", box, [0.12, 0.07, 0.11], "#8a1c2a", { turn: h, shape: "jewel-box", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
     at("ring-box-lid", near(BART10, h, [0.445, 1.09, 0]), [0.016, 0.1, 0.12], "#8a1c2a", { turn: h, shape: "slab" }),
     at("ring-box-cushion", near(BART10, h, [0.51, 1.037, 0]), [0.08, 0.008, 0.08], CREAM, { turn: h, shape: "cushion" }),
     at("ring", near(BART10, h, [0.51, 1.064, 0]), [0.05, 0.05, 0.016], BRASS, { turn: h + 90, shape: "band" }),
@@ -421,7 +421,7 @@ const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.16, 0]);
 const doorHeld = (): Prop[] => {
   const h = REMI10A_H;
   return [
-    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: "loose", shape: "shed-door" }),
+    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: "loose", shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.36, -0.2]), near(REMI10A, h, [0.38, 1.1, -0.42]), PINK, 5, handOf("pink", "left")),
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.36, 0.2]), near(REMI10A, h, [0.38, 1.1, 0.42]), PINK, 5, handOf("pink", "right")),
     ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.27, 0.24]), SKY, 5, handOf("sky", "right")), // on the top of his arm, below the shoulder (not up by his hat)
@@ -956,7 +956,7 @@ const glazedDoor12 = (): Prop[] => {
   }));
   // The broken pane: glass round a hole where the elbow is, cracks running out from it.
   const g = (id: string, a: number, ya: number, c: number, yc: number): Prop => f(`pane-1-0-${id}`, a, ya, c, yc, GLASS);
-  out.push(g("w", 2.11, 0.9, 2.28, 1.25), g("top", 2.28, 1.24, 2.44, 1.25), g("bottom", 2.28, 0.9, 2.44, 1.04));
+  out.push({ ...g("w", 2.11, 0.9, 2.28, 1.25), heldBy: [{ figure: "stripes", side: "left", part: "elbow" }] }, g("top", 2.28, 1.24, 2.44, 1.25), g("bottom", 2.28, 0.9, 2.44, 1.04));
   const crack = (k: number, a: Vec3, c: Vec3): Prop => b(`glazed-crack-${k}`, a, c, "#2e3a3e");
   const zc = z1 + 0.004;
   out.push(
@@ -996,7 +996,8 @@ const ringAndScarf = (): Prop[] => {
   const end: Vec3 = [REMI_RIGHT_HAND[0] - 0.04, 0.55, REMI_RIGHT_HAND[2] + 0.06];
   return [
     ...loop,
-    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.12, SCARF_NECK[1], SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.09, thick: 0.03 }),
+    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.12, SCARF_NECK[1], SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.09, thick: 0.03 })
+      .map((p): Prop => (p.id === "scarf-run-3" ? { ...p, heldBy: [{ figure: "pink", side: "right" }] } : p)),
     ...strung(chain("scarf-hang", REMI_RIGHT_HAND, end, 7, 0.09, [OLIVE, OLIVE, PINK]), { profile: "flat", width: 0.09, thick: 0.03 }),
     ...[-0.03, 0.0, 0.03].map((dx, i) => b(`scarf-tassel-${i}`, [end[0] + dx - 0.008, end[1] - 0.14, end[2] - 0.008], [end[0] + dx + 0.008, end[1] - 0.04, end[2] + 0.008], OLIVE, { shape: "cylinder-y" })),
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
@@ -1047,7 +1048,7 @@ const necklace = (): Prop[] => {
   const beads: Prop[] = sizes.map((size, i) => {
     const c = d + size / 2;
     d += size + 0.009;
-    return at(`bead-${i}`, along(c), [size, size, size], i % 2 ? "#c87950" : CREAM, { solid: false, shape: "ball", ...hers });
+    return at(`bead-${i}`, along(c), [size, size, size], i % 2 ? "#c87950" : CREAM, { solid: false, shape: "bead", ...hers });
   });
   // The cord through them, clasp to clasp.
   const cord: Prop[] = Array.from({ length: 15 }, (_, i) => at(`necklace-cord-${i}`, along(-len + (2 * len * i) / 14), [0.004, 0.004, 0.004], "#4a3a2c", { solid: false, strand: { profile: "round", width: 0.003 }, ...hers }));
@@ -1057,8 +1058,8 @@ const necklace = (): Prop[] => {
     ...beads,
     ...cord,
     // The two halves of the undone clasp on the cord's ends, pinched in her fingers: a ring, and a hook.
-    at("clasp-a", [handA[0], 1.22, handA[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-ring", ...hers }),
-    at("clasp-b", [handB[0], 1.22, handB[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-hook", ...hers }),
+    at("clasp-a", [handA[0], 1.22, handA[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-ring", ...hers, heldBy: [{ figure: "sky", side: "left" }] }),
+    at("clasp-b", [handB[0], 1.22, handB[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-hook", ...hers, heldBy: [{ figure: "sky", side: "right" }] }),
   ];
 };
 
@@ -1143,8 +1144,8 @@ const wet = (figures: Figure[]): Prop[] =>
   });
 
 /** The kitchen calendar, week 7: the planner page on the kitchen wall, as in 3 and 7. */
-const WEEK7 = b("calendar", [-1.955, 0.95, -2.1], [-1.93, 2.45, 0.42], PAPER, {
-  shape: "slab", text: "WEEK OF 27 MAY", cols: 1, cells: [
+const WEEK7 = calendar({
+  text: "WEEK OF 27 MAY", cols: 1, cells: [
     "", "MON 27   {star}{leaf}", "TUE 28   {acorn} OUT   {rainbow} LIFE DRAWING", "WED 29   {star}{mushroom}",
     "THU 30   {die} GAME PREP   {chilli} KILN", "FRI 31   {aeroplane}{chilli}", "SAT 1   {chilli}{yarn}", "SUN 2   {yarn}{die}",
   ],
@@ -1176,8 +1177,8 @@ export const m12: Moment = {
     ["door", [0.95, 1.6, 3.45], [2.2, 1.15, 0.7]],
     ["pane", [2.88, 1.6, 1.3], [2.33, 1.08, 0.6]],
     ["corner", [1.1, 1.6, 0.95], [2.0, 0.95, 1.55]],
-    ["kitchen", [0.9, 1.6, -0.25], [-1.94, 1.7, -0.84]],
-    ["hall", [4.4, 1.6, -0.05], [-1.94, 1.7, -0.84]],
+    ["kitchen", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
+    ["hall", [4.4, 1.6, -0.05], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     ["south", [0.3, 1.6, 4.55], [0.3, 1.0, 2.6]],
     ["windows", [-0.7, 1.6, 4.1], [-2.6, 1.2, 4.1]],
   ]),
@@ -1192,7 +1193,7 @@ export const m12: Moment = {
   props: [
     ...houseFixtures({ garden: false, week: 7, dress: ["dining", "kitchen", "hall"] }),
     ...gardenThen({ pergola: "burnt", shed: "off", fence: "down" }),
-    WEEK7,
+    ...WEEK7,
     ...table12(),
     ...chair("chair-tamsin", TAMSIN12[0], TAMSIN12[2], 2, CHAIRS[4]),
     ...glazedDoor12(),

@@ -1,6 +1,7 @@
 import type { DamageSpot, Decal, House, Id, Prop, Scene, Vec3 } from "./types";
-import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, b, houseFixtures, pergola } from "./house";
+import { BASEMENT, CALENDAR, CALENDAR_PINS, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, b, houseFixtures, pergola } from "./house";
 import { fenceDown } from "./chapter5";
+import { K } from "./enlarge";
 
 // The house as the inspector finds it, a week after everyone left (docs/
 // house-plan.md, "The empty house as evidence"). Nobody is in it. The
@@ -295,9 +296,12 @@ const dressing: Prop[] = [
   // Pale rectangles where the two wedding photographs hung.
   b("pale-hall", [3.041, 1.4, 7.4], [3.045, 2.1, 8.25], "#fdfaf3"),
   b("pale-upstairs", [5.455, S + 1.25, 2.35], [5.459, S + 1.85, 2.95], "#fdfaf3"),
-  // Four drawing-pin holes where the calendar was.
-  ...[[0.95, -2.1], [0.95, 0.42], [2.45, -2.1], [2.45, 0.42]].map(([h, z], i) =>
-    b(`pin-hole-${i}`, [-1.959, h - 0.008, z - 0.008], [-1.955, h + 0.008, z + 0.008], "#3a3026")),
+  // Four drawing-pin holes where the calendar's pins were (house.ts CALENDAR_PINS). The planner moved as one piece
+  // with its middle when the house was enlarged and each hole moves with its own, so their offsets are authored 1/K.
+  ...CALENDAR_PINS.map(([dy, dz], i) => {
+    const [h, z] = [CALENDAR.y + dy, CALENDAR.z + dz / K];
+    return b(`pin-hole-${i}`, [CALENDAR.x - 0.004, h - 0.004, z - 0.004], [CALENDAR.x, h + 0.004, z + 0.004], "#3a3026");
+  }),
   // A drying rack on the counter, one mug in it.
   b("drying-rack", [-1.95, 0.9, -0.62], [-1.5, 0.93, -0.22], STEEL, { shape: "slab" }),
   ...[0, 1, 2, 3].map((i) => b(`drying-rack-wire-${i}`, [-1.93, 0.93, -0.58 + i * 0.11], [-1.52, 1.05, -0.57 + i * 0.11], STEEL, { shape: "slab" })),

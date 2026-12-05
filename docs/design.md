@@ -213,9 +213,20 @@ her neck; they share a car).
 | Week 7 | The arch is unveiled. Pip sets it alight. Kemi and Fitz are found. Remi ends it with both; Hanne ends it with Kemi |
 | Week 9 | Everyone but Nacho moves out |
 
-House agreements, on a poster in the kitchen (3) and the basement (14).
-Rule 4: NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING. Rule 7: NOBODY
-DATES THE LANDLORD.
+House agreements, on a poster in the kitchen (3) and the same poster in
+the basement (14), every rule written out and none picked out:
+
+1. DISHES DONE THE SAME DAY
+2. QUIET AFTER ELEVEN
+3. LABEL YOUR FOOD
+4. NEW CONNECTIONS ARE ANNOUNCED AT HOUSE MEETING
+5. KEEP THE CALENDAR UP TO DATE
+6. NO DRUMS BEFORE NINE
+7. NOBODY DATES THE LANDLORD
+8. BINS BY THE ROTA
+9. THE CAT DOES NOT GET A VOTE
+
+Rules 4 and 7 are the clues; the rest are colour.
 
 ### Households at move-out
 
@@ -228,7 +239,10 @@ DATES THE LANDLORD.
 
 ## The calendar
 
-A week-to-view planner on the kitchen wall. Date nights are two stickers
+A week-to-view wall planner, about 1.2 m by 0.8 m, pinned at eye height
+on the kitchen wall over the counter, in line with the kitchen door. It
+is seen from the hall and the living room, and read by walking up to it.
+Date nights are two stickers
 side by side on a day. It shows one week, so no single sighting lists the
 polycule; the three sightings between them cover the twelve declared
 couples, and nothing is ever crossed out.
@@ -346,7 +360,8 @@ Facts:
   sticker: OKAFOR, gold star. RAGHUNATHAN, mushroom. VALE, skull. ZHAO,
   leaf. The sheet is torn off below.
 - The kitchen calendar, week 3 (see "The calendar").
-- The house agreements poster. Rule 4 and rule 7 are readable.
+- The house agreements poster, all nine rules readable (see "House
+  agreements"); rules 4 and 7 are the ones that matter.
 Trap: the bleach; the paws. Neither touched the jar.
 
 **4. Scorched counter (oven clock 3:10; dark in the window).** Cause:
@@ -400,7 +415,9 @@ Facts:
   is on Wen's left wrist. Dev's head is in his hands.
 - Bart and Jules, behind, share a pizza box, heads thrown back. Sawdust on
   Bart's knees. They cannot see the phone.
-- The kitchen calendar through the doorway, week 4 (see "The calendar").
+- The kitchen calendar, week 4 (see "The calendar"): seen on its wall
+  straight through the two doorways from the living room, and read by
+  crossing the hall into the kitchen.
 Trap: two single entries on the same night. On Tuesdays it is a cover
 story for something innocent. On Thursdays it is exactly what it looks
 like, it has been on the calendar since before the player started looking,
@@ -542,7 +559,8 @@ Facts:
   hand, turned to the arch. Wen beside her.
 - Tamsin sits beside Dev. Saoirse stands behind Hanne. Nacho is alone at
   the far end.
-- The kitchen calendar through the door, week 7 (see "The calendar").
+- The kitchen calendar, week 7 (see "The calendar"): seen through the
+  glazed door, and read by going through into the kitchen.
 Trap: answering by colour gives Fitz. The scarf round Hanne's neck is the
 end of something, not the start of something.
 
@@ -598,7 +616,8 @@ Facts:
   GOUGE.
 - The inspector's instruction letter, signed in the same hand as the
   lessor's line on the lease.
-- The house agreements poster, rule 7 readable.
+- The house agreements poster, the same as the kitchen's: all nine rules
+  readable, rule 7 among them.
 - A desk tray labelled HOLD. In it, one sheet: NOTICE TO QUIT, M. OKAFOR,
   REASON FOR LEAVING: HIS TUESDAYS, dated week 6 and never countersigned.
   He sat on it, betting the arch would save his house.

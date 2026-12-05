@@ -393,9 +393,30 @@ export interface Piece {
    * from the piece's centre, `w` long.
    */
   strike?: { u: number; v: number; w: number };
+  /**
+   * Readdressed by hand: `text` is struck through and this typed on a label beside it (the painted redirected
+   * envelope, letter-redirected).
+   */
+  redirect?: string;
 }
 
 const LABEL = "#f8f5ec";
+
+/**
+ * The painted paper (public/paper) for a flat piece: plain and yellowed envelopes, the readdressed one, and mailshots
+ * (painted as leaflets, A5, one of three by its id); none for a large letter, whose printed sender is lettered in code.
+ * Its depth follows the painting's proportions (`aspect`, depth over width).
+ */
+function postPaper(q: Piece): { paper: string; aspect: number; size?: Vec3 } | null {
+  if (q.redirect !== undefined) return { paper: "letter-redirected", aspect: 0.5 };
+  if (q.kind === "letter") return { paper: "letter-white", aspect: 0.5 };
+  if (q.kind === "old") return { paper: "letter-manila", aspect: 0.5 };
+  if (q.kind === "flyer") {
+    const n = 1 + ([...q.id].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) >>> 0) % 3;
+    return { paper: `junk-${n}`, aspect: 724 / 512, size: [0.148, 0.003, 0.21] };
+  }
+  return null;
+}
 const POST_COLOR: Record<Piece["kind"], string> = {
   letter: "#f4f1ea", old: "#e4d6a6", large: "#f4f1ea", flyer: "#f1d66a", padded: "#d8b878", parcel: "#c39a66",
 };
@@ -439,7 +460,10 @@ export function post(
     const [dx, dz] = q.at ?? [0, 0];
     const [cx, cz] = [x + dx, z + dz];
     const turn = q.turn ?? 0;
-    const size = q.size ?? POST_SIZE[q.kind];
+    const painted = postPaper(q);
+    const given = (painted?.size && !q.size ? painted.size : null) ?? q.size ?? POST_SIZE[q.kind];
+    // A painted piece in its painting's proportions (its width as given).
+    const size: Vec3 = painted ? [given[0], given[1], given[0] * painted.aspect] : given;
     const color = q.color ?? POST_COLOR[q.kind];
     const base = under(cx, cz, size[0], size[2], turn);
     let top = base + size[1];
@@ -450,6 +474,15 @@ export function post(
     };
     if (q.kind === "padded" || q.kind === "parcel") {
       lay({ id: `${id}-${q.kind === "parcel" ? "box" : "bag"}-${i}`, position: [cx, base + size[1] / 2, cz], size, color, turn, shape: q.kind === "parcel" ? "parcel-small" : "padded-envelope" });
+      if (q.kind === "parcel") {
+        // The painted top (tape, string and label) over the whole lid, the address typed on its label; a logo printed
+        // on the card left of the string.
+        lay({ id: q.id, position: [cx, top + 0.0005, cz], size: [size[0], 0.001, size[2]], color: LABEL, turn, text: q.text, oneSide: true, paper: "parcel-small", print: { address: q.text } });
+        const ls = Math.min(0.07, size[2] * 0.3);
+        if (q.logo) lay({ id: `${id}-logo-${i}`, position: on(size[0] * (0.11 - 0.5), size[2] * (0.35 - 0.5), top + 0.0015), size: [ls, 0.001, ls], color, turn, mark: q.logo, oneSide: true });
+        top += 0.002;
+        return;
+      }
       const [lw, ld] = q.label ?? [size[0] * 0.6, size[2] * 0.55];
       const m = 0.02;
       // With a logo printed on the carrier, the label goes to its left and the logo to its lower right.
@@ -459,7 +492,14 @@ export function post(
       top += 0.001;
     } else {
       const shape = q.kind === "large" || q.kind === "flyer" ? "envelope-franked" : "envelope";
-      lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });
+      if (painted) {
+        // Painted paper, the address in its area (a mailshot's is its recipient line); the readdressed one keeps both
+        // names in its fallback text.
+        const print: Record<string, string> = q.redirect !== undefined ? { address: q.text, redirect: q.redirect }
+          : q.kind === "flyer" ? { recipient: q.text } : { address: q.text };
+        const text = q.redirect !== undefined ? `${q.text}\n${q.redirect}` : q.text;
+        lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text, oneSide: true, paper: painted.paper, print });
+      } else lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });
     }
     if (q.strike) {
       const { u, v, w } = q.strike;
@@ -593,6 +633,55 @@ export function kitchenFixtures(clock?: string): Prop[] {
     b("sill", [-1.6, 0.95, -3], [-0.1, 1, -2.86], SILL.kitchen, { shape: "slab" }),
     b("fridge", [0.62, 0, -3], [1.58, 1.85, -2.3], "#E7E8DF", { shape: "fridge-s" }),
   ];
+}
+
+/**
+ * The kitchen calendar (3, 7, 12): a week-to-view wall planner 1.2 m wide and 0.8 m tall, pinned at eye height on the
+ * west wall over the counter, in line with the kitchen door, so it is seen from down the hall and across the living
+ * room and read by walking up to it. Its face is at x, its middle at (y, z).
+ */
+export const CALENDAR = { x: -1.955, y: 1.6, z: -0.25, w: 1.2, h: 0.8 };
+/** Where its four drawing pins go in, as (y, z) offsets from its middle: a little in from each corner. */
+export const CALENDAR_PINS: [number, number][] = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([dy, dz]) =>
+  [dy * (CALENDAR.h / 2 - 0.02), dz * (CALENDAR.w / 2 - 0.025)]);
+
+/** The planner page, lettered as `more` gives (the week's title and days), and its four drawing pins. */
+export function calendar(more: Partial<Prop>): Prop[] {
+  const { x, y, z, w, h } = CALENDAR;
+  return [
+    b("calendar", [x, y - h / 2, z - w / 2], [x + 0.003, y + h / 2, z + w / 2], PAPER, more),
+    // Red plastic heads, a hair proud of the page.
+    ...CALENDAR_PINS.map(([dy, dz], i) =>
+      b(`calendar-pin-${i}`, [x + 0.002, y + dy - 0.007, z + dz - 0.007], [x + 0.009, y + dy + 0.007, z + dz + 0.007], "#c8322a")),
+  ];
+}
+
+/**
+ * The house agreements (3, in the kitchen; 14, the same poster in the basement): every rule written out, none picked
+ * out. Rules 4 and 7 are clues and are worded exactly so (rule 4 runs on to a second line).
+ */
+export const AGREEMENTS = [
+  "HOUSE AGREEMENTS",
+  "1. DISHES DONE THE SAME DAY",
+  "2. QUIET AFTER ELEVEN",
+  "3. LABEL YOUR FOOD",
+  "4. NEW CONNECTIONS ARE",
+  "ANNOUNCED AT HOUSE MEETING",
+  "5. KEEP THE CALENDAR UP TO DATE",
+  "6. NO DRUMS BEFORE NINE",
+  "7. NOBODY DATES THE LANDLORD",
+  "8. BINS BY THE ROTA",
+  "9. THE CAT DOES NOT GET A VOTE",
+].join("\n");
+
+/**
+ * The agreements poster, 0.48 m by 0.68 m (under A1), pinned flat to a north or south wall with its middle at (x, y)
+ * and its back at z, facing `faces` (the way into the room).
+ */
+export function agreementsPoster(id: string, x: number, y: number, z: number, faces: "n" | "s"): Prop {
+  const [w, h, t] = [0.48, 0.68, 0.003];
+  const [z0, z1] = faces === "n" ? [z - t, z] : [z, z + t];
+  return b(id, [x - w / 2, y - h / 2, z0], [x + w / 2, y + h / 2, z1], PAPER, { text: AGREEMENTS });
 }
 
 /** The back stoop: two steps down from the back door to the patio. */
@@ -902,6 +991,20 @@ const DRESSING: Record<string, Dresser> = {
       ]),
       ...clump("kitchen", "sill", [
         potAt(wk, -0.32, 1.0, -2.9, 0.22, 0.22),
+      ]),
+    ];
+  },
+  // The kitchen counter, where no moment happens on it (named on its own, as "kitchen" keeps it clear): chopping
+  // boards and bottles against the wall at its north end, a crock of spoons in the corner, all below the calendar.
+  counter: () => {
+    const { min } = ROOMS.kitchen;
+    return [
+      ...clump("counter", "boards", [
+        by("w", min[0], -2.05, 0.9, [0.45, 0.4, 0.1], "#dfbf88", "chopping-boards", { solid: false, shapeColors: ["#9a7648"] }),
+        by("w", min[0], -1.55, 0.9, [0.32, 0.3, 0.1], "#5f6b5a", "bottles", { solid: false, shapeColors: [D.pine] }),
+      ]),
+      ...clump("counter", "crock", [
+        by("w", min[0], -2.65, 0.9, [0.2, 0.42, 0.2], "#eee2c3", "utensil-crock", { solid: false }, 0.05),
       ]),
     ];
   },

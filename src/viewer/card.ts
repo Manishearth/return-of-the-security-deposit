@@ -675,8 +675,11 @@ export class CardBuilder {
       cm.userData.noShadow = true;
       const cb = this.batches.get(cm, { pick: true, cast: true });
       const cuv = worldUV("ceiling-plaster");
+      // A few millimetres under the floor above: the undersides of what stands on that floor (a bed, a wardrobe) face
+      // down level with the ceiling and would fight it, showing through as dark patches.
+      const under = 0.004;
       for (const [a0, b0, a1, b1] of ceilingRects(r)) {
-        this.batches.quad(cb, V(a0, y + r.height, b0), V(a1 - a0, 0, 0), V(0, 0, b1 - b0), V(0, -1, 0), cuv);
+        this.batches.quad(cb, V(a0, y + r.height - under, b0), V(a1 - a0, 0, 0), V(0, 0, b1 - b0), V(0, -1, 0), cuv);
       }
     }
 
@@ -1101,7 +1104,7 @@ export class CardBuilder {
 
   /** Whether a prop is a plain fixture (merged into the batches) rather than its own mesh. */
   plain(prop: Prop): boolean {
-    return !(prop.damage || prop.hit || prop.tag || prop.text || prop.mark || prop.wedding);
+    return !(prop.damage || prop.hit || prop.tag || prop.text || prop.mark || prop.wedding || prop.paper);
   }
 
   /** How a plain fixture of this colour is painted where it stands: its material, and world texture mapping for a surface. */

@@ -1,7 +1,7 @@
 import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
-  b, CHAIRS, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
+  agreementsPoster, b, CALENDAR, CHAIRS, calendar as planner, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
 } from "./house";
 import { BRIEFING, LETTER, present } from "./present";
 import {
@@ -182,7 +182,7 @@ const m1: Moment = {
     ...binder(),
     // Saoirse's climbing helmet, carried in her right hand by the front of its rim: crown out to the east, the strap
     // hanging below.
-    at("climbing-helmet", [3.6, 0.695, 10.29], [0.22, 0.31, 0.15], "#3b4148", { turn: 270, shape: "climbing-helmet-held" }),
+    at("climbing-helmet", [3.6, 0.695, 10.29], [0.22, 0.31, 0.15], "#3b4148", { turn: 270, shape: "climbing-helmet-held", heldBy: [{ figure: "red", side: "right" }] }),
     // Movers' labels, in marker: a sheet taped to the wardrobe's side, and the name on the two boxes stacked in the
     // porch.
     at("wardrobe-label", turned(WARDROBE_AT, WARDROBE_TURN, [0.503, 0.87, 0.42]), [0.004, 0.21, 0.297], PAPER, { turn: WARDROBE_TURN, text: "JULES\nPANTRY ROOM", oneSide: true }),
@@ -270,7 +270,7 @@ const m2: Moment = {
     // The bare wood either side of the cut, through the jamb's slate paint.
     b("saw-notch-wood", [3.03, 0.635, 5.9], [3.11, 0.745, 6.02], "#d8c29a"),
     b("saw-blade", [3.055, 0.59, 5.48], [3.085, 0.76, 6.04], STEEL, { shape: "saw-blade" }),
-    b("saw-handle", [3.03, 0.57, 5.31], [3.12, 0.79, 5.49], WOOD, { shape: "saw-handle" }),
+    b("saw-handle", [3.03, 0.57, 5.31], [3.12, 0.79, 5.49], WOOD, { shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
     ...[[3.08, 0.51, 5.92], [3.11, 0.32, 5.9], [3.15, 0.17, 5.87]].map(([x, y, z], i) =>
       at(`cut-chip-${i}`, [x, y, z], [0.035, 0.012, 0.06], SAWDUST, { turn: i * 31, shape: "slab" })),
     b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], SAWDUST, { shape: "heap" }),
@@ -315,24 +315,22 @@ const gameRoom = (): Prop[] => [
 /** The dining room over the game-night table, floor to ceiling (the lamp's rose is in the ceiling there). */
 const overTable = () => seenIn(ROOMS.dining, [TABLE.x0, TABLE.z0, TABLE.x1, TABLE.z1]);
 
-/** A character sheet, a little over A4, and the depth of the name box across its head. */
-const SHEET = { w: 0.21, l: 0.297, band: 0.07 };
+/**
+ * A character sheet, A3 (the painted sheets' name box is only 7% of the sheet's height: at A3 the name is about 2 cm
+ * high, read from standing at the table's edge).
+ */
+const SHEET = { w: 0.297, l: 0.42 };
 
 /**
  * A character sheet lying flat on the table in front of a seat, turned `turn` (the heading of the one reading it, a
- * few degrees askew): the blank printed form (`sheet-<id>-form`: stat boxes, an empty portrait box, ruled lines) and,
- * in the box across its head, the character's name in large letters (`sheet-<id>`), upright to the player. `lift`
- * raises it onto something lying on the table (the map).
+ * few degrees askew): the painted sheet for that character (public/paper/<paper>.webp: its portrait, stat boxes and
+ * ruled lines) with the name printed in the box across its head, upright to the player. `lift` raises it onto
+ * something lying on the table (the map); `k` lifts it a hair more, so sheets whose corners meet do not fight.
  */
-const sheet = (id: string, x: number, z: number, name: string, turn: number, lift = 0): Prop[] => {
-  const y = TABLE.top + lift;
-  return [
-    at(`sheet-${id}-form`, [x, y + 0.0015, z], [SHEET.w, 0.003, SHEET.l], PAPER, { turn, shape: "char-sheet" }),
-    at(`sheet-${id}`, turned([x, 0, z], turn, [0, y + 0.004, -(SHEET.l / 2 - 0.0484)]), [SHEET.w - 0.026, 0.002, SHEET.band], "#f1e4c2", {
-      turn, text: name, oneSide: true, shape: "slab",
-    }),
-  ];
-};
+const sheet = (id: string, x: number, z: number, name: string, paper: string, turn: number, lift = 0, k = 0): Prop =>
+  at(`sheet-${id}`, [x, TABLE.top + lift + 0.001 + k * 0.0004, z], [SHEET.w, 0.001, SHEET.l], PAPER, {
+    turn, oneSide: true, text: name, paper, print: { name },
+  });
 
 /** A plain six-sided die (never one of the many-sided kind) lying on the table, `lift` above it. */
 const die = (id: string, x: number, z: number, turn: number, lift = 0): Prop =>
@@ -342,21 +340,25 @@ const die = (id: string, x: number, z: number, turn: number, lift = 0): Prop =>
 const pencil = (id: string, x: number, z: number, turn: number, lift = 0, color = "#e0b23a"): Prop =>
   at(id, [x, TABLE.top + lift + 0.004, z], [0.008, 0.008, 0.175], color, { turn, shape: "pencil-flat" });
 
-/** The six players' sheets, each in front of its seat and turned to its player, with the pencils and dice by them. */
+/**
+ * The six players' sheets, each in front of its seat and turned to its player, with the pencils and dice by them. A3
+ * fills the table's depth to its middle: each is in from the edge by a hair, and the west end's sheets are nudged
+ * east of their seats to clear the one at the end.
+ */
 const sheets = (lift = 0): Prop[] => [
-  ...sheet("remi", 1.2, 2.415, "SIR PURL", 176, lift),
-  ...sheet("kemi", 1.34, 3.085, "BRICK", 356, lift),
-  ...sheet("tamsin", 0.5, 3.085, "GRAVEDIGGER\nNAN", 3, lift),
-  ...sheet("dev", -0.2, 3.085, "BROTHER\nCRUMB", 7, lift),
-  ...sheet("jules", -0.535, 2.76, "POCKET", 95, lift),
-  ...sheet("wen", -0.2, 2.415, "MOSS", 184, lift),
+  sheet("remi", 1.27, 2.47, "SIR PURL", "sir-purl", 176, lift),
+  sheet("kemi", 1.34, 3.03, "BRICK", "brick", 356, lift),
+  sheet("tamsin", 0.5, 3.03, "GRAVEDIGGER NAN", "gravedigger-nan", 3, lift),
+  sheet("dev", -0.12, 3.03, "BROTHER CRUMB", "brother-crumb", 7, lift, 1),
+  sheet("jules", -0.485, 2.76, "POCKET", "pocket", 95, lift, 2),
+  sheet("wen", -0.12, 2.47, "MOSS", "moss", 184, lift, 1),
   pencil("pencil-pink", 1.06, 2.43, 168, lift),
   pencil("pencil-violet", 0.33, 3.09, 10, lift, "#4f6f8a"),
-  die("dice-mustard-a", -0.035, 3.13, 20, lift),
-  die("dice-mustard-b", -0.01, 3.085, 52, lift),
+  die("dice-mustard-a", 0.08, 3.13, 20, lift),
+  die("dice-mustard-b", 0.1, 3.085, 52, lift),
   die("dice-yellow", -0.5, 2.56, 35, lift),
-  die("dice-green-a", -0.04, 2.39, 12, lift),
-  die("dice-green-b", -0.06, 2.43, 70, lift),
+  die("dice-green-a", 0.08, 2.39, 12, lift),
+  die("dice-green-b", 0.06, 2.43, 70, lift),
 ];
 
 /**
@@ -372,23 +374,43 @@ const SCREEN = { x0: 0.32, x1: 0.82, z: 2.73, wing: 70, wingW: 0.4, t: 0.02, h: 
  */
 const screenAndNotes = (lift = 0): Prop[] => {
   const y = TABLE.top + lift;
-  const notes: Vec3 = [0.66, 0, 2.45];
+  const notes: Vec3 = [0.66, 0, 2.46];
   const turn = 183;
   const { x0, x1, z, wing, wingW, t, h } = SCREEN;
   const mid = z - t / 2;
   const [c, s] = [Math.cos(wing * DEG), Math.sin(wing * DEG)];
+  const westAt: Vec3 = [x0 - (wingW / 2) * c, TABLE.top + h / 2, mid - (wingW / 2) * s];
+  const eastAt: Vec3 = [x1 + (wingW / 2) * c, TABLE.top + h / 2, mid - (wingW / 2) * s];
+  /**
+   * The painted inside of a panel turned `a` (its inside is its -z face): a sheet a hair in front of it, turned to face
+   * the DM, showing the part `crop` of the screen's painted inside (left to right as he sees it: the east wing, the
+   * middle, the west wing).
+   */
+  const inside = (id: string, at_: Vec3, a: number, w: number, crop: [number, number, number, number]): Prop => {
+    const k = t / 2 + 0.0015;
+    return at(id, [at_[0] + k * Math.sin(a * DEG), at_[1], at_[2] - k * Math.cos(a * DEG)], [w - 0.02, h - 0.02, 0.001], "#efe6d0", {
+      turn: a + 180, oneSide: true, paper: "screen-inside", paperCrop: crop, enlarge: { with: "game-screen" },
+    });
+  };
   return [
     b("game-screen", [x0 - 1.5 * t, TABLE.top, z - t], [x1 + 1.5 * t, TABLE.top + h, z], "#a8845a", { shape: "screen-panel" }),
-    at("game-screen-wing-w", [x0 - (wingW / 2) * c, TABLE.top + h / 2, mid - (wingW / 2) * s], [wingW, h, t], "#a8845a", { turn: wing, shape: "screen-panel" }),
-    at("game-screen-wing-e", [x1 + (wingW / 2) * c, TABLE.top + h / 2, mid - (wingW / 2) * s], [wingW, h, t], "#a8845a", { turn: -wing, shape: "screen-panel" }),
+    at("game-screen-wing-w", westAt, [wingW, h, t], "#a8845a", { turn: wing, shape: "screen-panel" }),
+    at("game-screen-wing-e", eastAt, [wingW, h, t], "#a8845a", { turn: -wing, shape: "screen-panel" }),
+    inside("game-screen-inside", [(x0 + x1) / 2, TABLE.top + h / 2, mid], 0, x1 - x0 + 3 * t, [0.336, 0, 0.664, 1]),
+    inside("game-screen-inside-e", eastAt, -wing, wingW, [0, 0, 0.336, 1]),
+    inside("game-screen-inside-w", westAt, wing, wingW, [0.664, 0, 1, 1]),
     // The die sticker on the outside of the screen, towards the players.
     sticker("screen-sticker", [(x0 + x1) / 2, TABLE.top + 0.2, z + 0.002], "die", "z"),
-    at("roster-pad", [notes[0], y + 0.003, notes[2]], [0.36, 0.006, 0.36], "#8c7a5e", { turn }),
-    at("roster-binding", turned(notes, turn, [0, y + 0.007, -0.17]), [0.36, 0.008, 0.022], "#5a2f2a", { turn }),
-    // Upright to the DM, its head towards the screen. Eight lines on 0.34 by 0.33 m: lettering about 2.7 cm high.
-    at("roster", turned(notes, turn, [0, y + 0.0075, 0.012]), [0.34, 0.003, 0.33], PAPER, {
-      turn, oneSide: true, shape: "slab",
+    at("roster-pad", [notes[0], y + 0.003, notes[2]], [0.3, 0.006, 0.41], "#8c7a5e", { turn }),
+    // The party list on a spiral pad, upright to the DM, its head towards the screen: seven rows, a character's name
+    // and its sticker each, under THE PARTY. 0.28 by 0.40 m: the names about 1.7 cm high.
+    at("roster", turned(notes, turn, [0, y + 0.0065, 0]), [0.28, 0.001, 0.396], PAPER, {
+      turn, oneSide: true, paper: "party-list",
       text: "THE PARTY\nSIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER NAN {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
+      print: {
+        heading: "THE PARTY",
+        rows: "SIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER NAN {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
+      },
     }),
     pencil("notes-pencil", 1.06, 2.36, 194, lift, "#2f5a3a"),
   ];
@@ -453,14 +475,15 @@ const g1: Moment = {
     ...screenAndNotes(),
     ...sheets(),
     ...plasterOnTable(),
-    // The ceiling over the table: the rose torn half out of a ragged hole (lath showing), cracks running from it.
-    b("ceiling-hole", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26", { shape: "hole" }),
-    b("ceiling-crack", [0.28, 2.792, 2.56], [0.72, 2.797, 2.94], "#7a6a5a", { shape: "crack" }),
+    // The ceiling over the table: the rose torn half out of a ragged hole the size of a dinner plate (lath showing),
+    // cracks running out from it across the plaster. (Both just under the ceiling, which sits a hair below 2.8.)
+    b("ceiling-hole", [0.28, 2.785, 2.53], [0.72, 2.793, 2.97], "#2a221c", { shape: "hole" }),
+    b("ceiling-crack", [0.0, 2.789, 2.35], [1.0, 2.792, 3.15], "#7a6a5a", { shape: "crack" }),
     b("ceiling-rose", [0.415, 2.64, 2.665], [0.585, 2.8, 2.835], "#ddd6c8", { shape: "rose-torn" }),
     // The flex, taut on the diagonal from the rose to his raised wrist, wound round it, then down to the lamp swinging
     // under it: pulled off plumb towards him and tipped.
     ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 8, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" } }),
+    at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] }),
     ...strung(chain("lamp-flex", [0.745, 2.13, 2.225], G1_LAMP.top, 5, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
     at("lamp", G1_LAMP.at, [0.26, 0.2, 0.26], "#e6d7a8", { covered: true, enlarge: { with: "olive" } }),
     // The lamp drawn as a cream fabric drum tipped 30 degrees, its top towards him (which the flex hangs from).
@@ -511,14 +534,15 @@ const g2: Moment = {
     // (No dust drawn: the map and the cat are over where it fell.)
     ...plasterOnTable(0.005, false),
     // The rose gone from the ceiling: the hole, a wire, and the flex still hanging from it down to the lamp.
-    b("ceiling-hole", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26", { shape: "hole" }),
+    b("ceiling-hole", [0.28, 2.785, 2.53], [0.72, 2.793, 2.97], "#2a221c", { shape: "hole" }),
     b("ceiling-wire", [0.53, 2.6, 2.7], [0.545, 2.79, 2.715], "#8a3020", { shape: "cylinder-y" }),
     ...strung(chain("lamp-cord", [0.5, 2.78, 2.75], [0.22, 0.98, 2.94], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     b("lamp", [0.02, TABLE.top, 2.77], [0.34, TABLE.top + 0.2, 3.12], "#e6d7a8", { turn: 25, covered: true }),
     // The lamp drawn as a fabric drum shade a third of a metre across, fallen on its side, in place of the box.
     b("lamp-drum", [0.03, TABLE.top, 2.775], [0.33, TABLE.top + 0.32, 3.115], "#f3e7c4", { turn: 25, shape: "shade-fallen", solid: false, enlarge: { with: "lamp" } }),
     // Veto's paw on the toppling candle; the map under it alight.
-    b("map", [-0.05, TABLE.top, 2.5], [1.25, TABLE.top + 0.005, 3.1], "#e8d9a8", { shape: "map" }),
+    // The painted dungeon map, its sheet's own proportions (the candle and the burn on its east half).
+    b("map", [0.38, TABLE.top, 2.5], [1.23, TABLE.top + 0.005, 3.1], "#e8d9a8", { paper: "map", oneSide: true }),
     // The candle cubes and the paw cube are drawn by the candle's shape and the cat's own raised foreleg (poses/early.ts).
     ...chain("candle", [1.12, TABLE.top + 0.03, 2.95], [0.98, TABLE.top + 0.17, 2.93], 5, 0.045, ["#f4efe2"]).map((p) => ({ ...p, covered: true as const })),
     b("candle-flame", [0.92, TABLE.top + 0.17, 2.9], [0.97, TABLE.top + 0.24, 2.95], "#f2a02c", { covered: true }),
@@ -535,14 +559,13 @@ const g2: Moment = {
   ],
 };
 
-// ---- The kitchen calendar: a week-to-view planner above the counter, facing the hall doorway. ----
+// ---- The kitchen calendar: a week-to-view wall planner over the counter, in line with the hall doorway. ----
 
 /**
- * One week of the planner, a row a day. Date nights are two stickers side by
- * side; single entries are one sticker and a word.
+ * One week of the planner (house.ts CALENDAR: the page and its pins), a row a day. Date nights are two stickers side
+ * by side; single entries are one sticker and a word.
  */
-const calendar = (title: string, days: string[]): Prop =>
-  b("calendar", [-1.955, 0.95, -2.1], [-1.93, 2.45, 0.42], PAPER, { text: title, cols: 1, cells: ["", ...days] });
+const calendar = (title: string, days: string[]): Prop[] => planner({ text: title, cols: 1, cells: ["", ...days] });
 
 const THURSDAY = "{die} GAME PREP   {chilli} KILN";
 const WEEK3 = calendar("WEEK OF 29 APRIL", [
@@ -562,7 +585,7 @@ const JAR_GLASS = "#b2cde0";
 const kitchenVantages = vantages([
   ["door", [0.9, 1.6, 0.2], [-1.0, 1.0, -1.3]],
   ["counter", [-0.6, 1.6, -0.3], [-1.7, 0.95, -1.8]],
-  ["calendar", [0.2, 1.6, -0.8], [-2.0, 1.85, -0.8]],
+  ["calendar", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
   ["window", [0.5, 1.6, -2.1], [-1.0, 1.05, 0.4]],
   ["hall", [4.4, 1.6, 0.0], [-1.0, 1.0, -1.6]],
 ]);
@@ -572,10 +595,9 @@ const kitchenPapers = (): Prop[] => [
   b("bin-rota", [0.72, 1.1, -2.3], [1.48, 1.62, -2.29], PAPER, {
     text: "OKAFOR {star}\nRAGHUNATHAN {mushroom}\nVALE {skull}\nZHAO {leaf}", torn: true,
   }),
-  WEEK3,
-  b("agreements", [1.7, 0.85, 0.44], [2.9, 2.15, 0.46], PAPER, {
-    text: "HOUSE AGREEMENTS\n~~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n4. NEW CONNECTIONS ARE\nANNOUNCED AT HOUSE MEETING\n~~~~~~~~~~~~~~~~\n~~~~~~~~~~~~~~~~~~~\n7. NOBODY DATES THE LANDLORD\n~~~~~~~~~~~~~~~",
-  }),
+  ...WEEK3,
+  // On the south wall east of the glazed door, at eye height.
+  agreementsPoster("agreements", 2.3, 1.55, 0.46, "n"),
 ];
 
 const m3: Moment = {
@@ -607,7 +629,7 @@ const m3: Moment = {
     // Margo, in cream rubber gloves, spraying bleach on the paw prints. (Worn: a figure with hands of its own wears them.)
     b("glove-a", [-1.17, 1.2, -1.8], [-1.11, 1.32, -1.7], CREAM, { body: handOf("teal", "left") }),
     b("glove-b", [-1.17, 0.95, -2.1], [-1.11, 1.07, -2.0], CREAM, { body: handOf("teal", "right") }),
-    b("spray-bottle", [-1.24, 1.26, -1.8], [-1.17, 1.5, -1.68], "#f2f2f2", { shape: "spray-bottle" }),
+    b("spray-bottle", [-1.24, 1.26, -1.8], [-1.17, 1.5, -1.68], "#f2f2f2", { shape: "spray-bottle", heldBy: [{ figure: "teal", side: "left" }] }),
     ...chain("spray", [-1.3, 1.42, -1.75], [-1.68, 0.95, -1.9], 5, 0.04, ["#e8f2f4"]).map((p) => ({ ...p, covered: true as const })),
     // The spray drawn as a jet widening into a mist, in place of the cubes.
     b("spray-mist", [-1.7, 0.93, -1.95], [-1.27, 1.445, -1.72], "#e8f2f4", { shape: "mist", solid: false }),
@@ -867,7 +889,8 @@ const m6: Moment = {
   ],
 };
 
-// 7: the living room, east of the hall, the same night. The kitchen calendar is straight through two doorways.
+// 7: the living room, east of the hall, the same night. The kitchen calendar is straight through two doorways, and
+// read by walking across the hall into the kitchen.
 
 const MARGO7: Vec3 = [6.75, 0.45, 1.95];
 const WEN7: Vec3 = [7.3, 0, 1.55];
@@ -899,18 +922,21 @@ const m7: Moment = {
     ["sofa", [9.0, 1.6, -1.6], [7.0, 1.0, 1.7]],
     ["hall", [4.2, 1.6, -0.1], [7.5, 1.0, 1.5]],
     ["phone", [7.75, 1.6, 1.15], [7.22, 1.12, 1.27]],
-    ["through", [8.6, 1.6, -0.1], [-2.0, 1.85, -0.8]],
+    ["through", [8.6, 1.6, -0.1], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     // In the hall, at the kitchen doorway.
-    ["kitchen door", [3.6, 1.6, -0.05], [-2.0, 1.85, -0.8]],
-    ["calendar", [0.6, 1.6, -0.6], [-2.0, 1.85, -0.8]],
+    ["kitchen door", [3.6, 1.6, -0.05], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
+    // Up close in the kitchen, at the counter under it.
+    ["calendar", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
   ]),
   start: "sofa",
-  // The living room and the hall across from its doors, up to the kitchen door. Seen: the kitchen in line with that door,
-  // and the calendar's wall at the far end of it.
+  // The living room, the hall across from its doors, and through the kitchen door the kitchen, up to the calendar.
+  // Seen: the kitchen in line with that door and the calendar's wall at the far end of it, the long way from the
+  // living room (from there it is seen, not read).
   reach: {
     walk: [
       ...walkIn(ROOMS.living),
       ...walkIn(ROOMS.hall, [ROOMS.hall.min[0], opening(ROOMS.hall, "e").from, ROOMS.hall.max[0], opening(ROOMS.hall, "e").to]),
+      ...walkIn(ROOMS.kitchen),
     ],
     seen: [kitchenFromHall(), calendarWall()],
   },
@@ -926,32 +952,32 @@ const m7: Moment = {
     fig("yellow", YELLOW7, 55, { dress: ["helmet", "toggles", "curls", "laugh"] }),
   ],
   props: [
-    ...houseFixtures({ week: 4, dress: ["living", "hall", "kitchen"] }),
-    WEEK4,
+    ...houseFixtures({ week: 4, dress: ["living", "hall", "kitchen", "counter"] }),
+    ...WEEK4,
     ...sofa(),
     b("rug", [6.0, 0, -1.2], [9.0, 0.01, 1.55], "#79708B", { shape: "rug", shapeColors: ["#565068", "#e6dcc6"] }),
     // Teal's phone thrust out at arm's length in her left hand, at green's eye level just in front of her face, the
     // screen turned to green and mustard (south-east), its back to the doorway.
-    at("phone", PHONE7, [0.012, 0.11, 0.15], INK, { turn: PHONE7_TURN, shape: "phone-back" }),
+    at("phone", PHONE7, [0.012, 0.11, 0.15], INK, { turn: PHONE7_TURN, shape: "phone-back", heldBy: [{ figure: "teal", side: "left" }] }),
     at("phone-screen", turned(PHONE7, PHONE7_TURN, [0.008, PHONE7[1], 0]), [0.004, 0.105, 0.145], INK, { mark: "patio", turn: PHONE7_TURN }),
     ...limb(chain("margo7-arm", [6.9, 1.05, 1.8], turned(PHONE7, PHONE7_TURN, [-0.05, PHONE7[1] - 0.04, 0]), 4, 0.07, ["#1B6B72"]), handOf("teal", "left")),
     // Teal's right hand gripping green's left wrist, green's hand hanging just past it.
     ...arm("margo7-hold", [6.85, 1.0, 2.0], near(WEN7, WEN7_FACING, [0.08, 0.8, -0.2]), "#1B6B72", 4, handOf("teal", "right")),
-    at("wen-wrist", near(WEN7, WEN7_FACING, [0.11, 0.74, -0.25]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "left") }),
+    at("wen-wrist", near(WEN7, WEN7_FACING, [0.11, 0.74, -0.25]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "left"), heldBy: [{ figure: "teal", side: "right" }] }),
     // Green's right hand flung up and out as she starts up, the glass in it tipped right over, the wine leaving it in an
     // arc and landing on the carpet straight below: the first splash, where the stain is.
     at("wen-hand-r", near(WEN7, WEN7_FACING, [0.06, 1.12, 0.34]), [0.08, 0.08, 0.08], SKIN, { body: handOf("green", "right") }),
-    at("wine-glass", [7.584, 1.22, 1.328], [0.08, 0.14, 0.08], GLASS, { shape: "wine-glass" }),
+    at("wine-glass", [7.584, 1.22, 1.328], [0.08, 0.14, 0.08], GLASS, { shape: "wine-glass", heldBy: [{ figure: "green", side: "right" }] }),
     ...strung(WINE7_ARC.map((p, i): Prop => ({ id: `wine-${i}`, position: p, size: [0.035, 0.035, 0.035], color: "#6a1028", enlarge: "stretch" })), { profile: "round", width: 0.013 }),
     at("wine-splash", [7.82, 0.016, 1.2], [0.24, 0.006, 0.2], "#6a1028", { shape: "puddle", shapeColors: ["#8e2a44"] }),
     b("wine-stain", [7.55, 0.01, 1.0], [8.1, 0.013, 1.4], "#5a1424", { shape: "char", shapeColors: ["#6a1a2c", "#7e3a46"] }),
     // Mustard hunched over, elbows on his knees, his head in both hands.
-    at("dev-hand-a", near(DEV7, 0, [0.48, 0.92, -0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "left") }),
-    at("dev-hand-b", near(DEV7, 0, [0.48, 0.92, 0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "right") }),
+    at("dev-hand-a", near(DEV7, 0, [0.48, 0.92, -0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "left"), heldBy: [{ figure: "mustard", part: "head" }] }),
+    at("dev-hand-b", near(DEV7, 0, [0.48, 0.92, 0.135]), [0.06, 0.12, 0.08], SKIN, { body: handOf("mustard", "right"), heldBy: [{ figure: "mustard", part: "head" }] }),
     at("dev-elbow-a", near(DEV7, 0, [0.32, 0.62, -0.15]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "left", "elbow") }),
     at("dev-elbow-b", near(DEV7, 0, [0.32, 0.62, 0.15]), [0.06, 0.06, 0.06], "#CC9416", { body: handOf("mustard", "right", "elbow") }),
     // The pizza box rust and yellow share: open, rust's right hand under it, tipped to the room, the lid up on their side.
-    at("pizza-box", [5.91, 1.195, -0.72], [0.42, 0.45, 0.34], "#d7b98a", { shape: "pizza-box", enlarge: { with: "rust" } }),
+    at("pizza-box", [5.91, 1.195, -0.72], [0.42, 0.45, 0.34], "#d7b98a", { shape: "pizza-box", enlarge: { with: "rust" }, heldBy: [{ figure: "rust", side: "right" }] }),
     // A slice each: rust's in his left hand over the box, a string of cheese still running from its point down into the
     // box; yellow's in her right hand on its way to her mouth.
     at("pizza-slice-rust", [5.838, 1.3, -1.045], [0.15, 0.13, 0.12], "#c9873a", { turn: 153, shape: "pizza-slice", enlarge: { with: "rust" } }),
@@ -1018,7 +1044,7 @@ const mattress = (): Prop[] => {
     // Flat on the floor, its front end bent up into Margo's hands.
     // (It and Margo move as the mattress's middle does, to stay over the drag marks, which grow with the floor.)
     b("mattress", [x[0], S2(0), 1.08], [x[1], S2(0.2), 2.25], "#e8e2d4", { solid: true, enlarge: "anchor", shape: "soft" }),
-    b("mattress-end", [x[0], S2(0), 0.86], [x[1], S2(0.68), 1.08], "#e8e2d4", { solid: true, shape: "soft" }),
+    b("mattress-end", [x[0], S2(0), 0.86], [x[1], S2(0.68), 1.08], "#e8e2d4", { solid: true, shape: "soft", heldBy: [{ figure: "teal", side: "left" }, { figure: "teal", side: "right" }] }),
     b("mattress-ticking", [x[0] + 0.05, S2(0.2), 1.12], [x[1] - 0.05, S2(0.203), 2.2], "#b8c4d8", { shape: "ticking" }),
     b("mattress-button-row", [x[0] + 0.05, S2(0.2), 1.6], [x[1] - 0.05, S2(0.206), 1.63], "#8a96aa", { shape: "buttons" }),
     // Drag marks from inside the bedroom, through the door, to the mattress.
@@ -1085,7 +1111,7 @@ const m8: Moment = {
     // Dev holds out the box to Jules: a yellow raincoat sleeve out of it, Jules's hand pushing down a grey sock.
     // Her things, returned: the raincoat folded in the bottom (one sleeve over the side), a toothbrush in its mug, two
     // books, a trainer; the sock under the front flap.
-    at("box", BOX, [0.42, 0.32, 0.36], "#b89466", { turn: BOX_H - 90, shape: "carton", shapeColors: ["#e2c234"] }),
+    at("box", BOX, [0.42, 0.32, 0.36], "#b89466", { turn: BOX_H - 90, shape: "carton", shapeColors: ["#e2c234"], heldBy: [{ figure: "mustard", side: "left" }, { figure: "mustard", side: "right" }, { figure: "yellow", side: "left" }] }),
     // The sleeve: out of the heap, over the rim, hanging down the side.
     ...strung(chain("box-sleeve", inBox(-0.05, S2(1.07), -0.09), inBox(-0.05, S2(1.09), -0.195), 3, 0.06, [YELLOW]), { profile: "round", width: 0.065 }),
     ...strung(chain("box-sleeve-hang", inBox(-0.05, S2(1.09), -0.2), inBox(-0.01, S2(0.74), -0.225), 5, 0.06, [YELLOW]), { profile: "round", width: 0.065 }),
@@ -1104,17 +1130,17 @@ const m8: Moment = {
     ...stainTin(),
     // The big bedroom: post at its door, one pile.
     ...post("post-bigbed", 3.22, S, 2.86, { pile: [0.34, 0.025, 0.56], turn: -4, pieces: [
-      { id: "post-bigbed-junk", kind: "flyer", text: "TO THE\nHOUSEHOLDER\n~~~~~~~\n~~~~~", at: [0.05, 0.04], turn: 75 },
+      { id: "post-bigbed-junk", kind: "flyer", text: "TO THE HOUSEHOLDER", at: [0.05, 0.04], turn: 75 },
       { id: "post-bigbed-0", kind: "letter", text: "M. OKAFOR\n~~~~~~", size: [0.229, 0.004, 0.162], at: [-0.02, -0.16], turn: 263 },
       { id: "post-bigbed-1", kind: "padded", text: "B. LINDQVIST\n~~~~~~", size: [0.3, 0.022, 0.22], label: [0.24, 0.095], at: [0.0, 0.135], turn: 273 },
     ] }),
     b("bedframe", [-1.5, S, 1.3], [0.2, S2(0.35), 3.2], "#737B67", { shape: "round" }),
     // The Adeyemis' door: their wedding photograph, and one pile of post with two parcels.
     b("adeyemi-photo", [5.43, S2(1.25), 2.35], [5.46, S2(1.85), 2.95], WOOD, { wedding: ["stripes", "pink"], oneSide: false, shape: "slab" }),
-    // Under the parcels, an old letter for R. OYELARAN, the surname struck through and ADEYEMI typed under it: colour,
+    // Under the parcels, an old letter for R. OYELARAN, struck through and ADEYEMI typed on a label beside it: colour,
     // not a clue (docs/design.md, 8).
     ...post("post-eastdoor", 5.2, S, 1.62, { pile: [0.5, 0.014, 0.44], turn: -8, pieces: [
-      { id: "post-eastdoor-old", kind: "old", text: "R. OYELARAN\nADEYEMI", size: [0.229, 0.004, 0.162], at: [-0.04, 0.0], turn: 93, strike: { u: 0.019, v: -0.019, w: 0.17 } },
+      { id: "post-eastdoor-old", kind: "old", text: "R. OYELARAN", redirect: "ADEYEMI", size: [0.229, 0.004, 0.162], at: [-0.04, 0.0], turn: 93 },
       { id: "parcel-kemi", kind: "parcel", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
       { id: "parcel-remi", kind: "parcel", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
     ] }),
@@ -1136,7 +1162,7 @@ const RED9: Vec3 = [1.8, BASEMENT, 0.42];
 const kit = (): Prop[] => [
   b("throne", [0.2, B(0), 0.35], [0.5, B(0.5), 0.65], INK, { shape: "throne" }),
   b("kick", [0.95, B(0), 0.2], [1.35, B(0.56), 0.8], "#7a1f2a", { shape: "drum-x" }),
-  b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc", { shape: "disc" }),
+  b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc", { shape: "disc", heldBy: [{ figure: "red", side: "right" }] }),
   sticker("kick-lightning", [1.371, B(0.36), 0.62], "lightning", "x"),
   // Where the flame sat: a paler patch, the sticker half peeled.
   b("kick-patch", [1.37, B(0.265), 0.415], [1.373, B(0.335), 0.485], "#f8f4ea", { shape: "disc" }),
@@ -1247,7 +1273,7 @@ const m9: Moment = {
     // Tamsin holds out a bin bag to Nacho, a denim vest hanging out of it.
     ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5, handOf("violet", "right")),
     // (The bag and the vest are in Tamsin's hand: they move with her.)
-    b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a", { solid: false, shape: "binbag", enlarge: { with: "violet" } }),
+    b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a", { solid: false, shape: "binbag", enlarge: { with: "violet" }, heldBy: [{ figure: "violet", side: "left" }, { figure: "violet", side: "right" }] }),
     ...strung(chain("vest", [2.4, B(0.95), 0.82], [2.42, B(0.45), 0.9], 6, 0.08, [NAVY]), { profile: "flat", width: 0.16, thick: 0.02, upright: true }).map((p): Prop => ({ ...p, enlarge: { with: "violet" } })),
   ],
 };

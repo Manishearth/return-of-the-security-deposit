@@ -147,8 +147,11 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
   m3: [
     { fact: "sock prints leading out to the hall", feet: [0.9, 0, -0.4], target: "sock-print-9" },
-    { fact: "the calendar, week 3", feet: [0.2, 0, -0.8], target: "calendar" },
+    // The planner is 1.2 by 0.8 m, its lettering about 4 cm: read standing at the counter under it.
+    { fact: "the calendar, week 3, read at the counter under it", feet: [-0.9, 0, -0.25], target: "calendar" },
+    { fact: "the calendar on its wall, from the kitchen door", feet: [0.9, 0, -0.4], target: "calendar" },
     { fact: "the bin rota on the fridge", feet: [0.9, 0, -1.2], target: "bin-rota" },
+    { fact: "the house agreements, rules 4 and 7 among the nine", feet: [2.3, 0, -0.25], target: "agreements" },
   ],
   m4: [{ fact: "the one in the doorway, hands over mouth", feet: [-0.45, 0, -0.75], target: { face: "yellow", up: 1.4 } }],
   m5: [
@@ -165,8 +168,9 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "the pencil behind the bearded one's ear, crouched in the well", feet: [1.4, H.WELL, -3.3], eye: 0.8, target: "pencil" },
   ],
   m7: [
-    { fact: "the calendar, week 4, from the hall at the kitchen door", feet: [3.6, 0, -0.05], target: "calendar" },
-    { fact: "the calendar's lower rows, from the far side of the living room", feet: [8.6, 0, -0.1], target: [-1.94, 1.6, -0.4] },
+    { fact: "the calendar, week 4, read at the counter under it (across the hall and into the kitchen)", feet: [-0.9, 0, -0.25], target: "calendar" },
+    { fact: "the calendar on its wall, seen from the hall at the kitchen door", feet: [3.6, 0, -0.05], target: "calendar" },
+    { fact: "the calendar on its wall, seen (too far to read) from the far side of the living room", feet: [8.6, 0, -0.1], target: [-1.95, 1.6, -0.25] },
     { fact: "the patio view on the phone", feet: [7.75, 0, 1.15], target: "phone-screen" },
   ],
   m8: [
@@ -209,7 +213,8 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "the boy on the roof, from the garden", feet: [6.0, 0, -5.4], target: { face: "grey", up: 0.6 } },
   ],
   m12: [
-    { fact: "the calendar, week 7, from the kitchen side of the glazed doorway", feet: [0.9, 0, -0.25], target: "calendar" },
+    { fact: "the calendar, week 7, read at the counter under it", feet: [-0.9, 0, -0.25], target: "calendar" },
+    { fact: "the calendar on its wall, seen from the kitchen side of the glazed doorway", feet: [0.9, 0, -0.25], target: "calendar" },
     { fact: "the elbow through the pane, from the east", feet: [2.88, 0, 1.3], target: "glazed-crack-0" },
     { fact: "the ring in mid-air", feet: [1.1, 0, 0.95], target: "wedding-ring" },
     { fact: "the arch tilted through the French windows", feet: [-0.7, 0, 4.1], target: { face: "rust", up: 1.4 } },
@@ -225,7 +230,8 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "the HOLD notice", feet: [-0.7, H.BASEMENT, 0.95], target: "hold-notice" },
     { fact: "I. BELTRÃN's envelope", feet: [-0.55, H.BASEMENT, -0.6], target: "envelope-6" },
     { fact: "the brass plate", feet: [1.7, H.BASEMENT, 0.15], target: "brass-plate" },
-    { fact: "rule 7 on the basement poster", feet: [-1.25, H.BASEMENT, -1.3], target: "agreements-basement" },
+    // The poster is 0.48 by 0.68 m, its lettering about 2 cm: read standing in front of it.
+    { fact: "rule 7 on the basement poster", feet: [-1.25, H.BASEMENT, -2.25], target: "agreements-basement" },
   ],
 };
 
@@ -277,7 +283,7 @@ const RESTRICTED: Record<string, Restricted[]> = {
  * come round the back of the screen"): from every place the player can walk to, on the other side (in z) of the
  * first of `screens` and within `read` metres of it, one of the screens' boxes (turned as they are: a game screen's
  * middle panel and its two wings) must cross the line from the eye to its middle and to each corner of its lettering. People
- * and the lamp are not modelled, so this errs strict. `read`: the notes' lettering is about 2.8 cm high.
+ * and the lamp are not modelled, so this errs strict. `read`: the party list's names are about 1.7 cm high (legible to about 1.1 m); 1.8 m is kept, which errs strict.
  */
 interface Screened { fact: string; target: string; screens: string[]; read: number }
 const NOTES: Screened = { fact: "the party notes behind the game screen", target: "roster", screens: ["game-screen", "game-screen-wing-w", "game-screen-wing-e"], read: 1.8 };

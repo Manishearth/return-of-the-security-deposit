@@ -390,7 +390,8 @@ export const EARLY: Record<string, Shape> = {
     const laths = [-0.45, 0.1, 0.55].map((k, i) => {
       const z = k * Z * 0.4;
       const from = (i % 2 ? 1 : -1) * X * 0.42;
-      const to = from * (0.15 + s.rand() * 0.4);
+      // The middle lath still runs right across the gap; the others are broken off part way.
+      const to = i === 1 ? -from : from * (0.15 + s.rand() * 0.4);
       return bar([from, z], [to, z + (s.rand() - 0.5) * 0.02], -Y / 2 + Y * 0.05, 0.022, Y * 0.12);
     });
     return [part(extra(s, 0, "#ded6c6"), edge), part(s.color, gap), part(extra(s, 1, "#9a7a52"), ...laths)];

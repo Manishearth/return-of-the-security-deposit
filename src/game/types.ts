@@ -189,6 +189,19 @@ export interface Prop {
    */
   text?: string;
   /**
+   * Painted paper (public/paper/<name>.webp; its print areas in src/art/paperSheets.ts) laid over the lettered face,
+   * read upright as `text` would be; outside its ragged edge nothing is drawn. Until the painting has loaded the face
+   * is drawn as without it (`text` and the colour), so `text` should say the same as `print`.
+   */
+  paper?: string;
+  /**
+   * What is printed on the paper, by area name. On the party list, `rows` is a line a row, a name then its sticker
+   * ("SIR PURL {yarn}"); on the redirected letter, `address` is struck through and `redirect` typed on the label.
+   */
+  print?: Record<string, string>;
+  /** The part of the painting this face shows, [left, top, right, bottom] as fractions (one panel of a screen). */
+  paperCrop?: [number, number, number, number];
+  /**
    * One sticker or printed picture on the prop, beside the text: "mushroom", "idphoto". Never a house sticker on
    * anything printed by an outside body (post, ID cards): they carry words. Where there is no text and it is one of
    * the house's stickers (src/art/stickers.ts), it is drawn as a small die-cut sticker stuck on the prop: see markAt.
@@ -260,6 +273,13 @@ export interface Prop {
    * authored in plan metres; the game exports it enlarged, with this field stripped. See Enlarge.
    */
   enlarge?: Enlarge;
+  /**
+   * Declared contacts, for solver/contacts.ts only (nothing draws, moves or enlarges by it): the parts of figures'
+   * bodies meant to touch this prop as the scene is drawn. A hand or an elbow (`part`, default "hand") names its
+   * `side`; a "head" needs none. On a prop that stands for part of a figure's body (`body`: a hand, an elbow) the touch
+   * is with that part where the figure draws it: another's hand round this wrist, a head held in this hand.
+   */
+  heldBy?: { figure: Id; side?: "left" | "right"; part?: "hand" | "elbow" | "head" }[];
 }
 
 /**

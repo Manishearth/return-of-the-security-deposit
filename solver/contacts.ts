@@ -1,0 +1,407 @@
+// CLI: node --experimental-strip-types solver/contacts.ts [moment ...] [--near]
+//
+// Checks that hands, elbows and what they hold form a contact chain in every moment, on the scenes as the viewer
+// builds them: the enlarged game (src/game/enlarge.ts), each figure posed and its arms solved by the mannequin's own
+// skeleton (src/viewer/skeleton.ts: shoulder, limb lengths, the reach solve, the hand and the shoe it draws).
+//
+// 1. Reach. Every hand target a figure is given (the pose table's `reach`, else the scene's hand, Prop.body), and
+//    every elbow the scene places: where the hand (its middle) or the elbow ends up, and the shortfall when the
+//    target is further than the arm reaches or closer than it folds. FAIL over 1 cm.
+// 2. Declared contacts (Prop.heldBy): the hand, elbow or head named, surface to surface with the prop (or, on a
+//    body prop, with the body part it stands for, where the figure draws it). FAIL over 3 cm.
+// 3. Undeclared: each hand's nearest prop (body props are never drawn by a mannequin, so they are not surfaces);
+//    "near" when it is between 3 and 25 cm off: probably meant to touch. A list for people, not a failure.
+// 4. Feet: for every standing (or crouching, kneeling) figure, the gap from the bottom of each shoe to the floor,
+//    stair or prop top under it. FAIL over 1 cm either way (floating, or sunk in).
+//
+// Surfaces: a hand is the mitten the mannequin draws, as a capsule along the forearm's line through its length
+// with its half-thickness for radius; an elbow a ball of the forearm's radius; a head a ball of its smaller radius;
+// a prop its box (turned), which is the truth for what is drawn in it. With moment ids, only those; with --near, also
+// every hand's three nearest props. Prints a line per hand and per contact, then the lists, then "all passed" or
+// "N failed". Exits non-zero on any failure.
+
+import { register } from "node:module";
+
+const HOOK = `
+export async function resolve(specifier, context, next) {
+  try {
+    return await next(specifier, context);
+  } catch (e) {
+    if (/^\\.{1,2}\\//.test(specifier) && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + ".ts", context);
+    throw e;
+  }
+}`;
+register("data:text/javascript," + encodeURIComponent(HOOK));
+
+const { deposit: game } = await import("../src/game/deposit.ts");
+const T = await import("../src/game/types.ts");
+const S = await import("../src/viewer/skeleton.ts");
+const THREE = await import("three");
+
+type Vec = [number, number, number];
+type Moment = import("../src/game/types.ts").Moment;
+type Figure = import("../src/game/types.ts").Figure;
+type Face = import("../src/game/types.ts").Face;
+type Prop = import("../src/game/types.ts").Prop;
+type V3 = import("three").Vector3;
+
+const args = process.argv.slice(2);
+const NEAR = args.includes("--near");
+const ONLY = args.filter((a) => !a.startsWith("--"));
+
+/** A declared contact holds within this, hand (or elbow, head) surface to object surface. */
+const TOUCH = 0.03;
+/** An undeclared hand this far from its nearest prop (and further than TOUCH) is probably meant to touch it. */
+const MEANT = 0.25;
+/** A hand or elbow target out of reach by more than this fails. */
+const REACH_TOL = 0.01;
+/** Feet off the floor (or into it) by more than this fail. */
+const FEET_TOL = 0.01;
+
+let failures = 0;
+const fail = (msg: string): void => {
+  failures++;
+  console.log(`FAIL  ${msg}`);
+};
+const ok = (msg: string): void => console.log(`ok    ${msg}`);
+const note = (msg: string): void => console.log(`note  ${msg}`);
+const cm = (v: number): string => `${(v * 100).toFixed(1)} cm`;
+const f2 = (v: number): string => v.toFixed(2);
+const at = (p: Vec): string => `(${f2(p[0])}, ${f2(p[1])}, ${f2(p[2])})`;
+
+// ---------------------------------------------------------------- geometry
+
+const vec = (p: V3): Vec => [p.x, p.y, p.z];
+const V = (p: Vec): V3 => new THREE.Vector3(...p);
+
+/** A prop's box: centre, half sizes, turn (radians, clockwise from above as Prop.turn). */
+interface Box { c: Vec; h: Vec; t: number }
+const boxOf = (p: Prop): Box => ({ c: p.position, h: [p.size[0] / 2, p.size[1] / 2, p.size[2] / 2], t: ((p.turn ?? 0) * Math.PI) / 180 });
+/** A point's distance from a box's surface (0 inside). The viewer turns a prop by rotation.y = -turn. */
+function pointBox(p: Vec, b: Box): number {
+  const dx = p[0] - b.c[0];
+  const dz = p[2] - b.c[2];
+  const c = Math.cos(b.t);
+  const s = Math.sin(b.t);
+  const lx = dx * c + dz * s;
+  const lz = -dx * s + dz * c;
+  const ly = p[1] - b.c[1];
+  const ex = Math.max(0, Math.abs(lx) - b.h[0]);
+  const ey = Math.max(0, Math.abs(ly) - b.h[1]);
+  const ez = Math.max(0, Math.abs(lz) - b.h[2]);
+  return Math.hypot(ex, ey, ez);
+}
+/** A body part's surface, as points on it (world metres), and a ball round them all for quick rejection. */
+interface Blob { pts: Vec[]; c: Vec; r: number }
+const dist = (a: Vec, b: Vec): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function blob(pts: Vec[]): Blob {
+  const c: Vec = [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k], 0) / pts.length) as Vec;
+  return { pts, c, r: Math.max(...pts.map((p) => dist(p, c))) };
+}
+/** Points on a ball as the mannequin draws it (the unit ball reshaped, scaled, turned, placed), in its figure's frame. */
+const LAT = 14;
+const LON = 24;
+function onBall(ball: { c: V3; r: V3; rot: import("three").Matrix4; warp?: (p: V3) => void }): V3[] {
+  const out: V3[] = [];
+  for (let a = 0; a <= LAT; a++) {
+    for (let e = 0; e < (a === 0 || a === LAT ? 1 : LON); e++) {
+      const ph = (a / LAT) * Math.PI;
+      const th = (e / LON) * Math.PI * 2;
+      const q = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
+      ball.warp?.(q);
+      out.push(q.multiply(ball.r).applyMatrix4(ball.rot).add(ball.c));
+    }
+  }
+  return out;
+}
+/** A part's distance from a box's surface (0 where it reaches into it). */
+function blobBox(s: Blob, b: Box): number {
+  if (pointBox(s.c, b) - s.r > 0.5) return pointBox(s.c, b) - s.r;
+  let best = Infinity;
+  for (const p of s.pts) {
+    best = Math.min(best, pointBox(p, b));
+    if (best === 0) break;
+  }
+  return best;
+}
+/** Two parts' distance apart, surface to surface (about 0 where they meet or overlap). */
+function blobBlob(s: Blob, o: Blob): number {
+  let best = Infinity;
+  for (const p of s.pts) for (const q of o.pts) best = Math.min(best, dist(p, q));
+  return best;
+}
+
+// ---------------------------------------------------------------- a posed figure
+
+const faces = new Map<string, Face>(game.faces.map((f: Face) => [f.id, f]));
+const SIDE = ["left", "right"] as const;
+
+interface Arm {
+  side: "left" | "right";
+  /** The hand target (world), and where it comes from. */
+  target: Vec | null;
+  from: string;
+  /** The elbow's place where the scene gives one. */
+  elbowAt: Vec | null;
+  shoulder: Vec;
+  elbow: Vec;
+  wrist: Vec;
+  /** The middle of the drawn hand. */
+  centre: Vec;
+  hand: Blob;
+  elbowBlob: Blob;
+}
+interface Posed {
+  figure: Figure;
+  face: Face;
+  kind: string;
+  arms: Arm[];
+  head: Blob;
+  /** The lowest point of each shoe (world), or null where the figure does not stand. */
+  soles: (Vec | null)[];
+  /** Reach status per arm: [failed?, message]. */
+  reach: [boolean, string][];
+}
+
+function pose(m: Moment, figure: Figure): Posed | null {
+  const face = faces.get(figure.face);
+  if (!face || face.cat) return null;
+  const p = S.poseOf(figure);
+  const b = S.BUILDS[face.id] ?? S.FALLBACK;
+  const J = S.joints(face.height - b.top, b, p, figure);
+  const u = J.u;
+  const k = S.handScale(b);
+  const lie = p.kind === "lie";
+  // A lying body is drawn turned onto its back (buildMannequin's frame): its joints are not where they would stand.
+  const lieFrame = new THREE.Matrix4();
+  if (lie) {
+    const back = (b.sw * 0.92 + 0.01) * (b.depth + 0.04) + b.belly * 0.3;
+    lieFrame.makeTranslation(0, back, 0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+  }
+  const W = (q: V3): Vec => S.toWorld(figure, q.clone().applyMatrix4(lieFrame));
+  const table = S.POSES[m.id]?.[figure.id]?.reach;
+  const handProp = (i: number, part: string): Prop | undefined =>
+    m.props.find((q) => q.body && q.body !== true && q.body.figure === figure.id && q.body.side === SIDE[i] && q.body.part === part);
+  // (The elbow as the sleeve draws it: the forearm's radius, a little more on a long sleeve.)
+  const foreR = 0.13 * u * b.bulk ** 1.1 * 1.05;
+  const unit = new THREE.Matrix4();
+  const arms: Arm[] = [];
+  const reach: [boolean, string][] = [];
+  for (let i = 0; i < 2; i++) {
+    const sh = J.shoulder[i];
+    const el = J.elbow[i];
+    const wr = J.wrist[i];
+    const shape = S.handShape(J, b, p, i);
+    const c = shape.palm.c;
+    const target = p.reach[i];
+    const elbowAt = p.hands?.elbow[i] ?? null;
+    const from = target ? (table?.[i] ? "pose table" : `scene ${handProp(i, "hand")?.id ?? "?"}`) : "";
+    arms.push({
+      side: SIDE[i], target, from, elbowAt, shoulder: W(sh), elbow: W(el), wrist: W(wr), centre: W(c),
+      hand: blob([...onBall(shape.palm), ...onBall(shape.thumb)].map(W)),
+      elbowBlob: blob(onBall({ c: el, r: new THREE.Vector3(foreR, foreR, foreR), rot: unit }).map(W)),
+    });
+    if (!target) {
+      reach.push([false, ""]);
+      continue;
+    }
+    const t = S.toLocal(figure, target);
+    const miss = dist(W(c), target);
+    const upper = S.ARM.upper * u;
+    const fore = S.ARM.fore * u;
+    let msg: string;
+    let bad = false;
+    if (lie) {
+      msg = `lying: the target is ignored (the arm rests), hand ${cm(miss)} from it`;
+      bad = miss > REACH_TOL;
+    } else if (elbowAt) {
+      // The upper arm points at the scene's elbow, the forearm at the hand: each falls short or overshoots by length.
+      const e = S.toLocal(figure, elbowAt);
+      const eShort = e.distanceTo(sh) - upper;
+      const hShort = t.distanceTo(el) - fore - S.HAND.centre * u * k;
+      const word = (v: number): string => (v > 0 ? `${cm(v)} short` : `${cm(-v)} past it`);
+      msg = `elbow given (${handProp(i, "elbow")?.id}): elbow ${word(eShort)}, hand ${word(hShort)}`;
+      bad = Math.abs(hShort) > REACH_TOL || Math.abs(eShort) > REACH_TOL;
+    } else {
+      // The solve aims the wrist ARM.short short of the target and clamps the distance to what the arm can span.
+      const d = t.clone().sub(sh);
+      const aim = t.clone().addScaledVector(d.clone().normalize(), -S.ARM.short * u);
+      const L = aim.distanceTo(sh);
+      const far = L - (upper + fore);
+      const fold = Math.abs(upper - fore) - L;
+      if (far > 0) msg = `out of reach by ${cm(far)}`;
+      else if (fold > 0) msg = `too close to fold to by ${cm(fold)}`;
+      else msg = `in reach (${cm(-far)} to spare)`;
+      bad = far > REACH_TOL || fold > REACH_TOL;
+    }
+    reach.push([bad, `${msg}; target ${at(target)} from ${from}, hand at ${at(W(c))}, ${cm(miss)} off`]);
+  }
+  // Head: the skull's ball (its radii in the head's own frame).
+  const head = blob(onBall({ c: new THREE.Vector3(), r: new THREE.Vector3(J.rx, J.ry, J.rz), rot: unit }).map((q) => W(q.applyMatrix4(J.head))));
+  // Shoes: sample the warped ball and keep its lowest point.
+  const soles: (Vec | null)[] = [null, null];
+  if (p.kind === "stand" || p.kind === "crouch") {
+    for (let i = 0; i < 2; i++) {
+      const s = S.shoeOf(J, b, i);
+      let low: Vec | null = null;
+      for (let a = 0; a <= 16; a++) {
+        for (let e = 0; e <= 16; e++) {
+          const th = (a / 16) * Math.PI * 2;
+          const ph = (e / 16) * Math.PI;
+          const q = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
+          S.shoeWarp(q);
+          const w = s.c.clone().addScaledVector(s.x, q.x * s.r.x).addScaledVector(s.up, q.y * s.r.y).addScaledVector(s.f, q.z * s.r.z);
+          const g = W(w);
+          if (!low || g[1] < low[1]) low = g;
+        }
+      }
+      soles[i] = low;
+    }
+  }
+  return { figure, face, kind: p.kind, arms, head, soles, reach };
+}
+
+// ---------------------------------------------------------------- the ground under a foot
+
+/**
+ * The highest floor or prop top under a point: a room's floor, a stair or anything walked on (Prop.walk) the sole may
+ * be sunk into by up to SUNK, or the top of anything else it rests on or is just in (a mat, a tailgate, a roof).
+ */
+const SUNK = 0.5;
+function groundUnder(m: Moment, p: Vec): { y: number; what: string } {
+  let best = -Infinity;
+  let what = "nothing (ground 0)";
+  for (const r of m.rooms) {
+    const y = r.y ?? 0;
+    if (p[0] < r.min[0] || p[0] > r.max[0] || p[2] < r.min[1] || p[2] > r.max[1]) continue;
+    if ((r.floorHoles ?? []).some(([x0, z0, x1, z1]) => p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1)) continue;
+    if (y <= p[1] + SUNK && y > best) [best, what] = [y, `floor of ${r.id}`];
+  }
+  for (const q of m.props) {
+    if (q.body || q.hit || q.decal) continue;
+    const b = boxOf(q);
+    const top = b.c[1] + b.h[1];
+    const bottom = b.c[1] - b.h[1];
+    if (top <= best || bottom > p[1] + 0.01 || top > p[1] + (q.walk ? SUNK : 0.05)) continue;
+    if (pointBox([p[0], b.c[1], p[2]], b) > 1e-9) continue;
+    [best, what] = [top, q.id];
+  }
+  return best === -Infinity ? { y: 0, what } : { y: best, what };
+}
+
+// ---------------------------------------------------------------- the moments
+
+interface Row { moment: string; text: string }
+const unreachable: Row[] = [];
+const badContacts: Row[] = [];
+const meant: Row[] = [];
+const feet: Row[] = [];
+let hands = 0;
+let contacts = 0;
+
+const moments: Moment[] = game.chapters.flatMap((c: { items: unknown[] }) => c.items.filter((it) => T.built(it as never)) as Moment[]);
+const t0 = Date.now();
+for (const m of moments) {
+  if (ONLY.length && !ONLY.includes(m.id)) continue;
+  console.log(`\n== ${m.id}: ${m.item ?? ""}`);
+  const posed = new Map<string, Posed>();
+  for (const f of m.figures) {
+    const p = pose(m, f);
+    if (p) posed.set(f.id, p);
+  }
+  // Surfaces a hand can touch: every prop drawn as itself (a mannequin draws its own hands and sleeves instead of
+  // the body props; a touch area is not drawn).
+  const surfaces = m.props.filter((q) => !q.body && !q.hit && !q.decal).map((q) => ({ prop: q, box: boxOf(q) }));
+  // Declared contacts, by hand: "figure/side/part".
+  const declared = new Set<string>();
+  for (const q of m.props) for (const g of q.heldBy ?? []) declared.add(`${g.figure}/${g.side ?? ""}/${g.part ?? "hand"}`);
+
+  // 1 and 3: every hand target.
+  for (const p of posed.values()) {
+    p.arms.forEach((a, i) => {
+      if (!a.target) return;
+      hands++;
+      const [bad, msg] = p.reach[i];
+      const name = `${m.id} ${p.figure.id} ${a.side} hand`;
+      if (bad) {
+        fail(`${name}: ${msg}`);
+        unreachable.push({ moment: m.id, text: `${p.figure.id} ${a.side}: ${msg}` });
+      } else ok(`${name}: ${msg}`);
+      const near = surfaces.map((s) => ({ id: s.prop.id, d: blobBox(a.hand, s.box) })).sort((x, y) => x.d - y.d);
+      const top = near[0];
+      if (NEAR) note(`${name} nearest: ${near.slice(0, 4).map((n) => `${n.id} ${cm(n.d)}`).join(", ")}`);
+      if (!declared.has(`${p.figure.id}/${a.side}/hand`) && top && top.d > TOUCH && top.d <= MEANT) {
+        note(`${name}: nearest prop ${top.id} ${cm(top.d)} off (probably meant to touch)`);
+        meant.push({ moment: m.id, text: `${p.figure.id} ${a.side} hand (${a.from}): ${top.id} ${cm(top.d)}` });
+      }
+    });
+  }
+
+  // 2: declared contacts.
+  for (const q of m.props) {
+    for (const g of q.heldBy ?? []) {
+      contacts++;
+      const part = g.part ?? "hand";
+      const who = posed.get(g.figure);
+      const name = `${m.id} ${g.figure} ${g.side ? g.side + " " : ""}${part} on ${q.id}`;
+      if (!who || (part !== "head" && !g.side)) {
+        fail(`${name}: ${!who ? "no such posed figure in this moment" : "a hand or elbow needs its side"}`);
+        badContacts.push({ moment: m.id, text: `${name}: not checkable` });
+        continue;
+      }
+      const arm = g.side ? who.arms[g.side === "left" ? 0 : 1] : null;
+      const blob = part === "head" ? who.head : part === "elbow" ? arm!.elbowBlob : arm!.hand;
+      let d: number;
+      let onto: string;
+      if (q.body && q.body !== true && q.body.part !== "foot" && posed.has(q.body.figure)) {
+        // The body part this prop stands for, where its figure draws it.
+        const o = posed.get(q.body.figure)!;
+        const oa = o.arms[q.body.side === "left" ? 0 : 1];
+        d = blobBlob(blob, q.body.part === "elbow" ? oa.elbowBlob : oa.hand);
+        onto = `${q.body.figure}'s ${q.body.side} ${q.body.part} as drawn`;
+      } else {
+        d = blobBox(blob, boxOf(q));
+        onto = "the prop";
+      }
+      const msg = `${name}: ${cm(Math.max(0, d))} from ${onto}${d < 0 ? ` (${cm(-d)} into it)` : ""}`;
+      if (d > TOUCH) {
+        fail(msg);
+        badContacts.push({ moment: m.id, text: msg.slice(m.id.length + 1) });
+      } else ok(msg);
+    }
+  }
+
+  // 4: feet.
+  for (const p of posed.values()) {
+    p.soles.forEach((s, i) => {
+      if (!s) return;
+      const g = groundUnder(m, s);
+      const gap = s[1] - g.y;
+      const msg = `${m.id} ${p.figure.id} ${SIDE[i]} foot: ${gap >= 0 ? `${cm(gap)} above` : `${cm(-gap)} into`} ${g.what} (sole ${f2(s[1])}, under it ${f2(g.y)})`;
+      if (Math.abs(gap) > FEET_TOL) {
+        fail(msg);
+        feet.push({ moment: m.id, text: msg.slice(m.id.length + 1) });
+      } else if (Math.abs(gap) > 0.002) note(msg);
+    });
+  }
+}
+
+// ---------------------------------------------------------------- the lists
+
+const list = (title: string, rows: Row[]): void => {
+  console.log(`\n${title}: ${rows.length}`);
+  let last = "";
+  for (const r of rows) {
+    if (r.moment !== last) console.log(`  ${(last = r.moment)}`);
+    console.log(`    ${r.text}`);
+  }
+};
+list("Unreachable hands", unreachable);
+list("Declared contacts that fail", badContacts);
+list("Probably meant to touch (3 to 25 cm, undeclared)", meant);
+list("Feet off the floor or into it (over 1 cm)", feet);
+console.log(`\n${hands} hand targets, ${contacts} declared contacts, in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+if (failures) {
+  console.log(`${failures} failed`);
+  process.exit(1);
+} else console.log("all passed");

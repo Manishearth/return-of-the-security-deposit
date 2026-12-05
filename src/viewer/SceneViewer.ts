@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { drawCutout } from "../art/cutout";
+import { PAPER_SHEETS } from "../art/paperSheets";
 import { drawSticker } from "../art/stickers";
 import { grow, growPoint } from "../game/enlarge";
 import { painted } from "../game/reach";
@@ -633,12 +634,16 @@ export class SceneViewer {
       const m = new THREE.MeshLambertMaterial({ color, emissive: "#fff2c8", emissiveIntensity: 0.18 });
       card?.patchProp(m, prop.position);
       material = m;
-    } else if (prop.text || prop.mark || prop.wedding) {
-      const plain = card ? card.propMaterial(color, prop.position) : this.material(color);
+    } else if (prop.text || prop.mark || prop.wedding || prop.paper) {
+      // Painted paper is drawn on its face alone: its edges and back are left out, so nothing but the ragged sheet shows.
+      const plain = prop.paper
+        ? card?.hidden() ?? new THREE.MeshBasicMaterial({ visible: false })
+        : card ? card.propMaterial(color, prop.position) : this.material(color);
       const [sx, sy, sz] = prop.size;
       const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
       const [w, h] = thin === 0 ? [sz, sy] : thin === 1 ? [sx, sz] : [sx, sy];
-      const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces) });
+      // (With paper, texels outside its ragged edge are discarded, not blended: cheap, and it keeps the ink pass's ids.)
+      const painted = new THREE.MeshLambertMaterial({ map: lettering(prop, color, w, h, faces), alphaTest: prop.paper ? 0.5 : 0 });
       card?.patchProp(painted, prop.position, true);
       // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
       material = [0, 1, 2, 3, 4, 5].map((i) => (i >> 1 === thin && !(prop.oneSide && i % 2) ? painted : plain));
@@ -1226,11 +1231,92 @@ const FONT = "system-ui, sans-serif";
 
 /** Texture for a w x h metre face: a photograph, or an optional mark (a sticker) then the text or a grid of it. */
 function lettering(prop: Prop, background: string, w: number, h: number, faces: Face[]): THREE.CanvasTexture {
-  const scale = Math.min(1200, (prop.cells ? 2048 : 1024) / Math.max(w, h));
+  // Painted paper is drawn finer: its printed lines are small (a character sheet's name box is 7% of its height).
+  const scale = prop.paper ? Math.min(2400, 1400 / Math.max(w, h)) : Math.min(1200, (prop.cells ? 2048 : 1024) / Math.max(w, h));
   const canvas = document.createElement("canvas");
   const W = (canvas.width = Math.max(32, Math.round(w * scale)));
   const H = (canvas.height = Math.max(32, Math.round(h * scale)));
   const g = canvas.getContext("2d")!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  // Drawn as without the paper until its painting arrives; then the painting and what is printed on it, repainted.
+  const sheet = prop.paper ? paperImage(prop.paper, (img) => {
+    paperFace(g, prop, img, W, H);
+    texture.needsUpdate = true;
+  }) : null;
+  if (sheet) paperFace(g, prop, sheet, W, H);
+  else letterFace(g, prop, background, W, H, faces);
+  return texture;
+}
+
+/** Painted paper sheets by name (public/paper), each loaded once; the faces waiting for one that is still loading. */
+const papers = new Map<string, { img: HTMLImageElement; ready: boolean; waiting: ((img: HTMLImageElement) => void)[] }>();
+
+/** A painted paper sheet if it has loaded; if not, null, and `then` is called with it when it has. */
+function paperImage(name: string, then: (img: HTMLImageElement) => void): HTMLImageElement | null {
+  let p = papers.get(name);
+  if (!p) {
+    const img = new Image();
+    const made: { img: HTMLImageElement; ready: boolean; waiting: ((img: HTMLImageElement) => void)[] } = (p = { img, ready: false, waiting: [] });
+    img.onload = () => {
+      made.ready = true;
+      for (const f of made.waiting.splice(0)) f(img);
+    };
+    img.src = new URL(`paper/${name}.webp`, document.baseURI).href;
+    papers.set(name, p);
+  }
+  if (p.ready) return p.img;
+  p.waiting.push(then);
+  return null;
+}
+
+/**
+ * A face of painted paper: the painting (or the part of it `paperCrop` names), transparent outside its ragged edge, and
+ * `print` set in its areas (src/art/paperSheets.ts). The party list's rows are a name and its sticker each; on the
+ * redirected letter the old address is struck through before the new one goes on the label.
+ */
+function paperFace(g: CanvasRenderingContext2D, prop: Prop, img: HTMLImageElement, W: number, H: number): void {
+  const [l, t, r, b] = prop.paperCrop ?? [0, 0, 1, 1];
+  g.clearRect(0, 0, W, H);
+  g.drawImage(img, l * img.width, t * img.height, (r - l) * img.width, (b - t) * img.height, 0, 0, W, H);
+  g.fillStyle = g.strokeStyle = INK;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const areas = (PAPER_SHEETS as Record<string, { areas: Record<string, unknown> }>)[prop.paper!]?.areas ?? {};
+  const box = ([x0, y0, x1, y1]: number[]): Area => ({ x: x0 * W, y: y0 * H, w: (x1 - x0) * W, h: (y1 - y0) * H });
+  for (const [name, text] of Object.entries(prop.print ?? {})) {
+    const at = areas[name];
+    if (!at) continue;
+    if (name === "rows") {
+      const rows = at as number[][][];
+      text.split("\n").forEach((line, i) => {
+        if (!rows[i]) return;
+        const sticker = /\{(\w+)\}/.exec(line)?.[1];
+        const label = line.replace(/\{\w+\}/g, "").trim();
+        if (label) block(g, [label], box(rows[i][0]));
+        if (sticker) {
+          const s = box(rows[i][1]);
+          drawSticker(g, sticker, s.x + s.w / 2, s.y + s.h / 2, Math.min(s.w, s.h) * 0.8);
+        }
+      });
+      continue;
+    }
+    block(g, text.split("\n"), box(at as number[]));
+    if (name === "address" && prop.print?.redirect !== undefined) {
+      // One stroke through the old address, as it was struck out by hand.
+      g.lineWidth = H * 0.014;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(W * 0.1, H * 0.55);
+      g.lineTo(W * 0.46, H * 0.55);
+      g.stroke();
+    }
+  }
+}
+
+/** A face lettered in code: its colour, a mark, the text or a grid of it. */
+function letterFace(g: CanvasRenderingContext2D, prop: Prop, background: string, W: number, H: number, faces: Face[]): void {
   g.fillStyle = background;
   g.fillRect(0, 0, W, H);
   g.fillStyle = g.strokeStyle = INK;
@@ -1270,10 +1356,6 @@ function lettering(prop: Prop, background: string, w: number, h: number, faces: 
     g.lineTo(W, H);
     g.fill();
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
 }
 
 type Area = { x: number; y: number; w: number; h: number };
