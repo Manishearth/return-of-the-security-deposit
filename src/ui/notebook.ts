@@ -1,6 +1,6 @@
 import { sketch } from "../art/sketch";
 import { letterHtml } from "./intro";
-import { INCIDENT } from "../game/names";
+import { CHAPTER_NAME } from "../game/names";
 import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
@@ -259,7 +259,7 @@ export class Notebook {
       case "A": return `Schedule A: ${d.count} line${s(d.count)} verified`;
       case "B": {
         const c = this.game.chapters[d.chapter!];
-        return `Schedule B: ${c.epilogue ? "epilogue" : `incident ${d.chapter! + 1}`} assessed`;
+        return `Schedule B: ${c.epilogue ? "epilogue" : `chapter ${d.chapter! + 1}`} assessed`;
       }
       case "C": return d.sheet ? "Schedule C: filed in full" : `Schedule C: ${d.count} line${s(d.count)} filed`;
       case "D": return "Schedule D: all post forwarded";
@@ -413,8 +413,8 @@ export class Notebook {
       const stamped = this.has(`damage:${c.items[0].id}`);
       const open = chapterOpen(g, s, n);
       const cur = c.items.some((i) => i.id === s.current);
-      const called = !c.epilogue && s.viewed.has(c.items[0].id) ? INCIDENT[c.id] : undefined;
-      const name = c.epilogue ? "Epilogue" : `Incident ${n + 1}${called ? `, ${called}` : ""}`;
+      const called = !c.epilogue && s.viewed.has(c.items[0].id) ? CHAPTER_NAME[c.id] : undefined;
+      const name = c.epilogue ? "Epilogue" : `Chapter ${n + 1}${called ? `, ${called}` : ""}`;
       const sr = `${name}${stamped ? ", assessed" : !open ? ", sealed" : ""}${cur ? ", now viewing" : ""}`;
       return `<button type="button" class="jump${stamped ? " stamped" : ""}${open ? "" : " sealed"}${cur ? " cur" : ""}" data-action="jump" data-id="${n}" data-key="jump-${n}" aria-label="Go to ${sr}"><span aria-hidden="true">${c.epilogue ? "Ep." : n + 1}</span></button>`;
     }).join("");
@@ -422,18 +422,18 @@ export class Notebook {
       const stamped = this.has(`damage:${c.items[0].id}`);
       const open = chapterOpen(g, s, n);
       const list = c.items.map((it, k) => this.itemRow(it, k, stamped)).join("");
-      const called = !c.epilogue && s.viewed.has(c.items[0].id) ? INCIDENT[c.id] : undefined;
-      const name = c.epilogue ? "Epilogue" : `Incident ${n + 1}${called ? `: ${called}` : ""}`;
+      const called = !c.epilogue && s.viewed.has(c.items[0].id) ? CHAPTER_NAME[c.id] : undefined;
+      const name = c.epilogue ? "Epilogue" : `Chapter ${n + 1}${called ? `: ${called}` : ""}`;
       return `<section class="chapter${stamped ? " stamped" : ""}${open ? "" : " sealed"}" id="ch-${n}" aria-labelledby="chh-${n}">
         <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
         ${stamped ? stamp("Assessed", "s-assessed", this.fresh.has(`damage:${c.items[0].id}`)) : ""}
-        ${open ? "" : `<p class="sealed-note">Sealed pending inspection of ${n === 4 ? "incidents 1 to 4" : "the incident above"}.</p>`}
+        ${open ? "" : `<p class="sealed-note">Sealed pending inspection of ${n === 4 ? "chapters 1 to 4" : "the chapter above"}.</p>`}
         <ol class="items">${list}</ol>
       </section>`;
     }).join("");
     return this.formHead("SCHEDULE B", "Condition report",
-      "Attribute each item to one party. An incident is assessed only when every item in it is attributed correctly.") +
-      `<nav class="chapter-jump" aria-label="Jump to incident">${jump}</nav>${chapters}`;
+      "Attribute each item to one party. A chapter is assessed only when every item in it is attributed correctly.") +
+      `<nav class="chapter-jump" aria-label="Jump to chapter">${jump}</nav>${chapters}`;
   }
 
   private itemRow(it: Item, k: number, stamped: boolean): string {

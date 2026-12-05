@@ -111,10 +111,10 @@ function refuse(id: Id): void {
   if (access(game, state, id) === "later") {
     const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
     // The earlier item is named by number only once it has been found in the house.
-    const what = before && state.found.has(before.id) ? `item ${itemNo(game, before.id)}` : "an earlier item of this incident";
+    const what = before && state.found.has(before.id) ? `item ${itemNo(game, before.id)}` : "an earlier item of this chapter";
     beat.refuse(line, "Pending", `To follow ${what}.`);
   } else {
-    beat.refuse(line, "Sealed", `Sealed pending inspection of ${n === 4 ? "incidents 1 to 4" : `incident ${n}`}.`);
+    beat.refuse(line, "Sealed", `Sealed pending inspection of ${n === 4 ? "chapters 1 to 4" : `chapter ${n}`}.`);
   }
 }
 
