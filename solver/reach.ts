@@ -12,6 +12,14 @@
 // arrival point, and that the line from the eye to the fact passes the
 // house's walls, floors and ceilings only through openings (props, figures,
 // the frosted pane and the roof are not modelled: see the report).
+//
+// The player walks wherever the memory paints in full and a little way into
+// its fuzzy edge (src/game/reach.ts `walkable`, FRAY), not only in the walk
+// boxes: so "inside walk" below means that, and the walk is flooded as the
+// viewer walks it (people, drops and the climbing of ladders included). Facts
+// the design shows from one place only (RESTRICTED) are checked against every
+// place that wider walk adds to the walk boxes' own: none of them may have a
+// clear line to such a fact from outside the place it belongs to.
 // Prints a table and what each moment leaves outside. Exits non-zero on any failure.
 
 import { register } from "node:module";
@@ -32,6 +40,7 @@ const T = await import("../src/game/types.ts");
 const H = await import("../src/game/house.ts");
 const { Walkways } = await import("../src/viewer/walk.ts");
 const { growPoint, growAt } = await import("../src/game/enlarge.ts");
+const { FRAY, painted, walkable: feetIn, away } = await import("../src/game/reach.ts");
 
 type Vec = [number, number, number];
 type Area = import("../src/game/types.ts").Area;
@@ -213,6 +222,57 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
 };
 
+/**
+ * Facts docs/design.md shows from one place only, or only close to: `from` says whether a place (feet) is that
+ * place. Checked against the places the fuzzy edge adds to the walk (the walk boxes' own places are the design's).
+ */
+interface Restricted {
+  fact: string;
+  target: Witness["target"];
+  from: (feet: Vec, target: Vec, rooms: Room[]) => boolean;
+  /** The way the fact faces, in plan, if it is seen from one side only (the back of a gown, a gap in a back panel). */
+  side?: (m: Moment) => [number, number];
+}
+const room = (id: string) => (p: Vec, _t: Vec, rooms: Room[]): boolean => roomOf(rooms, p) === id;
+/** The way a figure's back faces, in plan (facing is clockwise from north, -z). */
+const backOf = (face: string) => (m: Moment): [number, number] => {
+  const f = m.figures.find((g) => g.face === face)!;
+  const t = (f.facing * Math.PI) / 180;
+  return [-Math.sin(t), Math.cos(t)];
+};
+const RESTRICTED: Record<string, Restricted[]> = {
+  m2: [
+    // "From inside the room only, through a gap in the wardrobe's back panel."
+    { fact: "the torch in the wardrobe, from the pantry room only", target: "wardrobe-torch", from: room("pantry"), side: () => [-1, 0] },
+    { fact: "the face in the hood, from the pantry room only", target: { face: "grey", up: 0.6 }, from: room("pantry"), side: () => [-1, 0] },
+  ],
+  g1: [
+    // "From behind the game screen only": the back of Fitz's gown, from his side of the screen.
+    { fact: "the handprint on the gown, from behind the screen only", target: { face: "olive", up: 1.2 }, from: (p, t) => p[2] < t[2], side: backOf("olive") },
+  ],
+  m6: [
+    // "Only from down in the window well."
+    ...["sketchbook-page", "tape-case", "pencil"].map((id): Restricted => ({ fact: `${id}, from the well only`, target: id, from: (p) => p[1] < -0.5 })),
+  ],
+  m9: [
+    // "From behind the sheet only."
+    { fact: "'& B' on the arch, from behind the sheet only", target: "arch-head-s", from: () => false },
+    { fact: "'XX' on the arch, from behind the sheet only", target: "arch-rail-n", from: () => false },
+  ],
+  m10: [
+    // "his card is read from the roof itself": from the ground it is too far up to read.
+    { fact: "the card in the hand on the ridge, from the roof only", target: "roof-card", from: (p, t) => p[1] > H.S + H.UP || Math.hypot(p[0] - t[0], p[1] + T.EYE_HEIGHT - t[1], p[2] - t[2]) > 4 },
+  ],
+};
+
+/** Where a witness's target is in moment `m`. */
+function targetOf(m: Moment, t: Witness["target"]): Vec | null {
+  if (typeof t === "string") return m.props.find((p) => p.id === t)?.position ?? null;
+  if (Array.isArray(t)) return growAt(m.id, t);
+  const f = m.figures.find((g) => g.face === t.face);
+  return f ? [f.position[0], f.position[1] + t.up, f.position[2]] : null;
+}
+
 // ---------------------------------------------------------------- sightlines through the house
 
 /** Why the segment from `a` to `b` is blocked by a wall, floor or ceiling of the house (openings let it through), or null. */
@@ -248,9 +308,11 @@ function blocked(rooms: Room[], a: Vec, b: Vec): string | null {
 
 // ---------------------------------------------------------------- walking
 
-/** Where the player can get to on foot from `from`, inside the reach: a flood over a 0.25 m grid. */
-function walkable(m: Moment, from: Vec): Vec[] {
-  const ways = new Walkways(m);
+/**
+ * Where the player can get to on foot from `from`, inside the reach: a flood over a 0.25 m grid, and up every ladder
+ * whose foot it comes to. `fray` 0 and walk boxes only: the walk as it was before the fuzzy edge was walkable.
+ */
+function walkable(m: Moment, from: Vec, ways = new Walkways(m)): Vec[] {
   const STEP = 0.25;
   const seen = new Set<string>();
   const out: Vec[] = [];
@@ -262,6 +324,21 @@ function walkable(m: Moment, from: Vec): Vec[] {
   while (queue.length && out.length < 100000) {
     const p = queue.shift()!;
     out.push(p);
+    for (const [i, l] of ways.ladders.entries()) {
+      const base = ways.onLadder(i, 0);
+      if (Math.hypot(p[0] - base.x, p[2] - base.z) > 0.45 || Math.abs(p[1] - base.foot) > 0.3) continue;
+      for (let s = 0.25; s < l.reach + 0.25; s += 0.25) {
+        const at = { ...base, climb: { ladder: i, s: 0 } };
+        ways.climb(at, Math.min(s, l.reach));
+        const q: Vec = [at.x, at.foot, at.z];
+        const k = key(q);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        // Up the ladder is somewhere to look from; walking on from it starts only where it lets the player off.
+        if (at.climb) out.push(q);
+        else queue.push(q);
+      }
+    }
     for (const [dx, dz] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) {
       const s = { x: p[0], z: p[2], foot: p[1] };
       const moved = ways.move(s, dx, dz, BODY);
@@ -351,7 +428,9 @@ for (const m of moments) {
   ok(!!r && r.walk.length > 0, `${m.id} has a reach with walk boxes`);
   if (!r) continue;
   const walk = r.walk;
-  const all = [...walk, ...(r.seen ?? [])];
+  const all = painted(r);
+  /** Feet where the player may stand: anywhere painted, and FRAY into the fuzz past it. */
+  const inWalk = (p: Vec): boolean => feetIn(all, p[0], p[1], p[2]);
   ok(all.length <= REACH_MAX, `${m.id}: ${walk.length} walk and ${(r.seen ?? []).length} seen boxes, at most ${REACH_MAX}`);
   ok(all.every((a) => [0, 1, 2].every((i) => a.min[i] < a.max[i])), `${m.id}: every box has min below max`);
 
@@ -404,12 +483,21 @@ for (const m of moments) {
   ok(reached(nodes, startFeet), `${m.id}: the start vantage "${m.start}" is reachable on foot from the stand`);
   for (const v of m.vantages) {
     const feet: Vec = [v.position[0], v.position[1] - (v.eye ?? T.EYE_HEIGHT), v.position[2]];
-    if (!inAny(walk, feet)) {
-      left.push(`vantage "${v.id}" ${at(feet)}: outside walk (a viewpoint for the solver only)`);
+    if (!inAny(walk, feet) && !(inWalk(feet) && reached(nodes, feet))) {
+      left.push(`vantage "${v.id}" ${at(feet)}: outside walk${inWalk(feet) ? ", out of reach on foot" : ""} (a viewpoint for the solver only)`);
       continue;
     }
     const on = reached(nodes, feet);
     ok(on, `${m.id}: vantage "${v.id}" ${at(feet)} is reachable on foot${on ? "" : ` (the walk comes ${nearest(nodes, feet)})`}`);
+  }
+
+  // Ladders: whatever looks climbable is climbed to its top (src/viewer/walk.ts), from the walk.
+  const ways = new Walkways(m);
+  for (const [i, l] of ways.ladders.entries()) {
+    const top = ways.onLadder(i, l.reach);
+    const feet: Vec = [top.x, top.foot, top.z];
+    const on = reached(nodes, feet);
+    ok(on, `${m.id}: the ${l.id} is climbed from the walk to feet at ${at(feet)}${l.reach < l.length ? `, ${f2(l.top[1])} m its top, nowhere to step off` : ""}${on ? "" : ` (the walk comes ${nearest(nodes, feet)})`}`);
   }
 
   // Indirect facts.
@@ -430,8 +518,38 @@ for (const m of moments) {
     if (!target) continue;
     const why = blocked(m.rooms, eye, target);
     const on = reached(nodes, w.feet);
-    ok(inAny(walk, w.feet) && inAny(all, target) && !why && on,
-      `${m.id}: ${w.fact}: from ${at(w.feet)}${on ? "" : `, NOT reachable on foot (the walk comes ${nearest(nodes, w.feet)})`}${why ? `, blocked by ${why}` : ""}${inAny(walk, w.feet) ? "" : ", standing outside walk"}${inAny(all, target) ? "" : ", target outside reach"}`);
+    ok(inWalk(w.feet) && inAny(all, target) && !why && on,
+      `${m.id}: ${w.fact}: from ${at(w.feet)}${on ? "" : `, NOT reachable on foot (the walk comes ${nearest(nodes, w.feet)})`}${why ? `, blocked by ${why}` : ""}${inWalk(w.feet) ? "" : ", standing outside walk"}${inAny(all, target) ? "" : ", target outside reach"}`);
+  }
+
+  // What the fuzzy edge adds to the walk boxes' own walk, and whether any of it sees a fact meant for one place only.
+  const before = walkable(m, spot ? spot.stand : startFeet, new Walkways({ ...m, reach: { walk } }, 0));
+  const near = (list: Vec[], p: Vec, d: number): boolean => list.some((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) < d && Math.abs(q[1] - p[1]) < 0.35);
+  const added = nodes.filter((p) => !near(before, p, 0.3));
+  const rooms = new Map<string, number>();
+  for (const p of added) {
+    const where = roomOf(m.rooms, p) ?? (p[1] > H.S + H.UP ? "roof" : "between");
+    rooms.set(where, (rooms.get(where) ?? 0) + 1);
+  }
+  note(`${m.id}: the fuzzy edge adds ${added.length} of ${nodes.length} places${added.length ? `: ${[...rooms].map(([k, n]) => `${k} ${n}`).join(", ")}` : ""}`);
+  const edge = added.reduce((d, p) => Math.max(d, away(all, p[0], p[1], p[2])), 0);
+  ok(edge <= FRAY + EPS, `${m.id}: no place walked is further than ${FRAY} m into the fuzz (furthest ${f2(edge)} m)`);
+  for (const x of RESTRICTED[m.id] ?? []) {
+    const target = targetOf(m, x.target);
+    ok(!!target, `${m.id}: restricted fact "${x.fact}" exists`);
+    if (!target) continue;
+    // In sight from outside its place: a clear line through the house (props are not modelled), from the side it
+    // faces. A place the walk boxes already gave sees it as near as the design allows; added places must not be nearer.
+    const side = x.side?.(m);
+    const sees = (p: Vec): number | null => {
+      if (x.from(p, target, m.rooms)) return null;
+      if (side && (p[0] - target[0]) * side[0] + (p[2] - target[2]) * side[1] <= 0) return null;
+      const eye: Vec = [p[0], p[1] + T.EYE_HEIGHT, p[2]];
+      return blocked(m.rooms, eye, target) ? null : Math.hypot(eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]);
+    };
+    const was = Math.min(Infinity, ...before.map(sees).filter((d): d is number => d !== null));
+    const nearer = added.filter((p) => (sees(p) ?? Infinity) < was - 0.25);
+    ok(!nearer.length, `${m.id}: ${x.fact}: no place the fuzzy edge adds sees it nearer than ${was === Infinity ? "never" : `${f2(was)} m`}${nearer.length ? ` (seen from ${nearer.length}, e.g. ${at(nearer[0])} at ${f2(sees(nearer[0])!)} m)` : ""}`);
   }
 
   // The table.

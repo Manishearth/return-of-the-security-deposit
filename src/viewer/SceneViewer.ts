@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { drawCutout } from "../art/cutout";
 import { drawSticker } from "../art/stickers";
 import { grow, growPoint } from "../game/enlarge";
+import { painted } from "../game/reach";
 import {
   EYE_HEIGHT,
   ceilingRects,
@@ -42,6 +43,8 @@ const CROUCH_EYE = 0.8;
 const WALK_SPEED = 2.6; // m/s: a brisk walk; real walking pace (1.4) feels sluggish on a screen
 const SPRINT_SPEED = 4.4; // with Shift held
 const CROUCH_SPEED = 1.2;
+/** Climbing a ladder goes at this fraction of the walking speed, along the ladder: hand over hand, about a rung a beat. */
+const CLIMB_SPEED = 0.45;
 const TURN_SPEED = 130 * DEG; // per second, arrow keys
 const PITCH_SPEED = 60 * DEG;
 const PITCH_LIMIT = 1.2;
@@ -156,7 +159,7 @@ export class SceneViewer {
   private yaw = 0;
   private pitch = 0;
   /** Tap-to-walk destination, in plan. */
-  private walkTo: { x: number; z: number } | null = null;
+  private walkTo: { x: number; z: number; ladder?: number; s?: number } | null = null;
   private keys = new Set<string>();
   /** Ctrl toggles crouch only when released without another key, so shortcuts like Ctrl+R do not crouch. */
   private ctrlAlone = false;
@@ -489,7 +492,8 @@ export class SceneViewer {
     pass.uniforms.uTint.value.set(look.grade.tint);
     pass.uniforms.uLift.value = look.grade.lift;
     const reach = this.scene?.reach;
-    pass.setReach(reach ? [...reach.walk, ...(reach.seen ?? [])] : null, look.weather === "night" || look.weather === "fire");
+    // The same boxes the player's feet are kept near (src/game/reach.ts): the fuzz is where the walking stops.
+    pass.setReach(reach ? painted(reach) : null, look.weather === "night" || look.weather === "fire");
     kit.u.gradeSat.value = look.grade.saturation;
     kit.u.gradeTint.value.set(look.grade.tint);
     kit.u.gradeLift.value = look.grade.lift;
@@ -886,11 +890,41 @@ export class SceneViewer {
       return;
     }
     const figure = hit?.object.userData.figure as Figure | undefined;
+    const rung = figure ? null : this.ladderTapped(this.raycaster.ray, hit?.distance ?? Infinity);
+    if (rung) {
+      // A ladder: climb to the rung tapped (the top, if the tap is on its top).
+      this.walkTo = { x: rung.x, z: rung.z, ladder: rung.ladder, s: rung.s };
+      this.onTap(null);
+      return;
+    }
     if (!figure && hit && isFloor(hit)) {
       this.walkTo = { x: hit.point.x, z: hit.point.z };
       this.target.position.set(hit.point.x, hit.point.y + 0.02, hit.point.z);
     }
     this.onTap(figure ?? null);
+  }
+
+  /** The ladder a tap along `ray` lands on (within a hand of its rails, and not behind what the tap hit), and where. */
+  private ladderTapped(ray: THREE.Ray, hitAt: number): { ladder: number; s: number; x: number; z: number } | null {
+    const ways = this.ways;
+    if (!ways) return null;
+    let best: { ladder: number; s: number; x: number; z: number; d: number } | null = null;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const onRay = new THREE.Vector3();
+    const onRung = new THREE.Vector3();
+    for (const [i, l] of ways.ladders.entries()) {
+      a.set(...l.foot);
+      b.set(...l.top);
+      const d2 = ray.distanceSqToSegment(a, b, onRay, onRung);
+      const d = onRay.distanceTo(ray.origin);
+      if (d2 > 0.35 * 0.35 || d > hitAt + 0.3 || d > TOUCH * 4) continue;
+      if (best && d >= best.d) continue;
+      const s = Math.min(l.reach, onRung.distanceTo(a));
+      const base = ways.onLadder(i, 0);
+      best = { ladder: i, s, x: base.x, z: base.z, d };
+    }
+    return best;
   }
 
   private resize(): void {
@@ -1052,7 +1086,34 @@ export class SceneViewer {
     const sprint = this.shift;
     const speed = (this.crouched ? CROUCH_SPEED : sprint ? SPRINT_SPEED : WALK_SPEED) * dt;
     const height = this.eyeGoal + HEAD;
-    if (this.ways && (ahead || right)) {
+    if (this.ways && this.at.climb) {
+      // On a ladder: forward goes up and back comes down, whichever way the head is turned; a tap goes to the rung tapped
+      // (or down, and on to the floor tapped).
+      const to = this.walkTo;
+      if (ahead) {
+        this.ways.climb(this.at, ahead * speed * CLIMB_SPEED);
+      } else if (to) {
+        const goal = to.ladder === this.at.climb.ladder ? to.s ?? 0 : -1;
+        const ds = goal - this.at.climb.s;
+        if (Math.abs(ds) < 0.02) this.walkTo = null;
+        else if (this.ways.climb(this.at, Math.sign(ds) * Math.min(Math.abs(ds), speed * CLIMB_SPEED)) < 1e-4) this.walkTo = null;
+        if (!this.at.climb && to.ladder !== undefined) this.walkTo = null;
+      }
+    } else if (this.ways && this.walkTo?.ladder !== undefined) {
+      // Tapped a ladder: walk to its foot, then climb.
+      const to = this.walkTo;
+      const base = this.ways.onLadder(to.ladder!, 0);
+      const dx = base.x - this.at.x;
+      const dz = base.z - this.at.z;
+      const left = Math.hypot(dx, dz);
+      if (left <= 0.12 && Math.abs(base.foot - this.at.foot) < 0.3) {
+        this.ways.mount(this.at, to.ladder!);
+      } else {
+        const step = Math.min(speed, left);
+        const moved = this.ways.move(this.at, (dx / left) * step, (dz / left) * step, height);
+        if (!this.at.climb && moved < step * 0.5) this.walkTo = null;
+      }
+    } else if (this.ways && (ahead || right)) {
       // Forward is where the camera looks, flattened; yaw 0 looks north (-z).
       const s = Math.sin(this.yaw);
       const c = Math.cos(this.yaw);

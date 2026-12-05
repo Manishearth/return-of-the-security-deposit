@@ -1,4 +1,4 @@
-import { floorRects, type Area, type Opening, type Rect, type Room } from "./types";
+import { EYE_HEIGHT, floorRects, type Area, type Opening, type Reach, type Rect, type Room } from "./types";
 import { HATCH, RIDGE, ROOF_NORTH, ROOMS, S, UP, roofAt } from "./house";
 
 // How far each memory reaches (see Reach in types.ts): shared pieces of the
@@ -23,6 +23,47 @@ const EAVE = 0.1;
 
 export const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Area =>
   ({ min: [x0, y0, z0], max: [x1, y1, z1] });
+
+// ---- one rule for where the player may go ----
+//
+// Nothing invisible stops the player: only walls, shut doors, furniture,
+// people, fences and drops (src/viewer/walk.ts), and the memory's fuzzy edge.
+// That edge is drawn and walked from the same boxes: everything inside walk
+// or seen is painted in full, and the picture thins with the distance from
+// them (src/viewer/post.ts: the wash starts 0.2 m out and is gone by 2.2 m).
+// Feet may go anywhere that is less than FRAY from a painted box, so wherever
+// floor is painted in full and joined to the player's floor on foot it can be
+// walked (a seen box is no different from a walk box, once something leads
+// into it), and where the walking stops without a wall the floor underfoot is
+// already visibly thinning, a step or two past any doorway. Something meant to
+// be seen from one place only is kept out of reach by a thing in the way.
+
+/** How far past the painted boxes feet may go, in metres of the world as built: about a third washed out there. */
+export const FRAY = 1.0;
+
+/** What a memory paints in full: its walk and seen boxes. */
+export const painted = (r: Reach): Area[] => [...r.walk, ...(r.seen ?? [])];
+
+/** Metres from a point to the nearest box (0 inside one), as post.ts measures it. */
+export function away(boxes: Area[], x: number, y: number, z: number): number {
+  let best = Infinity;
+  for (const a of boxes) {
+    const dx = Math.max(a.min[0] - x, x - a.max[0], 0);
+    const dy = Math.max(a.min[1] - y, y - a.max[1], 0);
+    const dz = Math.max(a.min[2] - z, z - a.max[2], 0);
+    const d = Math.hypot(dx, dy, dz);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/**
+ * Whether a player standing at this spot is inside the memory: feet and eyes both within FRAY of what it paints. (Both:
+ * a ground floor's ceiling is painted, so the floor above it is too, but upstairs at eye height the picture is gone;
+ * and a well beside a painted lawn is open to the eye but its floor is not painted.)
+ */
+export const walkable = (boxes: Area[], x: number, foot: number, z: number, fray = FRAY): boolean =>
+  away(boxes, x, foot, z) <= fray && away(boxes, x, foot + EYE_HEIGHT, z) <= fray;
 
 /** A room's footprint. */
 export const rect = (r: Room): Rect => [r.min[0], r.min[1], r.max[0], r.max[1]];
