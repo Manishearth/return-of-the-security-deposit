@@ -6,3 +6,9 @@ docs/cast/*
 !docs/cast/modes.png
 !docs/cast/before-after.png
 !docs/cast/notebook-sketches.png
+
+# Art handoff briefs and returned images: large, kept locally only
+handoff/
+
+*.bak
+.claude/settings.local.json
