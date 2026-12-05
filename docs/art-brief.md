@@ -989,7 +989,7 @@ listed. "Sticker" and "Lettering" mean a decal added in code.
 | 40 | Tin of wood stain | 8 | Dropped, brush still in it. Sticker: acorn |
 | 41 | Handmade shelf | 8 | Empty. Sticker: acorn on the front edge |
 | 42 | Ring box | 8 (corner showing in the bib pocket), 10 (open, ring inside) | |
-| 43 | Wedding rings | 12 (Remi's, in mid-air), 13 (Bart's, on his hand) | Plain brass bands, drawn larger than life so they read |
+| 43 | Wedding rings | 12 (Remi's, held out at his fingertips), 13 (Bart's, on his hand) | Plain brass bands, drawn larger than life so they read |
 
 ### Furniture and the house
 

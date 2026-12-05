@@ -230,11 +230,11 @@ const estateCab = (): Prop[] => {
     at("hanne-hand-b", [wheel[0] + 0.13, wheel[1], wheel[2] + 0.03], [0.07, 0.07, 0.07], SKIN, { body: handOf("sky", "right") }),
     // The visor on the passenger side, flipped down, the strip tucked in it.
     at("visor-l", P(L2 - 1.17, ESTATE.H - 0.14, -0.42), [0.3, 0.14, 0.03], "#8a8478", { shape: "packed-board" }),
-    ...photoStrip(P(L2 - 1.39, ESTATE.H - 0.36, -0.72)),
+    ...photoStrip(P(L2 - 1.2, ESTATE.H - 0.36, -0.42)),
     at("visor-r", P(L2 - 1.14, ESTATE.H - 0.1, 0.42), [0.3, 0.03, 0.14], "#8a8478", { shape: "packed-board" }),
-    // The mirror, and the rota hanging from it.
-    at("mirror", P(L2 - 1.75, ESTATE.H - 0.12, -0.70), [0.2, 0.06, 0.03], INK, { shape: "packed-board" }),
-    ...shiftRota(P(L2 - 1.75, ESTATE.H - 0.42, -0.70)),
+    // The mirror at the top of the windscreen, on the car's middle line, and the rota hanging from it.
+    at("mirror", P(L2 - 1.22, ESTATE.H - 0.12, 0), [0.2, 0.06, 0.03], INK, { shape: "packed-board" }),
+    ...shiftRota(P(L2 - 1.24, ESTATE.H - 0.42, 0)),
   ];
 };
 

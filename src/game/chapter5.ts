@@ -941,7 +941,8 @@ const FITZ12_H = toward(FITZ12, FITZ_REACH);
 const SCARF_NECK: Vec3 = [HANNE12[0], 1.34, HANNE12[2]];
 const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.36, 1.0, -0.2]);
-const RING12: Vec3 = [1.65, 1.18, 1.65];
+/** The ring, pinched at the tips of Remi's held-out left hand. */
+const RING12: Vec3 = near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1] + 0.03, 0]);
 
 /** The table in 12: the burn from game night on it. */
 const table12 = (): Prop[] => {
@@ -1011,7 +1012,7 @@ const kemiElbow = (): Prop[] => {
   ];
 };
 
-/** Remi: the ring just let go of from his bare left hand; his right hand winding the finished scarf round Hanne's neck. */
+/** Remi: the ring held out at the fingertips of his bare left hand; his right hand winding the finished scarf round Hanne's neck. */
 const ringAndScarf = (): Prop[] => {
   // One continuous cloth path: once round the neck, through the hand, then down.
   // Each control point follows its own wearer, so enlargement cannot split the scarf.
@@ -1032,13 +1033,13 @@ const ringAndScarf = (): Prop[] => {
     ...cloth,
     ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{shape:"cylinder-y",enlarge:{with:"pink"}})),
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
-    // The left hand, open, fingers spread, bare.
+    // The left hand, held out, bare, the ring at its fingertips.
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),
     at("remi12-palm", REMI_LEFT_HAND, [0.09, 0.03, 0.09], SKIN, { turn: REMI12_H, body: handOf("pink", "left") }),
     ...[-0.04, -0.013, 0.013, 0.04].map((d, i) => at(`remi12-finger-${i}`, near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1], d * 1.4]), [0.06, 0.015, 0.015], SKIN, { turn: REMI12_H - 90 + d * 400, body: true })),
-    // The ring, in mid-air, on its way to the table in front of Kemi.
-    at("wedding-ring", RING12, [0.065, 0.065, 0.012], "#f2cf62", { turn: 30, shape: "band" }),
-    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: 30, covered: true }),
+    // The ring, held out to Kemi between his fingertips (it was in mid-air: it read as floating).
+    at("wedding-ring", RING12, [0.065, 0.065, 0.012], "#f2cf62", { turn: REMI12_H, shape: "band", enlarge: { with: "pink" }, heldBy: [{ figure: "pink", side: "left" }] }),
+    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: REMI12_H, covered: true, enlarge: { with: "pink" } }),
   ];
 };
 

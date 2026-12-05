@@ -597,8 +597,8 @@ Facts:
 - The afro-puff figure in the olive gown is backing away from Remi; her
   elbow is through a pane of the glazed door. The long-haired figure in
   the striped smock stands beside her.
-- A wedding ring is in mid-air between Remi's open left hand, which is
-  bare, and the table in front of the afro-puff figure.
+- Remi holds a wedding ring out at the fingertips of his left hand, which
+  is bare, towards the afro-puff figure.
 - Hanne holds out a necklace of clay beads towards the afro-puff figure,
   the clasp undone. Her own neck is bare.
 - Remi's right hand is winding the finished olive scarf round Hanne's
@@ -798,7 +798,7 @@ Households and closing:
 - The calendar is a week to view, seen three times, never crossed out,
   and there is no next-month page.
 - Line 7 ends with a sticker taken back; "kicked a door in" is now a
-  decoy. Line 10's ring is in mid-air. Line 9's necklace is being held
+  decoy. Line 10's ring is being held out. Line 9's necklace is being held
   out.
 - Continuing relationships have something to see at move-out: a key, a
   photo strip, held hands.
