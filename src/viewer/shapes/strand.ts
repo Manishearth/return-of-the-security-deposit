@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { softRibbon } from "./soft-ribbon";
 import type { Prop } from "../../game/types";
 import { sweep, v3, type Section, type V3 } from "./model";
 
@@ -50,7 +51,7 @@ export function findStrands(props: Prop[]): Prop[][] {
 }
 
 /** The pieces of one strand, in world coordinates: one per link, in the link's colour. */
-export function strandPieces(links: Prop[], detail: number): { link: Prop; geometry: THREE.BufferGeometry }[] {
+export function strandPieces(links: Prop[], detail: number): { link: Prop; geometry: THREE.BufferGeometry; bare?: true }[] {
   const s = links[0].strand!;
   const n = links.length;
   const C = links.map((p) => v3(...p.position));
@@ -86,9 +87,31 @@ export function strandPieces(links: Prop[], detail: number): { link: Prop; geome
   } else {
     paths.push(points);
   }
-  const out: { link: Prop; geometry: THREE.BufferGeometry }[] = [];
+  const out: { link: Prop; geometry: THREE.BufferGeometry; bare?: true }[] = [];
+  const soft = /scarf|knit|rope|hose|flex|cord|yarn/.test(links[0].id);
+  if (soft && s.profile === "flat") {
+    for (const path of paths) {
+      const parts = softRibbon({size:[1,1,1],color:links[0].color ?? "#a89a87",colors:[],rand:()=>.5,detail}, path.map(p=>p.toArray() as [number,number,number]), width, s.thick ?? width/4, undefined,
+        {steps:Math.min(48,Math.max(14,n*2)),side:s.upright?[0,1,0]:[1,0,0]});
+      const skin=parts[0].geometry;
+      // Split only the indices, keeping the same transported normals at colour boundaries.
+      const index=skin.index!; const count=index.count/6;
+      const sideCount=Math.round(Math.max(8,12*detail));
+      const stations=count/sideCount;
+      for(let i=0;i<n;i++) {
+        const first=Math.round(cuts[i]*stations)*sideCount*6;
+        const last=Math.round(cuts[i+1]*stations)*sideCount*6;
+        const geometry=skin.clone(); geometry.setIndex(Array.from(index.array.slice(first,last)));
+        out.push({link:links[i],geometry,bare:true});
+      }
+      skin.dispose();
+      out.push({link:links[0],geometry:parts[1].geometry});
+    }
+    return out;
+  }
+
   for (const path of paths) {
-    sweep(path, sec, sides, along, cuts).forEach((g, i) => out.push({ link: links[i], geometry: g }));
+    sweep(path, sec, sides, along, cuts).forEach((g, i) => out.push({ link: links[i], geometry: g, ...(soft ? {bare:true as const} : {}) }));
   }
   return out;
 }

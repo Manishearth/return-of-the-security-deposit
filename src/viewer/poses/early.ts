@@ -22,18 +22,18 @@ export const EARLY: PoseTable = {
     rust: { lean: 4, knees: 16, stride: 14, head: 10, reach: [[4.16, 0.72, 6.95], [3.58, 0.72, 6.83]] },
     // Mid-stumble at the rear end, still gripping it: the right foot caught behind him under the ruck in the mat, that
     // knee buckled to the floor, pitched forward and over to his left (the wall), head up at the corner in the plaster.
-    navy: { kneel: "right", lean: 22, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
+    navy: { kneel: "right", lean: 22, spine: [{ bend: 5 }, { bend: 10 }], feet: [null, { at: [-.088, .02, -.344], toe: [0, 0, -1] }], tilt: { side: 7 }, head: 18, yaw: 12, reach: [[3.64, 0.54, 8.75], [3.93, 0.54, 8.82]] },
     // Pointing at the pantry room door (the hand is in the data), turned and looking where she points; the other hand
     // on the tote strap.
-    yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG] },
+    yellow: { head: 8, twist: -25, yaw: -30, lean: 4, arms: [STRAP, HANG], handShape:["relaxed","point"] },
     // Arm round her (in the data); the other hand at her side, turned to her, head tipped.
-    mustard: { twist: 10, yaw: 25, head: -10, roll: 10 },
+    mustard: { twist: 10, yaw: 25, head: -10, roll: 10, lean:4 },
     // The binder held open in front of her, eyes on it.
     teal: { head: -22, arms: [BINDER, BINDER] },
     // On the stair, knitting, looking down at the newcomer; feet on the tread above.
     pink: { head: -20, yaw: 15, arms: [KNIT, KNIT], step: [0.2, 0.2] },
     // On the stair, clapping, one foot down a tread.
-    olive: { head: -25, arms: [CLAP, CLAP], step: [0, 0.2], stride: 12 },
+    olive: { head: -25, arms: [CLAP, CLAP], step: [0, 0.2], stride: 12, feet: [{ at: [.102, 0, .073] }, { at: [-.102, 0, -.073] }] },
     stripes: { head: 6, roll: -10, tilt: { side: -5 }, arms: [WAVE, HIP] },
     green: { head: 10, arms: [CLAP, CLAP] },
     // At the gallery edge, leaning to look down, clapping.
@@ -43,7 +43,7 @@ export const EARLY: PoseTable = {
   },
   m2: {
     // Down on one knee, both hands around the saw handle, eyes on the cut.
-    rust: { kind: "stand", kneel: "both", lean: 15, head: -20, reach: [[3.075, 0.77, 5.44], [3.075, 0.68, 5.39]] },
+    rust: { kind: "stand", kneel: "both", lean: 15, spine: [{ bend: 20 }, { bend: 20 }], head: -20, reach: [[3.075, 0.77, 5.44], [3.075, 0.68, 5.39]] },
     // A hand on the wardrobe door (in the data), peering at it.
     yellow: { lean: 12, head: -10, roll: 8 },
     // Curled up inside on the floor, knees drawn up and hugged, head down on them.
@@ -54,7 +54,7 @@ export const EARLY: PoseTable = {
     // that wrist (in the data), the right up and out; head thrown back and turned up to the lamp and the torn rose.
     olive: {
       knees: 16, head: 40, yaw: 18, lean: -6, tilt: { back: 5 }, arms: [FLUNG, FLUNG],
-      reach: [[0.74, 2.22, 2.22], null], pole: [[1, -0.4, 0.2], null],
+      reach: [[0.74, 2.20, 2.22], null], pole: [[1, -0.4, 0.2], null],
     },
     pink: { head: 25, arms: [KNIT, KNIT] },
     stripes: { head: 30, lean: -12, arms: [TABLE, TABLE] },
@@ -70,7 +70,10 @@ export const EARLY: PoseTable = {
     pink: { lean: 14, knees: 8, head: -20, reach: [[0.78, 1.24, 1.84], [0.22, 1.24, 1.84]] },
     // Half out of her chair, leaning back from the ankles as she rises, arms open (in the data), looking up at the
     // newcomer.
-    stripes: { head: 24, tilt: { back: 10 }, lean: 18, knees: 40 },
+    stripes: { head: 24, tilt: { back: 10 }, lean: 18, knees: 40,
+      // Open arms now belong to the skeleton; these targets are authored on the plan.
+      reach: [[1.4389360024916162, 1.2, 2.9828685195305398], [1.8344888523800524, 1.2, 3.714826129604467]], handShape: ["open", "open"], palm: [[0, 1, 0], [0, 1, 0]],
+    },
     green: { head: -25, arms: [TABLE, TABLE] },
     mustard: { head: -28, lean: -10, arms: [RECOIL, TABLE] },
     violet: { head: -26, arms: [TABLE, FOLD] },

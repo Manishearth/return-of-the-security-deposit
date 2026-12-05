@@ -496,7 +496,7 @@ export class SceneViewer {
         if (card.plain(prop)) {
           card.untouched(mesh, prop);
           if (role.kind === "shape") card.shaped(prop, role.parts);
-          if (role.kind === "strand") for (const p of role.pieces) card.shaped(p.link, [{ geometry: p.geometry, color: p.link.color ?? "#a89a87" }], true);
+          if (role.kind === "strand") for (const p of role.pieces) card.shaped(p.link, [{ geometry: p.geometry, color: p.link.color ?? "#a89a87", bare: p.bare }], true);
           continue;
         }
         if (role.kind === "shape") dressShape(mesh, prop, role.parts, card);

@@ -75,17 +75,19 @@ const vec = (p: V3): Vec => [p.x, p.y, p.z];
 const V = (p: Vec): V3 => new THREE.Vector3(...p);
 
 /** A prop's box: centre, half sizes, turn (radians, clockwise from above as Prop.turn). */
-interface Box { c: Vec; h: Vec; t: number }
-const boxOf = (p: Prop): Box => ({ c: p.position, h: [p.size[0] / 2, p.size[1] / 2, p.size[2] / 2], t: ((p.turn ?? 0) * Math.PI) / 180 });
+interface Box { c: Vec; h: Vec; t: number; cant: number }
+const boxOf = (p: Prop): Box => ({ c: p.position, h: [p.size[0] / 2, p.size[1] / 2, p.size[2] / 2], t: ((p.turn ?? 0) * Math.PI) / 180, cant: (p.cant ?? 0) * Math.PI / 180 });
 /** A point's distance from a box's surface (0 inside). The viewer turns a prop by rotation.y = -turn. */
 function pointBox(p: Vec, b: Box): number {
   const dx = p[0] - b.c[0];
   const dz = p[2] - b.c[2];
   const c = Math.cos(b.t);
   const s = Math.sin(b.t);
-  const lx = dx * c + dz * s;
+  const x = dx * c + dz * s;
   const lz = -dx * s + dz * c;
-  const ly = p[1] - b.c[1];
+  const y = p[1] - b.c[1];
+  const lx = x*Math.cos(b.cant)+y*Math.sin(b.cant);
+  const ly = -x*Math.sin(b.cant)+y*Math.cos(b.cant);
   const ex = Math.max(0, Math.abs(lx) - b.h[0]);
   const ey = Math.max(0, Math.abs(ly) - b.h[1]);
   const ez = Math.max(0, Math.abs(lz) - b.h[2]);
@@ -159,6 +161,7 @@ interface Posed {
   head: Blob;
   /** The lowest point of each shoe (world), or null where the figure does not stand. */
   soles: (Vec | null)[];
+  supportMiss: (number | null)[];
   /** Reach status per arm: [failed?, message]. */
   reach: [boolean, string][];
 }
@@ -195,10 +198,10 @@ function pose(m: Moment, figure: Figure): Posed | null {
     const c = shape.palm.c;
     const target = p.reach[i];
     const elbowAt = p.hands?.elbow[i] ?? null;
-    const from = target ? (table?.[i] ? "pose table" : `scene ${handProp(i, "hand")?.id ?? "?"}`) : "";
+    const from = target ? (p.grip?.[i] ? `prop anchor ${p.grip[i]!.prop}` : table?.[i] ? "pose table" : `scene ${handProp(i, "hand")?.id ?? "?"}`) : "";
     arms.push({
       side: SIDE[i], target, from, elbowAt, shoulder: W(sh), elbow: W(el), wrist: W(wr), centre: W(c),
-      hand: blob([...onBall(shape.palm), ...onBall(shape.thumb)].map(W)),
+      hand: blob([...onBall(shape.palm), ...onBall(shape.thumb), ...shape.fingers.flatMap(onBall)].map(W)),
       elbowBlob: blob(onBall({ c: el, r: new THREE.Vector3(foreR, foreR, foreR), rot: unit }).map(W)),
     });
     if (!target) {
@@ -214,25 +217,15 @@ function pose(m: Moment, figure: Figure): Posed | null {
     if (lie) {
       msg = `lying: the target is ignored (the arm rests), hand ${cm(miss)} from it`;
       bad = miss > REACH_TOL;
-    } else if (elbowAt) {
-      // The upper arm points at the scene's elbow, the forearm at the hand: each falls short or overshoots by length.
-      const e = S.toLocal(figure, elbowAt);
-      const eShort = e.distanceTo(sh) - upper;
-      const hShort = t.distanceTo(el) - fore - S.HAND.centre * u * k;
-      const word = (v: number): string => (v > 0 ? `${cm(v)} short` : `${cm(-v)} past it`);
-      msg = `elbow given (${handProp(i, "elbow")?.id}): elbow ${word(eShort)}, hand ${word(hShort)}`;
-      bad = Math.abs(hShort) > REACH_TOL || Math.abs(eShort) > REACH_TOL;
     } else {
-      // The solve aims the wrist ARM.short short of the target and clamps the distance to what the arm can span.
-      const d = t.clone().sub(sh);
-      const aim = t.clone().addScaledVector(d.clone().normalize(), -S.ARM.short * u);
-      const L = aim.distanceTo(sh);
-      const far = L - (upper + fore);
-      const fold = Math.abs(upper - fore) - L;
-      if (far > 0) msg = `out of reach by ${cm(far)}`;
-      else if (fold > 0) msg = `too close to fold to by ${cm(fold)}`;
-      else msg = `in reach (${cm(-far)} to spare)`;
-      bad = far > REACH_TOL || fold > REACH_TOL;
+      const length = t.distanceTo(sh);
+      const extendedFore = fore + S.HAND.centre * u * k;
+      const far = length - upper - extendedFore;
+      const fold = Math.abs(upper - extendedFore) - length;
+      const shortfall = J.reachMiss[i] ?? miss;
+      msg = far > 0 ? `out of reach by ${cm(shortfall)}` : fold > 0 ? `too close to fold to by ${cm(shortfall)}` : `in reach (${cm(-far)} to spare)`;
+      bad = shortfall > REACH_TOL;
+      if (elbowAt) msg += `; elbow hint ${cm(el.distanceTo(S.toLocal(figure, elbowAt)))} from solved elbow`;
     }
     reach.push([bad, `${msg}; target ${at(target)} from ${from}, hand at ${at(W(c))}, ${cm(miss)} off`]);
   }
@@ -240,8 +233,9 @@ function pose(m: Moment, figure: Figure): Posed | null {
   const head = blob(onBall({ c: new THREE.Vector3(), r: new THREE.Vector3(J.rx, J.ry, J.rz), rot: unit }).map((q) => W(q.applyMatrix4(J.head))));
   // Shoes: sample the warped ball and keep its lowest point.
   const soles: (Vec | null)[] = [null, null];
-  if (p.kind === "stand" || p.kind === "crouch") {
+  if (p.kind === "stand" || p.kind === "crouch" || (p.kind === "sit" && p.feet)) {
     for (let i = 0; i < 2; i++) {
+      if (p.feet?.[i]?.air || (p.kind === "sit" && !p.feet?.[i])) continue;
       const s = S.shoeOf(J, b, i);
       let low: Vec | null = null;
       for (let a = 0; a <= 16; a++) {
@@ -258,7 +252,7 @@ function pose(m: Moment, figure: Figure): Posed | null {
       soles[i] = low;
     }
   }
-  return { figure, face, kind: p.kind, arms, head, soles, reach };
+  return { figure, face, kind: p.kind, arms, head, soles, reach, supportMiss: J.footMiss };
 }
 
 // ---------------------------------------------------------------- the ground under a foot
@@ -373,6 +367,12 @@ for (const m of moments) {
 
   // 4: feet.
   for (const p of posed.values()) {
+    p.supportMiss.forEach((miss, i) => {
+      if (miss !== null && miss > FEET_TOL) {
+        const text = `${p.figure.id} ${SIDE[i]} foot support unreachable by ${cm(miss)}`;
+        fail(`${m.id} ${text}`); feet.push({ moment: m.id, text });
+      }
+    });
     p.soles.forEach((s, i) => {
       if (!s) return;
       const g = groundUnder(m, s);

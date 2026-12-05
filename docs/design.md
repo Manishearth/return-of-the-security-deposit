@@ -501,7 +501,7 @@ Trap: who is angriest; who the affair was.
 
 **10a. Shed door off its hinges.** Cause: Remi.
 Facts:
-- Present: Remi, Kemi, Fitz, Hanne.
+- Present: all twelve tenants and Pip. Remi, Kemi, Fitz and Hanne are at the shed; the other nine respond to the garden fire, with Pip still on the roof.
 - Remi holds the shed door in both hands, clear of its frame.
 - Inside the shed: a kiln, a potter's wheel with a chilli sticker, a shelf
   of dice.

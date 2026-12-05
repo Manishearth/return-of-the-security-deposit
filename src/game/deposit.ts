@@ -188,7 +188,7 @@ const m1: Moment = {
     b("nacho-foot", [3.8, 0, 9.28], [3.92, 0.08, 9.52], INK, { body: true }),
     // Jules points at the pantry room door; Dev's arm is round Jules.
     ...limb(chain("jules-arm", [3.6, 1.28, 5.62], [3.15, 1.38, 6.25], 6, 0.07, [YELLOW])),
-    b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN, { body: handOf("yellow", "right") }),
+    b("jules-hand", [3.30, 1.34, 6.03], [3.37, 1.41, 6.11], SKIN, { body: handOf("yellow", "right") }),
     ...limb(chain("dev-arm", [3.42, 1.32, 5.53], [3.95, 1.3, 5.53], 6, 0.07, ["#CC9416"]), handOf("mustard", "left")),
     // A tote bag on Jules's other shoulder, a sketchbook sticking out of it.
     ...strung(chain("tote-strap", [3.97, 1.36, 5.6], [4.05, 1.06, 5.6], 5, 0.03, ["#d8cdb0"]), { profile: "flat", width: 0.028, thick: 0.005, pair: 0.19 }),
@@ -538,9 +538,6 @@ const g2: Moment = {
   ],
   props: [
     ...gameRoom(),
-    // Kemi's arms open towards Hanne.
-    ...arm("kemi-arm-l", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, -0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, -0.52]), INK, 6, handOf("stripes", "left")),
-    ...arm("kemi-arm-r", near(KEMI_G2, KEMI_FACING, [0.04, 1.08, 0.2]), near(KEMI_G2, KEMI_FACING, [0.45, 1.2, 0.52]), INK, 6, handOf("stripes", "right")),
     // Held up wide right across his shoulders, a needle out at each end, just clear of his back; it goes where he
     // goes when the room is enlarged. (Narrower and lower, behind him, it read as a stick.)
     b("knitting", [0.22, 1.14, 1.84], [0.78, 1.32, 1.88], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),

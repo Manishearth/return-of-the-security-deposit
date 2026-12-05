@@ -25,7 +25,37 @@ export interface Arm {
 export type FloorLeg = "out" | "up" | "tucked";
 
 /** A frozen posture in the figure's own frame (front towards +z). Heading is the figure's own `facing`. */
+export type HandShape = "relaxed" | "open" | "point" | "fist" | "grip" | "pinch" | "cup" | "edge" | "glass" | "alarm";
+
+/** Angles in degrees, relative to the preceding spine segment. Positive bend is forward, side is left. */
+export interface SpineJoint { bend?: number; side?: number; twist?: number }
+/** A sole support in the figure frame, in actual metres (not plan metres). */
+export interface FootPose {
+  at: Vec3;
+  normal?: Vec3;
+  /** Toe heading in the support plane; default forward with a little turnout. */
+  toe?: Vec3;
+  /** Heel lift in degrees about the forefoot; the toe stays on the support plane. */
+  pitch?: number;
+  /** Deliberately airborne: solve the leg, but do not lower the pelvis to chase this target. */
+  air?: boolean;
+}
+
 export interface Pose {
+  /** Two articulated segments: pelvis to waist, then waist to neck. Added to legacy lean/twist. */
+  spine?: [SpineJoint, SpineJoint];
+  /** Neck bend/side/turn, independent of the existing head angles. */
+  neck?: SpineJoint;
+  /** Left/right shoulder lift in metres, measured along the chest. */
+  shoulders?: [number, number];
+  /** Hip translation in the figure's ground plane: left, forward, in metres. */
+  hipShift?: [number, number];
+  /** Explicit sole supports; null keeps that side's existing foot placement. */
+  feet?: [FootPose | null, FootPose | null];
+  /** Seat top relative to the figure origin. The pelvis rests one clothed thigh radius above it. */
+  seat?: number;
+  /** Left then right; omitted hands retain the original mitten. Palm direction sets roll about the forearm. */
+  handShape?: [HandShape, HandShape];
   /**
    * "lie": on the back, head away from the facing (the front faces up), knees a little bent and fallen apart, feet
    * rolled out, head turned a little; arms left at HANG lie a little away from the sides.
@@ -42,6 +72,8 @@ export interface Pose {
   arms: [Arm, Arm];
   /** Where a hand is, in the world, if it reaches for something: overrides that arm. The scene's own hands (Prop.body) fill in the rest. */
   reach: [Vec3 | null, Vec3 | null];
+  /** Hand centres relative to a named prop after enlargement. Offsets are metres in the prop's rotated frame. */
+  grip?: [{ prop: string; offset: Vec3 } | null, { prop: string; offset: Vec3 } | null];
   /**
    * Degrees the chest turns relative to the hips, to the figure's left as `yaw` (negative: to its right). The
    * shoulders, the arms and the head turn with it; the hips and legs keep the figure's facing. Default 0.

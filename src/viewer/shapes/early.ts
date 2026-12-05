@@ -1,3 +1,4 @@
+import { softRibbon } from "./soft-ribbon";
 import * as THREE from "three";
 import type { Vec3 } from "../../game/types";
 import {
@@ -1486,15 +1487,8 @@ export const EARLY: Record<string, Shape> = {
 
   /** A piece of knitting on its needles (thin along z): rows of stitches as soft ribs across x. */
   knit: (s) => {
-    const [X, Y, Z] = s.size;
-    const rows = Math.max(3, Math.round(Y / 0.018));
-    const r = Math.min(Z / 2, Y / rows / 2 * 1.3);
-    const ribs: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < rows; i++) {
-      const y = -Y / 2 + r + ((Y - 2 * r) * i) / (rows - 1);
-      ribs.push(rod(v3(-X / 2 + r, y, 0), v3(X / 2 - r, y, 0), r, r, seg(s, 8, 5)));
-    }
-    return [part(s.color, ...ribs)];
+    const [X,Y,Z]=s.size;
+    return softRibbon(s, [[0,Y*.45,0],[0,Y*.1,Z*.2],[0,-Y*.45,0]], X, Math.min(Z,.025), s.color, {steps:10});
   },
 
   /** A roller bag's telescopic handle: two tubes up the box and the grip across their tops (along z). */

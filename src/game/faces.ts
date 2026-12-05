@@ -351,11 +351,11 @@ export const FACES: Readonly<Record<string, Readonly<Record<string, { face: Face
   },
   "m10": {
     "rust": {
-      "face": "pleading",
+      "face": "laughing",
       "eyes": "ahead"
     },
     "teal": {
-      "face": "cold",
+      "face": "worried",
       "eyes": "ahead"
     },
     "green": {
@@ -640,3 +640,4 @@ export const FACES: Readonly<Record<string, Readonly<Record<string, { face: Face
     }
   }
 };
+

@@ -335,6 +335,7 @@ export const OBS: Obs[] = [
   { m: '10', id: 'hands', k: 'scene', text: "the tallest figure's left hand holds the shortest's; notice slip HIS TUESDAYS" },
 
   // ---- 10a. Shed door off its hinges ----
+  {m:'10a',id:'garden-cast',k:'scene',text:'All twelve tenant faces and the teen remain present: four at the shed; the other nine respond to the garden fire, with the teen still on the roof.'},
   cause('10a', 'face:round'),
   { m: '10a', id: 'shed-door', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.kick }, // door held clear of its frame ("a kicked door, twice")
   close('10a', 'lowbun', 'round', 'her hand on his shoulder'),

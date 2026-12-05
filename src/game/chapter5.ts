@@ -204,7 +204,7 @@ function gardenThen(g: GardenState): Prop[] {
     // Where the trail comes down: the middle slats and the beam beside them have caught.
     out.push(
       ...flame("fire-slat", [4.05, 2.62, -7.5], 0.55, 0.45),
-      ...flame("fire-slat-b", [3.7, 2.62, -7.1], 0.35, 0.3),
+      ...flame("fire-slat-b", [3.7, 2.62, -6.65], 0.85, 0.65),
       ...flame("fire-beam", [4.3, 2.55, -8.4], 0.4, 0.3),
     );
   } else if (g.pergola === "ablaze") {
@@ -248,18 +248,18 @@ const ARCH10: Vec3 = [4.0, 0, -7.5];
 const BART10: Vec3 = [4.32, 0, -6.55];
 const MARGO10: Vec3 = [3.26, 0, -6.1];
 const WEN10: Vec3 = [2.72, 0, -6.15];
-const JULES10: Vec3 = [5.15, 0, -7.0];
-const REMI10: Vec3 = [0.45, 0, -7.8];
+const JULES10: Vec3 = [4.8, 0, -7.2];
+const REMI10: Vec3 = [1.2, 0, -7.5];
 const SHED_WINDOW: Vec3 = [-1.25, 1.35, -9.6];
 const PIP10: Vec3 = [RIDGE.x, RIDGE.y, ROOF_NORTH + 0.4];
 
 const BART10_H = toward(BART10, MARGO10);
 const MARGO10_H = toward(MARGO10, BART10);
 const WEN10_H = toward(WEN10, ARCH10);
-const JULES10_H = toward(JULES10, MARGO10);
+const JULES10_H = toward(JULES10, [5.4,0,-3.5]);
 const REMI10_H = toward(REMI10, SHED_WINDOW);
 
-const SLIP10 = near(MARGO10, MARGO10_H, [0.32, 1.3, 0.14]);
+const SLIP10 = near(MARGO10, MARGO10_H, [0.43, 0.85, 0.14]);
 const CARD10: Vec3 = [PIP10[0] - 0.42, PIP10[1] + 0.62, PIP10[2] - 0.2];
 const LIGHTER10: Vec3 = [PIP10[0] + 0.24, PIP10[1] + 0.5, PIP10[2] - 0.28];
 
@@ -280,26 +280,22 @@ const proposal = (): Prop[] => {
   ];
 };
 
-/** Margo: her left hand holding Wen's, her right holding the slip up towards Bart. */
-const margoAndWen = (): Prop[] => {
-  const clasp: Vec3 = [(MARGO10[0] + WEN10[0]) / 2, 0.88, (MARGO10[2] + WEN10[2]) / 2 + 0.05];
-  return [
-    ...arm("margo10-left", near(MARGO10, MARGO10_H, [0.0, 1.38, -0.22]), clasp, TEAL, 5, handOf("teal", "left")),
-    ...limb(chain("wen10-right", near(WEN10, WEN10_H, [0.0, 1.05, 0.22]), clasp, 4, 0.07, [GREEN]), handOf("green", "right")),
-    ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.28, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
-    at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
-      turn: facingTurn(MARGO10_H), oneSide: true, shape: "slab",
-      text: "NOTICE TO QUIT\nRECEIVED\nBACKBEAT\nPROPERTIES LTD\nREASON FOR LEAVING:\nHIS TUESDAYS",
-    }),
-  ];
-};
+/** Teal's offered notice has just left her right fingertips; the free hand goes to her mouth. */
+const margoAndWen = (): Prop[] => [
+  ...arm("teal-mouth", near(MARGO10,MARGO10_H,[0,1.38,-.22]),near(MARGO10,MARGO10_H,[.055,1.51,.07]),TEAL,4,handOf("teal","left")),
+  ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
+  at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
+    turn: 15, cant: 24, oneSide: true, shape: "slab", enlarge: {with:"teal"},
+    text: "NOTICE TO QUIT\nRECEIVED\nBACKBEAT\nPROPERTIES LTD\nREASON FOR LEAVING:\nHIS TUESDAYS",
+  }),
+];
 
 /** Jules beside the arch, the sketchbook held open at the arch drawing, the page towards the lawn. */
 const sketchbook10 = (): Prop[] => {
   const h = JULES10_H;
   const t = facingTurn(h);
   return [
-    at("sketchbook-cover", near(JULES10, h, [0.37, 1.15, 0]), [0.44, 0.29, 0.012], "#26303a", { turn: t, shape: "slab" }),
+    at("sketchbook-cover", near(JULES10, h, [0.37, 1.15, 0]), [0.44, 0.29, 0.012], "#26303a", { turn: t, shape: "slab", enlarge:{with:"yellow"}, heldBy:[{figure:"yellow",side:"left"},{figure:"yellow",side:"right"}] }),
     at("sketchbook-left", near(JULES10, h, [0.38, 1.15, -0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t, shape: "slab" }),
     at("sketchbook-page", near(JULES10, h, [0.38, 1.15, 0.11]), [0.2, 0.26, 0.01], PAPER, { turn: t, mark: "arch", oneSide: true, shape: "slab" }),
     ...arm("jules10-arm-a", near(JULES10, h, [0.02, 1.22, -0.19]), near(JULES10, h, [0.36, 1.12, -0.2]), YELLOW, 4, handOf("yellow", "left")),
@@ -311,9 +307,9 @@ const sketchbook10 = (): Prop[] => {
 const pipOnTheRoof = (): Prop[] => [
   ...arm("pip10-arm-a", [PIP10[0] + 0.15, PIP10[1] + 0.55, PIP10[2] - 0.05], LIGHTER10, PIP_GREY, 4, handOf("grey", "right")),
   ...arm("pip10-arm-b", [PIP10[0] - 0.15, PIP10[1] + 0.55, PIP10[2] - 0.05], [CARD10[0] + 0.07, CARD10[1] - 0.1, CARD10[2] - 0.02], PIP_GREY, 4, handOf("grey", "left")),
-  at("lighter", [LIGHTER10[0], LIGHTER10[1] + 0.06, LIGHTER10[2]], [0.03, 0.08, 0.02], "#c8322a", { shape: "lighter" }),
+  at("lighter", [LIGHTER10[0], LIGHTER10[1] + 0.06, LIGHTER10[2]], [0.03, 0.08, 0.02], "#c8322a", { shape: "lighter", heldBy:[{figure:"grey",side:"right"}] }),
   at("lighter-flame", [LIGHTER10[0], LIGHTER10[1] + 0.14, LIGHTER10[2]], [0.025, 0.07, 0.025], FIRE[2], { shape: "flame" }),
-  at("roof-card", CARD10, [0.22, 0.14, 0.006], PAPER, { text: "LIGHT WHEN\nSHE SAYS YES", oneSide: true, shape: "slab" }),
+  at("roof-card", CARD10, [0.22, 0.14, 0.006], PAPER, { text: "LIGHT WHEN\nSHE SAYS YES", oneSide: true, shape: "slab", heldBy:[{figure:"grey",side:"left"}] }),
   ...launchSite(),
   rocketTrail("smoke-trail", TRAIL_FROM, TRAIL_TO, 0.35, "rocket-trail"),
   ...rocketDown(true),
@@ -326,20 +322,20 @@ const pipOnTheRoof = (): Prop[] => [
  */
 const kissInTheShed = (): Prop[] => {
   const z: [number, number] = [-10.07, -10.03];
-  const s = (id: string, x0: number, y0: number, x1: number, y1: number, shape = "round"): Prop =>
+  const s = (id: string, x0: number, y0: number, x1: number, y1: number, shape = "ball"): Prop =>
     b(`kiss-${id}`, [x0, y0, z[0]], [x1, y1, z[1]], INK, { shape });
   return [
     // The flash on the back wall.
-    b("shed-flash", [-1.95, 0.7, -11.56], [-0.6, 2.0, -11.53], "#f8ecc0"),
+    b("shed-flash", [-1.95, 0.7, -10.12], [-0.6, 2.0, -10.10], "#fff2bc", {shape:"flash-panel"}),
     // Afro puff, the taller, stooping to kiss: rounded shoulders, neck, a round head tipped down, and the puff, much
     // wider than the head. (Rounded shapes, not boxes: as boxes they read as blocks, not heads.)
     s("a-body", -1.78, 0, -1.48, 1.22), s("a-neck", -1.6, 1.16, -1.48, 1.3, "cylinder-y"),
-    s("a-head", -1.52, 1.22, -1.28, 1.46, "dome"), s("a-chin", -1.33, 1.25, -1.24, 1.36),
-    s("a-puff", -1.8, 1.36, -1.38, 1.74, "dome"),
+    s("a-head", -1.52, 1.22, -1.28, 1.46, "ball"), s("a-chin", -1.33, 1.25, -1.24, 1.36),
+    s("a-puff", -1.8, 1.36, -1.38, 1.74, "ball"),
     // Hair past the shoulders: body, head tipped up, and the hair down its back to below the shoulder line.
     s("b-body", -1.06, 0, -0.8, 1.18), s("b-neck", -1.08, 1.14, -0.98, 1.28, "cylinder-y"),
-    s("b-head", -1.26, 1.25, -1.03, 1.49, "dome"), s("b-chin", -1.28, 1.27, -1.19, 1.37),
-    s("b-hair-top", -1.18, 1.4, -0.92, 1.54, "dome"), s("b-hair", -1.04, 0.9, -0.86, 1.48),
+    s("b-head", -1.26, 1.25, -1.03, 1.49, "ball"), s("b-chin", -1.28, 1.27, -1.19, 1.37),
+    s("b-hair-top", -1.18, 1.4, -0.92, 1.54, "ball"), s("b-hair", -1.04, 0.9, -0.86, 1.48),
   ];
 };
 
@@ -350,7 +346,7 @@ export const m10: Moment = {
   outside: "night",
   rooms: HOUSE_HATCH,
   vantages: vantages([
-    ["lawn", [5.4, 1.6, -4.5], [4.0, 2.1, -7.5]],
+    ["lawn", [5.4, 1.6, -3.5], [2.8, 1.65, -8.3]],
     ["slip", [3.85, 1.6, -7.2], SLIP10],
     ["arch", [4.7, 1.6, -4.3], [4.2, 1.5, -7.5]],
     ["shed", [-1.1, 1.6, -8.3], SHED_WINDOW],
@@ -422,13 +418,13 @@ const FITZ10A: Vec3 = [-2.42, 0, -9.52];
 const HANNE10A = near(REMI10A, REMI10A_H, [-0.48, 0, 0.14]);
 const HANNE10A_H = toward(HANNE10A, KEMI10A);
 /** Where pink holds the door: in front of him, its width across his arms, lifted clear of the grass. */
-const DOOR10A = near(REMI10A, REMI10A_H, [0.42, 1.4, 0]);
+const DOOR10A = near(REMI10A, REMI10A_H, [0.38, 1.35, 0]);
 
 /** Pink, arms out wide, the shed door lifted clear of its frame; sky's hand on his shoulder. The lower hinge torn out of the jamb. */
 const doorHeld = (): Prop[] => {
   const h = REMI10A_H;
   return [
-    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, solid: true, enlarge: { with: "pink" }, shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
+    at("shed-door", DOOR10A, [0.8, 2.08, 0.05], "#6f5a3e", { turn: h, cant: 24, solid: true, enlarge: { with: "pink" }, shape: "shed-door", heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     ...arm("remi10a-arm-l", near(REMI10A, h, [0.02, 1.32, -0.22]), near(REMI10A, h, [0.4, 1.28, -0.41]), PINK, 5, handOf("pink", "left")),
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.32, 0.22]), near(REMI10A, h, [0.4, 1.28, 0.41]), PINK, 5, handOf("pink", "right")),
     ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.27, 0.24]), SKY, 5, handOf("sky", "right")), // on the top of his arm, below the shoulder (not up by his hat)
@@ -471,7 +467,7 @@ export const m10a: Moment = {
   outside: "night",
   rooms: HOUSE_HATCH,
   vantages: vantages([
-    ["yard", [-2.7, 1.6, -6.3], [-2.5, 1.1, -9.2]],
+    ["yard", [6.8, 1.6, -4.4], [-1, 1.45, -8.3]],
     ["doorway", [-2.8, 1.6, -7.0], [-2.75, 0.8, -11.0]],
     ["west", [-4.3, 1.6, -7.8], [-2.5, 1.2, -9.0]],
     ["east", [-0.6, 1.6, -9.1], [-1.75, 1.35, -8.35]],
@@ -481,20 +477,32 @@ export const m10a: Moment = {
   // The west corner of the garden in front of the shed, from the garden wall to a little east of the shed. Seen: the
   // shed, through its empty doorway (the kiln, the wheel, the dice).
   reach: {
-    walk: walkIn(ROOMS.garden, [ROOMS.garden.min[0], ROOMS.shed.max[1], ROOMS.shed.max[0] + 1, -5.6]),
+    walk: [...gardenFront(), ...gardenBack(), ...walkIn(ROOMS.patio)],
     // The shed; and, overhead, the air from the ridge to the pergola (the rocket's trail, a minute old, and the fire).
-    seen: [shedSeen(), box(RIDGE.x - 0.25, 0, PERGOLA[1], PERGOLA[2], RIDGE.y + STOREY, ROOF_NORTH)],
+    seen: [shedSeen(), box(RIDGE.x - 0.25, 0, PERGOLA[1], PERGOLA[2], RIDGE.y + STOREY, ROOF_NORTH + 0.8)],
   },
   figures: [
+    fig("rust", [5.1,0,-7.5], [4,0,-7.5]),
+    fig("teal", [1.1,0,-8.1], ARCH10),
+    fig("green", [4.9,0,-5.2], ARCH10),
+    fig("yellow", [8.3,0,-6.8], ARCH10),
+    fig("mustard", [2,0,-5], ARCH10),
+    fig("violet", [4.1,0,-4.6], ARCH10),
+    fig("navy", [7.8,0,-3.9], ARCH10),
+    fig("red", [7.5,0,-4], PIP10),
+    fig("grey", PIP10, ARCH10, {sitting:true}),
     fig("pink", REMI10A, REMI10A_H),
     fig("sky", HANNE10A, HANNE10A_H),
     wearing(fig("stripes", KEMI10A, toward(KEMI10A, DOOR10A), { dress: ["puff", "cloak", "clay"] }), OLIVE),
     wearing(fig("olive", FITZ10A, toward(FITZ10A, DOOR10A), { dress: ["long", "stripes"] }), INK, CREAM),
   ],
   props: [
+    at("fire-bucket",[2.1,.62,-5.35],[.28,.38,.28],"#84949c",{shape:"bucket",enlarge:{with:"mustard"},heldBy:[{figure:"mustard",side:"right"}]}),
+    at("fire-phone",[4.24,1.48,-4.66],[.07,.14,.018],"#26303a",{shape:"phone",enlarge:{with:"violet"},heldBy:[{figure:"violet",side:"right"}]}),
+    ...chair("clear-chair",4.9,-5.55,0).map((p):Prop=>({...p,enlarge:{with:"green"},...(p.id==="clear-chair-back"?{heldBy:[{figure:"green",side:"left"},{figure:"green",side:"right"}]}:{})})),
     ...houseFixtures({ garden: false, hatch: true, week: 7, dress: ["garden"] }),
-    ...gardenThen({ pergola: "lit", shed: "held", fence: "whole" }),
-    ...arch("arch", ARCH10, 0, { carved: true }),
+    ...gardenThen({ pergola: "ablaze", shed: "held", fence: "whole" }),
+    ...arch("arch", ARCH10, 0, { carved: true }).map((p):Prop=>({...p,...(p.id==="arch-post-e"?{heldBy:[{figure:"rust",side:"left"},{figure:"rust",side:"right"}]}:{})})),
     b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
     // The rocket's trail a minute on, wider and softer; the bottle it went up from, left on the ridge.
     ...launchSite(),
@@ -631,7 +639,7 @@ function driver11(): Prop[] {
   const p = (fwd: number, y: number, right: number): Vec3 => inPiece(near(JULES_E, h, [fwd, y, right]), SEAT_E);
   const back = inPiece(tE(0.86, 1.8, 0.08), SEAT_E);
   return [
-    ...arm("jules11-arm-r", p(0.0, 0.57, 0.18), p(0.3, 0.92, 0.36), YELLOW, 4, handOf("yellow", "right")),
+    ...arm("jules11-arm-r", p(0.0, 0.57, 0.18), p(0.3, 1.65, 0.36), YELLOW, 4, handOf("yellow", "right")),
     // (Her hand on the bench back holds her in the truck's piece.)
     ...arm("jules11-arm-l", p(0.0, 0.57, -0.18), back, YELLOW, 4, handOf("yellow", "left")).map((q) => (q.body && q.body !== true ? { ...q, ...WITH_TRUCK } : q)),
   ];
@@ -797,7 +805,7 @@ const roofRescue = (): Prop[] => {
   const harness: Vec3 = [SAOIRSE11[0], SAOIRSE11[1] + 0.95, SAOIRSE11[2] - 0.05];
   return [
     ...strung(chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]), { profile: "round", width: 0.028 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
-    ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.18, PIP11[1] + 0.62, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
+    ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.07, PIP11[1] + 0.83, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
     b("pip11-hand", [PIP11[0] - 0.26, PIP11[1], PIP11[2] - 0.05], [PIP11[0] - 0.18, PIP11[1] + 0.05, PIP11[2] + 0.05], SKIN, { body: handOf("grey", "left") }),
   ];
 };
@@ -1222,4 +1230,6 @@ export const m12: Moment = {
 
 /** Chapter 5 as staged here, in checklist order (10a is not among them). */
 export const chapter5: Moment[] = [m10, m10a, m11, m12];
+
+
 

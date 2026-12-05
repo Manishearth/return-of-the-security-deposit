@@ -88,7 +88,6 @@ function rocketTrail(s: ShapeInput, age: number): Part[] {
   // Narrowing again into the launch, where it is rooted at the bottle on the ridge.
   const radius = (u: number): number =>
     (A.r1 + (A.r0 - A.r1) * Math.pow(1 - u, 1.4)) * (0.35 + 0.65 * Math.min(1, Math.max(0, u - A.from) / 0.14));
-  const colorAt = (u: number): string => A.bands.find(([end]) => u <= end + 1e-6)?.[1] ?? A.bands[A.bands.length - 1][1];
 
   const groups = new Map<string, THREE.BufferGeometry[]>();
   const add = (color: string, g: THREE.BufferGeometry): void => {
@@ -97,77 +96,17 @@ function rocketTrail(s: ShapeInput, age: number): Part[] {
     groups.set(color, l);
   };
 
-  // The tube: rings along the centreline, cut at the colour bands (neighbouring stretches share their boundary ring).
-  // (Long after, it is only haze: coarser all through, it is seen far off and is never the subject.)
-  const n = seg(s, age === 2 ? 14 : 40, 10);
-  const sides = seg(s, age === 2 ? 7 : 10, 6);
-  const puffSeg = age === 2 ? 7 : 10;
-  const up = v3(0, 1, 0);
-  const ringAt = (u: number): V3[] => {
-    const P = at(u);
-    const T = at(Math.min(1, u + 0.01)).sub(at(Math.max(0, u - 0.01))).normalize();
-    const W = up.clone().cross(T).normalize();
-    const N = T.clone().cross(W).normalize();
-    // Lumpy where old, smooth where fresh.
-    const r = radius(u);
-    const lump = 0.22 * Math.pow(1 - u, 1.5);
-    const out: V3[] = [];
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const q = r * (1 + lump * Math.sin(a * 2 + u * 23 + salt) * Math.cos(a * 3 - u * 13));
-      out.push(P.clone().addScaledVector(W, Math.cos(a) * q).addScaledVector(N, Math.sin(a) * q));
-    }
-    return out;
-  };
-  const us: number[] = [];
-  for (let i = 0; i <= n; i++) us.push(A.from + ((A.to - A.from) * i) / n);
-  // Make sure every band edge inside the run is a ring, so the colours change at a shared ring.
-  for (const [e] of A.bands) if (e > A.from && e < A.to) us.push(e);
-  us.sort((a, b) => a - b);
-  let run: number[] = [us[0]];
-  const flush = (last: boolean): void => {
-    if (run.length < 2) return;
-    const mid = (run[0] + run[run.length - 1]) / 2;
-    add(colorAt(mid), loft(run.map(ringAt), { start: run[0] === us[0], end: last }));
-  };
-  for (let i = 1; i < us.length; i++) {
-    const u = us[i];
-    run.push(u);
-    const edge = A.bands.some(([e]) => Math.abs(e - u) < 1e-9);
-    if (edge && i < us.length - 1) {
-      flush(false);
-      run = [u];
-    }
-  }
-  flush(true);
-  // The fresh end narrows to a point: the rocket's last metre was the brightest.
-  if (A.to >= 1) {
-    const P = at(1);
-    const T = at(1).sub(at(0.99)).normalize();
-    add(colorAt(1), rod(P, P.clone().addScaledVector(T, A.r1 * 3), A.r1 * 0.95, 0.002, sides, true));
+  // Disconnected cool wisps leave sky between them; no solid rod marks the flight.
+  const count=age===2?12:28;
+  for(let i=0;i<count;i++){
+    const u=A.from+(A.to-A.from)*(i+.35)/count;
+    if(i%5===2)continue;
+    const P=at(u); const r=radius(u)*(1.0+s.rand()*.5);
+    P.z+=(s.rand()-.5)*r;
+    const c=u>.8?"#abbacb":u>.4?"#91a9c4":"#7d92b0";
+    add(c,blob(s,P,r,.65,8));
   }
 
-  // Soft puffs over the older part, overlapping so no sky shows through; scattered and drifting apart at the very end.
-  for (let i = 0; i < A.puffs; i++) {
-    const u = Math.min(A.puffTo, ((i + 0.3 + s.rand() * 0.4) / A.puffs) * A.puffTo);
-    const P = at(u);
-    const r = radius(u) * (0.9 + s.rand() * 0.5);
-    // Billowing out to alternate sides of the line, more where it is older.
-    const spread = 0.35 + 0.6 * (1 - u);
-    const side = i % 2 ? 1 : -1;
-    P.add(v3((s.rand() - 0.5) * r * spread, side * (0.2 + s.rand() * 0.3) * r * spread, (s.rand() - 0.25) * r * spread * 1.4));
-    add(colorAt(u), blob(s, P, r, 0.85, puffSeg));
-    // A second, smaller puff beside the first where the smoke is breaking up.
-    if (u < 0.3) add(colorAt(u), blob(s, P.clone().add(v3((s.rand() - 0.5) * r * 1.6, s.rand() * r, (s.rand() + 0.3) * r)), r * (0.5 + s.rand() * 0.3), 0.85, puffSeg));
-  }
-  // Long after, the haze has drifted downwind of where the rocket went: wisps out to the side.
-  if (age === 2) {
-    for (let i = 0; i < 2; i++) {
-      const u = 0.15 + i * 0.3;
-      const P = at(u).add(v3((s.rand() - 0.5) * 0.4, -0.1 + s.rand() * 0.3, 0.3 + s.rand() * 0.25));
-      add(colorAt(u), blob(s, P, 0.25 + s.rand() * 0.15, 0.6, puffSeg));
-    }
-  }
   return [...groups].map(([c, gs]) => barePart(c, ...gs));
 }
 

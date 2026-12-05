@@ -1,3 +1,4 @@
+import { softRibbon } from "./shapes/soft-ribbon";
 import * as THREE from "three";
 import { drawSticker } from "../art/stickers";
 import { FACES } from "../game/faces";
@@ -7,7 +8,7 @@ import type { CardMaterial } from "./figures";
 import { readSwitches } from "./looks";
 import { SHAPES as PROP_SHAPES } from "./shapes";
 import { type Pose } from "./poses/model";
-import { BUILDS, DEG, FALLBACK, POSES, SIDES, handShape, heft, joints, momentOf, orth, poseOf, shoeOf, shoeWarp, tableReach, toLocal, v3, type Build, type Joints } from "./skeleton";
+import { BUILDS, DEG, FALLBACK, POSES, SIDES, handShape, heft, joints, legScale, momentOf, orth, poseOf, shoeOf, shoeWarp, spineSection, tableReach, toLocal, v3, type Build, type Joints } from "./skeleton";
 
 // `?fig=3d`: each person as a jointed low-poly mannequin, a painted card or
 // folded-paper figure built in code, instead of the drawn cutouts. Postures
@@ -900,7 +901,7 @@ function outfit(face: Face, figure: Figure, cues: Cue[], b: Build): Outfit {
       sleeves: "elbow",
       thigh: flat(g),
       shin: flat(g),
-      legs: 1.2,
+      legs: legScale(cues),
     };
   }
   if (has(cues, "apron")) {
@@ -1183,7 +1184,7 @@ function outfit(face: Face, figure: Figure, cues: Cue[], b: Build): Outfit {
       fill(c, "#e8e2cc", 0, 0.55, 1, 0.07);
       fill(c, "#e8e2cc", 0, 0.75, 1, 0.07);
     });
-    return { ...base, torso: banded, sleeve: banded, thigh: flat(g), shin: banded, coat: { paint: flat(g), hem: 0.25, flare: 0.04 }, hand: flat("#2a2724"), legs: 1.15 };
+    return { ...base, torso: banded, sleeve: banded, thigh: flat(g), shin: banded, coat: { paint: flat(g), hem: 0.25, flare: 0.04 }, hand: flat("#2a2724"), legs: legScale(cues) };
   }
   if (has(cues, "tee")) return { ...base, torso: flat(tee), sleeve: flat(tee), sleeves: "short", short: true };
   return base;
@@ -1300,15 +1301,21 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
   const ring = (t: number, grow = 0): Ring => {
     // Twisting about up: the side and front turn together, more towards the chest.
     const rot = new THREE.Matrix4().makeRotationAxis(J.up, turnAt(t));
-    const side = v3(1, 0, 0).applyMatrix4(rot);
-    const front = J.front.clone().applyMatrix4(rot);
+    const section = J.spineFrames ? spineSection(J, t) : null;
+    const side = section?.side ?? v3(1, 0, 0).applyMatrix4(rot);
+    const front = section?.front ?? J.front.clone().applyMatrix4(rot);
     const slim = torsoWidth(t, rBottom, rTop, neckR, belly);
     const w = slim + (torsoWidthHeavy(t, rBottom, rTop, neckR, belly) - slim) * hf + grow;
     const bellyHere = belly * Math.exp(-(((t - 0.4) / 0.16) ** 2));
     // A heavy build's chest is flatter front to back (the bib lies flat on it); its depth is in the belly.
     const d0 = t > 0.6 ? b.depth + 0.04 : b.depth;
     const depth = d0 + ((t > 0.6 ? 0.62 : 0.66) - d0) * hf;
-    const c = crotch.clone().addScaledVector(J.up, t * torsoLen).addScaledVector(front, bellyHere * (0.6 - 0.1 * hf));
+    const c = (section?.c ?? crotch.clone().addScaledVector(J.up, t * torsoLen)).addScaledVector(front, bellyHere * (0.6 - 0.1 * hf));
+    if (pose.shoulders) {
+      const weight = Math.max(0, 1 - Math.abs(t - .84) / .16);
+      c.addScaledVector(J.chestUp, (pose.shoulders[0] + pose.shoulders[1]) * .5 * weight);
+      side.addScaledVector(J.chestUp, (pose.shoulders[0] - pose.shoulders[1]) / (2 * b.sw) * weight).normalize();
+    }
     return { c, x: side, z: front, rx: w, rz: w * depth + bellyHere * (0.9 - 0.35 * hf) };
   };
   const topT = TORSO_T.slice().reverse();
@@ -1470,14 +1477,15 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
       // A gloved hand where the data draws the glove (Prop.body).
       const glove = pose.hands?.color[i];
       const hand = glove ? flat(glove) : handPaint;
-      const { palm, thumb } = handShape(J, b, pose, i);
+      const { palm, thumb, fingers } = handShape(J, b, pose, i);
       m.ball(palm.c, palm.r, hand, { rot: palm.rot, warp: palm.warp });
       m.ball(thumb.c, thumb.r, hand, { rot: thumb.rot });
+      for (const finger of fingers) m.ball(finger.c, finger.r, hand, { rot: finger.rot, geo: shape().bead });
     }
   });
 
   // The neck, flaring a little into the shoulders.
-  m.seg(J.neck.clone().addScaledVector(J.up, -0.12 * u), J.neck.clone().addScaledVector(J.up, 0.38 * u), neckR * 1.08, neckR * 0.92, skin);
+  m.seg(J.neck.clone().addScaledVector(J.chestUp, -0.12 * u), J.neck.clone().addScaledVector(J.neckUp, 0.38 * u), neckR * 1.08, neckR * 0.92, skin);
 
   torsoExtras(m, face, figure, cues, J, b, torsoAt);
   m.within(J.head, () => head(m, face, cues, J, b, around, expression));
@@ -1652,28 +1660,31 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
     }
   });
   if (figure.scarf && figure.scarf > 0) {
-    // Knitting between the hands, its length hanging down, a pink band every forearm's length; the rest on the floor.
-    const mid = J.wrist[0].clone().add(J.wrist[1]).multiplyScalar(0.5).add(v3(0, 0, 0.04));
-    const w = 0.15;
-    const top = mid.y - 0.01;
-    const hang = Math.min(figure.scarf, Math.max(0.02, top - 0.01));
-    // A pink band from 0.28 to 0.3 of every 0.3, as the cutouts have it.
-    const isPink = (d: number): boolean => d % 0.3 >= 0.28 - 1e-6;
-    const segLen = (d: number): number => {
-      const r = d % 0.3;
-      return r < 0.28 - 1e-6 ? 0.28 - r : 0.3 - r;
-    };
-    const run = (from: number, to: number, place: (d: number) => THREE.Vector3, size: (l: number) => THREE.Vector3): void => {
-      let d = from;
-      while (d < to - 1e-4) {
-        const l = Math.max(0.004, Math.min(segLen(d), to - d));
-        m.box(place(d + l / 2), size(l), flat(isPink(d) ? KNIT_PINK : KNIT_OLIVE));
-        d += l;
+    // One continuous soft volume from the needles to the hanging end and onto the floor.
+    const mid = J.wrist[0].clone().add(J.wrist[1]).multiplyScalar(0.5).add(v3(0,0,.04));
+    const top=mid.y-.01;
+    const hang=Math.min(figure.scarf,Math.max(.02,top-.02));
+    const rest=Math.max(0,figure.scarf-hang);
+    const points:[number,number,number][]=[[mid.x,top,mid.z],[mid.x+.015,top-hang*.45,mid.z+.035],
+      [mid.x-.012,top-hang*.8,mid.z+.025],[mid.x,top-hang,mid.z+.06]];
+    if(rest>.03) points.push([mid.x+.06,.02,mid.z+.06+rest*.45],[mid.x-.04,.02,mid.z+.06+rest]);
+    const pieces=softRibbon({size:[1,1,1],color:KNIT_OLIVE,colors:[],rand:()=>.5,detail:LOW?.5:1},points,.15,.018,KNIT_OLIVE,{steps:24});
+    for(const piece of pieces){
+      const g=piece.geometry;
+      g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+      // The pink bands are colour on the cloth, never separate rigid ribs.
+      const colors=new Float32Array(g.attributes.position.count*3);
+      const positions=g.attributes.position;
+      for(let i=0;i<positions.count;i++){
+        const d=Math.min(hang,Math.max(0,top-positions.getY(i)))+Math.max(0,positions.getZ(i)-mid.z-.06);
+        const c=new THREE.Color(d%.3>.278?KNIT_PINK:KNIT_OLIVE);c.toArray(colors,i*3);
       }
-    };
-    run(0, hang, (d) => v3(mid.x, top - d, mid.z), (l) => v3(w, l, 0.02));
-    const rest = Math.min(figure.scarf - hang, 1.4);
-    if (rest > 0.01) run(hang, hang + rest, (d) => v3(mid.x, 0.012, mid.z + 0.02 + (d - hang)), (l) => v3(w, 0.02, l));
+      // Mesher uses one paint per part; partition the triangles at the painted band boundaries.
+      const index=g.index!;const plain:number[]=[],pink:number[]=[];
+      for(let i=0;i<index.count;i+=3){const v=index.getX(i);const d=Math.min(hang,Math.max(0,top-positions.getY(v)))+Math.max(0,positions.getZ(v)-mid.z-.06);(d%.3>.278?pink:plain).push(v,index.getX(i+1),index.getX(i+2));}
+      for(const [indices,color] of [[plain,KNIT_OLIVE],[pink,KNIT_PINK]] as [number[],string][]){if(!indices.length)continue;const band=g.clone();band.setIndex(indices);m.add(band,new THREE.Matrix4(),flat(color));band.dispose();}
+      g.dispose();
+    }
     for (const s of SIDES) m.seg(mid.clone().add(v3(s * 0.13, 0.08, 0)), mid.clone().add(v3(-s * 0.06, -0.02, 0.02)), 0.006, 0.006, flat("#b9b9b4"));
   }
 }

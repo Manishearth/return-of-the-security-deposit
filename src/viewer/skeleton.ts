@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { deposit } from "../game/deposit";
 import { growAt } from "../game/enlarge";
 import { SKIN } from "../game/house";
-import { built, type Figure, type Moment, type Vec3 } from "../game/types";
+import { built, type Figure, type Moment, type Vec3, type Cue } from "../game/types";
 import { EARLY } from "./poses/early";
 import { LATE } from "./poses/late";
 import { MIDDLE } from "./poses/middle";
-import { HANG, LAP, type Arm, type FloorLeg, type Pose, type PoseTable } from "./poses/model";
+import { HANG, LAP, type Arm, type FloorLeg, type Pose, type PoseTable, type SpineJoint } from "./poses/model";
 
 // A mannequin's skeleton: its posture (from the figure's flags, the pose tables and the scene's own hands) and
 // where every joint is, with the arms' reach solve. Pure geometry (three.js maths only, no drawing, no DOM), so
@@ -102,6 +102,14 @@ export function poseOf(figure: Figure): Pose {
     pose.reach = [pose.reach[0] ?? data.at[0], pose.reach[1] ?? data.at[1]];
     pose.hands = { elbow: data.elbow, color: [pose.reach[0] === data.at[0] ? data.color[0] : null, pose.reach[1] === data.at[1] ? data.color[1] : null], feet: data.feet };
   } else pose.reach = [...pose.reach];
+  for (let i = 0; i < 2; i++) {
+    const anchor = pose.grip?.[i];
+    if (!anchor) continue;
+    const prop = moment.props.find(p => p.id === anchor.prop);
+    if (!prop) throw new Error(`Missing hand anchor ${moment.id}/${figure.id}/${anchor.prop}`);
+    const at = v3(...anchor.offset).applyAxisAngle(v3(0, 0, 1), (prop.cant ?? 0) * DEG).applyAxisAngle(v3(0, 1, 0), -(prop.turn ?? 0) * DEG).add(v3(...prop.position));
+    pose.reach[i] = [at.x, at.y, at.z];
+  }
   return pose;
 }
 
@@ -148,6 +156,15 @@ export interface Joints {
   u: number;
   pelvis: THREE.Vector3;
   neck: THREE.Vector3;
+  waist: THREE.Vector3;
+  chestUp: THREE.Vector3;
+  neckUp: THREE.Vector3;
+  /** Frames and segment lengths for the bent torso; absent preserves legacy lofting exactly. */
+  spineFrames?: [THREE.Matrix4, THREE.Matrix4];
+  spineLength: number;
+  footMiss: [number | null, number | null];
+  /** Positive amount by which an explicit support solve lowered the hips. */
+  pelvisDrop: number;
   /** Up the torso (leaned), and its front. */
   up: THREE.Vector3;
   front: THREE.Vector3;
@@ -162,6 +179,8 @@ export interface Joints {
   shoulder: [THREE.Vector3, THREE.Vector3];
   elbow: [THREE.Vector3, THREE.Vector3];
   wrist: [THREE.Vector3, THREE.Vector3];
+  /** Metres between each requested hand centre and its solved position; null when not reaching. */
+  reachMiss: [number | null, number | null];
   hip: [THREE.Vector3, THREE.Vector3];
   knee: [THREE.Vector3, THREE.Vector3];
   ankle: [THREE.Vector3, THREE.Vector3];
@@ -196,24 +215,25 @@ export interface Ball { c: THREE.Vector3; r: THREE.Vector3; rot: THREE.Matrix4; 
  * The mitten hand at the end of an arm (left 0, right 1), in the figure's frame: the palm (HAND) and the thumb. The back
  * of the hand faces outward, thumb forward (as it hangs), or away from where the pose turns the palm.
  */
-export function handShape(J: Joints, b: Build, pose: Pose, i: number): { palm: Ball; thumb: Ball } {
+export function handShape(J: Joints, b: Build, pose: Pose, i: number): { palm: Ball; thumb: Ball; fingers: Ball[] } {
   const s = SIDES[i];
   const u = J.u;
   const wr = J.wrist[i];
   const along = wr.clone().sub(J.elbow[i]).normalize();
   const palm = pose.palm?.[i];
   const n = palm ? orth(v3(-palm[0], -palm[1], -palm[2]), along) : orth(v3(s, 0, 0), along);
-  if (n.lengthSq() < 1e-4) n.copy(orth(v3(0, 0, -1), along));
+  if (n.lengthSq() < 1e-4) n.copy(orth(Math.abs(along.z) < .9 ? v3(0, 0, -1) : v3(1, 0, 0), along));
   n.normalize();
   const thumb = along.clone().cross(n).multiplyScalar(s).normalize();
   const k = handScale(b);
   const tDir = along.clone().add(thumb.clone().multiplyScalar(0.9)).normalize();
-  return {
+  const result = {
+    fingers: [] as Ball[],
     palm: {
       c: wr.clone().addScaledVector(along, HAND.centre * u * k),
       r: v3(HAND.across * u * k, HAND.along * u * k, HAND.thick * u * k),
       rot: new THREE.Matrix4().makeBasis(thumb, along, n),
-      warp: (p) => {
+      warp: (p: THREE.Vector3) => {
         // Squarer across the knuckles, narrower at the wrist.
         if (p.y < 0) p.x *= 1 + 0.25 * p.y;
       },
@@ -224,6 +244,41 @@ export function handShape(J: Joints, b: Build, pose: Pose, i: number): { palm: B
       rot: new THREE.Matrix4().lookAt(v3(), tDir, n).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)),
     },
   };
+  const kind = pose.handShape?.[i] ?? "relaxed";
+  if (kind === "relaxed") return result;
+  const frame = result.palm.rot;
+  const piece = (x: number, y: number, z: number, rx: number, ry: number, rz: number): Ball => ({
+    c: v3(x, y, z).multiplyScalar(u * k).applyMatrix4(frame).add(wr),
+    r: v3(rx, ry, rz).multiplyScalar(u * k), rot: frame,
+  });
+  // Grouped fingers keep a clear silhouette without paying for five articulated fingers.
+  result.palm = { ...piece(0, .18, 0, .12, .14, .065), warp: result.palm.warp };
+  if (kind === "open" || kind === "alarm") {
+    result.palm.r.y = .2 * u * k;
+    result.palm.c.copy(piece(0, .18, 0, 1, 1, 1).c);
+    result.thumb = piece(.135, .13, 0, .055, .1, .045);
+    if (kind === "alarm") {
+      result.palm.r.y = .13 * u * k;
+      result.fingers = [-1, 0, 1].map(x => piece(x * .1, .32 - Math.abs(x) * .035, 0, .038, .12, .04));
+    }
+  } else if (kind === "point") {
+    result.fingers = [piece(-.075, .34, 0, .04, .18, .04), piece(.04, .22, -.035, .08, .09, .085)];
+    result.thumb = piece(.13, .15, -.04, .045, .08, .045);
+  } else if (kind === "fist") {
+    result.palm.r.set(.13 * u * k, .15 * u * k, .12 * u * k);
+    result.thumb = piece(.09, .18, -.1, .065, .1, .045);
+  } else {
+    const gap = kind === "glass" ? .16 : kind === "grip" ? .1 : kind === "cup" ? .13 : .045;
+    result.fingers = [piece(0, .29, -gap, .12, .075, .055)];
+    result.thumb = piece(.1, .23, -gap * .4, .055, .09, .075);
+    if (kind === "glass" || kind === "cup") result.fingers.push(piece(0, .27, -gap * .5, .115, .07, gap * .6));
+    if (kind === "pinch") {
+      result.fingers[0] = piece(-.055, .29, -.055, .05, .1, .045);
+      result.thumb = piece(.05, .29, -.055, .045, .095, .045);
+    }
+    if (kind === "edge") result.thumb = piece(0, .23, -.11, .09, .09, .035);
+  }
+  return result;
 }
 
 /**
@@ -257,9 +312,17 @@ export function bend(a: THREE.Vector3, t: THREE.Vector3, l1: number, l2: number,
   const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L);
   const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   const p = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir)));
-  if (p.lengthSq() < 1e-8) p.set(0, 0, 1);
+  if (p.lengthSq() < 1e-8) p.copy(orth(Math.abs(dir.z) < .9 ? v3(0, 0, 1) : v3(1, 0, 0), dir));
   p.normalize();
   return [a.clone().addScaledVector(dir, x).addScaledVector(p, h), a.clone().addScaledVector(dir, L)];
+}
+
+/** Target and result are in the same frame, in metres. Both arm bones retain their lengths. */
+export function solveHand(shoulder: THREE.Vector3, target: THREE.Vector3, upper: number, fore: number, offset: number, pole: THREE.Vector3) {
+  const [elbow, contact] = bend(shoulder, target, upper, fore + offset, pole);
+  const along = contact.clone().sub(elbow).normalize();
+  const wrist = elbow.clone().addScaledVector(along, fore);
+  return { elbow, wrist, contact, shortfall: contact.distanceTo(target) };
 }
 
 export const armDir = (f: number, o: number, s: number): THREE.Vector3 =>
@@ -280,6 +343,9 @@ export const headScale = (b: Build): number => (b.child ? 1.14 : 1);
  */
 export const heft = (b: Build): number => Math.min(1, Math.max(0, (b.bulk - 1) / 0.4));
 /** The hip joints' half-spread: closer in on a heavy build, so the thighs (thicker) stay under the hips. */
+/** The same trouser thickness used by rendering and seat/knee clearance. */
+export const legScale = (cues: Cue[]): number => cues.includes("bib") ? 1.2 : cues.includes("bands") ? 1.15 : 1;
+
 export const hipX = (b: Build): number => b.hw * (0.75 - 0.25 * heft(b));
 
 export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints {
@@ -290,7 +356,9 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
   const thigh = leg / 2;
   const shin = leg / 2;
   const thighR = 0.27 * u * b.bulk;
-  const shinR = 0.18 * u * b.bulk;
+  const clothes = legScale(figure.dress ?? deposit.faces.find(f => f.id === figure.face)?.cues ?? []);
+  const clothedThighR = thighR * clothes * (1 + .15 * heft(b));
+  const shinR = 0.18 * u * b.bulk * clothes;
   const hip: THREE.Vector3[] = [];
   const knee: THREE.Vector3[] = [];
   const ankle: THREE.Vector3[] = [];
@@ -311,7 +379,7 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
   let lean = pose.lean;
   const kneel = pose.kneel && (pose.kind === "stand" || pose.kind === "crouch") ? pose.kneel : null;
   if (pose.kind === "sit") {
-    pelvis = v3(0, thighR * 0.9, -0.05);
+    pelvis = v3(0, pose.seat === undefined ? thighR * 0.9 : pose.seat + clothedThighR, -0.05);
     SIDES.forEach((s, i) => {
       const hp = v3(s * hipX(b), pelvis.y, pelvis.z);
       hip.push(hp);
@@ -354,9 +422,9 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
   } else if (kneel) {
     // A knee on the ground (or both): that thigh near upright, the shin along the floor behind, toes tucked under;
     // the other foot planted ahead, thigh level, as in a proposal.
-    const kneeY = shinR * 1.05;
+    const kneeY = Math.max(shinR * 1.12, clothedThighR * .8);
     const ahead = 0.05;
-    pelvis = v3(0, kneeY + Math.sqrt(Math.max(0, thigh * thigh - ahead * ahead)), 0);
+    pelvis = v3(0, kneeY + Math.sqrt(Math.max(0, thigh * thigh - ahead * ahead - (b.hw * .8 - hipX(b)) ** 2)), 0);
     SIDES.forEach((s, i) => {
       const down = kneel === "both" || (kneel === "left" ? i === 0 : i === 1);
       const hp = v3(s * hipX(b), pelvis.y, 0);
@@ -364,10 +432,18 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
       if (down) {
         const kn = v3(s * b.hw * 0.8, kneeY, ahead);
         knee.push(kn);
-        ankle.push(kn.clone().add(v3(0, ankleY - kneeY, -Math.sqrt(Math.max(0, shin * shin - (ankleY - kneeY) ** 2)))));
-        const f = v3(0, -0.55, -1).normalize();
-        toe.push(f);
-        instep.push(f.clone().cross(v3(1, 0, 0)).normalize());
+        const heel = Math.max(ankleY, shinR * (clothes > 1 ? 1 : .72));
+        ankle.push(kn.clone().add(v3(0, heel - kneeY, -Math.sqrt(Math.max(0, shin * shin - (heel - kneeY) ** 2)))));
+        // Thick trouser cuffs must clear the floor too. Tuck the toes while lifting the ankle, not the whole shoe.
+        const axis = v3(-1, 0, 0), normal = v3(0, 1, 0);
+        let low = 0, high = 55 * DEG;
+        for (let n = 0; n < 24; n++) {
+          const pitch = (low + high) / 2;
+          const depth = -shoeSupport(u, b, v3(0, 0, -1).applyAxisAngle(axis, pitch), normal.clone().applyAxisAngle(axis, pitch), normal);
+          if (depth < heel) low = pitch; else high = pitch;
+        }
+        toe.push(v3(0, 0, -1).applyAxisAngle(axis, (low + high) / 2));
+        instep.push(normal.clone().applyAxisAngle(axis, (low + high) / 2));
       } else {
         const [kn, an] = bend(hp, v3(s * b.hw * 0.95, ankleY, thigh * 0.95), thigh, shin, v3(0, 1, 0.4));
         knee.push(kn);
@@ -418,61 +494,151 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
   if (!lie && pose.tilt) R.makeRotationZ(-(pose.tilt.side ?? 0) * DEG).multiply(new THREE.Matrix4().makeRotationX(-(pose.tilt.back ?? 0) * DEG));
   const pivotY = Math.min(ankle[0].y, ankle[1].y);
   const T = new THREE.Matrix4().makeTranslation(0, pivotY, 0).multiply(R).multiply(new THREE.Matrix4().makeTranslation(0, -pivotY, 0));
-  pelvis.applyMatrix4(T);
-  for (const p of [...hip, ...knee]) p.applyMatrix4(T);
+  if (pose.seat === undefined) {
+    pelvis.applyMatrix4(T);
+    for (const p of [...hip, ...knee]) p.applyMatrix4(T);
+  }
+  const footMiss: [number | null, number | null] = [null, null];
+  let pelvisDrop = 0;
+  if (!lie && (pose.feet || pose.hipShift || pose.seat !== undefined)) {
+    const shifted = v3(pose.hipShift?.[0] ?? 0, 0, pose.hipShift?.[1] ?? 0);
+    pelvis.add(shifted);
+    for (const hp of hip) hp.add(shifted);
+    const targets = ankle.map(p => p.clone());
+    const supports = pose.feet ?? [null, null];
+    for (let i = 0; i < 2; i++) {
+      const foot = supports[i];
+      if (!foot) continue;
+      const normal = v3(...(foot.normal ?? [0, 1, 0])).normalize();
+      if (normal.lengthSq() < .5) throw new Error("Foot support needs a nonzero normal");
+      const fwd = orth(v3(...(foot.toe ?? [SIDES[i] * .12, 0, 1])), normal);
+      if (fwd.lengthSq() < 1e-8) fwd.copy(orth(Math.abs(normal.z) < .9 ? v3(0, 0, 1) : v3(1, 0, 0), normal));
+      fwd.normalize();
+      const axis = normal.clone().cross(fwd).normalize();
+      toe[i] = fwd.clone().applyAxisAngle(axis, (foot.pitch ?? 0) * DEG);
+      instep[i] = normal.clone().applyAxisAngle(axis, (foot.pitch ?? 0) * DEG);
+      targets[i] = v3(...foot.at).addScaledVector(normal, -shoeSupport(u, b, toe[i], instep[i], normal));
+    }
+    // Rising onto both forefeet lifts the body; a single raised heel leaves weight on the other leg.
+    if (pose.kind === "stand" && !kneel) {
+      const planted = [0, 1].filter(i => !supports[i]?.air);
+      if (planted.length && planted.every(i => (supports[i]?.pitch ?? 0) > 0)) {
+        const lift = Math.max(0, Math.min(...planted.map(i => targets[i].y - ankle[i].y)));
+        pelvis.y += lift; for (const hp of hip) hp.y += lift;
+      }
+    }
+    // Intersect both planted legs' feasible vertical intervals. Keep x/z of the authored hips.
+    // A fixed seat or kneeling pose takes priority over lowering; impossible feet report their miss.
+    if (pose.kind !== "sit" && !kneel) {
+      let low = -Infinity, high = Infinity;
+      for (let i = 0; i < 2; i++) if (!supports[i]?.air) {
+        const dx = targets[i].x - hip[i].x, dz = targets[i].z - hip[i].z;
+        const verticalSquared = (thigh + shin - .0001) ** 2 - dx * dx - dz * dz;
+        if (verticalSquared < 0) continue; // Lowering cannot fix a support beyond horizontal reach.
+        const reachY = Math.sqrt(verticalSquared);
+        const rel = hip[i].y - pelvis.y;
+        low = Math.max(low, targets[i].y - reachY - rel);
+        high = Math.min(high, targets[i].y + reachY - rel);
+      }
+      if (low <= high && Number.isFinite(high)) {
+        const drop = Math.max(0, pelvis.y - high);
+        pelvis.y -= drop;
+        for (const hp of hip) hp.y -= drop;
+        pelvisDrop = drop;
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      // Preserve the authored knee side while recovering exact bone lengths after a hip shift or tilt.
+      const hint = knee[i].clone().sub(hip[i]);
+      let [kn, an] = bend(hip[i], targets[i], thigh, shin, hint);
+      if (pose.seat !== undefined && pose.kind === "sit") {
+        const kneeFloor = pose.seat + clothedThighR * .8;
+        if (kn.y < kneeFloor) {
+          // A high chair must leave the feet hanging rather than send the thighs through its seat.
+          const dy = Math.min(thigh, kneeFloor - hip[i].y);
+          const forward = targets[i].clone().sub(hip[i]); forward.y = 0;
+          if (forward.lengthSq() < 1e-8) forward.set(0, 0, 1);
+          kn = hip[i].clone().addScaledVector(forward.normalize(), Math.sqrt(Math.max(0, thigh * thigh - dy * dy))).add(v3(0, dy, 0));
+          an = kn.clone().addScaledVector(targets[i].clone().sub(kn).normalize(), shin);
+        }
+      }
+      knee[i] = kn; ankle[i] = an;
+      footMiss[i] = an.distanceTo(targets[i]);
+    }
+  }
   const leanR = new THREE.Matrix4().makeRotationX(lean * DEG);
   const up = v3(0, 1, 0).applyMatrix4(leanR).applyMatrix4(R);
   const front = v3(0, 0, 1).applyMatrix4(leanR).applyMatrix4(R);
   const twist = (pose.twist ?? 0) * DEG;
   const turn = new THREE.Matrix4().makeRotationAxis(up, twist);
-  const side = v3(1, 0, 0).applyMatrix4(R).applyMatrix4(turn);
-  const chestFront = front.clone().applyMatrix4(turn);
+  let side = v3(1, 0, 0).applyMatrix4(R).applyMatrix4(turn);
+  let chestFront = front.clone().applyMatrix4(turn);
   const hs = headScale(b);
   const rx = 0.38 * u * hs;
   const ry = 0.5 * u * hs;
   const rz = 0.43 * u * hs;
   const torsoLen = H - (0.13 * u + ry * 1.85) - standHip;
   const neck = pelvis.clone().addScaledVector(up, torsoLen);
+  const waist = pelvis.clone().addScaledVector(up, torsoLen * .45);
+  let spineFrames: [THREE.Matrix4, THREE.Matrix4] | undefined;
+  let chestUp = up.clone();
+  if (pose.spine) {
+    const lower = R.clone().multiply(leanR).multiply(jointRotation(pose.spine[0]));
+    const upperFrame = lower.clone().multiply(jointRotation(pose.spine[1])).multiply(new THREE.Matrix4().makeRotationY(twist));
+    up.copy(v3(0, 1, 0).transformDirection(lower));
+    front.copy(v3(0, 0, 1).transformDirection(lower));
+    chestUp = v3(0, 1, 0).transformDirection(upperFrame);
+    side = v3(1, 0, 0).transformDirection(upperFrame);
+    chestFront = v3(0, 0, 1).transformDirection(upperFrame);
+    waist.copy(pelvis).addScaledVector(up, torsoLen * .45);
+    neck.copy(waist).addScaledVector(chestUp, torsoLen * .55);
+    spineFrames = [lower, upperFrame];
+  }
+  let neckUp = chestUp.clone();
   const tip = (lean - (lie ? pose.head - 8 : pose.head)) * DEG;
   const headUp = v3(0, Math.cos(tip), Math.sin(tip)).applyMatrix4(R);
   const headC = neck.clone().addScaledVector(up, 0.13 * u).addScaledVector(headUp, ry * 0.85);
-  const head = new THREE.Matrix4().makeTranslation(headC.x, headC.y, headC.z)
+  let head = new THREE.Matrix4().makeTranslation(headC.x, headC.y, headC.z)
     .multiply(R)
     .multiply(new THREE.Matrix4().makeRotationX(tip))
     .multiply(new THREE.Matrix4().makeRotationY(pose.yaw * DEG + twist + (lie && pose.yaw === 0 ? 14 * DEG : 0)))
     .multiply(new THREE.Matrix4().makeRotationZ(-(pose.roll ?? 0) * DEG));
-  const body = new THREE.Matrix4().makeTranslation(pelvis.x, pelvis.y, pelvis.z).multiply(R).multiply(leanR);
-  const chest = body.clone().multiply(new THREE.Matrix4().makeRotationY(twist));
+  if (pose.spine || pose.neck) {
+    const chestRotation = spineFrames?.[1] ?? R.clone().multiply(leanR).multiply(new THREE.Matrix4().makeRotationY(twist));
+    const neckRotation = chestRotation.clone().multiply(jointRotation(pose.neck ?? {}));
+    neckUp = v3(0, 1, 0).transformDirection(neckRotation);
+    const headRotation = neckRotation.clone().multiply(new THREE.Matrix4().makeRotationX(-pose.head * DEG))
+      .multiply(new THREE.Matrix4().makeRotationY(pose.yaw * DEG)).multiply(new THREE.Matrix4().makeRotationZ(-(pose.roll ?? 0) * DEG));
+    const centre = neck.clone().addScaledVector(neckUp, .13 * u).addScaledVector(v3(0, 1, 0).transformDirection(headRotation), ry * .85);
+    head = headRotation.setPosition(centre);
+  }
+  const body = new THREE.Matrix4().makeTranslation(pelvis.x, pelvis.y, pelvis.z).multiply(spineFrames?.[0] ?? R.clone().multiply(leanR));
+  const chest = spineFrames ? spineFrames[1].clone().setPosition(neck.clone().addScaledVector(chestUp, -neck.distanceTo(pelvis))) : body.clone().multiply(new THREE.Matrix4().makeRotationY(twist));
   const upper = ARM.upper * u;
   const fore = ARM.fore * u;
   const shoulder: THREE.Vector3[] = [];
   const elbow: THREE.Vector3[] = [];
   const wrist: THREE.Vector3[] = [];
+  const reachMiss: [number | null, number | null] = [null, null];
   // Posed arms hang from the world's down, or with `withBody` from the torso's.
-  const withBody = leanR.clone().premultiply(R);
+  const withBody = spineFrames?.[1] ?? leanR.clone().premultiply(R);
   // A heavy build's shoulders stand further out, past the belly, and its arms hang out round it.
   const hf = heft(b);
   SIDES.forEach((s, i) => {
-    const sh = neck.clone().addScaledVector(up, -0.3 * u).addScaledVector(side, s * b.sw * (1 + 0.12 * hf));
+    const sh = neck.clone().addScaledVector(chestUp, -0.3 * u + (pose.shoulders?.[i] ?? 0)).addScaledVector(side, s * b.sw * (1 + 0.12 * hf));
     shoulder.push(sh);
     const target = pose.reach[i];
     const elbowAt = pose.hands?.elbow[i];
     if (target && !lie) {
       const t = toLocal(figure, target);
-      // The hand's middle on the target: the wrist a little short of it.
-      if (elbowAt) {
-        // The data says where the elbow is too: the upper arm points there, the forearm at the hand.
-        const el = sh.clone().addScaledVector(toLocal(figure, elbowAt).sub(sh).normalize(), upper);
-        elbow.push(el);
-        wrist.push(el.clone().addScaledVector(t.sub(el).normalize(), fore));
-      } else {
-        const d = t.clone().sub(sh);
-        t.addScaledVector(d.divideScalar(Math.max(d.length(), 1e-6)), -ARM.short * u);
-        const pole = pose.pole?.[i];
-        const [el, wr] = bend(sh, t, upper, fore, pole ? v3(...pole) : v3(s * 0.6, -1, -0.5));
-        elbow.push(el);
-        wrist.push(wr);
-      }
+      // Solve to the hand centre as an extension of the forearm, then recover the wrist.
+      // An authored elbow is a bend hint, never permission to stretch either bone.
+      const pole = pose.pole?.[i];
+      const hint = pole ? v3(...pole) : elbowAt ? toLocal(figure, elbowAt).sub(sh) : v3(s * 0.6, -1, -0.5);
+      const solved = solveHand(sh, t, upper, fore, HAND.centre * u * handScale(b), hint);
+      elbow.push(solved.elbow);
+      wrist.push(solved.wrist);
+      reachMiss[i] = solved.shortfall;
     } else {
       const a = lie && isHang(pose.arms[i]) ? LIE_ARM : pose.arms[i];
       const out = a.out + 9 * hf;
@@ -484,15 +650,52 @@ export function joints(H: number, b: Build, pose: Pose, figure: Figure): Joints 
         upperDir.applyMatrix4(withBody);
         foreDir.applyMatrix4(withBody);
       }
-      const el = sh.clone().addScaledVector(upperDir.applyMatrix4(turn), upper);
+      const armTurn = spineFrames ? (a.withBody ? new THREE.Matrix4() : new THREE.Matrix4().makeRotationY(Math.atan2(chestFront.x, chestFront.z))) : turn;
+      const el = sh.clone().addScaledVector(upperDir.applyMatrix4(armTurn), upper);
       elbow.push(el);
-      wrist.push(el.clone().addScaledVector(foreDir.applyMatrix4(turn), fore));
+      wrist.push(el.clone().addScaledVector(foreDir.applyMatrix4(armTurn), fore));
     }
   });
   const pair = <T,>(l: T[]): [T, T] => [l[0], l[1]];
   return {
-    u, pelvis, neck, up, front, side, chestFront, twist, head, body, chest, rx, ry, rz, thighR,
+    u, pelvis, neck, waist, chestUp, neckUp, spineFrames, spineLength: torsoLen, footMiss, pelvisDrop, up, front, side, chestFront, twist, head, body, chest, rx, ry, rz, thighR, reachMiss,
     shoulder: pair(shoulder), elbow: pair(elbow), wrist: pair(wrist), hip: pair(hip), knee: pair(knee), ankle: pair(ankle),
     toe: pair(toe), instep: pair(instep),
   };
+}
+
+
+/** Rotation of one relative joint, with tilt before twist. */
+function jointRotation(j: SpineJoint): THREE.Matrix4 {
+  return new THREE.Matrix4().makeRotationX((j.bend ?? 0) * DEG)
+    .multiply(new THREE.Matrix4().makeRotationZ(-(j.side ?? 0) * DEG))
+    .multiply(new THREE.Matrix4().makeRotationY((j.twist ?? 0) * DEG));
+}
+
+/** A bent torso section, measured from crotch (0) to neck (1). Existing lofts use these same frames. */
+export function spineSection(J: Joints, t: number): { c: THREE.Vector3; side: THREE.Vector3; front: THREE.Vector3 } {
+  const frames = J.spineFrames!;
+  const length = J.spineLength + .4 * J.u;
+  const d = t * length - .4 * J.u;
+  const lowerLength = J.spineLength * .45;
+  const c = d <= lowerLength ? J.pelvis.clone().addScaledVector(J.up, d) : J.waist.clone().addScaledVector(J.chestUp, d - lowerLength);
+  const fraction = THREE.MathUtils.smoothstep(d / J.spineLength, .25, .7);
+  const rotation = new THREE.Quaternion().setFromRotationMatrix(frames[0]).slerp(new THREE.Quaternion().setFromRotationMatrix(frames[1]), fraction);
+  return { c, side: v3(1, 0, 0).applyQuaternion(rotation), front: v3(0, 0, 1).applyQuaternion(rotation) };
+}
+
+/** Lowest shoe vertex relative to the ankle along a support normal, using the rendered shoe's warp. */
+export function shoeSupport(u: number, b: Build, toe: THREE.Vector3, up: THREE.Vector3, normal: THREE.Vector3): number {
+  const x = up.clone().cross(toe).normalize();
+  const length = .8 * u * Math.min(b.bulk, 1.2), width = .33 * u * Math.min(b.bulk, 1.2);
+  let low = Infinity;
+  // Include both normal and low-detail mesh vertices; all lie on or above the support plane.
+  for (const [cols, rows] of [[9, 7], [6, 5]]) for (let a = 0; a <= rows; a++) for (let k = 0; k < cols; k++) {
+    const th = a / rows * Math.PI, ph = k / cols * Math.PI * 2 - Math.PI / 2;
+    const p = v3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
+    shoeWarp(p);
+    const v = x.clone().multiplyScalar(p.x * width / 2).addScaledVector(up, p.y * .075 - .045).addScaledVector(toe, (p.z / 2 + .28) * length);
+    low = Math.min(low, v.dot(normal));
+  }
+  return low;
 }

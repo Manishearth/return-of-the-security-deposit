@@ -27,8 +27,8 @@ export const MIDDLE: PoseTable = {
     teal: { head: -42, lean: 26, knees: 10, arms: [STARTLED, STARTLED] },
     // Half-risen from the back door step, feet on the patio below it, left hand out to teal (data), right braced on
     // the knee, looking up at her.
-    navy: { head: 18, yaw: 10, lean: 30, knees: 60, step: [-0.2, -0.2], stride: 16, arms: [KNEE, KNEE] },
-    // Mid-leap out through the torn screen, stretched out, forelegs reaching.
+    navy: { head: 18, yaw: 10, lean: 30, knees: 60, step: [-0.2, -0.2], stride: 16, feet: [{ at: [.0935, 0, .095] }, { at: [-.0935, 0, -.095] }], arms: [KNEE, KNEE] },
+    // Mid-leap through the screen.
     cat: { leap: true },
     // At the plank, left hand on it, head turned to the sketchbook.
     rust: { head: -20, twist: 15, yaw: 35, reach: [[0.95, -1.57, -1.95], null], arms: [EASY, EASY] },
@@ -44,38 +44,42 @@ export const MIDDLE: PoseTable = {
     // (Knees less deep and the weight back on her heels: deeper, she read as hopping.)
     green: { knees: 54, lean: -10, tilt: { back: 7 }, head: 8, yaw: -10, pole: [null, [1, -0.4, -0.2]] },
     // "I don't want to know": hunched right over, elbows on his knees, his head in both hands (from data).
-    mustard: { head: -26, lean: 50, palm: [[-1, 0, 0], [1, 0, 0]] },
+    mustard: { head: -6, lean: 50, spine: [{ bend: -15 }, { bend: 25 }], neck: { bend: 10 }, seat: 0, palm: [[-1, 0, 0], [1, 0, 0]] },
     // On the threshold, head thrown back laughing, turned to yellow: the open pizza box on his right palm, a slice up
     // in his left hand (both hands from data).
-    rust: { head: 16, yaw: -40, tilt: { back: 5 }, palm: [[0, 1, 0], [0, 1, 0]], pole: [[0.8, -1, -0.2], [-0.5, -1, -0.2]] },
+    rust: { head: 16, yaw: -40, lean:12, palm: [[0, 1, 0], [0, 1, 0]], pole: [[0.8, -1, -0.2], [-0.5, -1, -0.2]] },
     // A step into the room, head back laughing, turned to rust: her left hand pressed to her belly, the slice in her
     // right (from data) on its way to her mouth.
     yellow: { head: 26, yaw: 42, twist: 12, lean: -4, arms: [BELLY, BELLY], pole: [null, [-0.6, -1, -0.3]] },
   },
   m8: {
     // Hauling the mattress behind her (hands from data), leaning into the pull, a long stride.
-    teal: { lean: 22, knees: 18, head: 12, stride: 36 },
+    teal: { lean: 10, spine: [{ bend: 6 }, { bend: 4 }], knees: 80, head: 12, stride: 36,
+      hipShift: [-.09, -.1], feet: [{ at: [.11, 0, .22] }, { at: [-.11, 0, -.22] }], handShape: ["edge", "edge"],
+    },
     // Holding the shelf out (hands from data), looking down the hall at rust.
     green: { head: 4, lean: 6, yaw: 10 },
     // Recoiling from the dropped tin: agape, head back, leaning back from the hips; the right foot stepped back, both
     // feet on the floor; elbows bent, open palms up in front of him (data), elbows down and out.
-    rust: { head: 14, lean: -14, tilt: { back: 3 }, stride: 16, knees: 8, pole: [[0.6, -1, -0.3], [-0.6, -1, -0.3]] },
+    rust: { head: 14, lean: -14, spine: [{ bend: 4 }, { bend: -12 }], shoulders: [.025, .015], tilt: { back: 3 }, stride: 16, knees: 8, pole: [[0.6, -1, -0.3], [-0.6, -1, -0.3]] },
     // Holding the box out (data), looking at yellow.
     mustard: { head: -16, lean: 8, roll: 6 },
     // On the top stair, facing the box, leaning in to push a sock down under its flap (left hand from data).
-    yellow: { head: -20, lean: 22, step: [0.2, 0], arms: [EASY, EASY] },
+    yellow: { head: -20, lean: 22, step: [0.2, 0], feet: [{ at: [.0935, .2, 0] }, { at: [-.0935, .2, 0] }], arms: [EASY, EASY] },
     // Outside the door, knitting, eyes up from the needles to teal and the mattress.
     pink: { head: -4, yaw: -30, arms: [KNIT, KNIT] },
     // On the stairs facing down, one foot a tread lower, looking down at the key navy holds up.
-    violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18 },
+    violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .106] }, { at: [-.102, 0, -.106] }] },
     // Holding up the key (data), looking at it, one foot a tread up.
-    navy: { head: 18, yaw: 15, arms: [EASY, EASY], step: [0, 0.2], stride: -14 },
+    navy: { head: 18, yaw: 15, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.0935, -.2, -.096] }, { at: [-.0935, 0, .096] }] },
     // Coming up the stairs, the left foot on the next tread, looking up at the key.
-    red: { head: 24, arms: [EASY, EASY], step: [0.2, 0], stride: 30, lean: 6 },
+    red: { head: 24, arms: [EASY, EASY], step: [0.2, 0], stride: 30, lean: 6, feet: [{ at: [.102, 0, .188] }, { at: [-.102, -.2, -.188] }] },
   },
   m9: {
     // Crouched on her heels at the kick drum, peeling the sticker (right hand from data), left hand on her knee.
-    red: { kind: "crouch", lean: 10, head: -10, arms: [KNEE, EASY] },
+    red: { kind: "crouch", lean: 10, spine: [{ bend: 10 }, { bend: 10 }], head: -10, arms: [KNEE, EASY],
+      grip: [null, { prop: "kick-head", offset: [.012, .1, -.1] }], handShape: ["relaxed", "pinch"],
+    },
     // A step short of the threshold, both hands on the neck of the bin bag held out to navy; looking at him, not the door.
     violet: { head: -12, lean: 6, reach: [[2.72, -1.6, 0.79], null] },
     // On the throne, playing on: head down to the snare, the left stick coming down on it, the right up high mid-beat.

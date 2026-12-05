@@ -1,3 +1,4 @@
+import { glowPart as stagingGlow, block as stagingBlock } from "./model";
 import * as THREE from "three";
 import {
   alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, rod, roundBox, seg, torus, tube, v3,
@@ -1045,6 +1046,7 @@ function jewelBox(s: ShapeInput): Part[] {
 }
 
 export const LATE: Record<string, Shape> = {
+  "flash-panel": s => [stagingGlow(s.color,stagingBlock(s.size))],
   /**
    * A ladder's rung: a round bar along the box's longest side, its ends in the rails (Prop.strand, flat and upright).
    * Open-ended: the rails hide its ends.

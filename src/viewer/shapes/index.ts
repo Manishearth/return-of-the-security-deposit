@@ -46,7 +46,7 @@ export type Role =
   /** As these parts, in the box's frame. */
   | { kind: "shape"; parts: Part[] }
   /** The first link of a strand: the whole strand, as pieces in world coordinates, each painted as its link. */
-  | { kind: "strand"; pieces: { link: Prop; geometry: THREE.BufferGeometry }[] };
+  | { kind: "strand"; pieces: { link: Prop; geometry: THREE.BufferGeometry; bare?: true }[] };
 
 /** Plans the shapes of one scene's props. */
 export class Shaper {

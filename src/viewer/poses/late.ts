@@ -23,10 +23,10 @@ export const LATE: PoseTable = {
   m10: {
     // On one knee, the ring box held up in both hands (data), looking up at her.
     rust: { kind: "stand", kneel: "left", lean: 8, head: 32 },
-    // Left hand in the other's, right holding the slip up (data); looking down at the one kneeling.
-    teal: { head: -30, lean: 4, roll: -6 },
-    // Right hand in hers (data); watching the kneeling one.
-    green: { head: -20, yaw: 10 },
+    // One hand to the mouth; the other still extended after releasing the notice.
+    teal: { head: 14, yaw: -30, lean: -3, roll: -6, arms: [MOUTH,HANG], handShape:["edge","relaxed"] },
+    // Hands separate, looking up at the carved arch.
+    green: { head: 14, yaw: 0, arms:[HANG,HANG] },
     // The sketchbook held open (data); eyes on the couple.
     yellow: { head: -14, lean: 6, yaw: -10 },
     // Walking off towards the shed window, knitting as he goes.
@@ -43,8 +43,17 @@ export const LATE: PoseTable = {
   },
   // The shed door lifted off; the two inside caught in each other's clothes.
   m10a: {
+    rust: {lean:12, knees:18, grip:[{prop:"arch-post-e",offset:[.06,.2,0]},{prop:"arch-post-e",offset:[.06,-.1,0]}],handShape:["grip","grip"]},
+    teal: {arms:[SHIELD,HANG],head:18},
+    green: {lean:16,knees:20,grip:[{prop:"clear-chair-back",offset:[-.16,.19,0]},{prop:"clear-chair-back",offset:[.16,.19,0]}]},
+    yellow: {arms:[WAVE,HANG],head:12,twist:-20},
+    mustard: {lean:10,stride:32,knees:20,grip:[null,{prop:"fire-bucket",offset:[0,.18,0]}],arms:[WAVE,HANG]},
+    violet: {head:8,grip:[null,{prop:"fire-phone",offset:[0,0,0]}],arms:[WAVE,HANG]},
+    navy: {head:15,arms:[SHIELD,HANG]},
+    red: {head:42,arms:[WAVE,HANG]},
+    grey: {head:-25,arms:[SHIELD,HANG]},
     // Leaning back from the ankles under the weight of the door (hands from data), knees bent, one foot forward.
-    pink: { tilt: { back: 10 }, knees: 22, stride: 24, lean: 6, head: 8 },
+    pink: { handShape: ["edge", "edge"], grip: [{ prop: "shed-door", offset: [-0.4, -0.06, 0.025] }, { prop: "shed-door", offset: [0.4, -0.06, 0.025] }], tilt: { back: 10 }, knees: 22, stride: 24, lean: 6, head: 8 },
     // A hand on his shoulder (data), leaning in.
     sky: { lean: 8, head: -6 },
     // Startled in the doorway: a hand to the mouth, the other flung up.
@@ -75,7 +84,7 @@ export const LATE: PoseTable = {
     // the rope, looking down at the child.
     red: {
       tilt: { back: 14, side: -6 }, knees: 30, lean: 10, twist: -25, head: -30, yaw: -20,
-      slope: { ahead: -24 }, reach: [spot(m11, "rescue-rope-14"), null],
+      slope: { ahead: -24 }, feet: [{ at: [.102, .048, 0], normal: [0, .913545, .406737] }, { at: [-.102, .048, 0], normal: [0, .913545, .406737] }], reach: [spot(m11, "rescue-rope-14"), null],
     },
     // Sitting on the roof, one hand down on the tiles (data), hugging in, looking up at the rescuer.
     grey: { floor: ["up", "up"], head: 28, yaw: 20, roll: 10, arms: [DOWN, LAP] },
@@ -90,6 +99,8 @@ export const LATE: PoseTable = {
     // off; leaning back from the ankles, one foot back.
     stripes: {
       tilt: { back: 3 }, head: 10, yaw: -25, knees: 8, stride: -20, twist: 0,
+      // Keep the hand just forward of the shoulder so the folded elbow meets the broken pane.
+      grip: [{ prop: "glazed-pane-1-0-w", offset: [0.197, 0.225, 0.286] }, null],
       arms: [HANG, { fwd: 45, out: 15, elbow: 80, turn: -30 }],
     },
     // Reaching in at the corner (data), upright, head up and turned to the scarf (not doubled over).
@@ -151,3 +162,4 @@ export const LATE: PoseTable = {
     navy: { lean: 10, head: -8, knees: 12, stride: 20 },
   },
 };
+
