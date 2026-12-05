@@ -980,7 +980,9 @@ export class Notebook {
         return this.changed();
       case "view": {
         const id = d.id!;
-        if (id === s.current || !s.viewed.has(id) || access(g, s, id) !== "open") return;
+        // A second click on the moment now being entered hurries it in.
+        if (id === s.current) return this.onView(id);
+        if (!s.viewed.has(id) || access(g, s, id) !== "open") return;
         if (this.phone.matches) this.open = false;
         this.render();
         this.onView(id);

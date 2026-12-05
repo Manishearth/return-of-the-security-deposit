@@ -40,6 +40,9 @@ export class Beat {
   private leave: HTMLButtonElement;
   private busy = false;
   private skip: (() => void) | null = null;
+  /** A moment seen before is being entered; and the player has already asked to hurry it. */
+  private again = false;
+  private eager = false;
   private notice: HTMLElement;
   private noticeTimer = 0;
 
@@ -53,7 +56,7 @@ export class Beat {
     this.veil.appendChild(this.slip);
     host.appendChild(this.veil);
     // A tap or key during the slip shows the moment straight away.
-    this.veil.addEventListener("pointerdown", () => this.skip?.());
+    this.veil.addEventListener("pointerdown", () => void this.key());
 
     this.leave = document.createElement("button");
     this.leave.type = "button";
@@ -108,26 +111,46 @@ export class Beat {
     this.leave.focus({ preventScroll: true });
   }
 
-  /** Into a moment: black, `swap` behind it, hold, the slip, then reveal. */
-  async enter(item: string, line: Line, swap: () => void): Promise<void> {
+  /**
+   * Into a moment: black, `swap` behind it, hold, the slip, then reveal. A tap or key during the slip reveals at
+   * once; when the moment has been `seen` before, so does one during the black hold (a double click goes straight in).
+   */
+  async enter(item: string, line: Line, swap: () => void, seen = false): Promise<void> {
     if (this.busy) return;
     this.busy = true;
+    this.again = seen;
+    this.eager = false;
     this.clearNotice();
     const cut = reduced();
     await this.dark(cut);
     swap();
-    await wait(Math.max(HOLD, this.sound(item, (HOLD + SLIP) / 1000) * 1000 - SLIP));
-    this.slip.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p><p class="bs-date">${esc(line.date)}</p>`;
-    this.slip.classList.add("show");
-    await new Promise<void>((done) => {
-      const t = setTimeout(() => done(), SLIP);
-      this.skip = () => {
-        clearTimeout(t);
-        this.hush();
-        done();
-      };
-    });
+    let skipped = false;
+    const pause = (ms: number, skippable: boolean): Promise<void> =>
+      new Promise<void>((done) => {
+        if (skippable && this.eager) {
+          skipped = true;
+          return done();
+        }
+        const t = setTimeout(() => done(), ms);
+        this.skip = skippable
+          ? () => {
+              clearTimeout(t);
+              skipped = true;
+              this.hush();
+              done();
+            }
+          : null;
+      });
+    // Asked to hurry before the black was down: no sound, no hold.
+    if (seen && this.eager) skipped = true;
+    else await pause(Math.max(HOLD, this.sound(item, (HOLD + SLIP) / 1000) * 1000 - SLIP), seen);
+    if (!skipped) {
+      this.slip.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p><p class="bs-date">${esc(line.date)}</p>`;
+      this.slip.classList.add("show");
+      await pause(SLIP, true);
+    }
     this.skip = null;
+    this.again = false;
     this.slip.classList.remove("show");
     await this.light(cut);
     this.slip.textContent = "";
@@ -145,10 +168,14 @@ export class Beat {
     this.busy = false;
   }
 
-  /** Keys skip the slip. */
+  /** Keys (and a second click on the file's button) skip the slip. */
   key(): boolean {
-    if (!this.skip) return false;
-    this.skip();
+    if (this.skip) {
+      this.skip();
+      return true;
+    }
+    if (!this.busy || !this.again) return false;
+    this.eager = true;
     return true;
   }
 

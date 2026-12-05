@@ -109,7 +109,12 @@ function refuse(id: Id): void {
 
 /** Go into an item's moment (from the house, or from the file). */
 function go(id: Id, via: "touch" | "file"): void {
-  if (beat.running) return;
+  if (beat.running) {
+    // A second click on the same button while the slip is coming: straight in.
+    if (via === "file" && id === state.current) beat.key();
+    return;
+  }
+  if (id === state.current) return;
   const moment = momentOf(id);
   if (!moment || access(game, state, id) !== "open") {
     if (via === "touch") {
@@ -137,6 +142,7 @@ function go(id: Id, via: "touch" | "file"): void {
       ? { x: spot.stand[0], z: spot.stand[2], foot: spot.stand[1], look }
       : undefined;
   const chapter = game.chapters[chapterOf(game, id)];
+  const seen = state.viewed.has(id);
   enter(state, id);
   notebook.close();
   notebook.refresh();
@@ -145,7 +151,7 @@ function go(id: Id, via: "touch" | "file"): void {
     .enter(id, { no: itemNo(id), wording: moment.item, date: chapter.date }, () => {
       viewer.load(moment, game.faces, place);
       beat.inside(true);
-    })
+    }, seen)
     .then(() => {
       viewer.frozen = false;
       if (document.activeElement === document.body || !document.activeElement) beat.focusLeave();
