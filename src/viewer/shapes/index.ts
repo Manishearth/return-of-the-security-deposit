@@ -3,9 +3,14 @@ import type { Prop } from "../../game/types";
 import { seeded } from "../build";
 import { CORE } from "./core";
 import { EARLY } from "./early";
+import { HALL_CLUTTER } from "./hall-clutter";
 import { HOME } from "./home";
+import { KITCHENWARE } from "./kitchenware";
 import { LATE } from "./late";
 import { withDetail, type Part, type Shape } from "./model";
+import { OUTDOOR } from "./outdoor";
+import { ROOM_THINGS } from "./room-things";
+import { SOFT_GOODS } from "./soft-goods";
 import { findStrands, plainLink, strandPieces } from "./strand";
 
 // Every shape by name (Prop.shape), and how a scene's props are drawn once
@@ -13,10 +18,12 @@ import { findStrands, plainLink, strandPieces } from "./strand";
 //
 // To add a shape: write it in the file for its chapter (early.ts: chapters 1-4,
 // late.ts: chapters 5-6, home.ts: the house's own fixtures; core.ts only for
-// shapes that suit anything), with the helpers in model.ts, and set
+// shapes that suit anything; hall-clutter.ts, kitchenware.ts, soft-goods.ts,
+// room-things.ts, outdoor.ts: everyday dressing, listed with their sizes in
+// CATALOGUE.md), with the helpers in model.ts, and set
 // `shape: "<name>"` on the prop in the game data.
 
-export const SHAPES: Record<string, Shape> = { ...CORE, ...EARLY, ...LATE, ...HOME };
+export const SHAPES: Record<string, Shape> = { ...CORE, ...EARLY, ...LATE, ...HOME, ...HALL_CLUTTER, ...KITCHENWARE, ...SOFT_GOODS, ...ROOM_THINGS, ...OUTDOOR };
 
 /** A shape by name, if there is one. */
 export const shapeNamed = (name: string): Shape | undefined => (Object.hasOwn(SHAPES, name) ? SHAPES[name] : undefined);

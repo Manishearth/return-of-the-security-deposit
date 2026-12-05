@@ -148,6 +148,15 @@ export function merge(...gs: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out;
 }
 
+/**
+ * Parts drawn in metres for a box of size `from` stretched to fit a box of size `to` (per axis, about the origin),
+ * in place. For shapes drawn at their natural size: any box then gets the same drawing, squashed or stretched.
+ */
+export function rescale(parts: Part[], from: Vec3, to: Vec3): Part[] {
+  for (const p of parts) p.geometry.scale(to[0] / from[0], to[1] / from[1], to[2] / from[2]);
+  return parts;
+}
+
 /** Triangles in some parts. */
 export function triangles(parts: Part[]): number {
   return parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.getAttribute("position").count) / 3, 0);
