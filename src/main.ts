@@ -62,6 +62,8 @@ if (ADMIN) {
 const sceneHost = app.querySelector<HTMLElement>("#scene")!;
 const viewer = new SceneViewer(sceneHost);
 const beat = new Beat(sceneHost);
+// `?sound=1`: a trial of wordless sound in the dark beat (src/audio). Without it nothing of it loads.
+if (query.get("sound") === "1") import("./audio/play").then((a) => a.attach(beat)).catch(() => {});
 const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state);
 
 const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sound</title>
+    <!-- Dev only: audition the dark-beat sound trial (src/audio/audition.ts). Not part of the build. -->
+    <style>
+      body { margin: 16px; background: #d9d2c4; font: 14px/1.4 system-ui, sans-serif; color: #302b25; }
+      h2 { font-size: 14px; margin: 16px 0 6px; }
+      section { display: flex; flex-wrap: wrap; gap: 8px; }
+      button { font: inherit; padding: 6px 12px; border: 1px solid #8a8070; border-radius: 4px; background: #ece6da; cursor: pointer; }
+      button:hover { background: #fff8ea; }
+      p { max-width: 60ch; }
+    </style>
+  </head>
+  <body>
+    <p>Each scored moment plays as it would in its dark beat, ending at the freeze. In the game: add <code>?sound=1</code>.</p>
+    <h2>Moments</h2>
+    <section id="scores"></section>
+    <h2>Primitives</h2>
+    <section id="pieces"></section>
+    <script type="module" src="/src/audio/audition.ts"></script>
+  </body>
+</html>

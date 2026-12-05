@@ -1,6 +1,6 @@
 // The dark beat between the house and a moment: the view fades to black, holds
-// (long enough for a short per-moment sound, once there is one), the checklist
-// line appears on a paper slip, and the moment is revealed. Silent for now.
+// (long enough for a short per-moment sound, if one is attached), the checklist
+// line appears on a paper slip, and the moment is revealed. Silent by default.
 // With reduced motion every change is a cut. Also the Leave button, which is
 // shown only inside a moment.
 
@@ -24,10 +24,14 @@ export interface Line {
 
 export class Beat {
   /**
-   * Seconds of sound for an item's beat (0 for none). The hold lasts at least
-   * this long; a sound player can be attached here later.
+   * Starts an item's sound, if it has one, and returns how many seconds from
+   * now it ends (0 for none). The black lasts at least `black` seconds and is
+   * lengthened to the sound's end, where the moment is revealed. Silent unless
+   * a player is attached (src/audio, behind `?sound=1`).
    */
-  sound: (item: string) => number = () => 0;
+  sound: (item: string, black: number) => number = () => 0;
+  /** The moment was revealed early (the slip was skipped): stop any sound. */
+  hush: () => void = () => {};
   /** Inside a moment, the player asked to leave. */
   onLeave: () => void = () => {};
 
@@ -112,13 +116,14 @@ export class Beat {
     const cut = reduced();
     await this.dark(cut);
     swap();
-    await wait(Math.max(HOLD, this.sound(item) * 1000 - SLIP));
+    await wait(Math.max(HOLD, this.sound(item, (HOLD + SLIP) / 1000) * 1000 - SLIP));
     this.slip.innerHTML = `<p class="bs-no">No.&nbsp;${esc(line.no)}</p><p class="bs-what">${esc(line.wording)}.</p><p class="bs-date">${esc(line.date)}</p>`;
     this.slip.classList.add("show");
     await new Promise<void>((done) => {
       const t = setTimeout(() => done(), SLIP);
       this.skip = () => {
         clearTimeout(t);
+        this.hush();
         done();
       };
     });
