@@ -1680,10 +1680,26 @@ export const EARLY: Record<string, Shape> = {
         }
       }
     }
-    // At low quality the knobs are little blocks: from a doorway away they are a dot of brass either way.
-    const knobs = [-1, 1].map((k) => (s.detail < 1 ? block([0.04, 0.04, 0.04]) : ball(0.028, 6)).translate(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07));
-    const stems = [-1, 1].map((k) => rod(v3(0, -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), v3(k * (T / 2 + 0.03), -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0), W / 2 - 0.07), 0.01, 0.01, 4));
+    // At low quality the knobs are little blocks standing on the face, with no stems: from a doorway away they are a
+    // dot of brass either way.
+    const kh = -H / 2 + 1.0 - (H < 1.5 ? H * 0.35 : 0);
+    const low = s.detail < 1;
+    const knobs = [-1, 1].map((k) => (low ? block([0.05, 0.04, 0.04]).translate(k * (T / 2 + 0.025), kh, W / 2 - 0.07) : ball(0.028, 6).translate(k * (T / 2 + 0.03), kh, W / 2 - 0.07)));
+    const stems = low ? [] : [-1, 1].map((k) => rod(v3(0, kh, W / 2 - 0.07), v3(k * (T / 2 + 0.03), kh, W / 2 - 0.07), 0.01, 0.01, 4));
     const parts = [part(s.color, slab), part(tone(s.color, 0.9), ...panels), part(extra(s, 0, "#c8a038"), ...knobs, ...stems)];
+    if (!thinX) for (const p of parts) p.geometry.rotateY(Math.PI / 2);
+    return parts;
+  },
+
+  /**
+   * A plain flush door leaf (thin across its thinnest side), the cheap one for the many bedroom and bathroom doors: the
+   * slab, and at full quality one square knob through it, near the edge at local +z (+x if thin along z).
+   */
+  "door-leaf": (s) => {
+    const thinX = s.size[0] < s.size[2];
+    const [T, H, W] = thinX ? s.size : [s.size[2], s.size[1], s.size[0]];
+    const parts = [part(s.color, block([T, H, W]))];
+    if (s.detail >= 1) parts.push(part(extra(s, 0, "#c8a038"), block([T + 0.1, 0.035, 0.035]).translate(0, -H / 2 + 1.0, W / 2 - 0.07)));
     if (!thinX) for (const p of parts) p.geometry.rotateY(Math.PI / 2);
     return parts;
   },

@@ -1230,6 +1230,56 @@ function dressing(rooms: string[], week: number): Prop[] {
   });
 }
 
+/**
+ * A door leaf standing open (plan corners, as `b`), hung on the jamb at its local -z end (-x if thin along z), its knob
+ * at the other: `hingeAtMax` when it is hung at its +z (+x) end. Plain and cheap ("door-leaf"): there are many of them.
+ */
+const openDoor = (id: string, a: Vec3, c: Vec3, hingeAtMax = false): Prop =>
+  b(id, a, c, DOOR, { shape: "door-leaf", ...(hingeAtMax ? { turn: 180 } : {}) });
+
+/**
+ * The bedrooms' and bathrooms' doors. Each opens into its room and stands open: folded flat against the wall it hangs
+ * in, just inside it (a wall is 0.08 thick: its face is 0.04 off its line), hung on the doorway's jamb so that swung
+ * shut it fills the doorway. The pantry room's door to the hall stands open on the south side, clear of the wardrobe
+ * carried into its doorway in 1 and 2. In the addition each door is swung square into its room along the partition
+ * between the bathroom and the bedroom (the bedroom's wardrobe is on the wall beside its door); while the addition's
+ * own doors are shut (every moment: its rooms are private, and on moving day the bathrooms are left out behind them)
+ * these are shut too. (Bathroom doors are not named eastBath- or upBath-: moving day leaves those out.)
+ */
+function roomDoors(addition: "shut" | "open"): Prop[] {
+  const H = 2.06;
+  const xIn = ROOMS.stairwell.min[0] - 0.08; // the west rooms' east walls, at x 3, inside face 2.96
+  const xEast = ROOMS.upHall.max[0] + 0.04; // the east rooms' west walls, at x 5.5, inside face 5.54
+  const { xl, bathDoor, bedDoor } = ADD;
+  const xa = xl + 0.04; // the addition's lobby wall, inside face
+  const bathW = bathDoor[1] - bathDoor[0];
+  const bedW = bedDoor[1] - bedDoor[0];
+  const wing = (y: number, tag: "down" | "up", bed: string): Prop[] =>
+    addition === "open"
+      ? [
+          openDoor(`bath-door-${tag}`, [xa, y, bathDoor[1]], [xa + bathW, y + H, bathDoor[1] + 0.04]),
+          openDoor(`${bed}-door`, [xa, y, bedDoor[0] - 0.04], [xa + bedW, y + H, bedDoor[0]]),
+        ]
+      : [
+          b(`bath-door-${tag}`, [xl - 0.02, y, bathDoor[0]], [xl + 0.02, y + H, bathDoor[1]], DOOR, { shape: "door-leaf", turn: 180 }),
+          b(`${bed}-door`, [xl - 0.02, y, bedDoor[0]], [xl + 0.02, y + H, bedDoor[1]], DOOR, { shape: "door-leaf" }),
+        ];
+  return [
+    // Ground floor: the pantry room's two doors (the hall's doorway z 6 to 7.2; the dining room's x 0.3 to 1.1).
+    openDoor("pantry-door", [xIn, 0, 7.2], [xIn + 0.04, H, 8.4]),
+    openDoor("pantry-door-dining", [1.1, 0, ROOMS.pantry.min[1] + 0.04], [1.9, H, ROOMS.pantry.min[1] + 0.08]),
+    // Upstairs, off the gallery landing and the upstairs hall.
+    openDoor("devRoom-door", [xIn, S, 5.05], [xIn + 0.04, S + H, 5.85]),
+    openDoor("bigBedroom-door", [xIn, S, 2.5], [xIn + 0.04, S + H, 3.4]),
+    openDoor("sunroom-door", [xIn, S, -1.6], [xIn + 0.04, S + H, -0.7]),
+    openDoor("adeyemiRoom-door", [xEast, S, 0.3], [xEast + 0.04, S + H, 1.2], true),
+    openDoor("tamsinRoom-door", [xEast, S, -2.1], [xEast + 0.04, S + H, -1.2], true),
+    // The addition.
+    ...wing(0, "down", "eastBedroom"),
+    ...wing(S, "up", "upBedroom"),
+  ];
+}
+
 /** The addition's doors from the house (and the cellar shower room's), shut: in the moments it is somebody's room. */
 function additionDoors(): Prop[] {
   return [
@@ -1443,6 +1493,7 @@ export function houseFixtures(o: FixtureOptions = {}): Prop[] {
     ...(o.furnished === false ? [] : bedrooms(o.week)),
     ...(o.furnished === false || !o.dress ? [] : dressing(o.dress, o.week ?? 0)),
     ...(o.addition === "open" ? [] : additionDoors()),
+    ...roomDoors(o.addition ?? "shut"),
     ...grounds(),
     ...roofs(!!o.hatch),
     ...(o.hatch ? loftLadder() : []),
