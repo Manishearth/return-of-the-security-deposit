@@ -572,6 +572,8 @@ class Mesher {
   col: number[] = [];
   uv: number[] = [];
   idx: number[] = [];
+  rim: number[] = [];
+  bare = false;
   frame = new THREE.Matrix4();
   /** Wet: every colour but skin and water darkened and cooled by this. */
   wet: THREE.Color | null = null;
@@ -590,6 +592,7 @@ class Mesher {
 
   private vertex(p: THREE.Vector3, n: THREE.Vector3, ox: number, oy: number, tu: number, ty: number): void {
     this.pos.push(p.x, p.y, p.z);
+    this.rim.push(this.bare ? 0 : 1);
     this.nor.push(n.x, n.y, n.z);
     this.col.push(this.c.r, this.c.g, this.c.b);
     this.uv.push((ox + INSET + tu * (1 - 2 * INSET)) / COLS, 1 - (oy + INSET + ty * (1 - 2 * INSET)) / ROWS);
@@ -710,6 +713,7 @@ class Mesher {
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     g.setIndex(this.idx);
+    g.setAttribute("rimWeight", new THREE.Float32BufferAttribute(this.rim, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -1488,7 +1492,7 @@ function person(m: Mesher, face: Face, figure: Figure, pose: Pose, around: Aroun
   m.seg(J.neck.clone().addScaledVector(J.chestUp, -0.12 * u), J.neck.clone().addScaledVector(J.neckUp, 0.38 * u), neckR * 1.08, neckR * 0.92, skin);
 
   torsoExtras(m, face, figure, cues, J, b, torsoAt);
-  m.within(J.head, () => head(m, face, cues, J, b, around, expression));
+  m.within(J.head, () => head(m, face, cues, J, b, around, expression, momentOf(figure)?.id === "m9"));
   if (around.wet) drips(m, J, o, u, torsoAt, sitting);
   m.wet = null;
 }
@@ -1554,7 +1558,7 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       // Dark hair past the shoulders, down the back, wide enough to show either side of the neck from the front.
       m.seg(v3(0, neckY + 0.6 * u, back + 0.05), v3(0, neckY - 0.8 * u, back - 0.004), 0.42 * u, 0.44 * u, flat(b.hair), { depth: 0.32 });
     }
-    if (has(cues, "headphones")) {
+    if (has(cues, "headphones") && momentOf(figure)?.id !== "m9") {
       // Round the neck: the two ear cups resting on the collarbones either side of the throat, their grey cushions
       // facing out from the chest, and the headband up round the back of the neck joining them (a horseshoe, open at
       // the front), so they read as headphones and not as lumps.
@@ -1673,16 +1677,11 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       const g=piece.geometry;
       g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
       // The pink bands are colour on the cloth, never separate rigid ribs.
-      const colors=new Float32Array(g.attributes.position.count*3);
       const positions=g.attributes.position;
-      for(let i=0;i<positions.count;i++){
-        const d=Math.min(hang,Math.max(0,top-positions.getY(i)))+Math.max(0,positions.getZ(i)-mid.z-.06);
-        const c=new THREE.Color(d%.3>.278?KNIT_PINK:KNIT_OLIVE);c.toArray(colors,i*3);
-      }
       // Mesher uses one paint per part; partition the triangles at the painted band boundaries.
       const index=g.index!;const plain:number[]=[],pink:number[]=[];
       for(let i=0;i<index.count;i+=3){const v=index.getX(i);const d=Math.min(hang,Math.max(0,top-positions.getY(v)))+Math.max(0,positions.getZ(v)-mid.z-.06);(d%.3>.278?pink:plain).push(v,index.getX(i+1),index.getX(i+2));}
-      for(const [indices,color] of [[plain,KNIT_OLIVE],[pink,KNIT_PINK]] as [number[],string][]){if(!indices.length)continue;const band=g.clone();band.setIndex(indices);m.add(band,new THREE.Matrix4(),flat(color));band.dispose();}
+      for(const [indices,color] of [[plain,KNIT_OLIVE],[pink,KNIT_PINK]] as [number[],string][]){if(!indices.length)continue;const band=g.clone();band.setIndex(indices);m.bare=!!piece.bare;m.add(band,new THREE.Matrix4(),flat(color));m.bare=false;band.dispose();}
       g.dispose();
     }
     for (const s of SIDES) m.seg(mid.clone().add(v3(s * 0.13, 0.08, 0)), mid.clone().add(v3(-s * 0.06, -0.02, 0.02)), 0.006, 0.006, flat("#b9b9b4"));
@@ -1690,8 +1689,16 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
 }
 
 /** The head, in its own frame (centre at the origin, front +z): face, hair, headgear. */
-function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: Around, expression?: FaceMarks): void {
+function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: Around, expression?: FaceMarks, headphonesOn = false): void {
   const { rx, ry, rz } = J;
+  if (headphonesOn && has(cues, "headphones")) {
+    const dark = flat("#2a2a2a");
+    for (const side of SIDES) {
+      m.ball(v3(side*(rx+.014), 0, 0), v3(.025,.055,.043), dark);
+      m.seg(v3(side*(rx+.02),.02,0),v3(side*rx*.75,ry+.025,0),.012,.012,dark);
+    }
+    m.seg(v3(-rx*.75,ry+.025,0),v3(rx*.75,ry+.025,0),.012,.012,dark);
+  }
   const H = shape().head;
   const skin = kept(b.skin);
   const hairC = b.hair;
@@ -2007,6 +2014,8 @@ function materialsFor(k: KitHooks, rim: boolean): { body: THREE.ShaderMaterial; 
     vertexColors: true,
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
+attribute float rimWeight;
+varying float vRim;
 varying vec3 vC;
 varying vec2 vUv;
 varying vec3 vN;
@@ -2014,6 +2023,7 @@ varying vec3 vVN;
 varying vec3 vVP;
 varying vec3 vP;
 void main() {
+  vRim = rimWeight;
   vC = color;
   vUv = uv;
   vN = mat3(modelMatrix) * normal;
@@ -2031,6 +2041,7 @@ uniform vec3 uPaper;
 uniform vec3 uShade;
 uniform float uEdge;
 uniform float uGrain;
+varying float vRim;
 varying vec3 vC;
 varying vec2 vUv;
 varying vec3 vN;
@@ -2063,7 +2074,7 @@ void main() {
   // A soft paper edge where the surface turns away: the cut edge of the card catching the light.
   vec3 vn = normalize(vVN) * facing;
   float edge = 1.0 - abs(dot(vn, normalize(-vVP)));
-  c = mix(c, uPaper, smoothstep(0.7, 0.98, edge) * uEdge);
+  c = mix(c, uPaper, smoothstep(0.7, 0.98, edge) * uEdge * vRim);
   gl_FragColor = vec4(c * uTint, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -2078,10 +2089,13 @@ void main() {
       polygonOffsetFactor: 2,
       polygonOffsetUnits: 4,
       vertexShader: /* glsl */ `
+attribute float rimWeight;
+varying float vRim;
 uniform float uRimPx;
 uniform vec2 uRes;
 varying vec2 vUv;
 void main() {
+  vRim = rimWeight;
   vUv = uv;
   vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   vec2 d = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy;
@@ -2094,9 +2108,11 @@ void main() {
 uniform sampler2D uAtlas;
 uniform vec3 uTint;
 uniform vec3 uRimColor;
+varying float vRim;
 varying vec2 vUv;
 void main() {
   if (texture2D(uAtlas, vUv).a < 0.5) discard;
+  if (vRim < 0.5) discard;
   // A thin paper rim, a shade off white; the body's own paper edge (uEdge) fades into it, so it reads as the
   // card's cut edge rather than a drawn outline.
   gl_FragColor = vec4(uRimColor * uTint * 0.95, 1.0);

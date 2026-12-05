@@ -128,7 +128,7 @@ const m1: Moment = {
   cause: "nacho",
   rooms: HOUSE,
   vantages: vantages([
-    ["porch", [4.4, 1.6, 11.5], [3.9, 1.0, 7.0]],
+    ["porch", [4.64, 1.6, 10.4], [3.7494736842, 1.0, 8.0]],
     ["north", [4.5, 1.6, 2.3], [3.9, 1.1, 6.5]],
     ["landing", [4.6, S2(1.6), 4.95], [3.8, 0.6, 8.5]],
     ["stairs", [5.0, tread(8.0) + 1.6, 8.0], [3.05, 1.6, 7.85]],
@@ -162,12 +162,8 @@ const m1: Moment = {
   props: [
     ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining"] }),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
-    // A strip of the same painted paper over the pantry room door.
-    // An offcut of the banner taped flat to the wall, not a board: paper-thin, with a tab of tape at each top corner.
-    b("banner-strip", [3.05, 2.27, 6.36], [3.053, 2.42, 6.84], PAPER, { text: "JULES", solid: false }),
-    ...[6.37, 6.79].map((z0, i) => b(`banner-strip-tape-${i}`, [3.053, 2.395, z0], [3.055, 2.43, z0 + 0.04], "#e6dcb8", { solid: false })),
-    // The front door, open into the hall and flat back against the west side of the doorway (as in the present day).
-    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, enlarge: "built", shape: "panel-door" },
+    // The front door swung out onto the porch, clear of the wardrobe and rear carrier.
+    { id: "front-door", position: [3.684, 1.05, 10.544], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: -65, enlarge: "built", shape: "panel-door" },
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
     // The gouge as the present day has it, painted through the wallpaper where the dropped corner goes in.
@@ -210,7 +206,7 @@ const m1: Moment = {
     // Post in piles at the foot of the stairs, against the front wall; the tallest is J. BRANDT's, a large letter from
     // an airline, its sender printed above the address. The other two are topped with junk mail for nobody in particular.
     ...post("post-a", 4.63, 0, 9.78, { pile: [0.36, 0.2, 0.3], turn: 6, pieces: [
-      { id: "post-brandt", kind: "large", from: "NORDWIND AIRWAYS\nPAYROLL", text: "J. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
+      { id: "post-brandt", kind: "large", from: "NORDWIND AIRWAYS", text: "J. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
     ] }),
     ...post("post-b", 5.02, 0, 9.83, { pile: [0.3, 0.07, 0.28], turn: -8, rolls: [[0.0, 0.05, 78]], pieces: [
       { id: "post-b-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.01, -0.03], turn: 20 },
@@ -253,7 +249,7 @@ const m2: Moment = {
   cause: "bart",
   rooms: HOUSE,
   vantages: vantages([
-    ["hall", [3.7, 1.6, 9.3], [3.6, 0.7, 5.8]],
+    ["hall", [4.28, 1.6, 5.76], [3.14, 0.7, 5.41]],
     ["north", [4.2, 1.6, 4.2], [3.3, 0.9, 6.0]],
     ["porch", [3.8, 1.6, 11.2], [3.6, 1.0, 6.6]],
     ["pantry", [1.3, 1.6, 6.6], [2.55, 1.0, 6.6]],
@@ -281,11 +277,11 @@ const m2: Moment = {
     ...wardrobeInDoorway(),
     b("jules-hand", [3.45, 1.05, 6.85], [3.51, 1.13, 6.97], SKIN, { body: handOf("yellow", "right") }),
     // (Notch and bare wood stand a little proud of the jamb's faces: they keep their size as the jamb grows.)
-    b("saw-notch", [3.025, 0.66, 5.9], [3.115, 0.72, 6.025], "#3a2a1e"),
+    b("saw-notch", [3.060, 0.66, 5.9], [3.150, 0.72, 6.025], "#3a2a1e"),
     // The bare wood either side of the cut, through the jamb's slate paint.
-    b("saw-notch-wood", [3.03, 0.635, 5.9], [3.11, 0.745, 6.02], "#d8c29a"),
-    b("saw-blade", [3.055, 0.59, 5.48], [3.085, 0.76, 6.04], STEEL, { shape: "saw-blade" }),
-    b("saw-handle", [3.03, 0.57, 5.31], [3.12, 0.79, 5.49], WOOD, { shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
+    b("saw-notch-wood", [3.065, 0.635, 5.9], [3.145, 0.745, 6.02], "#d8c29a"),
+    b("saw-blade", [3.090, 0.59, 5.48], [3.120, 0.76, 6.04], "#e7edef", { shape: "saw-blade" }),
+    b("saw-handle", [3.065, 0.57, 5.31], [3.155, 0.79, 5.49], WOOD, { shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }] }),
     ...[[3.08, 0.51, 5.92], [3.11, 0.32, 5.9], [3.15, 0.17, 5.87]].map(([x, y, z], i) =>
       at(`cut-chip-${i}`, [x, y, z], [0.035, 0.012, 0.06], SAWDUST, { turn: i * 31, shape: "slab" })),
     b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], SAWDUST, { shape: "heap" }),
@@ -474,7 +470,7 @@ const g1: Moment = {
   cause: "fitz",
   rooms: HOUSE,
   vantages: gameVantages,
-  start: "door",
+  start: "west",
   // The dining room and the hall outside its door. Seen: the ceiling over the table, where the lamp is coming away.
   reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable()] },
   figures: [
@@ -500,9 +496,9 @@ const g1: Moment = {
     ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 8, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] }),
     // The candle the game is lit by, standing where the cat will find it in the next moment.
-    b("candle-holder", [1.07, TABLE.top, 2.84], [1.21, TABLE.top + 0.02, 2.98], "#8d8f8c", { shape: "cylinder-y" }),
-    b("candle-stick", [1.115, TABLE.top + 0.02, 2.885], [1.165, TABLE.top + 0.22, 2.935], "#faf6ec", { shape: "cylinder-y" }),
-    b("candle-lit", [1.125, TABLE.top + 0.225, 2.895], [1.155, TABLE.top + 0.29, 2.925], "#f2a02c", { shape: "ball", solid: false }),
+    b("candle-holder", [1.07, TABLE.top, 2.84], [1.21, TABLE.top + 0.02, 2.98], "#8d8f8c", { shape: "candle-holder" }),
+    b("candle-stick", [1.115, TABLE.top + 0.02, 2.885], [1.165, TABLE.top + 0.22, 2.935], "#faf6ec", { shape: "candle-upright" }),
+    b("candle-lit", [1.125, TABLE.top + 0.225, 2.895], [1.155, TABLE.top + 0.29, 2.925], "#f2a02c", { shape: "flame", solid: false }),
     ...strung(chain("lamp-flex", [0.745, 2.13, 2.225], G1_LAMP.top, 5, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
     at("lamp", G1_LAMP.at, [0.26, 0.2, 0.26], "#e6d7a8", { covered: true, enlarge: { with: "olive" } }),
     // The lamp drawn as a cream fabric drum tipped 30 degrees, its top towards him (which the flex hangs from).
@@ -523,7 +519,7 @@ const g2: Moment = {
   cause: PET,
   rooms: HOUSE,
   vantages: gameVantages,
-  start: "door",
+  start: "west",
   // The dining room and the hall outside its door, where the latecomer stands with her bag. Seen: the ceiling over the
   // table, where the lamp cord still hangs from the hole.
   reach: { walk: [...walkIn(ROOMS.dining), ...hallAtDining()], seen: [overTable()] },
@@ -540,8 +536,7 @@ const g2: Moment = {
     ...gameRoom(),
     // Held up wide right across his shoulders, a needle out at each end, just clear of his back; it goes where he
     // goes when the room is enlarged. (Narrower and lower, behind him, it read as a stick.)
-    b("knitting", [0.22, 1.14, 1.84], [0.78, 1.32, 1.88], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
-    b("knitting-band", [0.44, 1.14, 1.835], [0.56, 1.32, 1.885], "#F0A3C0", { shape: "slab", enlarge: { with: "olive" } }),
+    b("knitting", [0.22, 1.12, 1.84], [0.78, 1.38, 2.16], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
     b("needle-a", [0.76, 1.24, 1.83], [0.98, 1.26, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     b("needle-b", [0.04, 1.21, 1.83], [0.24, 1.23, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     // The screen, the party notes behind it and the players' sheets where they were (lifted where the map is under
@@ -648,7 +643,7 @@ const m3: Moment = {
   cause: "dev",
   outside: "day",
   rooms: HOUSE,
-  vantages: kitchenVantages,
+  vantages: kitchenVantages.map(v => v.id === "door" ? {...v, lookAt: [0, .6, -1.3] as Vec3} : v),
   start: "door",
   // The kitchen. Seen: the hall just outside its door, where the floury sock prints go.
   reach: { walk: walkIn(ROOMS.kitchen), seen: [hallAtKitchen()] },
@@ -700,7 +695,7 @@ const m4: Moment = {
   outside: "night",
   rooms: HOUSE,
   vantages: kitchenVantages,
-  start: "door",
+  start: "counter",
   // The kitchen. Seen: the hall just outside its door, where the one who walked in on it stands.
   reach: { walk: walkIn(ROOMS.kitchen), seen: [hallAtKitchen()] },
   figures: [
@@ -709,19 +704,23 @@ const m4: Moment = {
   ],
   props: [
     ...houseFixtures({ clock: "3:10", week: 3, dress: ["kitchen", "hall"] }),
-    b("scorch", [-1.98, 0.9, -1.5], [-1.45, 0.904, -0.9], "#2a2018", { shape: "char" }),
+    // Irregular browned scorch halo and smoke wisps directly under the hot bare griddle on the counter.
+    { id: "mark-scorch-counter-m4", position: [-1.72, 0.903, -1.2], size: [0.58, 0, 0.72], solid: false, decal: { name: "scorch-counter", face: "+y" }, enlarge: { with: "griddle" } },
+    b("scorch", [-1.99, 0.901, -1.52], [-1.44, 0.903, -0.88], "#4a3222", { shape: "slab", solid: false, enlarge: { with: "griddle" } }),
+    ...([[-1.48, 0.98, -1.04, 0.055], [-1.52, 1.07, -0.98, 0.07], [-1.46, 1.15, -1.08, 0.05]] as const).map(([x, y, z, s], i) =>
+      at(`scorch-smoke-${i}`, [x, y, z], [s*.7, s*3, s*.7], "#d8d4cc", { solid: false, shape: "cooking-smoke", enlarge: { with: "griddle" } })),
     b("griddle", [-1.95, 0.904, -1.45], [-1.5, 0.94, -0.95], INK, { shape: "griddle" }),
     b("cooking-pancake", [-1.85, 0.94, -1.36], [-1.63, 0.967, -1.14], "#e6b965", { shape: "pancakes", enlarge: { with: "griddle" } }),
     b("turner-blade", [-1.7, 0.97, -1.26], [-1.55, 0.985, -1.12], STEEL, { shape: "slab", enlarge: { with: "griddle" } }),
-    b("turner-grip", [-1.58, 0.975, -1.2], [-1.27, 1.005, -1.16], WOOD, { shape: "stick", enlarge: { with: "griddle" } }),
-    b("pancake-in-hand", [-1.23, 1.08, -1.46], [-1.08, 1.11, -1.31], "#e6b965", { shape: "pancakes", enlarge: { with: "grey" } }),
+    b("turner-grip", [-1.58, 0.975, -1.2], [-1.27, 1.005, -1.16], WOOD, { shape: "stick", enlarge: { with: "griddle" }, heldBy: [{figure:"grey",side:"left"}] }),
+    b("pancake-in-hand", [-1.42, 1.04, -1.46], [-1.26, 1.07, -1.3], "#e6b965", { shape: "pancakes", enlarge: { with: "grey" }, heldBy: [{figure:"grey",side:"right"}] }),
     b("pancakes", [-1.92, 0.9, -0.85], [-1.66, 1.45, -0.6], "#d9a95a", { shape: "pancakes" }),
-    // The same jar, scraped out, a crusted spatula in it; its lid beside it.
+    // The same jar, scraped out, a crusted spatula in it; its lid lying flat beside it on the counter.
     b("jar", [-1.86, 0.9, -1.8], [-1.66, 1.15, -1.6], JAR_GLASS, { shape: "jar" }),
     b("jar-crust", [-1.84, 0.91, -1.78], [-1.68, 0.95, -1.62], "#a88a5a", { shape: "disc" }),
     b("spatula", [-1.78, 0.95, -1.72], [-1.75, 1.38, -1.69], WOOD, { shape: "cylinder" }),
     b("spatula-blade", [-1.8, 0.95, -1.74], [-1.73, 1.06, -1.67], "#a88a5a", { shape: "round" }),
-    b("jar-lid", [-1.66, 0.9, -2.26], [-1.63, 1.12, -2.04], STEEL, { mark: "mushroom", markAt: { face: "+x", at: [0.015, 0.02] }, shape: "disc" }),
+    b("jar-lid", [-1.84, 0.9, -2.2], [-1.62, 0.93, -1.98], STEEL, { mark: "mushroom", markAt: { face: "+y", at: [0.015, 0.01] }, shape: "disc" }),
     // Both hands over the mouth, one box (a figure with hands of its own puts them there: poses/early.ts).
     b("jules-hands", [2.96, 1.3, -0.09], [3.02, 1.42, 0.09], SKIN, { body: true }),
   ],
@@ -894,7 +893,7 @@ const m6: Moment = {
   outside: "night",
   rooms: HOUSE,
   vantages: vantages([
-    ["patio", [0.9, 1.6, -6.1], [1.0, -0.9, -2.2]],
+    ["patio", [7.04, 1.6, -6], [3.44, .85, -3.36]],
     ["lip", [1.2, 1.6, -4.25], [0.9, -1.2, -3.0]],
     ["steps", [4.9, 1.6, -5.2], [3.5, 0.6, -3.5]],
     // Down in the well, crouched at the broken corner of the frosted pane.
@@ -963,9 +962,9 @@ const m7: Moment = {
   outside: "night",
   rooms: HOUSE,
   vantages: vantages([
-    ["sofa", [9.0, 1.6, -1.6], [7.0, 1.0, 1.7]],
+    ["sofa", [8.56, 1.6, -.56], [7.5333333333, 1.1, 1.775]],
     ["hall", [4.2, 1.6, -0.1], [7.5, 1.0, 1.5]],
-    ["phone", [7.75, 1.6, 1.15], [7.22, 1.12, 1.27]],
+    ["phone", [8.24, 1.6, 1.6], [7.0333333333, 1.15, 1.475]],
     ["through", [8.6, 1.6, -0.1], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     // In the hall, at the kitchen doorway.
     ["kitchen door", [3.6, 1.6, -0.05], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
@@ -979,7 +978,8 @@ const m7: Moment = {
   reach: {
     walk: [
       ...walkIn(ROOMS.living),
-      ...walkIn(ROOMS.hall, [ROOMS.hall.min[0], opening(ROOMS.hall, "e").from, ROOMS.hall.max[0], opening(ROOMS.hall, "e").to]),
+      ...walkIn(ROOMS.hall),
+      ...walkIn(ROOMS.stairwell,[3,3.4,4.4,10]),
       ...walkIn(ROOMS.kitchen),
     ],
     seen: [kitchenFromHall(), calendarWall()],
@@ -996,6 +996,7 @@ const m7: Moment = {
     fig("yellow", YELLOW7, 55, { dress: ["helmet", "toggles", "curls", "laugh"] }),
   ],
   props: [
+    ...post("pantry-post",3.2,0,6.65,{pile:[.28,.018,.2],pieces:[{id:"pantry-post-address",kind:"letter",text:"J. ABERNATHY\n~~~~~~",size:[.229,.004,.162],turn:90}]}),
     ...houseFixtures({ week: 4, dress: ["living", "hall", "kitchen", "counter"] }),
     ...WEEK4,
     ...sofa(),
@@ -1193,8 +1194,8 @@ const m8: Moment = {
     // not a clue (docs/design.md, 8).
     ...post("post-eastdoor", 5.2, S, 1.62, { pile: [0.5, 0.014, 0.44], turn: -8, pieces: [
       { id: "post-eastdoor-old", kind: "old", text: "R. OYELARAN", redirect: "ADEYEMI", size: [0.229, 0.004, 0.162], at: [-0.04, 0.0], turn: 93 },
-      { id: "parcel-kemi", kind: "parcel", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
-      { id: "parcel-remi", kind: "parcel", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
+      { id: "parcel-kemi", kind: "parcel", from: "KILN & CLAY SUPPLY CO", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
+      { id: "parcel-remi", kind: "parcel", from: "THE WOOL BARN", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
     ] }),
     // Nacho, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
     b("key-tag", [4.88, tread(7.85) + 1.2, 7.76], [4.9, tread(7.85) + 1.3, 7.94], PAPER, { text: "BASEMENT", shape: "slab" }),
@@ -1233,8 +1234,8 @@ const kit = (): Prop[] => [
   // Mid-beat: the left stick coming down on the snare, the right raised high; headphones over his ears.
   b("stick-a", [0.6, B(0.745), 0.105], [0.98, B(0.775), 0.135], "#d8c098", { shape: "stick", heldBy: [{ figure: "navy", side: "left" }] }),
   b("stick-b", [0.645, B(1.31), 0.845], [0.675, B(1.71), 0.875], "#d8c098", { shape: "stick", heldBy: [{ figure: "navy", side: "right" }] }),
-  b("phones-a", [0.3, B(1.4), 0.38], [0.4, B(1.52), 0.42], "#333", { shape: "disc" }),
-  b("phones-b", [0.3, B(1.4), 0.58], [0.4, B(1.52), 0.62], "#333", { shape: "disc" }),
+  b("phones-a", [0.3, B(1.4), 0.38], [0.4, B(1.52), 0.42], "#333", { shape: "disc", body: true }),
+  b("phones-b", [0.3, B(1.4), 0.58], [0.4, B(1.52), 0.62], "#333", { shape: "disc", body: true }),
 ];
 
 /**
@@ -1307,7 +1308,7 @@ const m9: Moment = {
     ["window", [1.6, B(1.6), -2.3], [0.5, B(0.9), 0.8]],
     ["behind", [-1.8, B(1.6), 0.3], [-1.0, B(1.55), 0.3]],
   ]),
-  start: "room",
+  start: "door",
   // The basement and the cellarway outside its door, where the second visitor stands. Not the stair down to it.
   reach: { walk: [...walkIn(ROOMS.basement), ...walkIn(ROOMS.cellarway)] },
   figures: [
@@ -1406,7 +1407,37 @@ export const plan: Game = {
   letter: [LETTER[0], LETTER[1], ...BRIEFING, LETTER[2]],
 };
 
+// Contact inventory for existing scene props. Keeping these declarations beside the
+// assembled moments also covers props returned by shared furniture/load builders.
+// Released objects (the jar, notice, ring and wardrobe in flight) are not holds.
+const holds: [Moment, string, string, "left" | "right"][] = [
+  [m1, "wardrobe", "rust", "left"], [m1, "wardrobe", "rust", "right"],
+  [m1, "wardrobe", "navy", "left"], [m1, "wardrobe-leg1", "navy", "right"],
+  [m2, "wardrobe-door-b", "yellow", "right"],
+  [g2, "bag-handle", "sky", "left"],
+  [m5, "spade-shaft-5", "violet", "left"], [m5, "umbrella-shaft-0", "violet", "right"],
+  [m6, "margo6-phone", "teal", "right"], [m6, "plank", "rust", "left"],
+  [m6, "sketchbook-cover", "yellow", "left"], [m6, "sketchbook-cover", "yellow", "right"],
+  [m7, "pizza-slice-rust", "rust", "left"], [m7, "pizza-slice-yellow", "yellow", "right"],
+  [m8, "shelf", "green", "left"], [m8, "shelf", "green", "right"],
+  [m8, "key", "navy", "right"],
+  [m11, "arch-post-e-front", "rust", "left"], [m11, "arch-post-e-back", "rust", "right"],
+  [m11, "rescue-rope-14", "red", "left"], [m11, "company-card", "navy", "right"],
+  [m12, "plate", "grey", "left"], [m12, "plate", "grey", "right"],
+  [m12, "notice-slip", "teal", "left"],
+  [m13, "steering-wheel", "sky", "left"], [m13, "steering-wheel", "sky", "right"],
+  [m13, "bart13-ring", "rust", "left"],
+  [m13, "nacho13-mug", "navy", "right"],
+  [m13, "kemi13-arm-hand", "olive", "left"],
+];
+for (const [moment, id, figure, side] of holds) {
+  const prop = moment.props.find(p => p.id === id);
+  if (!prop) throw new Error(`Missing held prop ${moment.id}/${id}`);
+  (prop.heldBy ??= []).push({ figure, side });
+}
+
 /** The game: everything in it at the house's built size. */
 export const deposit: Game = growGame(plan);
 
 export type { Figure };
+

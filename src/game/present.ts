@@ -321,27 +321,27 @@ const dressing: Prop[] = [
 /** Where each item is, where to look on arriving in its moment, and where to stand when arriving from the clipboard. */
 const spots: DamageSpot[] = [
   // Back by the stair foot: in the moment, the rear end of the wardrobe in the wall and the stumble behind it in one view.
-  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.2, 0.7, 9.12], stand: [4.28, 0, 7.92] },
-  { item: "m2", focus: [3.07, 0.69, 5.95], stand: [4.05, 0, 5.8] },
-  { item: "g1", focus: [0.5, 2.6, 2.75], stand: [2.2, 0, 4.1] },
-  { item: "g2", focus: [1.0, 0.76, 2.9], stand: [2.3, 0, 3.7] },
-  { item: "m3", focus: [0.16, 0.0, -1.3], stand: [1.15, 0, -0.45] },
-  { item: "m4", focus: [-1.7, 0.9, -1.2], stand: [-0.45, 0, -0.75] },
+  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.6, 1.0, 8.4], stand: [4.64, 0, 10.4] },
+  { item: "m2", focus: [3.07, 0.69, 5.95], stand: [4.28, 0, 5.76], look: [3.12, .7, 5.52] },
+  { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
+  { item: "g2", focus: [1.0, 0.76, 2.9], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
+  { item: "m3", focus: [0.16, 0.0, -1.3], stand: [.9, 0, .2], look: [-.04,.6,-1.3] },
+  { item: "m4", focus: [-1.7, 0.9, -1.2], stand: [-.6,0,-.3], look: [-1.712,.95,-1.78] },
   // Off to the east of the bed: in the moment, the one with the spade, the hole and the cat by it, clear of the one
   // under the umbrella (who stands between the old stand and the hole).
   { item: "m5", focus: [0.45, 0.15, -4.75], stand: [1.28, 0, -6.0] },
-  { item: "m6", focus: [5.95, 0.85, -3.12], look: [4.9, 0.85, -3.08], stand: [5.6, 0, -4.6] },
-  { item: "m7", focus: [7.8, 0.0, 1.2], stand: [7.7, 0, -0.3] },
+  { item: "m6", focus: [5.95, 0.85, -3.12], look: [3.44, .85, -3.36], stand: [7.04, 0, -6] },
+  { item: "m7", focus: [7.8, 0.0, 1.2], stand: [8.56, 0, -.56], look: [7.52,1.1,1.92] },
   { item: "m8", focus: [3.4, S, 1.9], stand: [4.7, S, 3.0] },
-  { item: "m9", focus: [3.07, y(1.0), 0.65], look: [2.6, y(1.0), 0.4], stand: [3.8, BASEMENT, 1.05] },
-  { item: "m10", focus: [4.0, 2.0, -7.5], stand: [4.0, 0, -5.0] },
+  { item: "m9", focus: [3.07, y(1.0), 0.65], look: [.71, y(.9), .42], stand: [3.75, BASEMENT, 1.05] },
+  { item: "m10", focus: [4.0, 2.0, -7.5], stand: [5.4, 0, -3.5], look: [2.8, 1.65, -8.3] },
   // Back on the lawn: in the moment, the one holding the door off its frame is in the same view as the doorway.
-  { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [-0.9, 0, -6.6] },
+  { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [6.8, 0, -4.4], look: [-1, 1.45, -8.3] },
   // Out on the lawn, south-west of the gap: in the moment, the arch being dragged clear and, beyond it, the truck's
   // tail through the fence, in one view.
-  { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.12, 0, -3.52] },
+  { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.28, 0, -10], look: [9.2, 1.4, -8.16] },
   // East of the crowd at the table corner: in the moment, the elbow through the pane in plain view.
-  { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.3, 1.1, 0.6], stand: [2.8, 0, 1.04] },
+  { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.12, 1.15, .56], stand: [2.72, 0, 1.52] },
   { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },
   { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [0.9, BASEMENT, 0.2] },
 ];

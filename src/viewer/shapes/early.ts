@@ -273,6 +273,14 @@ export const EARLY: Record<string, Shape> = {
    * down its upper side, the wick, and a flame that still burns straight up from the tip. Wax in `color`; the flame
    * colors[0] (its hot base) and colors[1] (the tip).
    */
+  "candle-upright": (s) => {
+    const [X,Y,Z]=s.size,r=Math.min(X,Z)*.48;
+    return [part(s.color,rod(v3(0,-Y/2,0),v3(0,Y*.44,0),r,r*.9,seg(s,12,8))),part("#38302b",rod(v3(0,Y*.4,0),v3(0,Y/2,0),.003,.002,4))];
+  },
+  "candle-holder": (s) => {
+    const [X,Y,Z]=s.size,r=Math.min(X,Z)/2;
+    return [part(s.color,lathe([[0,0],[r*.7,0],[r,Y*.2],[r,Y*.7],[r*.8,Y],[r*.65,Y*.6],[0,Y*.6]],seg(s,14,8)).translate(0,-Y/2,0))];
+  },
   "candle-tipped": (s) => {
     const [X, Y, Z] = s.size;
     const r = Math.min((Z / 2) * 0.85, 0.022);
@@ -905,7 +913,8 @@ export const EARLY: Record<string, Shape> = {
     }
     pts.push([Z / 2, -Y / 2 + 0.006]);
     const g = extrude(pts, Math.min(X, 0.0015)).rotateY(Math.PI / 2);
-    return [part(s.color, g)];
+    const glint=extrude([[Z/2,Y/2],[-Z/2,Y/2-Y*.42],[-Z/2,Y/2-Y*.42-.012],[Z/2,Y/2-.012]],.004).rotateY(Math.PI/2);
+    return [part(s.color, g),barePart("#f1f5f7",glint)];
   },
 
   /** A handsaw's wooden handle, thin along x: a closed grip with its finger hole, two brass screws (colors[0]). */
@@ -1488,7 +1497,26 @@ export const EARLY: Record<string, Shape> = {
   /** A piece of knitting on its needles (thin along z): rows of stitches as soft ribs across x. */
   knit: (s) => {
     const [X,Y,Z]=s.size;
-    return softRibbon(s, [[0,Y*.45,0],[0,Y*.1,Z*.2],[0,-Y*.45,0]], X, Math.min(Z,.025), s.color, {steps:10});
+    const path:[number,number,number][]=[[-X/2,-.01,-Z/2],[-X*.31,Y*.32,0],[0,Y*.38,Z*.12],[X*.31,Y*.32,0],[X/2,-.01,-Z/2]];
+    const pieces=softRibbon(s,path,.13,.018,s.color,{steps:12,side:[0,0,1]});
+    // A coloured band is printed on the same curved skin, not a separate slab.
+    const out:Part[]=[];
+    for(const p of pieces){const idx=p.geometry.index!,pos=p.geometry.attributes.position;const plain:number[]=[],band:number[]=[];
+      for(let i=0;i<idx.count;i+=3){const ids=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];const x=ids.reduce((n,j)=>n+pos.getX(j),0)/3;(Math.abs(x)<.055?band:plain).push(...ids);}
+      for(const [ids,color] of [[plain,s.color],[band,"#F0A3C0"]] as [number[],string][]){if(ids.length){const geometry=p.geometry.clone();geometry.setIndex(ids);out.push({...p,geometry,color});}}
+      p.geometry.dispose();
+    }
+    // Broad V stitches follow the soft surface and distinguish yarn from a measuring board.
+    const curve=new THREE.CatmullRomCurve3(path.map(p=>v3(...p))),stitches:THREE.BufferGeometry[]=[];
+    for(let i=1;i<=6;i++){
+      const t=i/7,p=curve.getPoint(t),along=curve.getTangent(t);p.y+=.012;
+      const a=p.clone().addScaledVector(along,-.012).add(v3(0,0,-.035));
+      const b=p.clone().addScaledVector(along,.012);
+      const c=p.clone().addScaledVector(along,-.012).add(v3(0,0,.035));
+      stitches.push(rod(a,b,.002,.002,3),rod(b,c,.002,.002,3));
+    }
+    out.push(barePart("#b7b987",...stitches));
+    return out;
   },
 
   /** A roller bag's telescopic handle: two tubes up the box and the grip across their tops (along z). */

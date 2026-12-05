@@ -168,6 +168,7 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "the pencil behind the bearded one's ear, crouched in the well", feet: [1.4, H.WELL, -3.3], eye: 0.8, target: "pencil" },
   ],
   m7: [
+    { fact: "J. ABERNATHY post at the pantry room door", feet: [3.9,0,6.65], target: "pantry-post-address" },
     { fact: "the calendar, week 4, read at the counter under it (across the hall and into the kitchen)", feet: [-0.9, 0, -0.25], target: "calendar" },
     { fact: "the calendar on its wall, seen from the hall at the kitchen door", feet: [3.6, 0, -0.05], target: "calendar" },
     { fact: "the calendar on its wall, seen (too far to read) from the far side of the living room", feet: [8.6, 0, -0.1], target: [-1.95, 1.6, -0.25] },

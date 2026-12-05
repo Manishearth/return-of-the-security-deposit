@@ -1619,14 +1619,40 @@ function paperFace(g: CanvasRenderingContext2D, prop: Prop, img: HTMLImageElemen
       });
       continue;
     }
-    block(g, text.split("\n"), box(at as number[]));
+    if(name==="pencil" || (name==="address" && prop.paper==="refund-window")){
+      const a=box(at as number[]);g.save();g.fillStyle=g.strokeStyle="#666258";
+      if(text){
+        const lines=text.split("\n"),font='"Segoe Print", "Ink Free", "Bradley Hand", "Noteworthy", cursive';
+        g.font=`100px ${font}`;const widest=Math.max(...lines.map(l=>g.measureText(l).width));
+        const size=Math.min(a.h/(lines.length*1.25),100*a.w/Math.max(1,widest));
+        g.font=`${size}px ${font}`;g.textAlign="left";
+        lines.forEach((line,i)=>g.fillText(line,a.x,a.y+size*(.7+i*1.15)));
+      }else{
+        // Illegible pencil strokes only: no hidden damage words exist in the texture or inspection data.
+        const seed=[...prop.id].reduce((n,c)=>n+c.charCodeAt(0),0);
+        g.lineWidth=Math.max(1,H*.0025);g.lineCap="round";
+        for(let row=0;row<2;row++)for(let i=0;i<13;i++){
+          const x=a.x+a.w*(.02+i*.065),y=a.y+a.h*(.035+row*.43);
+          g.beginPath();g.moveTo(x,y+a.h*.23);g.bezierCurveTo(x+a.w*.012,y-a.h*((i+seed)%3)*.015,x+a.w*.023,y,x+a.w*.035,y+a.h*.2);g.stroke();
+        }
+      }
+      g.restore();continue;
+    }
+    if(name==="sender"){
+      const a=box(at as number[]),lines=text.split("\n");
+      const widest=Math.max(...lines.map(l=>lineWidth(g,l,100)));
+      const size=Math.min(H*.035,a.h/(lines.length*1.3),100*a.w/Math.max(1,widest));
+      g.save();g.textAlign="left";g.font=`600 ${size}px ${FONT}`;
+      lines.forEach((line,i)=>drawLine(g,line,a.x,a.y+size*(.7+i*1.25),size,false));g.restore();
+    }else block(g, text.split("\n"), box(at as number[]));
     if (name === "address" && prop.print?.redirect !== undefined) {
       // One stroke through the old address, as it was struck out by hand.
       g.lineWidth = H * 0.014;
       g.lineCap = "round";
       g.beginPath();
-      g.moveTo(W * 0.1, H * 0.55);
-      g.lineTo(W * 0.46, H * 0.55);
+      const a=box(at as number[]);
+      g.moveTo(a.x,a.y+a.h*.5);
+      g.lineTo(a.x+a.w,a.y+a.h*.5);
       g.stroke();
     }
   }

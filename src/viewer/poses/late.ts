@@ -1,6 +1,6 @@
 import type { Moment, Vec3 } from "../../game/types";
 import { m11 } from "../../game/chapter5";
-import { CLAP, FOLD, HANG, HIP, KNIT, LAP, MOUTH, type Arm, type PoseTable } from "./model";
+import { FOLD, HANG, HIP, KNIT, LAP, MOUTH, type Arm, type PoseTable } from "./model";
 
 // A point the pose pins a hand to that is an object, not a hand, in the data (a rope): looked up from the moment so it
 // follows the data.
@@ -24,7 +24,7 @@ export const LATE: PoseTable = {
     // On one knee, the ring box held up in both hands (data), looking up at her.
     rust: { kind: "stand", kneel: "left", lean: 8, head: 32 },
     // One hand to the mouth; the other still extended after releasing the notice.
-    teal: { head: 14, yaw: -30, lean: -3, roll: -6, arms: [MOUTH,HANG], handShape:["edge","relaxed"] },
+    teal: { head: 14, yaw: -30, lean: -3, roll: -6, arms: [MOUTH,HANG], pole:[[1,-1,0],null], handShape:["edge","relaxed"] },
     // Hands separate, looking up at the carved arch.
     green: { head: 14, yaw: 0, arms:[HANG,HANG] },
     // The sketchbook held open (data); eyes on the couple.
@@ -75,11 +75,11 @@ export const LATE: PoseTable = {
     // Walking off still knitting, glancing back at the fire.
     pink: { head: 16, twist: -20, yaw: -30, stride: 30, arms: [KNIT, KNIT] },
     // Watching the fire: up at the flames, one shielding the face.
-    mustard: { head: 24, arms: [HANG, SHIELD], lean: -8 },
-    violet: { head: 22, arms: [MOUTH, HANG] },
+    mustard: {lean:10,stride:32,knees:20,grip:[null,{prop:"fire-bucket",offset:[0,.18,0]}],arms:[WAVE,HANG],head:24},
+    violet: {head:8,grip:[null,{prop:"fire-phone",offset:[0,0,0]}],arms:[WAVE,HANG]},
     sky: { head: 22, arms: [CLASP, CLASP] },
     teal: { head: 18, arms: [FOLD, FOLD] },
-    green: { head: 22, tilt: { back: 4 }, arms: [CLAP, CLAP] },
+    green: {lean:16,knees:20,grip:[{prop:"clear-chair-back",offset:[-.16,.19,0]},{prop:"clear-chair-back",offset:[.16,.19,0]}],head:22},
     // Roped to the chimney, leaning back on the slope from the ankles, an arm round the child (data), the other on
     // the rope, looking down at the child.
     red: {
@@ -100,8 +100,9 @@ export const LATE: PoseTable = {
     stripes: {
       tilt: { back: 3 }, head: 10, yaw: -25, knees: 8, stride: -20, twist: 0,
       // Keep the hand just forward of the shoulder so the folded elbow meets the broken pane.
-      grip: [{ prop: "glazed-pane-1-0-w", offset: [0.197, 0.225, 0.286] }, null],
-      arms: [HANG, { fwd: 45, out: 15, elbow: 80, turn: -30 }],
+      grip: [{ prop: "glazed-pane-1-0-w", offset: [0.10, -0.10, 0.38] }, null],
+      pole: [[.6,-.7,-1.6],null],
+      arms: [HANG, { fwd: 45, out: 60, elbow: 80, turn: -30 }],
     },
     // Reaching in at the corner (data), upright, head up and turned to the scarf (not doubled over).
     olive: { lean: 6, head: 2, yaw: 20, stride: 24 },
@@ -113,8 +114,8 @@ export const LATE: PoseTable = {
     rust: { tilt: { back: 8 }, knees: 20, stride: 24, head: -4 },
     // The plate held out (data), looking up at the one with the lid.
     grey: { head: 24, lean: 6 },
-    // The jar lid held up (data), looking down at the child.
-    mustard: { head: -22, roll: 8 },
+    // Pinch the lower rim of the tilted lid; gaze down toward it and the offered pancakes.
+    mustard: { head: -32, yaw: 10, roll: 3, grip: [null,{prop:"jar-lid",offset:[0,-.055,.012]}], pole: [null,[.3,-1,.5]] },
     // Arms folded, wet, turned to the corner, weight on one hip.
     yellow: { twist: -30, yaw: -25, head: -6, roll: -6, tilt: { side: 4 }, arms: [FOLD, FOLD] },
     // Hand flat on the slip (data), looking out to the arch at the garden door.

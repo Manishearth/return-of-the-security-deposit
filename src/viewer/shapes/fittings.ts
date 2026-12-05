@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { softRibbon } from "./soft-ribbon";
 import { EARLY } from "./early";
 import { barePart, block, extra, extrude, part, rod, seg, v3, type Shape, type ShapeInput } from "./model";
 
@@ -229,9 +230,10 @@ export const FITTINGS: Record<string, Shape> = {
       return g;
     };
     const steps = seg(s, 20, 10);
-    const body = bent(new THREE.BoxGeometry(X - 0.02, thick, Z - 0.02, 1, 1, steps));
+    const path: [number,number,number][] = [0,.2,.45,.7,1].map(t=>{const z=(t-.5)*(Z-.02);return [0,-Y/2+thick/2+lift(z)[0],z];});
+    const body = softRibbon(s,path,X-.02,thick,s.color,{steps:16});
     const stripes = [-3, -2, -1, 0, 1, 2, 3].map((j) =>
       bent(new THREE.BoxGeometry(0.03, 0.004, Z - 0.06, 1, 1, steps).translate(j * (X / 8.5), thick / 2 + 0.001, 0)));
-    return [part(s.color, body), barePart(extra(s, 0, "#9fb4cc"), ...stripes)];
+    return [...body, barePart(extra(s, 0, "#9fb4cc"), ...stripes)];
   },
 };

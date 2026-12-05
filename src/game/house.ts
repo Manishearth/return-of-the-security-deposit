@@ -410,12 +410,14 @@ const LABEL = "#f8f5ec";
  * Its depth follows the painting's proportions (`aspect`, depth over width).
  */
 function postPaper(q: Piece): { paper: string; aspect: number; size?: Vec3 } | null {
-  if (q.redirect !== undefined) return { paper: "letter-redirected", aspect: 0.5 };
-  if (q.kind === "letter") return { paper: "letter-white", aspect: 0.5 };
-  if (q.kind === "old") return { paper: "letter-manila", aspect: 0.5 };
-  if (q.kind === "flyer") {
-    const n = 1 + ([...q.id].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) >>> 0) % 3;
-    return { paper: `junk-${n}`, aspect: 724 / 512, size: [0.148, 0.003, 0.21] };
+  if (q.redirect !== undefined) return {paper:"post18-redirected",aspect:.5};
+  if(q.kind==="letter")return q.from ? {paper:"post18-dl-window",aspect:.5} : q.size && q.size[2]/q.size[0]>.6 ? {paper:"post18-c5-official",aspect:724/1024} : {paper:"post18-dl-handwritten",aspect:.5};
+  if(q.kind==="old")return {paper:"post18-large-manila",aspect:724/1024};
+  if(q.kind==="large")return {paper:q.from?"post18-large-business":"post18-large-manila",aspect:724/1024};
+  if(q.kind==="padded")return {paper:"post18-padded",aspect:709/1024};
+  if(q.kind==="flyer"){
+    const n=1+([...q.id].reduce((h,c)=>h*31+c.charCodeAt(0),7)>>>0)%3;
+    return {paper:`junk-${n}`,aspect:724/512,size:[.148,.003,.21]};
   }
   return null;
 }
@@ -474,34 +476,23 @@ export function post(
       const t = (turn * Math.PI) / 180;
       return [cx + u * Math.cos(t) - v * Math.sin(t), h, cz + u * Math.sin(t) + v * Math.cos(t)];
     };
-    if (q.kind === "padded" || q.kind === "parcel") {
-      lay({ id: `${id}-${q.kind === "parcel" ? "box" : "bag"}-${i}`, position: [cx, base + size[1] / 2, cz], size, color, turn, shape: q.kind === "parcel" ? "parcel-small" : "padded-envelope" });
-      if (q.kind === "parcel") {
-        // The painted top (tape, string and label) over the whole lid, the address typed on its label; a logo printed
-        // on the card left of the string.
-        lay({ id: q.id, position: [cx, top + 0.0005, cz], size: [size[0], 0.001, size[2]], color: LABEL, turn, text: q.text, oneSide: true, paper: "parcel-small", print: { address: q.text } });
-        const ls = Math.min(0.07, size[2] * 0.3);
-        if (q.logo) lay({ id: `${id}-logo-${i}`, position: on(size[0] * (0.11 - 0.5), size[2] * (0.35 - 0.5), top + 0.0015), size: [ls, 0.001, ls], color, turn, mark: q.logo, oneSide: true });
-        top += 0.002;
-        return;
-      }
-      const [lw, ld] = q.label ?? [size[0] * 0.6, size[2] * 0.55];
-      const m = 0.02;
-      // With a logo printed on the carrier, the label goes to its left and the logo to its lower right.
-      const ls = Math.min(size[2] * 0.5, size[0] - lw - 3 * m, 0.13);
-      lay({ id: q.id, position: on(q.logo ? -size[0] / 2 + m + lw / 2 : 0, 0, top + 0.0005), size: [lw, 0.001, ld], color: LABEL, turn, text: q.text, mark: q.mark, oneSide: true, shape: "slab" });
-      if (q.logo) lay({ id: `${id}-logo-${i}`, position: on(size[0] / 2 - m - ls / 2, size[2] / 2 - m - ls / 2, top + 0.0005), size: [ls, 0.001, ls], color, turn, mark: q.logo, oneSide: true });
-      top += 0.001;
-    } else {
-      const shape = q.kind === "large" || q.kind === "flyer" ? "envelope-franked" : "envelope";
-      if (painted) {
-        // Painted paper, the address in its area (a mailshot's is its recipient line); the readdressed one keeps both
-        // names in its fallback text.
-        const print: Record<string, string> = q.redirect !== undefined ? { address: q.text, redirect: q.redirect }
-          : q.kind === "flyer" ? { recipient: q.text } : { address: q.text };
-        const text = q.redirect !== undefined ? `${q.text}\n${q.redirect}` : q.text;
-        lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text, oneSide: true, paper: painted.paper, print });
-      } else lay({ id: q.id, position: [cx, base + size[1] / 2, cz], size, color, turn, text: q.text, mark: q.mark, oneSide: true, shape });      if (q.from) lay({ id: `${q.id}-from`, position: on(-size[0] * 0.25, -size[2] * 0.33, top + 0.0005), size: [size[0] * 0.4, 0.001, size[2] * 0.2], color, turn, text: q.from, oneSide: true, solid: false, shape: "slab" });
+    const print: Record<string,string> = q.kind==="flyer" ? {recipient:q.text} : {address:q.text};
+    if(q.from)print.sender=q.from;
+    if(q.redirect!==undefined)print.redirect=q.redirect;
+    const text=[q.from,q.text,q.redirect].filter(v=>v!==undefined).join("\n");
+    if(q.kind==="parcel"){
+      lay({id:`${id}-box-${i}`,position:[cx,base+size[1]/2,cz],size,color,turn,shape:"parcel-small"});
+      const lw=q.label?.[0]??size[0]*.65,ld=lw*683/1024;
+      lay({id:q.id,position:on(q.logo?-size[0]*.12:0,0,top+.0005),size:[lw,.001,ld],color:LABEL,turn,text,oneSide:true,paper:"post18-parcel-label",print});
+      // Existing supplier emblems are generic business logos, never house identity stickers.
+      if(q.logo){const ls=Math.min(.07,size[2]*.3);lay({id:`${id}-logo-${i}`,position:on(size[0]*.34,size[2]*.2,top+.0015),size:[ls,.001,ls],color,turn,mark:q.logo,oneSide:true});}
+      top+=.002;
+    }else if(q.kind==="padded"){
+      lay({id:`${id}-bag-${i}`,position:[cx,base+size[1]/2,cz],size,color,turn,shape:"padded-envelope"});
+      lay({id:q.id,position:[cx,top+.0005,cz],size:[size[0],.001,size[2]],color,turn,text,oneSide:true,paper:painted!.paper,print});
+      top+=.001;
+    }else{
+      lay({id:q.id,position:[cx,base+size[1]/2,cz],size,color,turn,text,oneSide:true,paper:painted!.paper,print});
     }
     if (q.strike) {
       const { u, v, w } = q.strike;

@@ -13,6 +13,8 @@
 //    "near" when it is between 3 and 25 cm off: probably meant to touch. A list for people, not a failure.
 // 4. Feet: for every standing (or crouching, kneeling) figure, the gap from the bottom of each shoe to the floor,
 //    stair or prop top under it. FAIL over 1 cm either way (floating, or sunk in).
+// 5. Self-intersections: elbow centres and forearm midpoints inside a conservative torso proxy.
+//    FAIL deeper than 1.5 cm; this is not a general mesh/prop collision certification.
 //
 // Surfaces: a hand is the mitten the mannequin draws, as a capsule along the forearm's line through its length
 // with its half-thickness for radius; an elbow a ball of the forearm's radius; a head a ball of its smaller radius;
@@ -162,6 +164,8 @@ interface Posed {
   /** The lowest point of each shoe (world), or null where the figure does not stand. */
   soles: (Vec | null)[];
   supportMiss: (number | null)[];
+  selfIntersections: string[];
+  torso: { a: Vec; b: Vec; r: number };
   /** Reach status per arm: [failed?, message]. */
   reach: [boolean, string][];
 }
@@ -188,6 +192,20 @@ function pose(m: Moment, figure: Figure): Posed | null {
   // (The elbow as the sleeve draws it: the forearm's radius, a little more on a long sleeve.)
   const foreR = 0.13 * u * b.bulk ** 1.1 * 1.05;
   const unit = new THREE.Matrix4();
+  const selfIntersections: string[] = [];
+  const inside = (q: V3): number => {
+    const rel = q.clone().sub(J.pelvis);
+    const along = rel.dot(J.up);
+    const length = J.neck.clone().sub(J.pelvis).dot(J.up);
+    if (along < 0 || along > length) return -1;
+    return Math.min(b.sw * .9 - Math.abs(rel.dot(J.side)), b.sw * b.depth - Math.abs(rel.dot(J.chestFront)));
+  };
+  for (let i = 0; i < 2; i++) {
+    for (const [part, q] of [["elbow", J.elbow[i]], ["forearm midpoint", J.elbow[i].clone().lerp(J.wrist[i], .5)]] as [string, V3][]) {
+      const depth = inside(q);
+      if (depth > .015) selfIntersections.push(`${figure.id} ${SIDE[i]} ${part} ${cm(depth)} inside torso proxy`);
+    }
+  }
   const arms: Arm[] = [];
   const reach: [boolean, string][] = [];
   for (let i = 0; i < 2; i++) {
@@ -252,7 +270,7 @@ function pose(m: Moment, figure: Figure): Posed | null {
       soles[i] = low;
     }
   }
-  return { figure, face, kind: p.kind, arms, head, soles, reach, supportMiss: J.footMiss };
+  return { figure, face, kind: p.kind, arms, head, soles, reach, supportMiss: J.footMiss, selfIntersections, torso: {a: W(J.pelvis), b: W(J.neck), r: b.sw*b.depth} };
 }
 
 // ---------------------------------------------------------------- the ground under a foot
@@ -290,6 +308,7 @@ const unreachable: Row[] = [];
 const badContacts: Row[] = [];
 const meant: Row[] = [];
 const feet: Row[] = [];
+const selfIntersections: Row[] = [];
 let hands = 0;
 let contacts = 0;
 
@@ -365,6 +384,29 @@ for (const m of moments) {
     }
   }
 
+  // Conservative inscribed torso capsules against other people's forearms. Sampling
+  // avoids treating an empty corner of a garment box as solid; hands are excluded
+  // because several scenes intentionally have hand-to-body contact.
+  const mix = (a: Vec, b: Vec, t: number): Vec => a.map((v,i)=>v+(b[i]-v)*t) as Vec;
+  for (const a of posed.values()) for (const b of posed.values()) {
+    if (a === b) continue;
+    for (const arm of a.arms) {
+      let gap = Infinity;
+      for (let t=0;t<=1;t+=.1) for(let u=.1;u<=.9;u+=.1)
+        gap = Math.min(gap, dist(mix(arm.elbow,arm.wrist,t),mix(b.torso.a,b.torso.b,u)));
+      if (gap < b.torso.r + .025) {
+        const text = `${a.figure.id} ${arm.side} forearm crosses ${b.figure.id}'s torso proxy (${cm(gap)} between axes)`;
+        fail(`${m.id} ${text}`); selfIntersections.push({moment:m.id,text});
+      }
+    }
+  }
+
+  // 5: conservative self-intersection probes, including arms without hand targets.
+  for (const p of posed.values()) for (const text of p.selfIntersections) {
+    fail(`${m.id} ${text}`);
+    selfIntersections.push({ moment: m.id, text });
+  }
+
   // 4: feet.
   for (const p of posed.values()) {
     p.supportMiss.forEach((miss, i) => {
@@ -396,6 +438,7 @@ const list = (title: string, rows: Row[]): void => {
     console.log(`    ${r.text}`);
   }
 };
+list("Body intersection probes", selfIntersections);
 list("Unreachable hands", unreachable);
 list("Declared contacts that fail", badContacts);
 list("Probably meant to touch (3 to 25 cm, undeclared)", meant);

@@ -1,3 +1,4 @@
+import { SMOKE } from "./smoke";
 import { glowPart as stagingGlow, block as stagingBlock } from "./model";
 import * as THREE from "three";
 import {
@@ -544,7 +545,7 @@ function flame(s: ShapeInput): Part[] {
   // A squat box holds a cluster of licks; a tall narrow one a single lick.
   const count = ratio > 0.75 ? 3 : ratio > 0.3 ? 2 : 1;
   const sides = seg(s, 5, 4);
-  const rings = seg(s, 5, 3);
+  const rings = seg(s, 4, 2);
   const g: THREE.BufferGeometry[] = [];
   const core: THREE.BufferGeometry[] = [];
   for (let k = 0; k < count; k++) {
@@ -975,7 +976,14 @@ function shedDoor(s: ShapeInput): Part[] {
     const ledges = [-0.4, 0, 0.4].map((k) => roundBox([0.11, M * 0.94, T * 0.45], 0.006, 1).translate(k * L, 0, -T * 0.25));
     const diag = Math.hypot(L * 0.4, M * 0.8);
     const braces = [-1, 1].map((k) => roundBox([diag, 0.1, T * 0.4], 0.006, 1).rotateZ(Math.atan2(M * 0.8, L * 0.4) * -1).translate(k * L * 0.2, 0, -T * 0.25));
-    return [part(s.color, ...boards), part(tone(s.color, 0.88), ...ledges, ...braces)];
+    // Strap hinges on both faces, with barrels projecting at the long edge.
+    // Their asymmetry distinguishes a detached door from a loose fence board.
+    const iron = [-0.34, 0.34].flatMap(k => [
+      ...[-1, 1].map(side => block([0.085, M * 0.42, 0.008]).translate(k * L, M * 0.29, side * (T / 2 + 0.003))),
+      rod(v3(k * L - 0.075, M / 2, 0), v3(k * L + 0.075, M / 2, 0), 0.019, 0.019, 8),
+    ]);
+    const handle = torus(0.045, 0.009, 12, 4).translate(0, -M * 0.32, T / 2 + 0.015);
+    return [part(s.color, ...boards), part(tone(s.color, 0.88), ...ledges, ...braces), part("#32383e", ...iron, handle)];
   });
 }
 
@@ -1046,6 +1054,23 @@ function jewelBox(s: ShapeInput): Part[] {
 }
 
 export const LATE: Record<string, Shape> = {
+  "pane-broken-bottom": s => {
+    const [X,Y,Z]=s.size;
+    return [part(s.color,extrude([[-X/2,-Y/2],[X/2,-Y/2],[X/2,-Y*.1],[X*.2,-Y*.24],[0,Y/2],[-X*.22,-Y*.2],[-X/2,0]],Z))];
+  },
+  "pane-broken-side": s => {
+    const [X,Y,Z]=s.size;
+    return [part(s.color,extrude([[-X/2,-Y/2],[X*.1,-Y/2],[-X*.2,-Y*.16],[X/2,0],[-X*.2,Y*.2],[0,Y/2],[-X/2,Y/2]],Z))];
+  },
+  // A hollow metal screw lid, face along +x; the folded lip and thread remain visible in profile.
+  "jar-screw-lid": (s) => {
+    const [D,H,W]=s.size, R=Math.min(H,W)/2, n=seg(s,20,12);
+    const shell=lathe([[R-.004,-D/2],[R,-D/2],[R,D/2-.003],[R-.003,D/2],[0,D/2],[0,D/2-.004],[R-.004,D/2-.004],[R-.004,-D/2]],n).rotateZ(-Math.PI/2);
+    const lip=torus(R-.002,.002,n,4).rotateY(Math.PI/2).translate(-D/2+.002,0,0);
+    const thread=Array.from({length:2},(_,i)=>torus(R-.004,.0015,n,3,300).rotateY(Math.PI/2).translate(-D/2+.009+i*.009,0,0));
+    return [part(s.color,shell,lip),part("#686d70",...thread)];
+  },
+
   "flash-panel": s => [stagingGlow(s.color,stagingBlock(s.size))],
   /**
    * A ladder's rung: a round bar along the box's longest side, its ends in the rails (Prop.strand, flat and upright).
@@ -1185,6 +1210,7 @@ export const LATE: Record<string, Shape> = {
   flame,
   /** A puff of smoke: a lumpy ball. */
   puff,
+  "cooking-smoke": (s) => SMOKE["smoke-wisp"](s).map(p => ({...p, bare: true})),
   /** A sawn timber, its arrises eased. */
   timber,
   /** A timber charred: pitted, thinned and ragged at the ends. */
@@ -1262,6 +1288,16 @@ export const LATE: Record<string, Shape> = {
   splinters,
   /** A ledged and braced shed door. */
   "shed-door": shedDoor,
+  "pencil": s => {
+    const [L,D]=s.size;
+    return [part(s.color,rod(v3(-L/2,0,0),v3(L/2-.018,0,0),D/2,D/2,6)),part("#cab991",rod(v3(L/2-.018,0,0),v3(L/2,0,0),D/2,0,6)),part("#3e3b35",rod(v3(L/2-.004,0,0),v3(L/2+.001,0,0),.0015,0,4))];
+  },
+  "cheque-book": s => {
+    const [X,Y,Z]=s.size;
+    const lines=[-.18,0,.18].map(f=>block([X*.62,.001,.0015]).translate(X*.08,Y/2+.001,Z*f));
+    const perforation=Array.from({length:9},(_,i)=>block([.0015,.001,.008]).translate(-X*.3,Y/2+.001,-Z*.4+i*Z*.1));
+    return [part(s.color,block([X,Y*.25,Z]).translate(0,-Y*.375,0)),part("#e6ecdf",block([X*.96,Y*.75,Z*.94]).translate(0,Y*.125,0)),part("#8b9c91",...lines,...perforation)];
+  },
   /** A fence panel of boards on two rails. */
   "fence-panel": fencePanel,
   /** A post snapped off, its top splintered. */
@@ -1275,3 +1311,4 @@ export const LATE: Record<string, Shape> = {
   /** A small velvet box. */
   "jewel-box": jewelBox,
 };
+

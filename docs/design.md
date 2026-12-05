@@ -274,7 +274,6 @@ Facts:
 - Jules stands in the middle of the hall in helmet and raincoat, one arm
   pointing at the pantry door, a tote bag on the other shoulder with a
   sketchbook sticking out of it. A hand-painted banner reads WELCOME
-  JULES. A strip of the same painted paper over the pantry door reads
   JULES. Everyone not carrying is turned towards Jules. Dev's arm is round
   Jules.
 - Margo holds the house binder, open. Gold star sticker on its cover.
@@ -416,6 +415,7 @@ Facts:
   is on Wen's left wrist. Dev's head is in his hands.
 - Bart and Jules, behind, share a pizza box, heads thrown back. Sawdust on
   Bart's knees. They cannot see the phone.
+- A pile of post at the pantry room door is addressed J. ABERNATHY. The hall is walkable to read it; the post-at-door rule identifies the room's resident.
 - The kitchen calendar, week 4 (see "The calendar"): seen on its wall
   straight through the two doorways from the living room, and read by
   crossing the hall into the kitchen.
@@ -782,3 +782,8 @@ Households and closing:
 - Art: about 115 posed figures across 17 moments, twelve reference sheets,
   two wedding photographs, three calendar pages. A first slice is chapters
   1 to 3: seven moments, about 35 figures.
+
+
+### Epilogue desk staging
+
+The twelve refunds use windowed envelopes with BACKBEAT PROPERTIES LTD as sender and the existing twelve names in their address windows. Two overlapping rows cover all but the tops of eleven pencilled deductions. These covered marks are strokes, never encoded damage words. I. BELTRÁN is last and fully exposed with LESS FRONT HALL GOUGE in pencil and a pencil lying on the envelope; a cheque book covers the other row's final deduction. Inspection must retain the physical occlusion.

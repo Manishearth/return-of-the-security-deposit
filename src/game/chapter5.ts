@@ -146,8 +146,8 @@ function rocketDown(sparks: boolean): Prop[] {
 /** A tongue of flame standing on `p`. */
 const flame = (id: string, [x, y, z]: Vec3, h = 0.5, w = 0.3): Prop[] => [
   b(`${id}-a`, [x - w / 2, y, z - w / 2], [x + w / 2, y + h * 0.55, z + w / 2], FIRE[0], { solid: false, shape: "flame" }),
-  b(`${id}-b`, [x - w * 0.32, y, z - w * 0.32], [x + w * 0.32, y + h, z + w * 0.32], FIRE[1], { solid: false, shape: "flame" }),
-  b(`${id}-c`, [x - w * 0.14, y + h * 0.35, z - w * 0.14], [x + w * 0.14, y + h * 1.3, z + w * 0.14], FIRE[2], { solid: false, shape: "flame" }),
+  b(`${id}-b`, [x - w * 0.48, y, z - w * 0.48], [x + w * 0.48, y + h * 0.85, z + w * 0.48], FIRE[1], { solid: false, shape: "flame" }),
+  b(`${id}-c`, [x - w * 0.28, y + h * 0.12, z - w * 0.28], [x + w * 0.28, y + h * 0.72, z + w * 0.28], FIRE[2], { solid: false, shape: "flame" }),
 ];
 
 /** Knitting lying on the ground in a line from `a` to `c`, a pink band every forearm. */
@@ -214,7 +214,7 @@ function gardenThen(g: GardenState): Prop[] {
       out.push(...flame(`fire-n-${i}`, [x, 2.55, -8.4], 0.85, 0.48), ...core(flame(`fire-s-${i}`, [x, 2.55, -6.6], 0.8, 0.5)));
     }
     for (const [i, x] of [3.15, 4.0, 4.85].entries()) out.push(...core(flame(`fire-mid-${i}`, [x, 2.65, -7.5], 1.15, 0.6)));
-    for (const [i, [x, z]] of [[2.6, -8.4], [5.4, -8.4], [2.6, -6.6], [5.4, -6.6]].entries()) {
+    for (const [i, [x, z]] of [[2.6, -6.6], [5.4, -6.6]].entries()) {
       out.push(...core(flame(`fire-post-${i}`, [x, 0.9, z], 0.8, 0.22)));
     }
   } else {
@@ -429,7 +429,9 @@ const doorHeld = (): Prop[] => {
     ...arm("remi10a-arm-r", near(REMI10A, h, [0.02, 1.32, 0.22]), near(REMI10A, h, [0.4, 1.28, 0.41]), PINK, 5, handOf("pink", "right")),
     ...arm("hanne10a-arm", near(HANNE10A, HANNE10A_H, [0.02, 1.38, 0.2]), near(REMI10A, h, [-0.02, 1.27, 0.24]), SKY, 5, handOf("sky", "right")), // on the top of his arm, below the shoulder (not up by his hat)
     // Where the lower hinge was: torn out of the jamb, screw holes and splinters.
-    b("shed-hinge-torn", [-3.24, 0.26, -9.62], [-3.18, 0.42, -9.56], "#b89a70", { shape: "hinge-torn" }),
+    b("shed-hinge-torn", [-3.24, 0.26, -9.62], [-3.18, 0.42, -9.56], "#d6b98b", { shape: "hinge-torn" }),
+    b("shed-upper-hinge-torn", [-3.24, 1.58, -9.62], [-3.18, 1.76, -9.56], "#d6b98b", { shape: "hinge-torn" }),
+    b("shed-upper-hinge-leaf", [-3.26, 1.62, -9.57], [-3.12, 1.73, -9.55], "#656d75", { shape: "hinge", turn: 22 }),
   ];
 };
 
@@ -489,7 +491,7 @@ export const m10a: Moment = {
     fig("mustard", [2,0,-5], ARCH10),
     fig("violet", [4.1,0,-4.6], ARCH10),
     fig("navy", [7.8,0,-3.9], ARCH10),
-    fig("red", [7.5,0,-4], PIP10),
+    fig("red", [7.0,0,-4], PIP10),
     fig("grey", PIP10, ARCH10, {sitting:true}),
     fig("pink", REMI10A, REMI10A_H),
     fig("sky", HANNE10A, HANNE10A_H),
@@ -818,7 +820,7 @@ export const m11: Moment = {
   rooms: HOUSE_HATCH,
   vantages: vantages([
     // From the lawn: the arch being dragged clear, and beyond it the truck's tail through the fence, its lights on.
-    ["garden", builtAt([6.4, 1.6, -4.4]), builtAt([9.6, 1.1, -8.8])],
+    ["garden", builtAt([6.6, 1.6, -12.5]), builtAt([11.5, 1.4, -10.2])],
     // From the drive, square to the driver's open door: the lettering, and the driver beyond it.
     ["cab", builtAt([12.6, 1.6, -5.0]), builtAt([13.0, 1.3, -8.0])],
     // From behind the tail, on the lawn: through the rear window, the driver looking back this way.
@@ -866,7 +868,7 @@ export const m11: Moment = {
     fig("pink", REMI11, REMI11_H, { scarf: 1.0 }),
     fig("mustard", [2.0, 0, -5.0], FIRE_AT),
     fig("violet", [4.1, 0, -4.6], FIRE_AT),
-    fig("sky", [7.3, 0, -3.1], FIRE_AT),
+    fig("sky", [-1.2, 0, -7.6], FIRE_AT),
     fig("teal", [1.1, 0, -8.1], FIRE_AT),
     fig("green", [4.9, 0, -5.2], FIRE_AT),
     fig("red", SAOIRSE11, 0, { dress: ["braid", "harness"] }),
@@ -880,6 +882,9 @@ export const m11: Moment = {
     b("side-gate", [8.5, 0, -4.07], [9.45, 1.6, -4.0], "#8c7354", { solid: true }),
     ...gardenThen({ pergola: "ablaze", shed: "off", fence: "breaking" }),
     ...truck11(),
+    at("fire-bucket",[2.1,.62,-5.35],[.28,.38,.28],"#84949c",{shape:"bucket",enlarge:{with:"mustard"},heldBy:[{figure:"mustard",side:"right"}]}),
+    at("fire-phone",[4.24,1.48,-4.66],[.07,.14,.018],"#26303a",{shape:"phone",enlarge:{with:"violet"},heldBy:[{figure:"violet",side:"right"}]}),
+    ...chair("clear-chair",4.9,-5.55,0).map((p):Prop=>({...p,enlarge:{with:"green"},...(p.id==="clear-chair-back"?{heldBy:[{figure:"green",side:"left"},{figure:"green",side:"right"}]}:{})})),
     ...driver11(),
     ...fenceBreaking(),
     // The arch, dragged a few paces clear of the burning pergola, scorched on the side that was towards it.
@@ -906,14 +911,14 @@ export const m11: Moment = {
 // ---------------------------------------------------------------- 12. Cracked pane, dining room door
 
 /** The table (two doors on trestles), dragged north towards the kitchen door that night. */
-const TABLE12 = { x0: -0.6, x1: 1.8, z0: 1.4, z1: 2.4, top: 0.76 };
+const TABLE12 = { x0: -0.6, x1: 1.2, z0: 1.4, z1: 2.4, top: 0.76 };
 // Backed up to the door, an upper arm's length from the pane, so her elbow goes through it and no further.
-const KEMI12: Vec3 = [2.18, 0, 0.91];
-const REMI12: Vec3 = [2.15, 0, 1.85];
+const KEMI12: Vec3 = [2.06, 0, 0.91];
+const REMI12: Vec3 = [2.0, 0, 2.6];
 const REMI12_H = toward(REMI12, KEMI12);
-const HANNE12 = near(REMI12, REMI12_H, [-0.05, 0, 0.42]);
+const HANNE12: Vec3 = [2.7, 0, 1.85];
 const HANNE12_H = toward(HANNE12, KEMI12);
-const FITZ12: Vec3 = [1.72, 0, 1.0];
+const FITZ12: Vec3 = [1.6, 0, 1.25];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -925,13 +930,13 @@ const PIP12_H = toward(PIP12, DEV12);
 const TAMSIN12: Vec3 = [0.15, 0.46, 2.62];
 // Off to the west side of the pancakes, so that nobody stands between the plate and the lid it is held out to.
 const JULES12: Vec3 = [-1.0, 0, 3.55];
-const SAOIRSE12 = near(HANNE12, HANNE12_H, [-0.55, 0, 0.05]);
+const SAOIRSE12: Vec3 = [2.55,0,2.8];
 const NACHO12: Vec3 = [2.45, 0, 3.75];
 const BART12: Vec3 = [-3.25, 0, 4.1];
 const KEMI12_H = toward(KEMI12, REMI12);
-const FITZ_REACH: Vec3 = [2.42, 1.15, 1.62];
+const FITZ_REACH: Vec3 = [2.1, 1.18, 1.55];
 const FITZ12_H = toward(FITZ12, FITZ_REACH);
-const SCARF_NECK: Vec3 = [HANNE12[0], 1.44, HANNE12[2]];
+const SCARF_NECK: Vec3 = [HANNE12[0], 1.34, HANNE12[2]];
 const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.36, 1.0, -0.2]);
 const RING12: Vec3 = [1.88, 0.88, 1.45];
@@ -973,7 +978,7 @@ const glazedDoor12 = (): Prop[] => {
   }));
   // The broken pane: glass round a hole where the elbow is, cracks running out from it.
   const g = (id: string, a: number, ya: number, c: number, yc: number): Prop => f(`pane-1-0-${id}`, a, ya, c, yc, GLASS);
-  out.push({ ...g("w", 2.11, 0.9, 2.28, 1.25), heldBy: [{ figure: "stripes", side: "left", part: "elbow" }] }, g("top", 2.28, 1.24, 2.44, 1.25), g("bottom", 2.28, 0.9, 2.44, 1.04));
+  out.push({...g("w", 2.11, 0.9, 2.28, 1.25),shape:"pane-broken-side"}, g("top", 2.28, 1.24, 2.44, 1.25), { ...g("bottom", 2.28, 0.9, 2.44, 1.04), shape:"pane-broken-bottom", heldBy: [{ figure: "stripes", side: "left", part: "elbow" }] });
   const crack = (k: number, a: Vec3, c: Vec3): Prop => b(`glazed-crack-${k}`, a, c, "#2e3a3e");
   const zc = z1 + 0.004;
   out.push(
@@ -1006,17 +1011,24 @@ const kemiElbow = (): Prop[] => {
 
 /** Remi: the ring just let go of from his bare left hand; his right hand winding the finished scarf round Hanne's neck. */
 const ringAndScarf = (): Prop[] => {
-  const loop: Prop[] = Array.from({ length: 10 }, (_, i) => {
-    const t = (i / 10) * Math.PI * 2;
-    return at(`scarf-loop-${i}`, [SCARF_NECK[0] + Math.cos(t) * 0.085, SCARF_NECK[1] - 0.07 + (i % 2) * 0.015, SCARF_NECK[2] + Math.sin(t) * 0.085], [0.06, 0.06, 0.06], i === 3 ? PINK : OLIVE, { solid: false, enlarge: { with: "sky" }, strand: { profile: "flat", upright: true, width: 0.07, thick: 0.03 } });
-  });
+  // One continuous cloth path: once round the neck, through the hand, then down.
+  // Each control point follows its own wearer, so enlargement cannot split the scarf.
   const end: Vec3 = [REMI_RIGHT_HAND[0] - 0.04, 0.55, REMI_RIGHT_HAND[2] + 0.06];
+  const points: Vec3[] = Array.from({length:11}, (_,i) => {
+    const t = Math.PI + i / 10 * Math.PI * 2;
+    return [SCARF_NECK[0] + Math.cos(t)*.135, SCARF_NECK[1]-.055+i*.002, SCARF_NECK[2]+Math.sin(t)*.135];
+  });
+  points.push([(SCARF_NECK[0]+REMI_RIGHT_HAND[0])/2,1.12,(SCARF_NECK[2]+REMI_RIGHT_HAND[2])/2],REMI_RIGHT_HAND,
+    [REMI_RIGHT_HAND[0]+.015,1.14,REMI_RIGHT_HAND[2]+.04],
+    [end[0]-.015,.82,end[2]+.035],end);
+  const cloth = points.map((p,i):Prop => at(`scarf-${i}`,p,[.07,.045,.07],i===3||i===15?PINK:OLIVE,{
+    solid:false, enlarge:{with:i<12?"sky":"pink"},
+    strand:{profile:"flat",upright:true,width:.085,thick:.018},
+    ...(i===12?{heldBy:[{figure:"pink",side:"right"}]}:{}),
+  }));
   return [
-    ...loop,
-    ...strung(chain("scarf-run", [SCARF_NECK[0] - 0.08, SCARF_NECK[1] - 0.07, SCARF_NECK[2] + 0.02], REMI_RIGHT_HAND, 4, 0.09, [OLIVE]), { profile: "flat", upright: true, width: 0.07, thick: 0.03 })
-      .map((p): Prop => (p.id === "scarf-run-3" ? { ...p, heldBy: [{ figure: "pink", side: "right" }] } : p)),
-    ...strung(chain("scarf-hang", REMI_RIGHT_HAND, end, 7, 0.09, [OLIVE, OLIVE, PINK]), { profile: "flat", width: 0.09, thick: 0.03 }),
-    ...[-0.03, 0.0, 0.03].map((dx, i) => b(`scarf-tassel-${i}`, [end[0] + dx - 0.008, end[1] - 0.14, end[2] - 0.008], [end[0] + dx + 0.008, end[1] - 0.04, end[2] + 0.008], OLIVE, { shape: "cylinder-y" })),
+    ...cloth,
+    ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{shape:"cylinder-y",enlarge:{with:"pink"}})),
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
     // The left hand, open, fingers spread, bare.
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),
@@ -1083,8 +1095,8 @@ const necklace = (): Prop[] => {
 /** Pip in a foil blanket, holding out a plate of pancakes to Dev, who holds up the jar lid. */
 const pancakes = (): Prop[] => {
   const plate = near(PIP12, PIP12_H, [0.42, 0.98, 0]);
-  // Held up and out at arm's length towards the plate, well clear of the face (not a cup at the lips).
-  const lid = near(DEV12, DEV12_H, [0.5, 1.5, 0.2]);
+  // Held at chest height by the lower rim, tilted up so its mushroom remains visible.
+  const lid = near(DEV12, DEV12_H, [0.38, 1.18, 0.19]);
   return [
     at("foil-blanket", [PIP12[0], 0.92, PIP12[2]], [0.52, 0.5, 0.36], "#c8ccd0", { turn: PIP12_H - 90, solid: false, body: true }),
     at("foil-blanket-fold", near(PIP12, PIP12_H, [0.19, 0.95, 0.12]), [0.02, 0.46, 0.14], "#a3a8ad", { turn: PIP12_H - 90, solid: false, body: true }),
@@ -1093,7 +1105,7 @@ const pancakes = (): Prop[] => {
     at("plate", plate, [0.26, 0.02, 0.26], "#f4f1ea", { turn: PIP12_H, shape: "plate" }),
     at("pancakes", [plate[0], plate[1] + 0.07, plate[2]], [0.17, 0.12, 0.17], "#d9a95a", { turn: PIP12_H, shape: "pancake-stack" }),
     ...arm("dev12-arm", near(DEV12, DEV12_H, [0.02, 1.38, 0.22]), [lid[0], lid[1] - 0.06, lid[2]], MUSTARD, 5, handOf("mustard", "right")),
-    at("jar-lid", lid, [0.1, 0.1, 0.02], STEEL, { mark: "mushroom", markAt: { at: [0.008, -0.006] }, turn: facingTurn(DEV12_H), shape: "disc" }),
+    at("jar-lid", lid, [0.035, 0.13, 0.13], STEEL, { mark: "mushroom", oneSide: true, markAt: { face: "+x", at: [0, 0], size: .085 }, turn: DEV12_H, cant: 25, shape: "jar-screw-lid", enlarge: {with:"mustard"}, heldBy: [{figure:"mustard",side:"right"}] }),
   ];
 };
 
@@ -1191,7 +1203,7 @@ export const m12: Moment = {
   outside: "night",
   rooms: HOUSE,
   vantages: vantages([
-    ["door", [0.95, 1.6, 3.45], [2.2, 1.15, 0.7]],
+    ["door", [2.72,1.6,1.52], [2.1925,1.15,.575]],
     ["pane", [2.88, 1.6, 1.3], [2.33, 1.08, 0.6]],
     ["corner", [1.1, 1.6, 0.95], [2.0, 0.95, 1.55]],
     ["kitchen", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],

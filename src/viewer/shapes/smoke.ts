@@ -103,11 +103,12 @@ function rocketTrail(s: ShapeInput, age: number): Part[] {
     if(i%5===2)continue;
     const P=at(u); const r=radius(u)*(1.0+s.rand()*.5);
     P.z+=(s.rand()-.5)*r;
-    const c=u>.8?"#abbacb":u>.4?"#91a9c4":"#7d92b0";
-    add(c,blob(s,P,r,.65,8));
+    const c=u>.8?"#697a91":u>.4?"#53667f":"#405069";
+    add(c,blob(s,P,r,.38,8));
   }
 
-  return [...groups].map(([c, gs]) => barePart(c, ...gs));
+  // Moonlit high smoke stays cool; warm local lamps must not turn it into glowing embers.
+  return [...groups].map(([c, gs]) => ({...barePart(c, ...gs), glow:true as const}));
 }
 
 /** Sparks falling from the fresh end of the trail: short glowing streaks, hot heads below, spread through the box. */

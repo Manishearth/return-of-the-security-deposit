@@ -54,7 +54,11 @@ export const RULES: Rule[] = [
         .map(d => ({ c: 'roomOf', room: d.room, who: 'lease:' + lines[0] }) as Con) : [];
     } },
   { name: 'post-at-door', group: 'identity', text: 'Post lying at a room\'s door is addressed to someone who lives in that room.',
-    apply: obs => of(obs, 'postAt').map(p => ({ c: 'livesIn', who: 'lease:' + p.lease, room: p.room })) },
+    apply: obs => of(obs, 'postAt').flatMap(p => {
+      const recipients = new Set(of(obs, 'postAt').filter(q => q.room === p.room).map(q => q.lease));
+      const residence: Con = { c: 'livesIn', who: 'lease:' + p.lease, room: p.room };
+      return recipients.size === 1 ? [residence, { c: 'roomOf', who: 'lease:' + p.lease, room: p.room } as Con] : [residence];
+    }) },
   { name: 'one-person-room', group: 'identity', text: "A room with one person's kit set up in it, and one name on its post and its poster, is that one person's room.",
     apply: obs => {
       const out: Con[] = [];

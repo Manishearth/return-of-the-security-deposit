@@ -66,6 +66,10 @@ function woolBall(c: V3, r: number, sides: number, rand: () => number): { ball: 
 }
 
 export const CAR_LOADS: Record<string, Shape> = {
+  "knitting-bag-stowed": knittingBagStowed,
+  "climbing-helmet-stowed": s => climbingHelmet(s,false,true),
+  "bike-helmet-stowed": s => bikeHelmet(s,true),
+  "packed-board": s => [part(s.color,block(s.size))],
   /**
    * A knitting bag: a soft open-topped canvas tote slumped on its bottom (broad sides across the box's thinner side,
    * flat enough low down for a sticker), its mouth sagging, one handle up and the other flopped over the back (+x).
@@ -218,7 +222,7 @@ export const CAR_LOADS: Record<string, Shape> = {
 
 const PITCH = 18;
 
-function climbingHelmet(s: ShapeInput, held: boolean): Part[] {
+function climbingHelmet(s: ShapeInput, held: boolean, stowed = false): Part[] {
   const [X, Y, Z] = s.size;
   if (held) {
     // Built as for the seat, at the width the box gives across x, then hung by its front rim.
@@ -236,7 +240,7 @@ function climbingHelmet(s: ShapeInput, held: boolean): Part[] {
     for (const p of out) p.geometry.translate(shift.x, shift.y, shift.z).scale(1, 1, k);
     return out;
   }
-  const parts = climbingHelmetParts(s, X, false);
+  const parts = stowed ? climbingHelmetStowed(s,X) : climbingHelmetParts(s, X, false);
   // Pitch it back (top towards +z), then rest it on the box's floor, centred along z.
   const tilt = new THREE.Matrix4().makeRotationX((PITCH * Math.PI) / 180);
   const bb = new THREE.Box3();
@@ -298,10 +302,10 @@ function climbingHelmetParts(s: ShapeInput, X: number, hang: boolean): Part[] {
   ];
 }
 
-function bikeHelmet(s: ShapeInput): Part[] {
+function bikeHelmet(s: ShapeInput, stowed = false): Part[] {
   const [X, Y, Z] = s.size;
-  const n = seg(s, 22, 12);
-  const rows = Math.max(6, Math.round(n * 0.4));
+  const n = stowed ? 8 : seg(s, 22, 12);
+  const rows = stowed ? 3 : Math.max(6, Math.round(n * 0.4));
   // A cap of an ellipsoid down to 15 degrees below its equator, then drawn out into a tail at -x and pinched there.
   const c = Z / 2 - 0.004;
   const R: [number, number, number] = [X * 0.42, Y * 0.62, c];
@@ -336,16 +340,16 @@ function bikeHelmet(s: ShapeInput): Part[] {
       }
       return p.addScaledVector(nn, 0.0015);
     });
-    return ribbon(pts, 0.018 * (1 - Math.abs(across) * 0.4), 0.004, seg(s, 10, 6), v3(0, 0, 1));
+    return stowed ? flatStrip(pts,0.018*(1-Math.abs(across)*.4),v3(0,0,1)) : ribbon(pts, 0.018 * (1 - Math.abs(across) * 0.4), 0.004, seg(s, 10, 6), v3(0, 0, 1));
   });
   // A short peak over the front.
-  const peak = new THREE.CylinderGeometry(R[0] * 1.12, R[0] * 1.12, 0.004, 14, 1, false, -Math.PI / 2.6, (Math.PI * 2) / 2.6);
+  const peak = new THREE.CylinderGeometry(R[0] * 1.12, R[0] * 1.12, 0.004, stowed ? 4 : 14, 1, false, -Math.PI / 2.6, (Math.PI * 2) / 2.6);
   peak.rotateY(Math.PI / 2).scale(1, 1, c / R[0]).rotateZ(-0.25).translate(0, R[1] * 0.12, 0);
   // Straps: from inside each side, down to the floor and under it to a buckle.
   const edge = -R[1] * Math.sin((low * Math.PI) / 180);
   const strap = (k: 1 | -1) => ribbon([v3(R[0] * 0.2, edge + 0.01, k * c * 0.9), v3(R[0] * 0.1, edge - 0.02, k * c * 0.85), v3(R[0] * 0.3, edge - 0.025, k * c * 0.3), v3(R[0] * 0.35, edge - 0.025, 0)],
-    0.016, 0.003, seg(s, 10, 6), v3(0, 1, 0));
-  const buckle = roundBox([0.03, 0.01, 0.035], 0.004, 1).translate(R[0] * 0.38, edge - 0.024, 0);
+    0.016, 0.003, stowed ? 2 : seg(s, 10, 6), v3(0, 1, 0));
+  const buckle = (stowed ? block([0.03,0.01,0.035]) : roundBox([0.03, 0.01, 0.035], 0.004, 1)).translate(R[0] * 0.38, edge - 0.024, 0);
   const straps = [strap(1), strap(-1)];
   const all = [g, ...vents, peak, ...straps, buckle];
   const bb = new THREE.Box3();
@@ -356,4 +360,35 @@ function bikeHelmet(s: ShapeInput): Part[] {
   const shift = v3(-(bb.min.x + bb.max.x) / 2, -Y / 2 - bb.min.y, 0);
   for (const q of all) q.translate(shift.x, shift.y, shift.z);
   return [part(s.color, g), part(extra(s, 0, "#2a2a2a"), ...vents, ...straps, buckle), part(extra(s, 1, tone(s.color, 0.8)), peak)];
+}
+
+/** Flat fabric or painted vents, with two faces and no invisible thickness. */
+function flatStrip(points: V3[],width:number,side:V3):THREE.BufferGeometry {
+  const p:number[]=[],idx:number[]=[];
+  for(const q of points)for(const k of [-1,1])p.push(...q.clone().addScaledVector(side,k*width/2).toArray());
+  for(let i=0;i+1<points.length;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3,a+1,a+2,a,a+3,a+2,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);const faces=g.toNonIndexed();g.dispose();faces.computeVertexNormals();return faces;
+}
+/** The packed tote keeps its mouth, handles, three yarn balls and needles; hidden lining/stitches cost nothing. */
+function knittingBagStowed(s:ShapeInput):Part[]{
+  const {dims:[D,H,W],fit}=thinX(s),bottom=-H/2,mouth=bottom+H*.59;
+  const rings=[0,.5,1].map(t=>roundRect(D*.45*(t===0?.85:1),W*.46,0,8,3.2).map(p=>v3(p.x,bottom+H*.59*t-(t===1?.018*(1-Math.abs(p.z)/(W*.46)):0),p.z)));
+  const body=loft(rings,{start:true});
+  const opening=block([D*.75,.004,W*.8]).translate(0,mouth-.02,0);
+  const handles=[-1,1].map(k=>flatStrip([v3(k*D*.43,mouth,-W*.22),v3(k*D*.43,mouth+H*(k<0?.25:.07),0),v3(k*D*.43,mouth,W*.22)],.022,v3(1,0,0)));
+  const yarn=[-.25,0,.25].map((z,i)=>part(extra(s,i+2,["#F0A3C0","#efe6d0","#7f8fae"][i]),ball(Math.min(D*.35,.047),6).translate(0,mouth,W*z)));
+  const needles=[-.06,.1].map(x=>rod(v3(D*x,mouth-.04,-W*.06),v3(D*x,H/2-.01,-W*.34),.003,.003,3));
+  const knitting=flatStrip([v3(-D*.1,H*.22,-W*.27),v3(-D*.2,H*.05,-W*.18)],W*.26,v3(0,0,1));
+  return fit([part(s.color,body),part(tone(s.color,.55),opening),part(tone(s.color,.72),...handles),...yarn,part("#c9ccd1",...needles),part("#F0A3C0",knitting)]);
+}
+function climbingHelmetStowed(s:ShapeInput,X:number):Part[]{
+  const a=X/2-.004,R:[number,number,number]=[a,a*1.05,a*1.2],edge=-R[1]*Math.sin(12*Math.PI/180);
+  const shell=new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,102*Math.PI/180).scale(...R);
+  const rim=loft([edge-.008,edge+.008].map(y=>Array.from({length:8},(_,i)=>v3(Math.cos(i*Math.PI/4)*a*.978,y,Math.sin(i*Math.PI/4)*R[2]*.978))));
+  const vents=[[-55,38],[-125,38],[55,38],[125,38],[-90,64],[90,64]].map(([lon,lat])=>{
+    const p=onShell(R,lat,lon),n=shellNormal(R,p),g=new THREE.PlaneGeometry(.035,.014);
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(v3(0,1,0).cross(n).normalize(),n.clone().cross(v3(0,1,0).cross(n).normalize()),n).setPosition(p.clone().addScaledVector(n,.002)));return g;
+  });
+  const straps=[-1,1].map(k=>flatStrip([v3(k*a*.85,edge,0),v3(k*a*.4,edge-.055,.06),v3(0,edge-.06,.07)],.017,v3(1,0,0)));
+  return [part(s.color,shell),part(extra(s,0,"#b5bac0"),rim),part(extra(s,1,"#d6cfbf"),...vents),part(extra(s,2,"#5d646c"),...straps)];
 }

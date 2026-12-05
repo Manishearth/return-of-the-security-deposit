@@ -43,7 +43,7 @@ export const EARLY: PoseTable = {
   },
   m2: {
     // Down on one knee, both hands around the saw handle, eyes on the cut.
-    rust: { kind: "stand", kneel: "both", lean: 15, spine: [{ bend: 20 }, { bend: 20 }], head: -20, reach: [[3.075, 0.77, 5.44], [3.075, 0.68, 5.39]] },
+    rust: { kind: "stand", kneel: "both", lean: 15, spine: [{ bend: 20 }, { bend: 20 }], head: -20, pole: [[1,-1,1],null], grip: [{prop:"saw-handle",offset:[0,.09,.04]},{prop:"saw-handle",offset:[0,0,-.01]}] },
     // A hand on the wardrobe door (in the data), peering at it.
     yellow: { lean: 12, head: -10, roll: 8 },
     // Curled up inside on the floor, knees drawn up and hugged, head down on them.
@@ -93,8 +93,13 @@ export const EARLY: PoseTable = {
     teal: { lean: 2, head: -30, twist: 14, pole: [[1, -0.7, -0.1], [-1, -0.8, -0.2]] },
   },
   m4: {
-    // Turning a pancake on the griddle, another pancake visible in the other hand.
-    grey: { lean: 12, head: -24, reach: [[-1.31, 0.99, -1.18], [-1.15, 1.08, -1.38]] },
+    // Left hand turning the pancake with the spatula, right hand naturally forward holding a cooked pancake palm-up.
+    grey: {
+      lean: 12, head: -24,
+      reach: [[-1.33, 0.99, -1.17], [-1.34, 1.04, -1.36]],
+      pole: [[0.5, -1, -0.3], [-0.5, -1, -0.3]],
+      palm: [null, [0, 1, 0]],
+    },
     // In the doorway, both hands over the mouth (one box in the data), recoiling.
     yellow: { head: -10, tilt: { back: 6 }, reach: [[2.99, 1.36, 0.06], [2.99, 1.36, -0.06]] },
   },

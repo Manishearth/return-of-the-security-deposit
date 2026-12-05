@@ -15,7 +15,7 @@ const EASY: Arm = { fwd: 10, out: 9, elbow: 25 };
 export const MIDDLE: PoseTable = {
   m5: {
     // Umbrella shaft in the right hand held out over mustard, the lifted spade's handle in the left; eyes on the dug bed.
-    violet: { head: -28, yaw: -18, lean: 12, reach: [[1.08, 0.95, -4.88], [0.92, 1.18, -5.02]], pole: [[0.5, -0.8, -0.2], [-0.5, -0.7, -0.3]] },
+    violet: { head: -28, yaw: -18, lean: 12, reach: [[1.08, 0.95, -4.88], [0.92, 1.18, -5.02]], pole: [[1,-1,1], [-0.5, -0.7, -0.3]] },
     // Standing over the hole and the lolly stick, head bowed, hands clasped.
     mustard: { head: -40, lean: 10, roll: 6, arms: [CLASP, CLASP] },
     // Upstairs at the sunroom window, palms on the glass (in the data), looking down at the garden.
@@ -33,12 +33,12 @@ export const MIDDLE: PoseTable = {
     // At the plank, left hand on it, head turned to the sketchbook.
     rust: { head: -20, twist: 15, yaw: 35, reach: [[0.95, -1.57, -1.95], null], arms: [EASY, EASY] },
     // On the crate, holding the sketchbook open over the plank (data), looking down at it.
-    yellow: { head: -26, yaw: -20, lean: 6 },
+    yellow: { head: -26, yaw: -20, lean: 6, pole: [[1,0,-1],null] },
   },
   m7: {
     // Accusing: leaning right in, the phone thrust out at arm's length in her left hand at green's face, her right
     // gripping green's wrist (both from data); chin down, head turned to them, away from the door.
-    teal: { lean: 26, head: -14, yaw: 38, roll: -4 },
+    teal: { lean: 8, head: -10, yaw: 38, roll: -4 },
     // Caught starting up off the cushion: hips just off it, knees still bent, shoulders thrown back, head jerked up to
     // the phone in front of her face, mouth open; the glass hand flung out low to her side (data), her left wrist held.
     // (Knees less deep and the weight back on her heels: deeper, she read as hopping.)
@@ -47,7 +47,7 @@ export const MIDDLE: PoseTable = {
     mustard: { head: -6, lean: 50, spine: [{ bend: -15 }, { bend: 25 }], neck: { bend: 10 }, seat: 0, palm: [[-1, 0, 0], [1, 0, 0]] },
     // On the threshold, head thrown back laughing, turned to yellow: the open pizza box on his right palm, a slice up
     // in his left hand (both hands from data).
-    rust: { head: 16, yaw: -40, lean:12, palm: [[0, 1, 0], [0, 1, 0]], pole: [[0.8, -1, -0.2], [-0.5, -1, -0.2]] },
+    rust: { head: 16, yaw: -40, lean:12, palm: [[0, 1, 0], [0, 1, 0]], pole: [[0.8, -1, -0.2], [-1,-1,.5]] },
     // A step into the room, head back laughing, turned to rust: her left hand pressed to her belly, the slice in her
     // right (from data) on its way to her mouth.
     yellow: { head: 26, yaw: 42, twist: 12, lean: -4, arms: [BELLY, BELLY], pole: [null, [-0.6, -1, -0.3]] },

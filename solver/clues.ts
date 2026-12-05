@@ -211,8 +211,6 @@ export const OBS: Obs[] = [
   { m: '1', id: 'photo-room', k: 'roomPhoto', room: 'front hall', a: 'face:tallest', b: 'face:widest' }, // "On the wall" of the hall
   { m: '1', id: 'towards', k: 'carriedTowards', obj: 'wardrobe', room: 'pantry room' },
   { m: '1', id: 'points', k: 'pointsAt', who: 'face:curly', room: 'pantry room' },
-  // "A strip of the same painted paper on the pantry door reads JULES."
-  { m: '1', id: 'pantry-strip', k: 'doorName', room: 'pantry room', name: 'JULES' },
   { m: '1', id: 'climbing-helmet', k: 'holds', who: 'face:braid', obj: 'climbing helmet', how: 'holds' }, // "a climbing helmet in her hand"; its flame sticker is seen in 13
   // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRWAYS, PAYROLL (printed small in the corner, as the sender).
   { m: '1', id: 'envelope', k: 'envelopeSender', lease: 'J. Brandt', sender: 'airline' },
@@ -275,6 +273,7 @@ export const OBS: Obs[] = [
 
   // ---- 7. Wine stain ----
   cause('7', 'face:shortest'),
+  { m: '7', id: 'pantry-post', k: 'postAt', lease: 'J. Abernathy', room: 'pantry room' },
   close('7', 'widest', 'curly', 'share a pizza box in the doorway'),
   { m: '7', id: 'calendar', k: 'calendar', week: 4, pairs: PAGES[4], singles: [...TUE, ...THU] },
 
@@ -510,7 +509,6 @@ export const INTENDED = {
 
 // Contradictions and gaps found in design.md while encoding. Printed by check.ts.
 export const GAPS: string[] = [
-  '1: the door-name inference says a name painted "over" a room\'s door; moment 1\'s Facts put the JULES strip "on the pantry door". Encoded as the same thing; align the wording.',
   '9: if the flame sticker being peeled still counts as on the drum the lanky figure plays, held-sticker makes flame his: contradiction (variant peeled-flame).',
   'Variants single-entries-no-line and strong-not-relationship test readings the design now rules out in words ("not a declared couple, whatever else they may be"; "not evidence of a relationship"). Both still empty the solution set if misread.',
   'Partial scopes: "continuing couples touch at move-out" and "a line needs evidence" only make sense once 13 (and every calendar page) has been seen; applied earlier they contradict the form\'s E3 "(two)". The solver gates them.',
