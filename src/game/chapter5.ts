@@ -1,7 +1,7 @@
 import { GUEST, type Figure, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, ROOMS, S, S2, SAWDUST, SKIN, STEEL, WOOD,
-  b, CALENDAR, CHAIRS, calendar, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
+  b, CALENDAR, CHAIRS, calendar, chain, chair, fig, handOf, houseFixtures, knittedDie, limb, pergola, roofAt, sticker, strung, toward, vantages,
 } from "./house";
 import {
   BACK_SHAFT, PERGOLA, STOREY, UP_FLIGHT, box, floorArea, flight, gardenBack, gardenFront, loftLadder, mainRoof, rect, seenIn,
@@ -384,7 +384,7 @@ export const m10: Moment = {
     fig("teal", MARGO10, MARGO10_H),
     fig("green", WEN10, WEN10_H),
     fig("yellow", JULES10, JULES10_H),
-    fig("pink", REMI10, REMI10_H, { scarf: 1.0 }),
+    fig("pink", REMI10, REMI10_H, { scarf: 1.0, trail: true }),
     fig("mustard", [2.2, 0, -5.6], ARCH10),
     fig("violet", [5.7, 0, -5.4], ARCH10),
     fig("sky", [2.5, 0, -4.6], ARCH10),
@@ -403,6 +403,8 @@ export const m10: Moment = {
     ...kissInTheShed(),
     // Remi's knitting, trailing three paces behind him on the grass.
     ...trailing("knitting-trail", near(REMI10, REMI10_H, [-0.12, 0.015, 0]), near(REMI10, REMI10_H, [-2.1, 0.015, 0.15])),
+    // Its cast-on end, Fitz's die knitted into it in pale wool.
+    knittedDie("knitting-die", near(REMI10, REMI10_H, [-1.98, 0.032, 0.14]), [0.13, 0.006, 0.13], 0.11, { face: "+y", turn: REMI10_H, shape: "slab" }),
     // Sawdust where the arch was set up.
     b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
   ],
@@ -867,7 +869,7 @@ export const m11: Moment = {
     fig("rust", inPiece(RUST_E, RUST_E), RUST_H),
     wearing(fig("stripes", [-2.3, 0, -8.15], FIRE_AT, { dress: ["puff", "cloak", "clay"] }), OLIVE),
     wearing(fig("olive", [-1.45, 0, -8.55], FIRE_AT, { dress: ["long", "stripes"] }), INK, CREAM),
-    fig("pink", REMI11, REMI11_H, { scarf: 1.0 }),
+    fig("pink", REMI11, REMI11_H, { scarf: 1.0, trail: true }),
     fig("mustard", [2.0, 0, -5.0], FIRE_AT),
     fig("violet", [4.1, 0, -4.6], FIRE_AT),
     fig("sky", [-1.2, 0, -7.6], FIRE_AT),
@@ -905,6 +907,7 @@ export const m11: Moment = {
     ...roofRescue(),
     // Remi's knitting, as in 10.
     ...trailing("knitting-trail", near(REMI11, REMI11_H, [-0.12, 0.015, 0]), near(REMI11, REMI11_H, [-2.1, 0.015, 0.15])),
+    knittedDie("knitting-die", near(REMI11, REMI11_H, [-1.98, 0.032, 0.14]), [0.13, 0.006, 0.13], 0.11, { face: "+y", turn: REMI11_H, shape: "slab" }),
   ],
   // The fire; the reversing lights on the grass behind the tail; the roof.
   lamps: [[4.0, 2.4, -7.5], builtAt(tE(-3.6, 0.5, 0)), [9.0, 6.6, -2.0]],
@@ -920,7 +923,8 @@ const REMI12: Vec3 = [2.0, 0, 2.6];
 const REMI12_H = toward(REMI12, KEMI12);
 const HANNE12: Vec3 = [2.7, 0, 1.85];
 const HANNE12_H = toward(HANNE12, KEMI12);
-const FITZ12: Vec3 = [1.6, 0, 1.25];
+// Between Kemi and Hanne, off the line from the ring to Kemi, a long reach from the scarf end at Hanne's neck.
+const FITZ12: Vec3 = [2.28, 0, 1.33];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -936,7 +940,13 @@ const SAOIRSE12: Vec3 = [2.55,0,2.8];
 const NACHO12: Vec3 = [2.45, 0, 3.75];
 const BART12: Vec3 = [-3.25, 0, 4.1];
 const KEMI12_H = toward(KEMI12, REMI12);
-const FITZ_REACH: Vec3 = [2.1, 1.18, 1.55];
+/** Hanne still faces Kemi; her head is turned away from her and from the table where she has left the necklace. */
+const HANNE12_FACE = HANNE12_H;
+/** The finished end of the scarf, hanging from the front of the loop round Hanne's neck on her left. */
+const SCARF_TAIL: Vec3 = near(HANNE12, HANNE12_FACE, [0.11, 1.05, -0.13]);
+const TAIL_LEN = 0.42;
+/** Fitz's open hand, just under the end of the scarf, towards him. */
+const FITZ_REACH: Vec3 = [SCARF_TAIL[0] - 0.07, SCARF_TAIL[1] - TAIL_LEN / 2 - 0.03, SCARF_TAIL[2] - 0.04];
 const FITZ12_H = toward(FITZ12, FITZ_REACH);
 const SCARF_NECK: Vec3 = [HANNE12[0], 1.34, HANNE12[2]];
 const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
@@ -1029,9 +1039,15 @@ const ringAndScarf = (): Prop[] => {
     strand:{profile:"flat",upright:true,width:.085,thick:.018},
     ...(i===12?{heldBy:[{figure:"pink",side:"right"}]}:{}),
   }));
+  // The other end, the finished one, hanging from the front of the loop on her left: the die knitted into it in pale
+  // wool, low down, facing the room (and the hand out towards it).
+  const tail = knittedDie("scarf-end", SCARF_TAIL, [0.105, TAIL_LEN, 0.02], 0.095, { face: "+z", at: [0, -TAIL_LEN / 2 + 0.075], turn: 90, cant: 4, shape: "slab", enlarge: { with: "sky" } });
+  const foot = SCARF_TAIL[1] - TAIL_LEN / 2;
   return [
     ...cloth,
-    ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{shape:"cylinder-y",enlarge:{with:"pink"}})),
+    tail,
+    ...[-0.03, 0, 0.03].map((dz, i) => b(`scarf-end-tassel-${i}`, [SCARF_TAIL[0] - 0.006, foot - 0.1, SCARF_TAIL[2] + dz - 0.006], [SCARF_TAIL[0] + 0.006, foot, SCARF_TAIL[2] + dz + 0.006], OLIVE, { enlarge: { with: "sky" } })),
+    ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{enlarge:{with:"pink"}})),
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
     // The left hand, held out, bare, the ring at its fingertips.
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),
@@ -1043,55 +1059,69 @@ const ringAndScarf = (): Prop[] => {
   ];
 };
 
+/** Kemi's two glazes: terracotta and cream slip. Her beads are in them, and so are the pots she made. */
+const GLAZES12 = ["#c87950", CREAM];
+/** Her mark, pressed into the clay. */
+const KEMI_MARK = { mark: "chilli", oneSide: true } as const;
+
 /**
- * Hanne holds out a necklace of clay beads to Kemi by its two ends, the clasp undone: a cord hanging in a deep loop
- * between her pinching fingers, the beads strung close together round the bottom of it, a few centimetres of bare
- * cord and half a clasp at each end.
+ * Hanne's necklace of Kemi's clay beads, left lying on the table at the corner nearest Kemi, beside two of Kemi's own
+ * pots: the cord in a loose open curl, the clasp undone (a ring at one end, a hook at the other), the beads in the
+ * same three glazes as the pots, and a flat clay tag on it with Kemi's chilli pressed into it, as on each pot. Hanne
+ * has put it down and turned away; her hands are back at her sides and her neck is bare under the scarf.
  */
 const necklace = (): Prop[] => {
-  const h = HANNE12_H;
-  const handA = near(HANNE12, h, [0.42, 1.23, -0.18]);
-  const handB = near(HANNE12, h, [0.42, 1.23, 0.18]);
-  // A wide open U hangs below the two pinched clasps, clear of the torso and scarf.
-  const half = 0.18;
-  const len = 0.34; // half the open necklace
-  let lo = 0.01;
-  let hi = 1;
-  for (let i = 0; i < 60; i++) {
-    const a = (lo + hi) / 2;
-    if (a * Math.sinh(half / a) > len) lo = a;
-    else hi = a;
-  }
-  const a = (lo + hi) / 2;
-  const top = 1.21; // the bottom of each clasp, the ring tucked up into her fingers
-  const sag = a * (Math.cosh(half / a) - 1);
-  // A point on the cord by its distance along from the middle (negative towards hand A).
-  const along = (d: number): Vec3 => {
-    const x = a * Math.asinh(d / a);
-    const y = top - sag + a * (Math.cosh(x / a) - 1);
-    return near(HANNE12, h, [0.42, y, x]);
+  const top = TABLE12.top;
+  const C: Vec3 = [0.98, top, 1.73];
+  // The curl: a little more than three quarters of a circle, opening out as it goes, the gap (the undone clasp)
+  // towards the room corner. Points by distance along the cord.
+  const from = 1.05 * Math.PI;
+  const span = 1.62 * Math.PI;
+  const radius = (t: number) => 0.112 + 0.03 * t;
+  const curl = (t: number, up: number, out = 0): Vec3 => {
+    const a = from + span * t;
+    const r = radius(t) + out;
+    return [C[0] + r * Math.cos(a), top + up, C[2] + r * Math.sin(a)];
   };
-  // Eleven beads, a little uneven in size, threaded close round the bottom of the loop.
-  // All of it moves with her as one piece (the loop hangs free of her arms, so would otherwise stay put).
-  const hers = { enlarge: { with: "sky" } } as const;
-  const sizes = Array.from({ length: 11 }, (_, i) => 0.047 * (0.88 + 0.24 * ((i * 7) % 5) / 4));
-  const run = sizes.reduce((t, d) => t + d, 0) + 0.009 * 10;
-  let d = -run / 2;
+  // Arc length, by sampling, so the beads sit end to end along it.
+  const N = 200;
+  const lens: number[] = [0];
+  for (let i = 1; i <= N; i++) {
+    const p = curl((i - 1) / N, 0), q = curl(i / N, 0);
+    lens.push(lens[i - 1] + Math.hypot(q[0] - p[0], q[2] - p[2]));
+  }
+  const total = lens[N];
+  const tAt = (d: number): number => {
+    let i = 1;
+    while (i < N && lens[i] < d) i++;
+    return (i - 1 + (d - lens[i - 1]) / (lens[i] - lens[i - 1])) / N;
+  };
+  const sizes = Array.from({ length: 10 }, (_, i) => 0.05 * (0.88 + 0.24 * ((i * 7) % 5) / 4));
+  const run = sizes.reduce((t, d) => t + d, 0) + 0.009 * 9;
+  let d = (total - run) / 2;
   const beads: Prop[] = sizes.map((size, i) => {
     const c = d + size / 2;
     d += size + 0.009;
-    return at(`bead-${i}`, along(c), [size, size, size], i % 2 ? "#c87950" : CREAM, { solid: false, shape: "bead", ...hers });
+    return at(`bead-${i}`, curl(tAt(c), size / 2), [size, size, size], GLAZES12[i % 2], { solid: false, shape: "bead" });
   });
-  // The cord through them, clasp to clasp.
-  const cord: Prop[] = Array.from({ length: 15 }, (_, i) => at(`necklace-cord-${i}`, along(-len + (2 * len * i) / 14), [0.004, 0.004, 0.004], "#4a3a2c", { solid: false, strand: { profile: "round", width: 0.003 }, ...hers }));
+  // The cord shows only at the two ends, between the last beads and the clasp (the beads hide the rest of it).
+  const bare = (end: string, a: number, b: number): Prop[] => [0, 1, 2].map((i) =>
+    at(`necklace-cord-${end}-${i}`, curl(tAt(a + ((b - a) * i) / 2), 0.004), [0.004, 0.004, 0.004], "#4a3a2c", { solid: false, strand: { profile: "round", width: 0.003 } }));
+  const first = (total - run) / 2;
+  const cord: Prop[] = [...bare("a", 0, first + 0.01), ...bare("b", total - first - 0.01, total)];
+  const ends = [curl(0, 0.006), curl(1, 0.006)];
+  // The tag: a flat clay disc on the cord at the middle of the run of beads, flopped outwards, mark up.
+  const mid = curl(0.5, 0.006, 0.05);
   return [
-    ...arm("hanne12-arm-a", near(HANNE12, h, [0.0, 1.38, -0.2]), handA, SKY, 5, handOf("sky", "left")),
-    ...arm("hanne12-arm-b", near(HANNE12, h, [0.0, 1.38, 0.2]), handB, SKY, 5, handOf("sky", "right")),
     ...beads,
     ...cord,
-    // The two halves of the undone clasp on the cord's ends, pinched in her fingers: a ring, and a hook.
-    at("clasp-a", [handA[0], 1.22, handA[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-ring", ...hers, heldBy: [{ figure: "sky", side: "left" }] }),
-    at("clasp-b", [handB[0], 1.22, handB[2]], [0.024, 0.02, 0.024], BRASS, { shape: "clasp-hook", ...hers, heldBy: [{ figure: "sky", side: "right" }] }),
+    at("necklace-tag", mid, [0.062, 0.012, 0.062], CREAM, { solid: false, shape: "cylinder-y", ...KEMI_MARK, markAt: { face: "+y", size: 0.05, brand: true } }),
+    at("clasp-a", ends[0], [0.024, 0.012, 0.024], BRASS, { shape: "clasp-ring" }),
+    at("clasp-b", ends[1], [0.024, 0.012, 0.024], BRASS, { shape: "clasp-hook" }),
+    // Two of her pots, at the same corner: a tall one in terracotta, a squat one in cream. Her chilli on the side of
+    // each, turned towards the room.
+    at("kemi-pot", [0.83, top + 0.085, 1.5], [0.13, 0.17, 0.13], GLAZES12[0], { turn: 14, shape: "clay-pot", shapeColors: ["#5c2e1c"], ...KEMI_MARK, markAt: { face: "+z", at: [0, 0.0], size: 0.075, lift: -0.003, brand: true } }),
+    at("kemi-pot-squat", [1.06, top + 0.055, 1.5], [0.15, 0.11, 0.15], GLAZES12[1], { turn: 14, shape: "clay-pot", shapeColors: ["#5c2e1c"], ...KEMI_MARK, markAt: { face: "+z", at: [0, 0], size: 0.07, lift: -0.003, brand: true } }),
   ];
 };
 
@@ -1187,7 +1217,7 @@ const figures12: Figure[] = [
   wearing(fig("stripes", KEMI12, KEMI12_H, { dress: ["puff", "cloak", "clay"] }), OLIVE),
   wearing(fig("olive", FITZ12, FITZ12_H, { dress: ["long", "stripes"] }), INK, CREAM),
   fig("pink", REMI12, REMI12_H),
-  fig("sky", HANNE12, HANNE12_H, { dress: ["pillbox", "wings"] }),
+  fig("sky", HANNE12, HANNE12_FACE, { dress: ["pillbox", "wings"] }),
   fig("rust", BART12, 90),
   fig("grey", PIP12, PIP12_H),
   fig("mustard", DEV12, DEV12_H),
@@ -1230,7 +1260,8 @@ export const m12: Moment = {
     ...chair("chair-tamsin", TAMSIN12[0], TAMSIN12[2], 2, CHAIRS[4]),
     ...glazedDoor12(),
     ...kemiElbow(),
-    ...arm("fitz12-arm", near(FITZ12, FITZ12_H, [0.0, 1.22, -0.2]), near(FITZ12, FITZ12_H, [0.58, 1.15, -0.08]), "#2b2722", 5, handOf("olive", "left")),
+    // Fitz's left arm out and down, the hand open just under the end of the scarf with the die in it.
+    ...arm("fitz12-arm", near(FITZ12, FITZ12_H, [0.0, 1.3, -0.19]), FITZ_REACH, "#2b2722", 5, handOf("olive", "left")),
     ...ringAndScarf(),
     ...necklace(),
     ...pancakes(),

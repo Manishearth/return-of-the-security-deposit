@@ -1,7 +1,7 @@
 import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
-  agreementsPoster, b, CALENDAR, CHAIRS, calendar as planner, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
+  agreementsPoster, b, CALENDAR, CHAIRS, calendar as planner, chain, chair, fig, handOf, houseFixtures, knittedDie, limb, post, sticker, strung, toward, tread, vantages,
 } from "./house";
 import { BRIEFING, LETTER, present } from "./present";
 import {
@@ -592,6 +592,8 @@ const g2: Moment = {
     // Held up wide right across his shoulders, a needle out at each end, just clear of his back; it goes where he
     // goes when the room is enlarged. (Narrower and lower, behind him, it read as a stick.)
     b("knitting", [0.22, 1.12, 1.84], [0.78, 1.38, 2.16], OLIVE, { shape: "knit", enlarge: { with: "olive" }, heldBy: [{ figure: "pink", side: "left" }, { figure: "pink", side: "right" }] }),
+    // Knitted into it, low in the middle where it hangs across his back, Fitz's own die in pale wool.
+    knittedDie("knitting-die", [0.5, 1.137, 1.872], [0.12, 0.004, 0.12], 0.1, { face: "+y", enlarge: { with: "olive" } }),
     b("needle-a", [0.76, 1.24, 1.83], [0.98, 1.26, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     b("needle-b", [0.04, 1.21, 1.83], [0.24, 1.23, 1.86], STEEL, { shape: "stick", enlarge: { with: "olive" } }),
     at("yarn-ball", [.84,.065,1.45], [.12,.12,.12], OLIVE, {shape:"yarn-ball",solid:false,enlarge:{with:"pink"}}),
@@ -1110,7 +1112,11 @@ const JULES8: Vec3 = [4.72, S, 5.02];
 // A step out of his doorway, the kick just landed.
 const DEV8: Vec3 = [3.35, S, 4.45];
 // In her doorway, stooped over the pile of his things at her feet.
-const WEN8: Vec3 = [3.32, S, -2.3];
+// At the north end of the hall, past her door, turned to the corner north of it where the pile is (off to its east
+// side, so that the pile is seen past her from down the hall).
+const WEN8: Vec3 = [3.68, S, -2.55];
+/** The pile of things rust made her, in the corner of the hall north of her door (M. ZHAO's post is south of it). */
+const PILE8: Vec3 = [3.25, S, -2.78];
 const MARGO8: Vec3 = [3.84, S, 0.66];
 const REMI8: Vec3 = [5.1, S, 0.85];
 const NACHO8: Vec3 = [5.0, tread(7.85), 7.85];
@@ -1140,14 +1146,19 @@ const JULES8_H = toward(JULES8, BOX);
 const inBox = (fwd: number, up: number, right: number): Vec3 => canted(BOX, BOX_TURN, BOX_CANT, [fwd, up, right]);
 
 /**
- * The shelf green is letting fall onto the pile at her feet: its x along it (her left), its front (with the brand on the
- * back board) away from her, down the hall; her left end higher, the right dropping first.
+ * The shelf green has just let go of, falling onto the pile in the corner: in the air in front of her, a hand's breadth
+ * below her open hands, across her front and tipped (the end at her right higher), its front (with the stamp on the
+ * back board) towards her and down the hall.
  */
-const WEN8_H = 182;
-const SHELF_C: Vec3 = near(WEN8, WEN8_H, [0.5, S2(0.62), 0]);
-const SHELF_TURN = WEN8_H + 180;
+const WEN8_H = toward(WEN8, PILE8);
+const SHELF_C: Vec3 = near(WEN8, WEN8_H, [0.4, S2(0.6), 0]);
+const SHELF_TURN = WEN8_H;
 const SHELF_CANT = 22;
-const onShelf = (u: number, v: number, w: number): Vec3 => canted(SHELF_C, SHELF_TURN, SHELF_CANT, [u, v, w]);
+/** Her hands, open, a hand's breadth above the shelf's two top corners: [right, left]. */
+const WEN8_HANDS = ([0.24, -0.24] as const).map((u) => {
+  const [x, y, z] = canted(SHELF_C, SHELF_TURN, SHELF_CANT, [u, 0.17, 0.04]);
+  return [x, y + 0.1, z] as Vec3;
+});
 
 /**
  * The dropped tin of wood stain, at rust's feet: on its side, its mouth to the north-east (its side, and the sticker, to the landing),
@@ -1231,26 +1242,27 @@ const m8: Moment = {
   props: [
     ...houseFixtures({ week: 5, dress: ["hall", "bigBedroom", "devRoom", "adeyemiRoom", "tamsinRoom", "sunroom", "upBath", "upBedroom"] }),
     ...mattress(),
-    // Outside her door, a pile of the things rust made her, each with his acorn burnt into it: a three-legged stool on
-    // its side (its seat to the hall), a chopping board stood against it, a bird box tipped over in front. She is letting
-    // the last of them, a wall shelf, fall onto the pile.
-    at("pile-stool", [3.3, S2(0.15), -1.84], [0.3, 0.3, 0.3], "#b5874f", {
-      turn: 250, cant: 90, shape: "milking-stool", mark: "acorn", markAt: { face: "+y", size: 0.1, brand: true },
+    // In the corner north of her door, a pile of the things rust made her, each with his maker's stamp burnt into it
+    // (LINDQVIST JOINERY round an acorn): a three-legged stool on its side (its seat to the hall), a chopping board stood
+    // against it, a bird box tipped over in front. The last of them, a wall shelf, she has just let fall onto the pile.
+    at("pile-stool", [PILE8[0], S2(0.15), PILE8[2]], [0.3, 0.3, 0.3], "#b5874f", {
+      turn: 255, cant: 90, shape: "milking-stool", mark: "acorn", markAt: { face: "+y", size: 0.12, brand: true },
     }),
-    at("pile-board", [3.5, S2(0.165), -1.8], [0.22, 0.34, 0.024], "#c9a36c", {
-      turn: -12, cant: -18, shape: "slab", mark: "acorn", markAt: { face: "+z", at: [0, 0.04], size: 0.1, brand: true },
+    at("pile-board", [PILE8[0] + 0.21, S2(0.165), PILE8[2] + 0.05], [0.22, 0.34, 0.024], "#c9a36c", {
+      turn: -12, cant: -18, mark: "acorn", markAt: { face: "+z", at: [0, 0.04], size: 0.12, brand: true },
     }),
-    at("pile-birdbox", [3.3, S2(0.125), -1.6], [0.15, 0.24, 0.16], "#c49a62", {
-      turn: 20, cant: 16, shape: "bird-box", shapeColors: ["#8a6438"], mark: "acorn", markAt: { face: "+z", at: [0, -0.055], size: 0.065, lift: -0.026, brand: true },
+    at("pile-birdbox", [PILE8[0] - 0.04, S2(0.125), PILE8[2] + 0.25], [0.15, 0.24, 0.16], "#c49a62", {
+      turn: 20, cant: 16, shape: "bird-box", shapeColors: ["#8a6438"], mark: "acorn", markAt: { face: "+z", at: [0, -0.055], size: 0.07, lift: -0.026, brand: true },
     }),
-    // The shelf: a back board with a shaped crest, the shelf board, scrolled brackets, the brand on the back board, its
-    // face down the hall.
+    // The shelf: a back board with a shaped crest, the shelf board, scrolled brackets, the stamp on the back board, its
+    // face down the hall. Falling: nobody holds it.
     at("shelf", SHELF_C, [0.48, 0.34, 0.18], "#b08850", {
       turn: SHELF_TURN, cant: SHELF_CANT, shape: "wall-shelf", enlarge: { with: "green" },
-      mark: "acorn", markAt: { face: "+z", at: [0, 0.07], size: 0.1, lift: -0.158, brand: true },
+      mark: "acorn", markAt: { face: "+z", at: [0, 0.07], size: 0.11, lift: -0.158, brand: true },
     }),
-    ...arm("wen8-arm-a", near(WEN8, WEN8_H, [0.2, S2(0.92), -0.2]), onShelf(0.265, 0.03, -0.06), "#3E9A4A", 4, handOf("green", "left")),
-    ...arm("wen8-arm-b", near(WEN8, WEN8_H, [0.2, S2(0.92), 0.2]), onShelf(-0.265, 0.03, -0.06), "#3E9A4A", 4, handOf("green", "right")),
+    // Her arms out over it, the hands open where she let go.
+    ...arm("wen8-arm-a", near(WEN8, WEN8_H, [0.05, S2(1.2), -0.19]), WEN8_HANDS[1], "#3E9A4A", 4, handOf("green", "left")),
+    ...arm("wen8-arm-b", near(WEN8, WEN8_H, [0.05, S2(1.2), 0.19]), WEN8_HANDS[0], "#3E9A4A", 4, handOf("green", "right")),
     // Post at her feet, against the skirting beside the sunroom door: a parcel for M. ZHAO on top, junk under it.
     ...post("post-sunroom", 3.22, S, -1.28, { pile: [0.36, 0.02, 0.36], turn: 8, pieces: [
       { id: "post-sunroom-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.03, 0.08], turn: 280 },
@@ -1300,9 +1312,13 @@ const m8: Moment = {
 // 9: the basement, a week later. The door is on the east wall, off the cellarway at the foot of the back stair; the kit faces it.
 
 const NACHO9: Vec3 = [0.35, B(0.5), 0.5];
-const TAMSIN9: Vec3 = [3.25, BASEMENT, 0.68];
+// Just inside the door, north of the boot prints, so that from the doorway the bag she has dropped shows past her (and
+// the way in past her and round the hanging door stays clear).
+const TAMSIN9: Vec3 = [3.1, BASEMENT, 0.5];
 /** Crouched at the kick drum's front head, by its south rim, turned in to the sticker (the way round the hanging door kept clear). */
 const RED9: Vec3 = [1.80, BASEMENT, 0.94];
+/** The bin bag Tamsin has dropped inside the door, north of her and of the boot prints: its box, and the middle of it. */
+const BAG9 = { min: [2.02, B(0), 0.2] as Vec3, max: [2.58, B(0.66), 0.58] as Vec3, c: [2.3, B(0.33), 0.39] as Vec3 };
 
 /** The drum kit, facing the door; stickers on the kick drum's front head. */
 const kit = (): Prop[] => [
@@ -1435,14 +1451,21 @@ const m9: Moment = {
     b("saoirse-boot-a", [1.646, B(0), 0.727], [1.826, B(0.18), 0.847], "#2a2420", { body: handOf("red", "right", "foot") }),
     b("saoirse-boot-b", [1.478, B(0), 0.869], [1.658, B(0.18), 0.989], "#2a2420", { body: handOf("red", "left", "foot") }),
     ...bootTrail9(),
-    b("tamsin-shoe-a", [3.05, B(0), 0.56], [3.25, B(0.07), 0.64], "#f4f4f0", { body: handOf("violet", "right", "foot") }),
-    b("tamsin-shoe-b", [3.05, B(0), 0.72], [3.25, B(0.07), 0.8], "#f4f4f0", { body: handOf("violet", "left", "foot") }),
-    // Tamsin holds out a bin bag to Nacho, a denim vest hanging out of it.
-    ...arm("tamsin-arm", [3.15, B(1.15), 0.68], [2.72, B(1.0), 0.68], "#7B57B8", 5, handOf("violet", "right")),
-    // (The bag and the vest are in Tamsin's hand: they move with her.)
-    b("bin-bag", [2.35, B(0.55), 0.5], [2.7, B(1.0), 0.86], "#18181a", { solid: false, shape: "binbag", enlarge: { with: "violet" }, heldBy: [{ figure: "violet", side: "left" }, { figure: "violet", side: "right" }] }),
-    // (Draped over the bag's rim and down its side, not standing up out of it.)
-    ...strung(chain("vest", [2.62, B(0.97), 0.72], [2.5, B(0.64), 0.87], 5, 0.06, [NAVY]), { profile: "flat", width: 0.14, thick: 0.02 }).map((p): Prop => ({ ...p, enlarge: { with: "violet" } })),
+    b("tamsin-shoe-a", [2.9, B(0), 0.38], [3.1, B(0.07), 0.46], "#f4f4f0", { body: handOf("violet", "right", "foot") }),
+    b("tamsin-shoe-b", [2.9, B(0), 0.54], [3.1, B(0.07), 0.62], "#f4f4f0", { body: handOf("violet", "left", "foot") }),
+    // Tamsin has just dropped a bin bag of Nacho's things on the floor in front of her, inside the door: her hands
+    // still out and open above it where she let go of its neck. Out of its mouth: his drumsticks, his gig
+    // poster (the one on the door) half unrolled, and his denim vest over the rim and down its side onto the floor.
+    b("bin-bag", BAG9.min, BAG9.max, "#232428", { solid: false, shape: "binbag", shapeColors: ["#8d939c"] }),
+    at("bag-stick-a", [BAG9.c[0] + 0.05, B(0.78), BAG9.c[2] + 0.05], [0.02, 0.44, 0.02], "#d8c098", { shape: "stick", turn: 0, cant: -22, enlarge: { with: "bin-bag" } }),
+    at("bag-stick-b", [BAG9.c[0] + 0.03, B(0.78), BAG9.c[2] + 0.08], [0.02, 0.44, 0.02], "#d8c098", { shape: "stick", turn: 90, cant: 24, enlarge: { with: "bin-bag" } }),
+    // The poster: half unrolled up out of the mouth, facing the doorway, its lettering as on the door; the roll below.
+    at("bag-poster", [BAG9.c[0] - 0.03, B(0.84), BAG9.c[2] - 0.07], [0.3, 0.36, 0.004], PAPER, { text: "IGNACIO\nBELTRÁN\nTRIO", turn: 270, cant: -14, shape: "slab", solid: false, enlarge: { with: "bin-bag" } }),
+    at("bag-poster-roll", [BAG9.c[0] - 0.02, B(0.67), BAG9.c[2] - 0.07], [0.06, 0.06, 0.32], PAPER, { shape: "cylinder-z", solid: false, enlarge: { with: "bin-bag" } }),
+    // The vest: out of the mouth, over the rim on the side towards him, down the bag and flopped on the floor.
+    ...strung(([[0.0, 0.6, 0.02], [-0.08, 0.7, 0.05], [-0.16, 0.6, 0.07], [-0.21, 0.42, 0.08], [-0.23, 0.22, 0.1], [-0.3, 0.03, 0.14]] as Vec3[])
+      .map(([dx, y, dz], i): Prop => ({ id: `vest-${i}`, position: [BAG9.c[0] + dx, B(y), BAG9.c[2] + dz], size: [0.06, 0.06, 0.06], color: NAVY, enlarge: { with: "bin-bag" } })),
+      { profile: "flat", width: 0.24, thick: 0.02 }),
   ],
 };
 
@@ -1477,7 +1500,7 @@ export const plan: Game = {
   ],
   // Schedule C, completed (docs/design.md, draft 6): thirteen lines.
   scheduleC: {
-    // HOWS: 0 box, 1 mattress, 2 handed back, 3 bin bag, 4 sticker back, 5 ring, 6 gift; 7 to 10 are never right.
+    // HOWS: 0 box, 1 mattress, 2 handed back, 3 bin bag, 4 sticker back, 5 ring, 6 gift; 7 to 9 (locks, note, moved out) are never right.
     truth: [
       { pair: ["margo", "bart"], kind: "married", endedBy: "margo", how: 1 },
       { pair: ["margo", "dev"], kind: "partners" },
@@ -1508,7 +1531,8 @@ export const plan: Game = {
 
 // Contact inventory for existing scene props. Keeping these declarations beside the
 // assembled moments also covers props returned by shared furniture/load builders.
-// Released objects (the jar, notice, ring and wardrobe in flight) are not holds.
+// Released objects (the jar, notice, ring and wardrobe in flight, the shelf falling in 8, the bin bag dropped in 9) are
+// not holds.
 const holds: [Moment, string, string, "left" | "right"][] = [
   [m1, "wardrobe", "rust", "left"], [m1, "wardrobe", "rust", "right"],
   [m1, "wardrobe", "navy", "left"], [m1, "wardrobe-leg1", "navy", "right"],
@@ -1518,7 +1542,6 @@ const holds: [Moment, string, string, "left" | "right"][] = [
   [m6, "margo6-phone", "teal", "right"], [m6, "plank", "rust", "left"],
   [m6, "sketchbook-cover", "yellow", "left"], [m6, "sketchbook-cover", "yellow", "right"],
   [m7, "pizza-slice-rust", "rust", "left"], [m7, "pizza-slice-yellow", "yellow", "right"],
-  [m8, "shelf", "green", "left"], [m8, "shelf", "green", "right"],
   [m8, "key", "navy", "right"],
   [m11, "arch-post-e-front", "rust", "left"], [m11, "arch-post-e-back", "rust", "right"],
   [m11, "rescue-rope-14", "red", "left"], [m11, "company-card", "navy", "right"],

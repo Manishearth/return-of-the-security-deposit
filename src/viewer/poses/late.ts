@@ -8,6 +8,8 @@ const spot = (m: Moment, id: string): Vec3 | null => m.props.find((p) => p.id ==
 
 /** Both hands clasped in front of the chest. */
 const CLASP: Arm = { fwd: 30, out: 10, elbow: 80, turn: 60 };
+/** One hand drawn back against the chest. */
+const CLASP_ONE: Arm = { fwd: 15, out: 0, elbow: 130, turn: 70 };
 /** A forearm raised before the face against heat or light. */
 const SHIELD: Arm = { fwd: 75, out: 10, elbow: 80, turn: 70 };
 /** Hands in the front pocket of a hoodie. */
@@ -104,12 +106,14 @@ export const LATE: PoseTable = {
       pole: [[.6,-.7,-1.6],null],
       arms: [HANG, { fwd: 45, out: 60, elbow: 80, turn: -30 }],
     },
-    // Reaching in at the corner (data), upright, head up and turned to the scarf (not doubled over).
-    olive: { lean: 6, head: 2, yaw: 20, stride: 24 },
+    // Reaching in at the corner (data): the left arm out and down, the hand open under the end of the scarf, looking
+    // down at it.
+    olive: { lean: 10, head: -22, yaw: 6, stride: 24, handShape: ["open", "relaxed"] },
     // Right hand winding the scarf round the other's neck, left hand open where the ring left it (data); eyes on her.
     pink: { head: -10, roll: -8 },
-    // Holding the necklace out to her (data).
-    sky: { head: -18, lean: 0, pole: [[0.7, -1, 0.2], [-0.7, -1, 0.2]] },
+    // Turned away from the one she faces and the table where she has left the necklace: head turned hard to her right
+    // and down, the right hand drawn back to her chest, the left at her side.
+    sky: { head: -14, yaw: -55, lean: 0, arms: [HANG, CLASP_ONE] },
     // In the garden doorway with the scorched arch (data), braced under it.
     rust: { tilt: { back: 8 }, knees: 20, stride: 24, head: -4 },
     // The plate held out (data), looking up at the one with the lid.

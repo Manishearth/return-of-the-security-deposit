@@ -301,6 +301,17 @@ export function limb(props: Prop[], hand?: BodyPart): Prop[] {
   return props.map((p, i) => ({ ...p, body: hand && i === props.length - 1 ? hand : true }));
 }
 
+/**
+ * Fitz's die knitted into the cast-on end of Remi's olive scarf in a pale wool (MarkAt.knit): a patch of the scarf, its
+ * box `size` at `p`, the motif `across` metres wide on its face (the thin side's two faces unless `face`). Shared by
+ * every scene where the scarf has an end to show as props (the figure's own scarf from the needles draws the same motif
+ * in src/viewer/mannequin.ts).
+ */
+export function knittedDie(id: string, p: Vec3, size: Vec3, across: number, more: Partial<Prop> & { face?: "+x" | "-x" | "+y" | "-y" | "+z" | "-z"; at?: [number, number] } = {}): Prop {
+  const { face, at = [0, 0], ...rest } = more;
+  return { id, position: p, size, color: "#585A20", mark: "die", markAt: { knit: true, size: across, at, ...(face ? { face } : {}) }, solid: false, ...rest };
+}
+
 /** The links of a chain drawn as one strand where shapes are drawn (Prop.strand): a rope, a cord, a strap, a rail. */
 export function strung(props: Prop[], strand: Strand): Prop[] {
   return props.map((p) => ({ ...p, strand }));

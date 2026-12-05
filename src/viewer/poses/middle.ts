@@ -1,4 +1,4 @@
-import { KNIT, MOUTH, type Arm, type PoseTable } from "./model";
+import { HANG, KNIT, MOUTH, type Arm, type PoseTable } from "./model";
 
 /** Hands clasped low in front. */
 const CLASP: Arm = { fwd: 10, out: 8, elbow: 50, turn: 55 };
@@ -59,8 +59,9 @@ export const MIDDLE: PoseTable = {
     teal: { lean: 10, spine: [{ bend: 6 }, { bend: 4 }], knees: 80, head: 12, stride: 36,
       hipShift: [-.09, -.1], feet: [{ at: [.11, 0, .22] }, { at: [-.11, 0, -.22] }], handShape: ["edge", "edge"],
     },
-    // Stooped over the pile at her door, letting the shelf fall onto it (hands from data), looking down at it.
-    green: { head: -24, lean: 26, knees: 24, spine: [{ bend: 8 }, { bend: 10 }], pole: [[0.2, -1, -0.5], [-0.6, -1, -0.3]] },
+    // Stooped over the pile in the corner by her door, having just let the shelf fall onto it: both hands still out
+    // over it, open, where she let go (data); looking down at it.
+    green: { head: -26, lean: 20, knees: 18, spine: [{ bend: 6 }, { bend: 8 }], pole: [[0.5, -1, -0.2], [-0.5, -1, -0.2]], palm: [[0, -1, 0.3], [0, -1, 0.3]], handShape: ["open", "open"] },
     // Recoiling from the dropped tin: agape, head back, leaning back from the hips; the right foot stepped back, both
     // feet on the floor; elbows bent, open palms up in front of him (data), elbows down and out.
     rust: { head: 14, lean: -14, spine: [{ bend: 4 }, { bend: -12 }], shoulders: [.025, .015], tilt: { back: 3 }, stride: 16, knees: 8, pole: [[0.6, -1, -0.3], [-0.6, -1, -0.3]] },
@@ -86,8 +87,9 @@ export const MIDDLE: PoseTable = {
     red: { kind: "crouch", lean: 10, spine: [{ bend: 10 }, { bend: 10 }], head: -10, arms: [{fwd:0,out:35,elbow:65}, EASY],
       grip: [null, { prop: "kick-flame", offset: [.02, .065, 0] }], handShape: ["relaxed", "pinch"],
     },
-    // A step short of the threshold, both hands on the neck of the bin bag held out to navy; looking at him, not the door.
-    violet: { head: -12, lean: 6, reach: [[2.72, -1.6, 0.79], null] },
+    // A step short of the threshold, having just dropped the bin bag at her feet: the right hand open above its neck
+    // where she let go, the left still out where it held the bag; looking at him, not the door.
+    violet: { head: -10, lean: 26, spine: [{ bend: 6 }, { bend: 12 }], arms: [{ fwd: 38, out: 14, elbow: 45 }, HANG], reach: [null, [2.6, -1.62, 0.4]], handShape: ["open", "open"] },
     // On the throne, playing on: head down to the snare, the left stick coming down on it, the right up high mid-beat.
     navy: { head: -14, yaw: 6, reach: [[0.62, -1.84, 0.12], [0.66, -1.3, 0.86]] },
   },

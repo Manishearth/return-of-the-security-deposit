@@ -1,4 +1,4 @@
-import { OTHER_CAUSES, built, type Closing, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
+import { HOWS, OTHER_CAUSES, built, type Closing, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
 
 /**
  * A line the player has drawn on Schedule C between two lease lines (person
@@ -452,7 +452,7 @@ export function progress(game: Game, state: State): Record<Section, Progress> {
 export function serialize(state: State): string {
   // Admin's waiver is never part of a file.
   const { waived: _, ...rest } = state;
-  return JSON.stringify({ v: 8, ...rest, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
+  return JSON.stringify({ v: 9, ...rest, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
 }
 
 /**
@@ -467,7 +467,7 @@ export function restore(game: Game, json: string | null): State | null {
   } catch {
     return null;
   }
-  if (!raw || typeof raw !== "object" || ![6, 7, 8].includes(raw.v as number)) return null;
+  if (!raw || typeof raw !== "object" || ![6, 7, 8, 9].includes(raw.v as number)) return null;
   const s = newState(game);
   const faceIds = new Set(game.faces.map((f) => f.id));
   const people = new Set(game.people.map((p) => p.id));
@@ -498,6 +498,13 @@ export function restore(game: Game, json: string | null): State | null {
   for (const q of game.closing) {
     s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => party(v, q.likeness ? noNames : people));
   }
+  // Before version 9 the "how" list had "kicked a door in" at 7: a line with it keeps its outcome and ender but loses
+  // its how, and the three after it move up one.
+  const howOf = (x: unknown): number | null => {
+    if (typeof x !== "number" || !Number.isInteger(x) || x < 0) return null;
+    const h = (raw.v as number) < 9 ? (x === 7 ? null : x > 7 ? x - 1 : x) : x;
+    return h !== null && h < HOWS.length ? h : null;
+  };
   for (const l of arr(raw.lines)) {
     const r = rec(l);
     if (!str(r.a) || !str(r.b) || !people.has(r.a) || !people.has(r.b) || r.a === r.b) continue;
@@ -508,7 +515,7 @@ export function restore(game: Game, json: string | null): State | null {
       kind: str(r.kind) ? r.kind : null,
       ended: typeof r.ended === "boolean" ? r.ended : null,
       by: str(r.by) && (r.by === a || r.by === b) ? r.by : null,
-      how: typeof r.how === "number" && Number.isInteger(r.how) ? r.how : null,
+      how: howOf(r.how),
     });
   }
   s.viewed = new Set(arr(raw.viewed).filter((v): v is string => str(v) && itemIds.has(v)));

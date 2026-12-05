@@ -428,5 +428,25 @@ if (old) {
   ok(S.houseScene(game, old) === S.houseScene(game, state) || !S.houseScene(game, old).props.some((p) => p.id === "site-fence-0-mid"), "and its house has no fencing");
 }
 
+// A v8 save from before "kicked a door in" (then 7 on the "how" list) was taken off it: a line with it keeps its
+// outcome and ender and loses its how; the three after it move up one; the rest are as they were.
+{
+  const v8 = JSON.parse(S.serialize(S.newState(game)));
+  v8.v = 8;
+  v8.lines = [
+    { a: "margo", b: "bart", kind: "married", ended: true, by: "margo", how: 1 },
+    { a: "tamsin", b: "nacho", kind: "partners", ended: true, by: "tamsin", how: 7 },
+    { a: "nacho", b: "saoirse", kind: "partners", ended: true, by: "saoirse", how: 8 },
+    { a: "hanne", b: "kemi", kind: "partners", ended: true, by: "hanne", how: 10 },
+  ];
+  const t = S.restore(game, JSON.stringify(v8));
+  const how = (a: string, b: string) => t?.lines.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+  ok(!!t && how("margo", "bart")?.how === 1, "a v8 save keeps a how before the one taken off");
+  ok(!!t && how("tamsin", "nacho")?.how === null && how("tamsin", "nacho")?.ended === true && how("tamsin", "nacho")?.by === "tamsin", "a v8 save's \"kicked a door in\" becomes no how, its outcome and ender kept");
+  ok(!!t && how("nacho", "saoirse")?.how === 7 && how("hanne", "kemi")?.how === 9, "a v8 save's later hows move up one");
+  const again = t && S.restore(game, S.serialize(t));
+  ok(!!again && again.lines.find((l) => l.a === "hanne" || l.b === "hanne")?.how === 9, "and a migrated save loads unchanged");
+}
+
 console.log(failures ? `\n${failures} failed` : "\nall passed");
 process.exit(failures ? 1 : 0);

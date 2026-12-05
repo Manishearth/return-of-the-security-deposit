@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BRAND, drawSticker, isSticker } from "../art/stickers";
+import { BRAND, KNIT, drawSticker, isSticker, whenStickerPainted } from "../art/stickers";
 import type { Decal, Prop } from "../game/types";
 import type { Kit } from "./card";
 import { paintedSize } from "./surfaces";
@@ -171,7 +171,7 @@ export function stickerOf(prop: Prop): { alone: boolean; spots: StickerSpot[] } 
   const faces: Decal["face"][] = how.face ? [how.face] : how.alone || !prop.oneSide ? [`+${thin}`, `-${thin}`] : [`+${thin}`];
   const h = hash(prop.id);
   // A few degrees askew, one way or the other.
-  const spin = how.brand ? 0 : (h & 1 ? 1 : -1) * (3 + ((h >>> 3) % 6));
+  const spin = how.brand || how.knit ? 0 : (h & 1 ? 1 : -1) * (3 + ((h >>> 3) % 6));
   const turn = new THREE.Quaternion().setFromAxisAngle(AXIS.y, -(prop.turn ?? 0) * DEG);
   if (prop.cant) turn.multiply(new THREE.Quaternion().setFromAxisAngle(AXIS.z, prop.cant * DEG));
   const spots = faces.map((face): StickerSpot => {
@@ -201,7 +201,7 @@ export function stickerOf(prop: Prop): { alone: boolean; spots: StickerSpot[] } 
     }
     centre.addScaledVector(n, STICKER_LIFT);
     return {
-      name: how.brand ? BRAND + name : name,
+      name: how.brand ? BRAND + name : how.knit ? KNIT + name : name,
       centre: centre.applyQuaternion(turn).add(new THREE.Vector3(...prop.position)),
       normal: n.applyQuaternion(turn),
       up: up.applyQuaternion(turn),
@@ -219,9 +219,22 @@ function stickerTexture(name: string, premultiplied: boolean): THREE.CanvasTextu
   let t = stickerArt.get(key);
   if (t) return t;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  drawSticker(canvas.getContext("2d")!, name, 128, 128, 256 * 0.88);
+  // (A brand twice as fine: a painted stamp has lettering in it.)
+  const px = name.startsWith(BRAND) ? 512 : 256;
+  canvas.width = canvas.height = px;
+  const draw = () => {
+    const g = canvas.getContext("2d")!;
+    g.clearRect(0, 0, px, px);
+    drawSticker(g, name, px / 2, px / 2, px * 0.88);
+  };
+  draw();
   t = new THREE.CanvasTexture(canvas);
+  const made = t;
+  // A painted brand: drawn from its outline until the painting has loaded, then again from the painting.
+  whenStickerPainted(name, () => {
+    draw();
+    made.needsUpdate = true;
+  });
   t.colorSpace = THREE.SRGBColorSpace;
   t.premultiplyAlpha = premultiplied;
   t.anisotropy = 4;

@@ -228,6 +228,8 @@ const WITNESSES: Record<string, Witness[]> = {
     { fact: "the calendar on its wall, seen from the kitchen side of the glazed doorway", feet: [0.9, 0, -0.25], target: "calendar" },
     { fact: "the elbow through the pane, from the east", feet: [2.88, 0, 1.3], target: "glazed-crack-0" },
     { fact: "the ring held out", feet: [1.1, 0, 0.95], target: "wedding-ring" },
+    { fact: "the chilli on the necklace's clay tag, left on the table corner", feet: [0.6, 0, 2.2], target: "necklace-tag" },
+    { fact: "the die knitted into the scarf's end at her neck", feet: [1.5, 0, 2.3], target: "scarf-end" },
     { fact: "the arch tilted through the French windows", feet: [-0.7, 0, 4.1], target: { face: "rust", up: 1.4 } },
   ],
   m13: [

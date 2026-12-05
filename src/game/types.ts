@@ -165,6 +165,11 @@ export interface Figure {
   height?: number;
   /** Metres of scarf hanging from the knitting needles (Remi's clock). */
   scarf?: number;
+  /**
+   * The scarf runs on along the ground as props (Remi's knitting trailing behind him): its cast-on end, and the
+   * motif knitted into it, are drawn there, not at the end of the scarf from the needles.
+   */
+  trail?: true;
   /** Replaces the face's cues for this moment: other clothes, a clay handprint. The body cues must be repeated. */
   dress?: Cue[];
   /** Wearing someone else's clothes: the garment colour (and second colour) to draw instead of the face's own. */
@@ -368,6 +373,8 @@ export interface MarkAt {
   tilt?: number;
   /** Burnt into the surface as a maker's brand (one dark tone, no cream border, set square) instead of stuck on. */
   brand?: true;
+  /** Knitted into the wool as a motif (pale stitches on a grid, no border, set square) instead of stuck on. */
+  knit?: true;
 }
 
 /** A damage item on the checklist. Items without a built moment are listed but cannot be viewed. */
@@ -475,7 +482,7 @@ export const KINDS: [Id, string][] = [["married", "married"], ["partners", "part
 export const HOWS = [
   "returned their belongings in a box", "dragged the mattress out", "handed back something the other had made",
   "put their things in a bin bag", "took their sticker back", "took off the ring", "gave away a gift meant for them",
-  "kicked a door in", "changed the locks", "left a note", "moved out without a word",
+  "changed the locks", "left a note", "moved out without a word",
 ];
 
 /** A relationship during the lease. Ended when `endedBy` is set. */

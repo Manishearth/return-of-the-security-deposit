@@ -1,6 +1,6 @@
 import { softRibbon } from "./shapes/soft-ribbon";
 import * as THREE from "three";
-import { drawSticker } from "../art/stickers";
+import { drawKnit, drawSticker } from "../art/stickers";
 import { FACES } from "../game/faces";
 import { deposit } from "../game/deposit";
 import { type Cue, type Face, type FaceExpression, type FaceEyes, type Figure, type Prop, type Vec3 } from "../game/types";
@@ -1696,6 +1696,22 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
       for(let i=0;i<index.count;i+=3){const v=index.getX(i);const d=Math.min(hang,Math.max(0,top-positions.getY(v)))+Math.max(0,positions.getZ(v)-mid.z-.06);(d%.3>.278?pink:plain).push(v,index.getX(i+1),index.getX(i+2));}
       for(const [indices,color] of [[plain,KNIT_OLIVE],[pink,KNIT_PINK]] as [number[],string][]){if(!indices.length)continue;const band=g.clone();band.setIndex(indices);m.bare=!!piece.bare;m.add(band,new THREE.Matrix4(),flat(color));m.bare=false;band.dispose();}
       g.dispose();
+    }
+    // Fitz's die knitted in pale wool into the cast-on end, once there is length enough (KNITTED_DIE in game data is the
+    // same motif on the scarf as props): hanging, on its front; lying on the floor, on top, a hand from the end.
+    if (figure.scarf >= 0.25 && !figure.trail) {
+      const motif = painted("knit-motif-die", (g) => drawKnit(g, "die", 0.5, 0.5, 0.92, KNIT_OLIVE));
+      const S = 0.12;
+      if (rest > 0.03) {
+        const a = v3(...points[points.length - 2]), b = v3(...points[points.length - 1]);
+        const along = b.clone().sub(a);
+        const c = a.clone().lerp(b, 1 - 0.16 / along.length());
+        c.y = 0.02 + 0.0105;
+        m.box(c, v3(S, 0.003, S), motif, new THREE.Matrix4().makeRotationY(Math.atan2(along.x, along.z)));
+      } else {
+        // (At the scarf's third control point, on the face of the cloth.)
+        m.box(v3(mid.x - 0.012, top - hang * 0.8, mid.z + 0.025 + 0.0115), v3(S, S, 0.003), motif);
+      }
     }
     for (const s of SIDES) m.seg(mid.clone().add(v3(s * 0.13, 0.08, 0)), mid.clone().add(v3(-s * 0.06, -0.02, 0.02)), 0.006, 0.006, flat("#b9b9b4"));
     const yarn=mid.clone().add(v3(.20,-.10,.025));

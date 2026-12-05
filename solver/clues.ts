@@ -80,7 +80,7 @@ export const LEASE_DATE: Record<string, number> = {
 };
 export const CH1_DATE = 12;
 export const SURNAME: Record<string, string> = {
-  OKAFOR: 'M. Okafor', RAGHUNATHAN: 'D. Raghunathan', VALE: 'T. Vale', ZHAO: 'M. Zhao',
+  OKAFOR: 'M. Okafor', RAGHUNATHAN: 'D. Raghunathan', VALE: 'T. Vale', ZHAO: 'M. Zhao', LINDQVIST: 'B. Lindqvist',
 };
 
 export const STICKERS = [
@@ -106,11 +106,11 @@ export const KINDS = ['married', 'partners', 'undeclared'];
 export const METHODS = [
   'returned their belongings in a box', 'dragged the mattress out', 'handed back something the other had made',
   'put their things in a bin bag', 'took their sticker back', 'took off the ring', 'gave away a gift meant for them',
-  'kicked a door in', 'changed the locks', 'left a note', 'moved out without a word',
+  'changed the locks', 'left a note', 'moved out without a word',
 ];
 export const M = {
   box: METHODS[0], mattress: METHODS[1], made: METHODS[2], binbag: METHODS[3], sticker: METHODS[4],
-  ring: METHODS[5], gift: METHODS[6], kick: METHODS[7],
+  ring: METHODS[5], gift: METHODS[6],
 };
 export const VEHICLES = ['hatchback', 'truck', 'small car', 'estate', 'camper'];
 export const CLOSING: Record<string, string> = {
@@ -137,9 +137,10 @@ export type Obs = B & (
   | { k: 'cause'; who: string }                                  // the damage act is visibly this figure's (or 'cat')
   | { k: 'holds'; who: string; obj: string; how: string }        // holds / wears / plays / pulls / presses / stands at / at feet
   | { k: 'heldOut'; who: string; obj: string; to: string }       // holds an object out towards someone
-  | { k: 'putOut'; act: string; who: string; obj: string; to?: string } // puts belongings out of a room: kicked towards someone (to), or dumped at the door
+  | { k: 'putOut'; act: string; who: string; obj: string; to?: string } // belongings put down and let go of: kicked or dropped towards someone (to), or left at a door or a place
   | { k: 'mark'; obj: string; sticker: string }                  // a sticker on an object
   | { k: 'rota'; surname: string; sticker: string }              // bin rota row
+  | { k: 'stamp'; surname: string; sticker: string }             // a maker's stamp: a surname lettered round a sticker's shape
   | { k: 'roster'; character: string; sticker: string }          // a row of the DM's party notes, behind the game screen
   | { k: 'nameBadge'; who: string; text: string }                // name badge on what the figure wears
   | { k: 'sheet'; who: string; character: string }               // character sheet in front of a seated player
@@ -249,6 +250,7 @@ export const OBS: Obs[] = [
   // Airline uniform: jacket, neck scarf, cap with silver wings (a uniform badge, not a sticker); the roller bag.
   { m: 'G2', id: 'uniform', k: 'uniform', who: 'face:lowbun', of: 'airline' },
   { m: 'G2', id: 'measure', k: 'measure', who: 'face:round', obj: 'olive knitting', on: 'face:longhair' },
+  { m: 'G2', id: 'knit-die', k: 'mark', obj: 'olive knitting', sticker: 'die' }, // knitted into the cast-on end, in pale wool
   { m: 'G2', id: 'arms', k: 'scene', text: 'Kemi half out of her chair towards Hanne, arms open' },
 
   // ---- 3. Cracked floor tile ----
@@ -294,7 +296,9 @@ export const OBS: Obs[] = [
   { m: '8', id: 'shelf', k: 'act', who: 'face:shortest', to: null, aim: 'none', method: M.made },
   { m: '8', id: 'shelf-out', k: 'putOut', act: 'shelf', who: 'face:shortest', obj: 'shelf' },
   { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' }, // a maker's brand, burnt in
-  { m: '8', id: 'pile', k: 'scene', text: 'outside the sunroom door a pile of handmade things, a stool and a bird box, each branded with an acorn' },
+  { m: '8', id: 'pile', k: 'scene', text: 'in the corner by the sunroom door a pile of handmade things, a stool, a chopping board and a bird box, each branded with an acorn' },
+  // The brand is a round maker's stamp: LINDQVIST over the acorn, JOINERY under it (as on the truck in 11 and 13).
+  { m: '8', id: 'stamp', k: 'stamp', surname: 'LINDQVIST', sticker: 'acorn' },
   // The box is kicked out of his doorway along the landing to the curly figure; her yellow raincoat is in it.
   { m: '8', id: 'box', k: 'act', who: 'face:topbun', to: null, aim: 'none', method: M.box },
   { m: '8', id: 'box-out', k: 'putOut', act: 'box', who: 'face:topbun', obj: 'box', to: 'face:curly' },
@@ -320,10 +324,12 @@ export const OBS: Obs[] = [
   { m: '9', id: 'kick-lightning', k: 'mark', obj: 'kick drum', sticker: 'lightning' },
   { m: '9', id: 'kick-flame', k: 'mark', obj: 'kick drum', sticker: 'flame', variant: 'peeled-flame' },
   { m: '9', id: 'sticker-back', k: 'act', who: 'face:braid', to: 'face:lanky', aim: 'direct', method: M.sticker }, // off the drum he plays
-  { m: '9', id: 'kicked', k: 'act', who: 'face:braid', to: null, aim: 'none', method: M.kick }, // boot print, door still swinging
+  { m: '9', id: 'kicked', k: 'scene', text: 'the basement door kicked in: a boot print on it, still swinging' }, // damage, on no list
   { m: '9', id: 'poster-name', k: 'poster', room: 'basement', name: 'IGNACIO BELTRÁN' },
-  { m: '9', id: 'bin-bag', k: 'act', who: 'face:buzzcut', to: 'face:lanky', aim: 'held-out', method: M.binbag },
-  { m: '9', id: 'bin-bag-out', k: 'heldOut', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
+  // The bin bag is dropped on the floor inside his door, her hand just open above it, her other hand pointing at him.
+  { m: '9', id: 'bin-bag', k: 'act', who: 'face:buzzcut', to: null, aim: 'none', method: M.binbag },
+  { m: '9', id: 'bin-bag-out', k: 'putOut', act: 'bin-bag', who: 'face:buzzcut', obj: 'bin bag', to: 'face:lanky' },
+  { m: '9', id: 'bin-bag-things', k: 'scene', text: 'out of the bin bag: a pair of drumsticks, a rolled gig poster IGNACIO BELTRÁN TRIO, and the denim vest the lanky figure wore in 1' },
   { m: '9', id: 'tutor', k: 'company', obj: 'tutor book', who: 'face:lanky' }, // BACKBEAT, on his music stand
   { m: '9', id: 'post', k: 'postAt', lease: 'I. Beltrán', room: 'basement' },
   { m: '9', id: 'kit', k: 'kitIn', who: 'face:lanky', room: 'basement' },
@@ -341,7 +347,7 @@ export const OBS: Obs[] = [
   // ---- 10a. Shed door off its hinges ----
   {m:'10a',id:'garden-cast',k:'scene',text:'All twelve tenant faces and the teen remain present: four at the shed; the other nine respond to the garden fire, with the teen still on the roof.'},
   cause('10a', 'face:round'),
-  { m: '10a', id: 'shed-door', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.kick }, // door held clear of its frame ("a kicked door, twice")
+  { m: '10a', id: 'shed-door', k: 'scene', text: 'the round figure holds the shed door clear of its frame' }, // damage, on no list
   close('10a', 'lowbun', 'round', 'her hand on his shoulder'),
   { m: '10a', id: 'wheel-chilli', k: 'mark', obj: "potter's wheel", sticker: 'chilli' }, // shed: kiln, wheel, shelf of dice
   { m: '10a', id: 'clothes', k: 'scene', text: 'afro-puff figure in the olive gown; long-haired figure in the striped smock' },
@@ -354,11 +360,16 @@ export const OBS: Obs[] = [
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
   { m: '12', id: 'ring', k: 'act', who: 'face:round', to: 'face:afro', aim: 'direct', method: M.ring },
-  { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: 'face:afro', aim: 'held-out', method: M.made },
-  { m: '12', id: 'necklace-out', k: 'heldOut', who: 'face:lowbun', obj: 'clay-bead necklace', to: 'face:afro' },
+  // The necklace is left lying open on the table at the corner by the afro-puff figure, held out to no one (Hanne has
+  // turned away from it): whose it is comes from the chilli pressed into its clay tag, as into the two pots beside it.
+  { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: null, aim: 'none', method: M.made },
+  { m: '12', id: 'necklace-out', k: 'putOut', act: 'necklace', who: 'face:lowbun', obj: 'clay-bead necklace' },
+  { m: '12', id: 'necklace-chilli', k: 'mark', obj: 'clay-bead necklace', sticker: 'chilli' }, // pressed into the clay tag
+  { m: '12', id: 'necklace-left', k: 'scene', text: 'the clay-bead necklace lies open on the table at the corner nearest the afro-puff figure, beside two pots glazed like its beads, each with a chilli pressed in; the low-bun figure has turned away from it, her neck bare of it under the scarf' },
   { m: '12', id: 'scarf', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.gift },
   { m: '12', id: 'scarf-aim', k: 'aimHint', act: 'scarf', to: 'face:lowbun', variant: 'scarf-aimed-at-hanne' },
   { m: '12', id: 'scarf-hand', k: 'handed', who: 'face:round', obj: 'olive knitting', to: 'face:lowbun' },
+  { m: '12', id: 'scarf-die', k: 'mark', obj: 'olive knitting', sticker: 'die' }, // knitted into its finished end
   { m: '12', id: 'lid', k: 'holds', who: 'face:topbun', obj: 'jar lid', how: 'holds' },
   { m: '12', id: 'lid-mushroom', k: 'mark', obj: 'jar lid', sticker: 'mushroom' },
   { m: '12', id: 'calendar', k: 'calendar', week: 7, pairs: PAGES[7], singles: [...TUE, ...THU] },

@@ -98,7 +98,6 @@ and describes it:
 - took their sticker back
 - took off the ring
 - gave away a gift meant for them
-- kicked a door in (never correct)
 - changed the locks (never correct)
 - left a note (never correct)
 - moved out without a word (never correct)
@@ -371,7 +370,9 @@ Facts:
   THE PARTY. Each line is a character name and a sticker, no other words.
   SIR PURL, yarn. BRICK, chilli. GRAVEDIGGER NAN, skull. BROTHER CRUMB,
   mushroom. POCKET, rainbow. MOSS, leaf. Last line: DM, die.
-- Remi's knitting is a forearm long.
+- Remi's knitting is a forearm long, a twenty-sided die knitted into it
+  in pale stitches (the die is in the olive knitting in every scene long
+  enough to hold it: G1, G2, 8, 10, 11, 12).
 - From behind the game screen only: on the back of Fitz's olive gown,
   between the shoulders, a clay handprint.
 Trap: nothing here looks like a secret yet.
@@ -390,7 +391,7 @@ Facts:
   gold). An aeroplane sticker on the bag.
 - Kemi is half out of her chair towards Hanne, arms open. Remi is turned
   towards Fitz, holding the knitting up against Fitz's shoulders as if
-  measuring.
+  measuring; the knitted die faces out.
 
 ### Chapter 3: The starter (week 3, one morning, kitchen and garden)
 
@@ -481,11 +482,13 @@ Facts:
   marks follow it. Her phone is in her cardigan pocket. Post at that
   bedroom's door, in one pile: M. OKAFOR and B. LINDQVIST (under them, a
   mailshot TO THE HOUSEHOLDER).
-- Wen, at the sunroom door, stooped, lets a handmade wall shelf fall
-  onto a pile of handmade things on the floor outside her door: a
-  three-legged stool, a chopping board, a bird box. Every one of them,
-  the shelf too, has an acorn burnt into it as a maker's mark. Post at
-  her feet: M. ZHAO, a parcel (under it, a mailshot to THE OCCUPIER).
+- Wen, beside the sunroom door, stooped, has just let a handmade wall
+  shelf drop (it is in the air, her open hands still over it) onto a pile
+  of handmade things in the corner of the hall north of her door: a
+  three-legged stool on its side, a chopping board, a bird box. Every one
+  of them, the shelf too, has the maker's stamp burnt into it: a roundel,
+  LINDQVIST above an acorn, JOINERY below. Post at her door: M. ZHAO, a
+  parcel (under it, a mailshot to THE OCCUPIER).
 - Dev, in his doorway, has kicked a cardboard box out of it along the
   landing to Jules at the head of the stairs, one fist raised; a yellow
   raincoat is folded in it, a sleeve over the side, and a trainer has
@@ -503,7 +506,7 @@ Facts:
   the surname struck through and ADEYEMI typed under it (colour only:
   see the note on post under Intended inferences).
 - Remi on the landing by that door, knitting; the olive knitting reaches
-  the floor.
+  the floor, the knitted die in it.
 - On the stairs below: Tamsin and Saoirse, both turned to Nacho, who
   stands between them holding a key on a tag marked BASEMENT.
 
@@ -516,8 +519,10 @@ Facts:
   peeling a flame sticker off the kick drum, where it sat beside a
   lightning sticker. On her lanyard: a hospital staff ID on a clip, a
   photo, ST BRIDE'S HOSPITAL and S. QUINN RN (no sticker on it).
-- Tamsin in the doorway in trainers, holding out a bin bag towards Nacho;
-  a denim vest hangs out of it.
+- Tamsin a step short of the doorway in trainers, has just dropped a
+  full bin bag at her feet, her hands open over it; she is looking at
+  Nacho. Out of its neck: his drumsticks, a rolled IGNACIO BELTRÁN TRIO
+  poster, and his denim vest.
 - Nacho sits behind the drum kit in a T-shirt, sticks raised, headphones
   on.
 - Post on the floor inside the door: I. BELTRÁN, a padded envelope; with
@@ -551,7 +556,8 @@ Facts:
 - The flash lights the shed window: two figures kissing, one with an afro
   puff, one with hair past the shoulders.
 - Every tenant in the garden is turned to the arch except Remi, who is
-  turned to the shed, the olive knitting trailing three paces behind him.
+  turned to the shed, the olive knitting (the die in it) trailing three
+  paces behind him.
 Trap: who is angriest; who the affair was.
 
 **10a. Shed door off its hinges.** Cause: Remi.
@@ -604,10 +610,14 @@ Facts:
   the striped smock stands beside her.
 - Remi holds a wedding ring out at the fingertips of his left hand, which
   is bare, towards the afro-puff figure.
-- Hanne holds out a necklace of clay beads towards the afro-puff figure,
-  the clasp undone. Her own neck is bare.
+- On the table at the afro-puff figure's corner lies a necklace of clay
+  beads, the clasp undone, put down there and left; a small clay tag on
+  it carries a chilli stamp. Beside it, two of the afro-puff figure's
+  pots, each with the same chilli stamp. Hanne, turned away from it, her
+  arms down, faces the afro-puff figure. Her own neck is bare.
 - Remi's right hand is winding the finished olive scarf round Hanne's
-  neck. The long-haired figure's hand is out towards the scarf.
+  neck. Its loose end hangs from her shoulder with the knitted die on it,
+  and the long-haired figure's hand is reaching for that end.
 - Layout: Remi stands at one corner of the table, Hanne at his right
   shoulder, the afro-puff figure across the corner from them.
 - Bart stands in the garden doorway, tilting the scorched arch through it.
@@ -752,7 +762,6 @@ Schedule C:
   Belongings kicked or pushed out of a room towards a person are being
   given back to that person. Something one person made, put out of
   another's room, is going back to the one whose mark is burnt into it.
-- Damage to the house is never how something ended.
 - A mattress dragged out of a shared bedroom ends it with the other
   person whose post lies at that bedroom's door.
 - A gift is "meant for" the person it was measured against, not the
@@ -782,9 +791,11 @@ Households and closing:
 - Each Schedule C line needs parts from different chapters: existence
   from one calendar week, kind from a photograph, the ending from one
   frozen act.
-- The "how" list has four decoys, and one of them (a kicked door, in 9)
-  is something the player watches happen. A second door comes off in
-  10a, lifted, not kicked.
+- The "how" list has three decoys. A door kicked in (9) and a door off
+  its hinges (10a) are damage the player watches happen, and the list has
+  no line for either: damage to the house is never how something ended.
+  (Draft 6 had "kicked a door in" on the list as a fourth decoy; it made
+  9 look like two candidate methods for one ending, and was taken off.)
 - Two non-relationships that look like relationships, and one
   relationship that looks ended and is not.
 - One hub (stickers) with no key; most lease lines take two or three steps.

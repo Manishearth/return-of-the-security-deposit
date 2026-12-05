@@ -2,7 +2,7 @@ import { softRibbon } from "./soft-ribbon";
 import * as THREE from "three";
 import type { Vec3 } from "../../game/types";
 import {
-  alongAxis, alongDir, axisOf, ball, barePart, block, capRing, cone, dome, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod,
+  alongAxis, alongDir, axisOf, ball, barePart, block, capRing, dome, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod,
   roundBox, roundRect, seg, sheet, torus, tube, v3,
   type Part, type Shape, type ShapeInput, type V3,
 } from "./model";
@@ -1559,34 +1559,69 @@ export const EARLY: Record<string, Shape> = {
   },
 
   /**
-   * A full bin bag held up by its neck: a black sack slumped and wrinkled at the bottom, gathered at the top into a
-   * twisted neck towards +x where it is held.
+   * A full black refuse sack set down on the floor, its mouth open at the top (+y): the body slumped and spread where
+   * it sits, bulging and lumpy with what is in it, drawn in to a gathered, crumpled neck, then a ruffled mouth flaring
+   * open, dark inside. Its two tie handles flop out either side of the mouth (along x). A few long glossy highlights
+   * (colors[0]) run down the plastic where it is stretched over the lumps.
    */
   binbag: (s) => {
     const [X, Y, Z] = s.size;
-    const n = seg(s, 20, 10);
-    const levels = seg(s, 9, 5);
+    const n = seg(s, 22, 12);
+    const levels = seg(s, 10, 6);
     const noise = loopNoise(s.rand, 4);
+    const y0 = -Y / 2;
+    const neckY = Y / 2 - Y * 0.17;
+    // Lumps pushing the plastic out: [angle, height 0..1, strength, spread].
+    const lumps: [number, number, number, number][] = [[0.5, 0.4, 0.2, 0.45], [1.5, 0.2, 0.14, 0.4], [2.3, 0.6, 0.18, 0.4], [3.9, 0.35, 0.2, 0.55], [5.2, 0.66, 0.16, 0.4]];
+    const bump = (a: number, t: number): number => lumps.reduce((sum, [la, lt, k, w]) => {
+      const da = Math.atan2(Math.sin(a - la), Math.cos(a - la));
+      return sum + k * Math.exp(-(da * da) / (w * w) - ((t - lt) * (t - lt)) / 0.03);
+    }, 0);
     const rings: V3[][] = [];
-    const neckY = Y / 2 - Y * 0.25;
     for (let j = 0; j <= levels; j++) {
       const t = j / levels;
-      const y = -Y / 2 + 0.01 + (neckY + Y / 2 - 0.01) * t;
-      const fat = Math.sin(Math.PI * (0.18 + 0.7 * t)) * (1 - 0.75 * Math.pow(t, 3));
-      const cx = X * 0.08 * t * t;
-      const ringPts: V3[] = [];
+      const y = y0 + 0.004 + (neckY - y0) * t;
+      // Spread wide at the floor, fullest a third of the way up, drawn in hard to the neck.
+      const fat = (j === 0 ? 0.88 : 1) * (0.9 + 0.08 * Math.sin(Math.PI * t * 1.6)) * (1 - 0.8 * Math.pow(t, 3.4));
+      const ring: V3[] = [];
       for (let i = 0; i < n; i++) {
         const a = (-i / n) * Math.PI * 2;
-        const k = fat * (1 + 0.1 * noise(a * 1.0 + t * 3));
-        ringPts.push(v3(cx + Math.cos(a) * (X / 2) * k * (j === 0 ? 0.85 : 1), y, Math.sin(a) * (Z / 2) * k * (j === 0 ? 0.85 : 1)));
+        const k = fat * (1 + 0.14 * noise(a * 1.0 + t * 4) + (j ? bump(-a, t) : 0));
+        // Sagging: the lower half leans out over the floor.
+        ring.push(v3(Math.cos(a) * (X / 2) * k, y - (j === 1 ? 0.01 : 0), Math.sin(a) * (Z / 2) * k));
       }
-      rings.push(ringPts);
+      rings.push(ring);
     }
     const body = loft(rings, { start: true });
+    // The neck: gathered in tight and crumpled, then the mouth ruffling open above it.
     const neck = rings[rings.length - 1];
-    const twist = loft([neck, neck.map((p) => v3(X * 0.18 + (p.x - X * 0.08) * 0.25, Y / 2 - Y * 0.08, p.z * 0.25))], { end: true });
-    const tuft = cone(Math.min(X, Z) * 0.12, Y * 0.09, seg(s, 8, 5)).rotateZ(-0.4).translate(X * 0.2, Y / 2 - Y * 0.09, 0);
-    return [part(s.color, body, twist, tuft)];
+    const frill = (r: number, y: number, amp: number, inset = 1): V3[] =>
+      Array.from({ length: n }, (_, i) => {
+        const a = (-i / n) * Math.PI * 2;
+        const k = r * inset * (1 + amp * Math.sin(a * 7 + 1.3) + 0.5 * amp * Math.sin(a * 3));
+        return v3(Math.cos(a) * (X / 2) * k, y + amp * 0.25 * Y * Math.sin(a * 5), Math.sin(a) * (Z / 2) * k);
+      });
+    const gathered = frill(0.17, neckY + Y * 0.05, 0.25);
+    const lips = [frill(0.24, neckY + Y * 0.12, 0.3), frill(0.36, Y / 2 - 0.01, 0.34)];
+    const mouth = loft([neck, gathered, ...lips]);
+    // Its inside, dark: the same frill a little in, wound the other way, and the hole at the neck.
+    const inner = loft([frill(0.34, Y / 2 - 0.012, 0.34, 0.92), frill(0.22, neckY + Y * 0.12, 0.3, 0.9), frill(0.15, neckY + Y * 0.06, 0.25, 0.9)].map((r) => [...r].reverse()));
+    const hole = capRing(frill(0.15, neckY + Y * 0.06, 0.25, 0.9), v3(0, 1, 0));
+    // The tie handles, flopped out over the rim either side.
+    const handles = [-1, 1].map((k) => ribbon([
+      [k * X * 0.12, Y / 2 - 0.02, 0], [k * X * 0.24, Y / 2 + 0.01, Z * 0.03], [k * X * 0.33, Y / 2 - 0.03, Z * 0.02], [k * X * 0.36, Y / 2 - 0.08, -Z * 0.02],
+    ], Math.min(0.07, Z * 0.18), 0.005, seg(s, 8, 4), v3(0, 0, 1)));
+    // Glossy creases down the stretched plastic: along the body at a few angles, lifted off it.
+    const shine = [0.55, 1.65, 2.7, 4.4].flatMap((a0, h) => {
+      // The ring point at angle a0 (x towards z) round the bag.
+      const i = Math.round(n * (1 - a0 / (Math.PI * 2))) % n;
+      const pts = rings.slice(2 + (h % 2), rings.length - 2 - (h % 2)).map((r) => { const q = r[i].clone(); const out = v3(q.x, 0, q.z).normalize(); return q.addScaledVector(out, 0.006); });
+      // At low detail the shorter creases have too few rings to run along: leave them out.
+      if (pts.length < 2) return [];
+      const p = pts[0];
+      return [ribbon(pts, 0.026 - (h % 2) * 0.008, 0.004, seg(s, 8, 4), v3(-p.z, 0, p.x).normalize())];
+    });
+    return [part(s.color, body, mouth, ...handles), part(tone(s.color, 0.35), inner, hole), part(extra(s, 0, "#8d939c"), ...shine)];
   },
 
   /**

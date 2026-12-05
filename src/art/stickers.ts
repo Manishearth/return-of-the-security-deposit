@@ -246,6 +246,7 @@ const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
 /** Draw sticker `name` centred on (x, y), `size` across. Returns false if there is no such sticker. */
 export function drawSticker(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): boolean {
   if (name.startsWith(BRAND)) return drawBrand(g, name.slice(BRAND.length), x, y, size);
+  if (name.startsWith(KNIT)) return drawKnit(g, name.slice(KNIT.length), x, y, size);
   const art = DRAWINGS[name];
   if (art) {
     g.save();
@@ -283,6 +284,12 @@ export const BRAND = "brand:";
  * softer singe round it, its interior lines (and the acorn's cap line) left a little lighter, as pressed in.
  */
 function drawBrand(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): boolean {
+  const art = paintedBrand(name);
+  if (art?.ready) {
+    drawPaintedBrand(g, art.img, x, y, size);
+    return true;
+  }
+  // Until its painting has loaded (or where there is none): the sticker's outline, burnt in.
   const d = SHAPES[name];
   if (!d) return false;
   const path = new Path2D(d);
@@ -299,6 +306,133 @@ function drawBrand(g: CanvasRenderingContext2D, name: string, x: number, y: numb
   g.lineWidth = 4;
   const inner = DETAIL[name] ?? (name === "acorn" ? "M30 38 H70 M50 16 V30" : "");
   if (inner) g.stroke(new Path2D(inner));
+  g.restore();
+  return true;
+}
+
+/**
+ * Brands with a painted stamp (public/<path>.webp: the stamp in black on transparent, 512 px), drawn in place of the
+ * sticker's outline once loaded. Bart's acorn is his joinery's round maker's stamp: LINDQVIST over the acorn, JOINERY
+ * under it, in a double ring.
+ */
+const PAINTED_BRANDS: Record<string, string> = { acorn: "brand/lindqvist" };
+type BrandArt = { img: HTMLImageElement; ready: boolean; waiting: (() => void)[] };
+const brandArt = new Map<string, BrandArt>();
+
+/** A brand's painting, loading it the first time it is asked for; null if it has none (or there is no page). */
+function paintedBrand(name: string): BrandArt | null {
+  const path = PAINTED_BRANDS[name];
+  if (!path || typeof Image === "undefined" || typeof document === "undefined") return null;
+  let e = brandArt.get(name);
+  if (!e) {
+    const made: BrandArt = (e = { img: new Image(), ready: false, waiting: [] });
+    made.img.onload = () => {
+      made.ready = true;
+      for (const f of made.waiting.splice(0)) f();
+    };
+    made.img.src = new URL(`${path}.webp`, document.baseURI).href;
+    brandArt.set(name, e);
+  }
+  return e;
+}
+
+/**
+ * If sticker `name` will be drawn differently once a painting has loaded, calls `f` then and returns true (it starts
+ * the loading); false if it is drawn as it will stay.
+ */
+export function whenStickerPainted(name: string, f: () => void): boolean {
+  if (!name.startsWith(BRAND)) return false;
+  const e = paintedBrand(name.slice(BRAND.length));
+  if (!e || e.ready) return false;
+  e.waiting.push(f);
+  return true;
+}
+
+/** Burnt colours of a painted brand: the stamp itself, and the singe round its strokes. */
+const BURNT = "#2e180b";
+const SINGE = "#7a4a26";
+
+/** A painted stamp burnt into wood: the stamp in dark scorched brown over a soft, paler singe that spreads past it. */
+function drawPaintedBrand(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number): void {
+  const n = Math.max(16, Math.ceil(size));
+  const tinted = (color: string): HTMLCanvasElement => {
+    const c = document.createElement("canvas");
+    c.width = c.height = n;
+    const t = c.getContext("2d")!;
+    t.imageSmoothingQuality = "high";
+    t.drawImage(img, 0, 0, n, n);
+    t.globalCompositeOperation = "source-in";
+    t.fillStyle = color;
+    t.fillRect(0, 0, n, n);
+    return c;
+  };
+  g.save();
+  g.imageSmoothingQuality = "high";
+  // The singe: the stamp blurred and paler, a touch larger than the stamp.
+  g.globalAlpha = 0.6;
+  g.filter = `blur(${Math.max(0.8, size * 0.014)}px)`;
+  const s = size * 1.025;
+  g.drawImage(tinted(SINGE), x - s / 2, y - s / 2, s, s);
+  g.filter = "none";
+  g.globalAlpha = 0.95;
+  g.drawImage(tinted(BURNT), x - size / 2, y - size / 2, size, size);
+  g.restore();
+}
+
+/** A sticker name knitted into wool as a motif: "knit:die" (see MarkAt.knit). */
+export const KNIT = "knit:";
+/** The pale wool a motif is knitted in. */
+export const KNIT_WOOL = "#efe6c9";
+
+/**
+ * A sticker's outline knitted into a piece of knitting in a pale wool, as a motif: the shape filled on a grid of
+ * stitches (each a small V), its interior lines left out in the ground's own wool, so the die reads as a pale hexagon
+ * with its triangle picked out. Nothing is drawn outside the shape: the knitting shows there. `ground`: paint the
+ * square first in that colour (for a tile with no knitting under it).
+ */
+export function drawKnit(g: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, ground?: string): boolean {
+  const d = SHAPES[name];
+  if (!d) return false;
+  const outline = new Path2D(d);
+  const inner = DETAIL[name] ? new Path2D(DETAIL[name]) : null;
+  const N = 15;
+  const cell = 100 / N;
+  // Which stitches are in the motif, tested in the path's own 100 x 100 space.
+  const saved = g.getTransform();
+  const lineWidth = g.lineWidth;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.lineWidth = 11;
+  const on: boolean[] = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const u = (c + 0.5) * cell;
+    const v = (r + 0.5) * cell;
+    on.push(g.isPointInPath(outline, u, v) && !(inner && g.isPointInStroke(inner, u, v)));
+  }
+  g.setTransform(saved);
+  g.lineWidth = lineWidth;
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 100, size / 100);
+  if (ground) {
+    g.fillStyle = ground;
+    g.fillRect(-4, -4, 108, 108);
+  }
+  g.lineCap = "round";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    if (!on[r * N + c]) continue;
+    const x0 = c * cell;
+    const y0 = r * cell;
+    // A knit stitch: two legs of a V, pale, with a little shadow under each.
+    for (const [col, dy, w] of [["#b9ae8c", 0.6, 3.4], [KNIT_WOOL, 0, 3.0]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x0 + cell * 0.18, y0 + cell * 0.12 + dy);
+      g.lineTo(x0 + cell * 0.5, y0 + cell * 0.88 + dy);
+      g.lineTo(x0 + cell * 0.82, y0 + cell * 0.12 + dy);
+      g.stroke();
+    }
+  }
   g.restore();
   return true;
 }
