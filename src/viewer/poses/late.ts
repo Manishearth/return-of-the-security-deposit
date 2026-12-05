@@ -145,8 +145,8 @@ export const LATE: PoseTable = {
     // Her hand held out palm up under the key (data); the other down at her side in the cardigan one's hand (data).
     teal: { head: -26, lean: 6, palm: [[0, 1, 0], null], handShape: ["open", "relaxed"], pole: [null, [-0.3, -1, 0.1]] },
     green: { head: -14, yaw: 15 },
-    // The hand with the ring hanging at the side (data).
-    rust: { head: -8 },
+    // Left hand raised slightly forward at waist height, open so the wedding ring sits clearly on his fingers (data).
+    rust: { head: -8, pole: [[0.15, -1, -0.5], null], handShape: ["open", "relaxed"], palm: [[0, -0.4, 0.9], null] },
     // Hand in hand (data), looking at each other.
     stripes: { head: -12, roll: 8 },
     olive: { head: 8, roll: -8 },

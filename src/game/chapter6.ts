@@ -543,12 +543,12 @@ const lawn = (): Prop[] => [
   at("wen13-cardigan-back", near(WEN13, WEN13_FACING, [-0.016, 0.6, 0]), [0.012, 1.02, 0.56], TEAL, { turn: WEN13_FACING - 90, body: true }),
 ];
 
-/** Bart still wears his wedding ring: a brass band on the hand at his side, drawn larger than life. */
+/** Bart still wears his wedding ring: a gold band snug around the fingers of his open left hand at waist height. */
 const bartRing = (): Prop[] => {
-  const h = near(BART13, 90, [0, 0.78, -0.36]);
+  const h = near(BART13, 90, [0.24, 0.96, -0.32]);
   return [
     at("bart13-hand", h, [0.08, 0.1, 0.08], SKIN, { body: handOf("rust", "left") }),
-    at("bart13-ring", [h[0], h[1] - 0.055, h[2]], [0.055, 0.018, 0.055], BRASS, { shape: "band" }),
+    at("bart13-ring", [h[0] + 0.028, h[1] + 0.002, h[2] - 0.014], [0.028, 0.048, 0.056], "#f5d35c", { shape: "band", enlarge: { with: "rust" } }),
   ];
 };
 
