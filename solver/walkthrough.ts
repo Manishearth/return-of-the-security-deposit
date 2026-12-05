@@ -90,7 +90,8 @@ const DOORS: Door[] = [
 ];
 
 function checkDoors(stage: string): void {
-  const garden = S.chapterIdOpen(game, state, "c5");
+  // The garden is never shut off in the house: the order of inspection is what keeps it.
+  const garden = true;
   const basement = S.chapterIdOpen(game, state, "ep");
   for (const d of DOORS) {
     // The walks are written in plan metres; the house is built K times bigger on plan (src/game/enlarge.ts).
@@ -108,7 +109,7 @@ function checkAgreement(stage: string): void {
   const has = (id: string): boolean => scene.props.some((p) => p.id === id);
   const garden = S.chapterIdOpen(game, state, "c5");
   const basement = S.chapterIdOpen(game, state, "ep");
-  ok(has("site-fence-0-mid") === !garden, `${stage}: garden fencing ${garden ? "gone" : "up"}`);
+  ok(!has("site-fence-0-mid"), `${stage}: no fencing across the garden`);
   ok(has("padded-door") === !basement && has("padded-door-open") === basement, `${stage}: padded door ${basement ? "open" : "shut"}`);
   ok((acc("m10") === "open") === garden, `${stage}: m10 is ${acc("m10")}, garden ${garden ? "open" : "shut"}`);
   ok((acc("m14") === "open") === basement, `${stage}: m14 is ${acc("m14")}, basement ${basement ? "open" : "shut"}`);
@@ -192,7 +193,7 @@ scenes.add(S.houseScene(game, state));
 checkAgreement("after 6 and Schedule A");
 checkDoors("after 6 and Schedule A");
 view("m14");
-ok(scenes.size === 3, `three present-day stages, three Scene objects (${scenes.size})`);
+ok(scenes.size === 2, `two present-day stages (basement shut, basement open), two Scene objects (${scenes.size})`);
 onlyNext(null, "all viewed");
 
 // Schedule A confirmed early does not let the epilogue jump the queue.

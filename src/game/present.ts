@@ -16,15 +16,11 @@ import { K } from "./enlarge";
 // calendar (four drawing-pin holes where it hung).
 //
 // Gating (docs/house-plan.md, "Gating, in the house"). The present-day scene
-// comes in three stages, one Scene object each (the viewer caches built
+// comes in two stages, one Scene object each (the viewer caches built
 // scenes per object):
-// - Until chapter 5 opens, the garden proper (pergola, shed, side fence) is
-//   behind a line of temporary mesh fencing across the garden and the drive,
-//   just beyond the patio and the flowerbed (chapters 3 and 4 happen there,
-//   so they stay reachable through the back door); the French windows and
-//   the glazed door from the living room to the patio are shut. The garden
-//   is seen through the mesh and the glazing.
-// - Once chapter 5 opens the fencing is gone and those doors stand open.
+// - The garden is never shut off: damage is inspected in schedule order, so
+//   what is out there out of turn only gets the refusal slip. The French
+//   windows and the glazed door to the patio stand open.
 // - The basement's padded door is shut until the epilogue opens; then it
 //   stands open into the basement.
 // The lawn item (13) is always in view; it only rattles until it opens.
@@ -400,39 +396,6 @@ function basementDoor(open: boolean): Prop[] {
   ];
 }
 
-const FENCE = "#a9adb0";
-const FENCE_Z = -6.35;
-
-/**
- * Temporary mesh fencing on concrete feet, right across the garden and the
- * drive beyond the patio: the garden proper is shut off but seen through it.
- */
-function siteFence(): Prop[] {
-  const out: Prop[] = [];
-  const [x0, x1] = [-4.5, 12.5];
-  const n = Math.ceil((x1 - x0) / 3.4);
-  const w = (x1 - x0) / n;
-  const z = FENCE_Z;
-  for (let i = 0; i < n; i++) {
-    const a = x0 + i * w;
-    const c = a + w;
-    const f = (id: string, p: Vec3, q: Vec3, more: Partial<Prop> = {}): Prop => b(`site-fence-${i}-${id}`, p, q, FENCE, more);
-    out.push(
-      f("post-a", [a + 0.02, 0.1, z - 0.02], [a + 0.06, 2.0, z + 0.02], { solid: true, shape: "cylinder-y" }),
-      f("post-b", [c - 0.06, 0.1, z - 0.02], [c - 0.02, 2.0, z + 0.02], { solid: true, shape: "cylinder-y" }),
-      f("top", [a + 0.02, 1.96, z - 0.02], [c - 0.02, 2.0, z + 0.02], { shape: "cylinder-x" }),
-      f("mid", [a + 0.02, 0.98, z - 0.015], [c - 0.02, 1.02, z + 0.015], { solid: true, shape: "cylinder-x" }),
-      f("low", [a + 0.02, 0.1, z - 0.015], [c - 0.02, 0.14, z + 0.015], { solid: true, shape: "cylinder-x" }),
-      b(`site-fence-${i}-foot`, [a - 0.12, 0, z - 0.16], [a + 0.12, 0.12, z + 0.16], "#8f8a80", { shape: "round" }),
-    );
-    for (let x = a + 0.2; x < c - 0.1; x += 0.2) out.push(f(`bar-${Math.round(x * 100)}`, [x - 0.006, 0.14, z - 0.006], [x + 0.006, 1.96, z + 0.006], { shape: "cylinder-y" }));
-    for (const h of [0.55, 1.5]) out.push(f(`wire-${h}`, [a + 0.06, h - 0.006, z - 0.006], [c - 0.06, h + 0.006, z + 0.006], { shape: "cylinder-x" }));
-  }
-  out.push(b("site-fence-foot-end", [x1 - 0.12, 0, z - 0.16], [x1 + 0.0, 0.12, z + 0.16], "#8f8a80", { shape: "round" }));
-  // Fence to fence across the garden: it grows with the house.
-  return out.map((p) => ({ ...p, enlarge: "built" }));
-}
-
 const DOOR = "#c9b08a";
 
 /**
@@ -488,9 +451,8 @@ function backDoorLeaves(open: boolean): Prop[] {
   ];
 }
 
-/** What the gating has opened: the garden (chapter 5) and the basement (the epilogue). */
+/** What the gating has opened: the basement (the epilogue). The garden is never shut: the order of inspection keeps it. */
 export interface Gates {
-  garden: boolean;
   basement: boolean;
 }
 
@@ -498,7 +460,7 @@ const stages = new Map<string, Scene>();
 
 /** The present-day house at a stage of the gating: one Scene object per stage, so the viewer can cache each. */
 export function presentScene(gates: Gates): Scene {
-  const key = `${gates.garden ? "G" : "g"}${gates.basement ? "B" : "b"}`;
+  const key = gates.basement ? "B" : "b";
   const old = stages.get(key);
   if (old) return old;
   const focus = (s: DamageSpot): Vec3 => (s.item === "m9" && gates.basement ? [2.55, y(1.0), 0.26] : s.focus);
@@ -515,8 +477,7 @@ export function presentScene(gates: Gates): Scene {
       ...dressing,
       ...damage,
       ...basementDoor(gates.basement),
-      ...backDoors(gates.garden),
-      ...(gates.garden ? [] : siteFence()),
+      ...backDoors(true),
     ],
     damage: spots.map((s) => ({ item: s.item, focus: focus(s) })),
     // Daylight through the open front door, on the gouge.
@@ -527,7 +488,7 @@ export function presentScene(gates: Gates): Scene {
 }
 
 export const present: House = {
-  scene: presentScene({ garden: false, basement: false }),
+  scene: presentScene({ basement: false }),
   spots,
-  staged: (open: (chapter: Id) => boolean) => presentScene({ garden: open("c5"), basement: open("ep") }),
+  staged: (open: (chapter: Id) => boolean) => presentScene({ basement: open("ep") }),
 };

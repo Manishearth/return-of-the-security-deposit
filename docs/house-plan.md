@@ -15,9 +15,8 @@ Where the house as built differs from this plan:
 - The main stair is one straight flight with no half-landing.
 - The basement is under the kitchen only.
 - The back door is in the hall, not the kitchen.
-- The garden is gated by see-through fencing beyond the patio and by
-  shut glazed doors, not by the back door, because chapters 3 and 4 need
-  the patio.
+- The garden is not gated in the house: the order of inspection keeps
+  it (damage out of turn only gets the refusal slip).
 - The roof exists and can be walked on, but it is reached only in
   moment 10, by a loft ladder and hatch.
 - Leaving a moment is a door button on the scene, or Escape.
@@ -201,8 +200,8 @@ shortcut the form.
   the start. Chapters 1 to 4 are on the ground floor, upstairs and on the
   patio.
 - Chapter 5 (the garden) opens when every moment in 1 to 4 has been
-  viewed: until then the French windows and the side gate are stuck, and
-  the garden is seen only through glass.
+  viewed. Nothing in the house shuts the garden off before then: its
+  damage only gets the refusal slip.
 - Chapter 6 (the front lawn) is in view from the first second but does
   not respond until chapter 5 is viewed.
 - The epilogue is behind the basement door, which opens once every
