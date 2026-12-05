@@ -819,7 +819,10 @@ export class SceneViewer {
     this.lockTap = tap;
     try {
       const p = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.(() => this.onLockError());
+      p?.catch?.((err: unknown) => {
+        if ((err as { name?: string } | null)?.name === "WrongDocumentError") this.lockRefused = true;
+        this.onLockError();
+      });
     } catch {
       this.onLockError(); // (which taps)
     }
@@ -854,11 +857,22 @@ export class SceneViewer {
 
   /** Captured, the mouse looks: right turns right, up looks up. */
   private onLockedMove = (e: MouseEvent): void => {
-    if (!this.locked || this.frozen) return;
+    if (this.frozen) return;
+    if (!this.locked) {
+      // Where the browser will not capture the pointer (an embedded pane), the mouse still steers while walking by keys.
+      if (!this.steering() || e.target !== this.renderer.domElement || this.press?.dragged) return;
+    }
     this.yaw -= e.movementX * MOUSE_LOOK;
     this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * MOUSE_LOOK, -PITCH_LIMIT, PITCH_LIMIT);
     this.hover.due = true;
   };
+
+  /** The pointer is not captured (not yet, or never here) and a walking key is down: the free mouse steers. */
+  private steering(): boolean {
+    if (this.locked) return false;
+    const k = this.keys;
+    return k.has("KeyW") || k.has("KeyS") || k.has("KeyA") || k.has("KeyD") || k.has("ArrowUp") || k.has("ArrowDown");
+  }
 
   private onMove = (e: PointerEvent): void => {
     if (this.locked) return; // looking is done by onLockedMove
@@ -1066,6 +1080,14 @@ export class SceneViewer {
     const held = (...codes: string[]): number => (codes.some((c) => k.has(c)) ? 1 : 0);
     this.yaw += (held("ArrowLeft") - held("ArrowRight")) * TURN_SPEED * dt;
     this.pitch = THREE.MathUtils.clamp(this.pitch + (held("PageUp") - held("PageDown")) * PITCH_SPEED * dt, -PITCH_LIMIT, PITCH_LIMIT);
+
+    if (this.steering()) {
+      // The free mouse runs out of room at the pane's edge: resting it in the outer sixth keeps the turn going.
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const u = (this.hover.x - rect.left) / (rect.width || 1);
+      const push = u < 1 / 6 ? (1 / 6 - u) * 6 : u > 5 / 6 ? -(u - 5 / 6) * 6 : 0;
+      if (u >= 0 && u <= 1) this.yaw += push * TURN_SPEED * dt;
+    }
 
     const ahead = held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown");
     const right = held("KeyD") - held("KeyA");
