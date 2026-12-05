@@ -273,6 +273,11 @@ beat.onLeave = leave;
 const finale = new Finale(app, game);
 // The rubber on a refused entry (src/audio/rub). Like the scores, nothing of it loads with `?sound=0`.
 if (query.get("sound") !== "0") notebook.onRub = () => void import("./audio/rub").then((a) => a.rub()).catch(() => {});
+// The pencil on a new entry and the stamp on a confirmed one (src/audio/desk), on the same terms.
+if (query.get("sound") !== "0") {
+  notebook.onWrite = () => void import("./audio/desk").then((a) => a.write()).catch(() => {});
+  notebook.onStamp = (n) => void import("./audio/desk").then((a) => a.stamp(n)).catch(() => {});
+}
 notebook.onPost = () => {
   finale.open();
   viewer.frozen = true;

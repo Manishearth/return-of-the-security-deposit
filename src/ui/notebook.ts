@@ -71,6 +71,14 @@ export class Notebook {
   onPost: () => void = () => {};
   /** An entry is being rubbed out (for a sound). */
   onRub: () => void = () => {};
+  /** Something was written into the file (for a sound). */
+  onWrite: () => void = () => {};
+  /** The office stamped this many sections at once (for a sound). */
+  onStamp: (n: number) => void = () => {};
+  /** What is written in the file, and how much of it, as of the last change: to tell writing from rubbing out. */
+  private written: [string, number] = ["", 0];
+  /** The next change makes no pencil sound (the file was voided, or the rubber is about to speak). */
+  private hush = false;
 
   private tab: Section = "A";
   /** The instruction letter is on top of the file. */
@@ -100,6 +108,7 @@ export class Notebook {
   private live: HTMLElement;
 
   constructor(private host: HTMLElement, private game: Game, private state: State) {
+    this.written = this.entries();
     host.classList.add("notebook");
     host.innerHTML = `
       <div class="board">
@@ -247,9 +256,27 @@ export class Notebook {
 
   // ---------------------------------------------------------------- changes
 
+  /** Everything the player has written, as one string, and the number of entries in it. */
+  private entries(): [string, number] {
+    const s = this.state;
+    const all: unknown[] = [
+      ...Object.values(s.lease), ...Object.values(s.damage), ...Object.values(s.household), ...Object.values(s.notes),
+      ...Object.values(s.closing).flat(),
+      ...s.lines.flatMap((l) => [l.kind, l.ended, l.by, l.how]),
+    ];
+    return [JSON.stringify([s.lease, s.damage, s.household, s.notes, s.closing, s.lines]), all.filter((x) => x !== null && x !== undefined && x !== "").length];
+  }
+
   private changed(): void {
     const readable = closingReadable(this.game, this.state);
     const done = check(this.game, this.state);
+    // A pencil for anything newly written or written over (not for rubbing out); the stamp for anything confirmed.
+    const now = this.entries();
+    const was = this.written;
+    this.written = now;
+    if (!this.hush && now[0] !== was[0] && now[1] >= was[1]) this.onWrite();
+    this.hush = false;
+    if (done.length) this.onStamp(done.length);
     this.fresh = new Set(done.flatMap((d) => d.keys));
     const words = done.map((d) => this.confirmWords(d));
     if (!readable && closingReadable(this.game, this.state)) words.push("Schedule E released");
@@ -287,6 +314,7 @@ export class Notebook {
     if (!line || line.querySelector(".rub")) return;
     const was = line.innerHTML;
     line.innerHTML = `<span class="rub" aria-hidden="true"><span class="hand-write rub-text">fair wear and tear</span><span class="rub-rubber"></span></span>`;
+    this.onWrite();
     this.onRub();
     this.announce("Fair wear and tear: rubbed out.");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1193,6 +1221,7 @@ export class Notebook {
           const id = d.id!;
           s.damage[id] = null;
           this.closeSlip();
+          this.hush = true;
           this.changed();
           window.setTimeout(() => this.rubOut(id), 80);
           return;
@@ -1280,6 +1309,7 @@ export class Notebook {
         this.pending = null;
         this.picked = null;
         this.onReset();
+        this.hush = true;
         this.announce("File voided.");
         return this.changed();
       }
