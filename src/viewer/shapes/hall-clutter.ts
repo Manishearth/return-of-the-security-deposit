@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Vec3 } from "../../game/types";
 import { ball, block, extra, extrude, lathe, part, place, rescale, ring, rod, seg, torus, type Part, type Shape, type ShapeInput } from "./model";
+import { footwear } from "./soft-goods";
 
 /** Coordinates are fractions of the supplied box; scaling also scales thickness. */
 function baScale(parts: Part[], s: ShapeInput, lean = 0): Part[] {
@@ -99,38 +100,18 @@ export const dryingRack: Shape = (s) => {
 };
 
 /**
- * One boot, side on, its toe along +x and its heel at x = 0, standing on y = 0, `w` wide across z (centred): an
- * exaggerated round toe cap, the instep, a shaft `h` high and a pull loop standing up off the back of the shaft.
- */
-function boot(s: ShapeInput, h: number, w: number): { upper: THREE.BufferGeometry[]; sole: THREE.BufferGeometry } {
-  const L = 0.27;
-  const tr = 0.068; // the toe cap's radius: big, so the toe reads from across a room
-  const out: [number, number][] = [[0, 0.02], [L - tr, 0.02]];
-  const steps = seg(s, 6, 3);
-  for (let i = 0; i <= steps; i++) {
-    const a = -Math.PI / 2 + (i / steps) * Math.PI * 0.62;
-    out.push([L - tr + Math.cos(a) * tr, 0.02 + tr + Math.sin(a) * tr]);
-  }
-  out.push([0.13, 0.115], [0.105, h], [-0.005, h], [-0.012, 0.07]);
-  const upper = extrude(out, w, 0, 1);
-  // The pull loop: a ring stood on the back of the shaft's top, the hole showing.
-  const loop = torus(0.022, 0.006, seg(s, 8, 5), 3, 200).rotateZ(-Math.PI * 0.055).translate(0.02, h, 0);
-  const sole = block([L + 0.01, 0.022, w + 0.008]).translate(L / 2, 0.011, 0);
-  return { upper: [upper, loop], sole };
-}
-
-/**
  * A boot rack in the hall: a pale slatted timber rack of two shelves (`color`), four pairs of boots on it, each pair
- * its own colour (colors[0..3]: tall wellies below, ankle boots above), all on dark soles (colors[4]). The boots stand
- * turned a third of the way toward the room, so their toes and pull loops show from the front. Drawn for a box
- * 1 x 0.75 x 0.36 m; any box stretches it.
+ * its own colour (colors[0..3]: short wellies below, laced ankle boots above), all on dark soles and heels (colors[4],
+ * which the ankle boots' lace bars share). The boots stand turned a third of the way toward the room, so their toes
+ * and heels show from the front, each pair a left and a right toed out a little. The wellies stand clear under the
+ * upper shelf. Drawn for a box 1 x 0.75 x 0.36 m; any box stretches it.
  */
 export const bootRack: Shape = (s) => {
   const N: Vec3 = [1, 0.75, 0.36];
   const [X, Y, Z] = N;
   const b = -Y / 2;
   const wood: THREE.BufferGeometry[] = [];
-  const shelves = [b + 0.06, b + 0.49];
+  const shelves = [b + 0.06, b + 0.505];
   for (const y of shelves) {
     // Two slats a shelf, a gap between, and a front rail along the slats' ends.
     for (const z of [-Z / 4, Z / 4]) wood.push(block([X - 0.02, 0.025, Z / 2 - 0.03]).translate(0, y - 0.0125, z));
@@ -146,12 +127,14 @@ export const bootRack: Shape = (s) => {
     const tall = row === 0;
     for (let i = 0; i < 4; i++) {
       const pair = row * 2 + (i >> 1);
-      const bt = boot(s, tall ? 0.36 : 0.2, 0.085);
+      const side = i & 1 ? -1 : 1;
+      const bt = footwear(s, tall ? "welly" : "ankle", side, seg(s, 8, 6));
       const x = -X / 2 + 0.08 + i * 0.21 + (i & 1 ? 0.0 : 0.02) + (s.rand() - 0.5) * 0.01;
       const z = i & 1 ? -0.1 : -0.05;
-      for (const g of [...bt.upper, bt.sole]) g.rotateY(-0.5).translate(x, shelves[row], z);
-      pairs[pair].push(...bt.upper);
-      soles.push(bt.sole);
+      const turn = -0.5 - side * 0.09 + (s.rand() - 0.5) * 0.04;
+      for (const g of [bt.upper, ...bt.sole, ...bt.trim]) g.rotateY(turn).translate(x, shelves[row], z);
+      pairs[pair].push(bt.upper);
+      soles.push(...bt.sole, ...bt.trim);
     }
   }
   return rescale([

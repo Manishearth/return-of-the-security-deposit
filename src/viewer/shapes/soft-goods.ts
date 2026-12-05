@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { block, extra, extrude, lathe, loft, part, place, rod, roundRect, seg, torus, type Part, type Shape, type ShapeInput } from "./model";
+import { block, capRing, extra, extrude, lathe, loft, part, place, rod, roundRect, seg, torus, v3, type Part, type Shape, type ShapeInput } from "./model";
 
 /** Fit the composed unit design once; proportions within it remain coherent. */
 function sfFit(parts: Part[], s: ShapeInput): Part[] {
@@ -98,23 +98,146 @@ export const shoulderBag: Shape = (s) => {
   return sfFit([part(s.color, body), part(extra(s, 0, "#4a3a2e"), strap)], s);
 };
 
+/**
+ * A level ring round a shoe, `y` above the sole's top, from the back of the heel at x = xb to the tip of the toe at
+ * x = xf, `a` half wide across z. `foot` (0..1) makes it foot-shaped rather than oval: the heel end narrower and the
+ * toe turned in towards the inner side. `tilt` lifts the heel end of the ring (a collar higher at the back), `dip`
+ * lowers its two sides (a collar cut lower under the ankle bones).
+ */
+interface ShoeRing { y: number; xb: number; xf: number; a: number; foot?: number; tilt?: number; dip?: number }
+
+/** A ShoeRing's points, `k` of them anticlockwise from above starting at the toe; `side` (+1 / -1) is the inner side's z. */
+function sgRing(r: ShoeRing, k: number, side: number): THREE.Vector3[] {
+  const xc = (r.xb + r.xf) / 2;
+  const hl = (r.xf - r.xb) / 2;
+  const foot = r.foot ?? 0;
+  const tilt = r.tilt ?? 0;
+  const dip = r.dip ?? 0;
+  const pw = 2 / 2.4; // a superellipse just squarer than an ellipse: round toe and heel, fuller sides
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < k; i++) {
+    const t = (-i / k) * Math.PI * 2;
+    const c = Math.cos(t);
+    const sn = Math.sin(t);
+    const u = Math.sign(c) * Math.abs(c) ** pw;
+    const w = Math.sign(sn) * Math.abs(sn) ** pw;
+    const z = r.a * w * (1 - foot * 0.16 * (1 - u) / 2) + side * foot * 0.2 * r.a * Math.max(0, u) ** 2;
+    out.push(new THREE.Vector3(xc + hl * u, r.y + tilt * (1 - u) / 2 - dip * w * w, z));
+  }
+  return out;
+}
+
+export type Footwear = "shoe" | "ankle" | "welly";
+
+/**
+ * One piece of footwear, side on: its toe along +x, the back of its heel near x = 0, standing on y = 0, centred
+ * across z, `side` (+1 / -1) the z of its inner side (so a pair is a left and a right), `k` points round each ring.
+ * A low shoe (about 0.26 m long, 0.09 high: a toe cap, a vamp, a collar cut low at the sides, a thin wedge sole, lace
+ * bars), an ankle boot (0.27 m, 0.2 high: the shaft leans a little forward, a low heel block, a lace bar) or a short
+ * welly (0.27 m, 0.32 high: a round toe, a slim shaft flaring a little to a rolled rim). Cheap on purpose (a hall has
+ * a dozen of these under a tight triangle cap): the upper is one loft of four to six level rings, the sole a band
+ * sharing the upper's bottom ring, and the opening a dark cap across the collar (`trim`, with the lace bars) rather
+ * than a modelled inside; the undersides, which sit on a floor or a shelf, are left open.
+ */
+export function footwear(s: ShapeInput, kind: Footwear, side: number, k: number): { upper: THREE.BufferGeometry; sole: THREE.BufferGeometry[]; trim: THREE.BufferGeometry[] } {
+  const full = s.detail >= 1;
+  let rings: ShoeRing[];
+  let soleT = 0.01; // the sole's thickness at the toe
+  let heelH = 0; // a heel block under the heel
+  let wedge = 0; // or the sole thickening towards the heel
+  // Lace bars across the front, between the front points of two rings (at these fractions of the way), this wide.
+  let laces: { lo: ShoeRing; hi: ShoeRing; at: number[]; w: number } | null = null;
+  if (kind === "shoe") {
+    const L = 0.26;
+    wedge = 0.012;
+    // The collar: high at the throat and the heel tab, cut low at the sides.
+    const collar: ShoeRing = { y: 0.074, xb: 0.004, xf: 0.15, a: 0.034, foot: 0.5, tilt: 0.006, dip: 0.02 };
+    const vamp: ShoeRing = { y: 0.064, xb: 0.003, xf: 0.2, a: 0.039, foot: 0.8, tilt: 0.004, dip: 0.016 };
+    laces = { lo: vamp, hi: collar, at: full ? [0.35, 0.7] : [0.5], w: 0.032 };
+    rings = [
+      { y: 0, xb: 0.004, xf: L - 0.003, a: 0.043, foot: 1 },
+      { y: 0.036, xb: 0, xf: L - 0.024, a: 0.043, foot: 1 }, // the toe cap
+      vamp, collar,
+    ];
+  } else if (kind === "ankle") {
+    const L = 0.27;
+    const lean = 0.02;
+    heelH = 0.022;
+    const top: ShoeRing = { y: 0.165, xb: 0.012 + lean, xf: 0.118 + lean, a: 0.041, tilt: 0.008 };
+    const instep: ShoeRing = { y: 0.105, xb: 0.008, xf: 0.14, a: 0.039, foot: 0.3 }; // into the shaft
+    if (full) laces = { lo: instep, hi: top, at: [0.45], w: 0.046 };
+    rings = [
+      { y: 0, xb: 0.002, xf: L - 0.003, a: 0.045, foot: 1 },
+      { y: 0.046, xb: 0, xf: L - 0.016, a: 0.045, foot: 1 }, // the toe cap
+      { y: 0.08, xb: 0.004, xf: 0.21, a: 0.042, foot: 0.7 }, // the vamp
+      instep, top,
+    ];
+  } else {
+    const L = 0.27;
+    soleT = 0.012;
+    wedge = 0.01;
+    const top: ShoeRing = { y: 0.285, xb: 0.01, xf: 0.132, a: 0.048 };
+    rings = [
+      { y: 0, xb: 0.004, xf: L - 0.003, a: 0.046, foot: 1 },
+      { y: 0.045, xb: 0, xf: L - 0.014, a: 0.047, foot: 1 }, // a tall round toe
+      { y: 0.085, xb: 0.002, xf: 0.2, a: 0.044, foot: 0.6 },
+      { y: 0.135, xb: 0.008, xf: 0.125, a: 0.041 }, // the ankle, narrowest
+      top, { ...top, y: top.y + 0.012, xb: top.xb - 0.006, xf: top.xf + 0.006, a: top.a + 0.006 }, // the rolled rim
+    ];
+  }
+  // The heel is lifted by the heel block (or the wedge): everything over the heel rises, nothing over the ball does.
+  const lift = (x: number): number => Math.min(1, Math.max(0, (0.17 - x) / 0.085));
+  const raise = (g: THREE.BufferGeometry, by: (x: number, y: number) => number): THREE.BufferGeometry => {
+    const p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + by(p.getX(i), p.getY(i)));
+    g.computeVertexNormals();
+    return g;
+  };
+  const up = (x: number) => (heelH + wedge) * lift(x);
+  const pts = rings.map((r) => sgRing({ ...r, y: r.y + soleT }, k, side));
+  const upper = raise(loft(pts), up);
+  // The sole: a band from a tread a little proud of the upper up to the upper's own bottom ring (no seam to see into).
+  const foot0 = rings[0];
+  const tread: ShoeRing = { y: 0, xb: foot0.xb - 0.005, xf: foot0.xf + 0.004, a: foot0.a + 0.004, foot: 1 };
+  const soles = [raise(loft([sgRing(tread, k, side), pts[0].map((p) => p.clone())]), (x, y) => heelH * lift(x) + (y > soleT / 2 ? wedge * lift(x) : 0))];
+  if (heelH) {
+    // The heel block: four sides of a box under the heel, its top inside the sole.
+    const [x0, x1, z] = [tread.xb + 0.01, 0.075, tread.a * 0.62];
+    const rect = (y: number) => [v3(x1, y, z), v3(x1, y, -z), v3(x0, y, -z), v3(x0, y, z)];
+    soles.push(loft([rect(0), rect(heelH + 0.002)]));
+  }
+  // The opening: a cap across the collar in the trim's dark, read as the inside.
+  const trim: THREE.BufferGeometry[] = [raise(capRing(pts[pts.length - 1].map((p) => p.clone()), v3(0, 1, 0)), up)];
+  if (laces) {
+    // Bars centred on the line down the front, so they stand half proud of it.
+    const { lo, hi, at, w } = laces;
+    for (const f of at) {
+      const x = lo.xf + (hi.xf - lo.xf) * f;
+      const y = lo.y + (hi.y - lo.y) * f;
+      trim.push(raise(block([0.012, 0.007, w]).translate(x, y + soleT - 0.001, 0), up));
+    }
+  }
+  return { upper, sole: soles, trim };
+}
+
+/**
+ * A pair of shoes side by side, toes along +z, the left and right mirrored and toed out a little: low shoes, or
+ * ankle boots when the box is taller than 0.2 m. The upper is `color`, the soles and lace bars colors[0].
+ */
 export const shoePair: Shape = (s) => {
   const boots = s.size[1] > .20;
   const upper: THREE.BufferGeometry[] = [];
   const soles: THREE.BufferGeometry[] = [];
-  const n = seg(s, 12, 6);
   for (let i = 0; i < 2; i++) {
-    const turn: [number, number, number] = [0, i === 0 ? -4 : 4, 0];
-    const x = i === 0 ? -.24 : .24;
-    const ankleY = boots ? .70 : .26;
-    const ankle = roundRect(.125, .18, ankleY, n, 3).map(p => p.add(new THREE.Vector3(0, 0, -.22)));
-    const inside = roundRect(.092, .135, ankleY - .11, n, 3).map(p => p.add(new THREE.Vector3(0, 0, -.22)));
-    // Rounded toe narrows into an ankle opening; the recessed interior is
-    // actual geometry, so the pair does not read as two extruded wedges.
-    const body = loft([roundRect(.17, .43, -.39, n, 3), roundRect(.175, .41, -.12, n, 3), ankle, inside], { start: true, end: true });
-    upper.push(place(body, { turn, at: [x, 0, (s.rand() - .5) * .025] }));
-    const sole = loft([roundRect(.185, .45, -.50, n, 3), roundRect(.185, .45, -.40, n, 3)], { start: true, end: true });
-    soles.push(place(sole, { turn, at: [x, 0, 0] }));
+    const side = i === 0 ? -1 : 1; // the left shoe's inner side faces +x
+    const f = footwear(s, boots ? "ankle" : "shoe", side, boots ? seg(s, 10, 5) : seg(s, 12, 6));
+    const L = boots ? .27 : .26;
+    const out = side * (.10 + (s.rand() - .5) * .04);
+    const nudge = (s.rand() - .5) * .01;
+    // Toe to +z, centred on its length, toed out, and set either side of the middle.
+    for (const g of [f.upper, ...f.sole, ...f.trim]) g.translate(-L / 2, 0, 0).rotateY(-Math.PI / 2 + out).translate(side * .056, 0, nudge);
+    upper.push(f.upper);
+    soles.push(...f.sole, ...f.trim);
   }
   return sfFit([part(s.color, ...upper), part(extra(s, 0, "#efe6d0"), ...soles)], s);
 };
