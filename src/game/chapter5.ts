@@ -1,7 +1,7 @@
 import { GUEST, type Figure, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, ROOMS, S, S2, SAWDUST, SKIN, STEEL, WOOD,
-  b, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, toward, vantages,
+  b, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
 } from "./house";
 import {
   BACK_SHAFT, PERGOLA, STOREY, UP_FLIGHT, box, floorArea, flight, gardenBack, gardenFront, loftLadder, mainRoof, rect, seenIn,
@@ -511,12 +511,13 @@ function fireEngine(): Prop[] {
   const foot: Vec3 = [10.45, 0, -2.95];
   const top: Vec3 = [9.62, 4.55, -2.95];
   for (const [i, dz] of [-0.2, 0.2].entries()) {
-    out.push(...chain(`fire-ladder-rail-${i}`, [foot[0], foot[1] + 0.03, foot[2] + dz], [top[0], top[1], top[2] + dz], 24, 0.05, [STEEL]).map((p) => ({ ...p, solid: false })));
+    const rail = chain(`fire-ladder-rail-${i}`, [foot[0], foot[1] + 0.03, foot[2] + dz], [top[0], top[1], top[2] + dz], 24, 0.05, [STEEL]);
+    out.push(...strung(rail, { profile: "flat", upright: true, width: 0.085, thick: 0.03 }).map((p) => ({ ...p, solid: false })));
   }
   for (let k = 1; k < 15; k++) {
     const t = k / 15;
     const p: Vec3 = [foot[0] + (top[0] - foot[0]) * t, foot[1] + (top[1] - foot[1]) * t, foot[2]];
-    out.push(at(`fire-ladder-rung-${k}`, p, [0.04, 0.04, 0.4], STEEL, { solid: false }));
+    out.push(at(`fire-ladder-rung-${k}`, p, [0.04, 0.04, 0.4], STEEL, { solid: false, shape: "rung" }));
   }
   return out;
 }
@@ -525,7 +526,7 @@ function fireEngine(): Prop[] {
 const roofRescue = (): Prop[] => {
   const harness: Vec3 = [SAOIRSE11[0], SAOIRSE11[1] + 0.95, SAOIRSE11[2] - 0.05];
   return [
-    ...chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]),
+    ...strung(chain("rescue-rope", [CHIMNEY[0] + 0.05, EAST_RIDGE.y + 0.3, CHIMNEY[2] - 0.27], harness, 16, 0.035, ["#d8c8a0", "#c8322a"]), { profile: "round", width: 0.028 }),
     ...arm("saoirse11-arm", near(SAOIRSE11, 0, [0.0, 1.32, 0.2]), [PIP11[0] + 0.18, PIP11[1] + 0.62, PIP11[2] + 0.05], RED, 5, handOf("red", "right")),
     b("pip11-hand", [PIP11[0] - 0.26, PIP11[1], PIP11[2] - 0.05], [PIP11[0] - 0.18, PIP11[1] + 0.05, PIP11[2] + 0.05], SKIN, { body: handOf("grey", "left") }),
   ];
@@ -589,7 +590,7 @@ export const m11: Moment = {
     ...truck(),
     // The taut tow rope from the truck's hook to the arch, and Bart at the other end holding it up.
     ...arch("arch", ARCH11, 90, { carved: true }),
-    ...chain("tow-rope", [TRUCK.x0 - 0.12, 0.56, -8.0], [ARCH11[0] + 0.08, 1.25, -7.98], 14, 0.035, ["#d8c8a0"]),
+    ...strung(chain("tow-rope", [TRUCK.x0 - 0.12, 0.56, -8.0], [ARCH11[0] + 0.08, 1.25, -7.98], 14, 0.035, ["#d8c8a0"]), { profile: "round", width: 0.03 }),
     ...arm("bart11-arm-a", near(BART11, 90, [0.02, 1.35, -0.28]), [ARCH11[0] - 0.08, 1.3, -8.62], RUST, 6, handOf("rust", "left")),
     ...arm("bart11-arm-b", near(BART11, 90, [0.02, 1.35, 0.28]), [ARCH11[0] - 0.08, 1.3, -7.28], RUST, 6, handOf("rust", "right")),
     ...fireEngine(),

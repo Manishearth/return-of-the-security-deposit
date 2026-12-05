@@ -395,7 +395,7 @@ export class Notebook {
     // The number is entered once the damage has been found in the house.
     const no = found ? itemNo(it.id) : "—";
     const spoken = found ? no : "unnumbered";
-    const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : "Later";
+    const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : acc === "later" ? "Later" : found ? "Open" : "Find it";
     const why = revisit || cur ? "" : acc === "sealed" ? ", sealed"
       : acc === "later" && found ? `, after item ${itemNo(this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : ", not yet seen";
     const ready = fillable && handOn ? " ready" : "";

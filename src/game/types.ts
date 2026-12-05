@@ -225,6 +225,46 @@ export interface Prop {
    * (a bottle, a scarf, the knitting).
    */
   body?: true | BodyPart;
+  /**
+   * Drawn as this shape instead of a box where shapes are drawn (the card look, unless `?shape=0`): "round", "cylinder",
+   * "tote", ... (src/viewer/shapes). The shape is fitted to the box (position, size, turn) and painted in `color`; the
+   * box stays the truth for walking, touching and sight, and is what the plain look draws. An unknown name draws the
+   * box. Ignored on a prop with `tag`, `hit`, `decal`, `standIn` or `body`. On a prop with `text`, `mark`, `cells` or
+   * `wedding` the lettering is still painted flat on the box's faces, so use only a shape that keeps those faces flat
+   * ("round", "slab").
+   */
+  shape?: string;
+  /** More colours the shape may use, in the order it names them: a book's pages, a mug's inside, a hub. */
+  shapeColors?: string[];
+  /**
+   * Drawn as part of a neighbouring prop's shape (a strap, a rung, a spiral binding): left out wherever shapes are
+   * drawn, and drawn as a box everywhere else. Never on a prop with `text`, `mark`, `cells`, `wedding`, `damage`,
+   * `tag`, `decal` or `body`.
+   */
+  covered?: true;
+  /**
+   * One link of a rope, cord, strap or rail built as a chain of small boxes (`name-0`, `name-1`, ... as `chain` makes
+   * them): where shapes are drawn, the consecutive links of one chain that carry this are drawn as one smooth strand
+   * through their centres, each link's stretch in its own colour. Plain links only (no lettering, damage, tag or body).
+   */
+  strand?: Strand;
+}
+
+/** How a chain of links is drawn as one strand (Prop.strand). */
+export interface Strand {
+  /** "round": a rope, a cord, a rod; "flat": a strap, a belt, a ladder's rail. */
+  profile: "round" | "flat";
+  /** Metres across: the diameter, or a flat strand's width. Default the link's smallest size. */
+  width?: number;
+  /** A flat strand's thickness. Default a quarter of its width. */
+  thick?: number;
+  /**
+   * A flat strand's width lies level across its run (a strap over a shoulder, a belt) by default; upright, it stands
+   * in the vertical plane through its run (a ladder's rail, a plank on edge).
+   */
+  upright?: boolean;
+  /** Two strands, together at the first link and this far apart (across the width) at the last: a bag's two handles. */
+  pair?: number;
 }
 
 /**

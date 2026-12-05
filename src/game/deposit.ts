@@ -1,7 +1,7 @@
 import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
-  b, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, toward, tread, vantages,
+  b, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
 } from "./house";
 import { BRIEFING, LETTER, present } from "./present";
 import {
@@ -145,10 +145,10 @@ const m1: Moment = {
     b("jules-hand", [3.08, 1.34, 6.25], [3.15, 1.41, 6.33], SKIN, { body: handOf("yellow", "right") }),
     ...limb(chain("dev-arm", [3.42, 1.32, 5.53], [3.95, 1.3, 5.53], 6, 0.07, ["#CC9416"]), handOf("mustard", "left")),
     // A tote bag on Jules's other shoulder, a sketchbook sticking out of it.
-    ...chain("tote-strap", [3.97, 1.36, 5.6], [4.05, 1.06, 5.6], 5, 0.03, ["#d8cdb0"]),
-    b("tote", [3.98, 0.68, 5.49], [4.13, 1.06, 5.72], "#d8cdb0"),
-    b("sketchbook", [4.0, 0.95, 5.52], [4.1, 1.26, 5.66], "#26303a"),
-    b("sketchbook-spiral", [4.0, 1.25, 5.52], [4.1, 1.27, 5.66], STEEL),
+    ...strung(chain("tote-strap", [3.97, 1.36, 5.6], [4.05, 1.06, 5.6], 5, 0.03, ["#d8cdb0"]), { profile: "flat", width: 0.028, thick: 0.005, pair: 0.13 }),
+    b("tote", [3.98, 0.68, 5.49], [4.13, 1.06, 5.72], "#d8cdb0", { shape: "tote" }),
+    b("sketchbook", [4.0, 0.95, 5.52], [4.1, 1.26, 5.66], "#26303a", { shape: "sketchbook", shapeColors: [PAPER, STEEL] }),
+    b("sketchbook-spiral", [4.0, 1.25, 5.52], [4.1, 1.27, 5.66], STEEL, { covered: true }),
     ...binder(),
     // Saoirse's climbing helmet, in her hand.
     b("climbing-helmet", [3.95, 0.78, 9.82], [4.13, 0.9, 9.98], "#e8e1d0"),
@@ -317,7 +317,7 @@ const g1: Moment = {
     // The pendant lamp, dragged towards Fitz by the hem of his gown, coming out of the ceiling.
     b("ceiling-crack", [0.3, 2.792, 2.58], [0.7, 2.797, 2.92], "#7a6a5a"),
     b("ceiling-rose", [0.42, 2.72, 2.67], [0.58, 2.8, 2.83], "#ddd6c8"),
-    ...chain("lamp-cord", [0.5, 2.72, 2.72], [0.5, 2.12, 2.42], 7, 0.025, [INK]),
+    ...strung(chain("lamp-cord", [0.5, 2.72, 2.72], [0.5, 2.12, 2.42], 7, 0.025, [INK]), { profile: "round", width: 0.016 }),
     b("lamp", [0.36, 1.92, 2.28], [0.64, 2.12, 2.52], "#e6d7a8"),
     ...chain("fitz-hem", [0.62, 1.55, 2.1], [0.56, 1.95, 2.3], 5, 0.07, [OLIVE, OLIVE, CREAM]),
     ...limb(chain("fitz-arm", [0.75, 1.75, 2.06], [0.95, 2.15, 2.12], 4, 0.06, [OLIVE]), handOf("olive", "left")),
@@ -358,7 +358,7 @@ const g2: Moment = {
     b("needle-a", [0.74, 1.15, 1.84], [0.92, 1.17, 1.86], STEEL),
     b("needle-b", [0.74, 1.12, 1.84], [0.92, 1.14, 1.86], STEEL),
     b("ceiling-hole", [0.36, 2.79, 2.61], [0.64, 2.797, 2.89], "#3a2e26"),
-    ...chain("lamp-cord", [0.5, 2.78, 2.75], [0.42, 0.98, 2.72], 12, 0.025, [INK]),
+    ...strung(chain("lamp-cord", [0.5, 2.78, 2.75], [0.42, 0.98, 2.72], 12, 0.025, [INK]), { profile: "round", width: 0.016 }),
     b("lamp", [0.22, TABLE.top, 2.55], [0.54, TABLE.top + 0.2, 2.9], "#e6d7a8", { turn: 25 }),
     // Veto's paw on the toppling candle; the map under it alight.
     b("map", [-0.05, TABLE.top, 2.5], [1.25, TABLE.top + 0.005, 3.1], "#e8d9a8"),

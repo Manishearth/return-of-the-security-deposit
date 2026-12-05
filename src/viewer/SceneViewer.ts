@@ -21,6 +21,8 @@ import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
+import { Shaper } from "./shapes";
+import type { Part } from "./shapes/model";
 import { paintedDetail } from "./surfaces";
 import { DOOR_HEIGHT, HEAD, WALL_THICKNESS, Walkways, type Spot } from "./walk";
 
@@ -182,7 +184,7 @@ export class SceneViewer {
   frameMs = 0;
   /** Time between shown frames, smoothed, in milliseconds (what the quality level is chosen from). */
   intervalMs = 0;
-  /** The look's switches, from the URL: `?look=plain|card`, `?line=0`, `?rim=0`, `?q=low|med|high`. */
+  /** The look's switches, from the URL: `?look=plain|card`, `?line=0`, `?rim=0`, `?shape=0`, `?q=low|med|high`. */
   readonly switches = readSwitches();
   /** Quality level of the card look (chosen from measured frame time unless `?q=` forces it). */
   quality: Quality;
@@ -385,6 +387,8 @@ export class SceneViewer {
         if (prop.tag) tags.set(prop.damage, mesh);
       }
     };
+    // Props drawn as shapes, strands, or not at all (covered), where shapes are on.
+    const shaper = this.switches.shape ? new Shaper(scene.props, this.quality === "low" ? 0.5 : 1) : null;
     for (const prop of scene.props) {
       if (prop.decal) {
         if (marksOn()) keep(prop, decalMesh(prop, kit, !card.indoor(...prop.position)));
@@ -396,6 +400,17 @@ export class SceneViewer {
       if (replacedByFigure(prop)) continue;
       const mesh = this.buildProp(prop, faces, card);
       card.under(prop);
+      const role = shaper?.role(prop) ?? { kind: "box" };
+      if (role.kind !== "box") {
+        // The box still takes the taps; what is drawn is the shape.
+        if (card.plain(prop)) {
+          card.untouched(mesh, prop);
+          if (role.kind === "shape") card.shaped(prop, role.parts);
+          if (role.kind === "strand") for (const p of role.pieces) card.shaped(p.link, [{ geometry: p.geometry, color: p.link.color ?? "#a89a87" }], true);
+          continue;
+        }
+        if (role.kind === "shape") dressShape(mesh, prop, role.parts, card);
+      }
       if (card.absorb(mesh, prop)) continue;
       mesh.receiveShadow = true;
       keep(prop, mesh);
@@ -1108,6 +1123,36 @@ function isFloor(hit: THREE.Intersection): boolean {
 function aim(from: THREE.Vector3, at: Vec3): { yaw: number; pitch: number } {
   const dir = new THREE.Vector3(...at).sub(from);
   return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) };
+}
+
+/**
+ * A prop that keeps its own mesh (damage, lettering) drawn as a shape: the box stays, undrawn, for taps and the
+ * rattle; the shape's pieces and the lettered faces (flat on the box, a hair proud of it) ride on it as children.
+ */
+function dressShape(mesh: THREE.Mesh, prop: Prop, parts: Part[], card: CardBuilder): void {
+  const [sx, sy, sz] = prop.size;
+  for (const p of parts) {
+    const child = new THREE.Mesh(p.geometry, card.propMaterial(p.color, prop.position));
+    child.scale.set(1 / sx, 1 / sy, 1 / sz);
+    child.raycast = () => {};
+    child.receiveShadow = true;
+    mesh.add(child);
+  }
+  if (Array.isArray(mesh.material)) {
+    // The lettered faces, as buildProp chose them (BoxGeometry face order: +x, -x, +y, -y, +z, -z).
+    const thin = sx <= sy && sx <= sz ? 0 : sy <= sz ? 1 : 2;
+    const faces = prop.oneSide ? [2 * thin] : [2 * thin, 2 * thin + 1];
+    const g = UNIT_BOX.clone();
+    const index = Array.from(g.index!.array);
+    g.setIndex(faces.flatMap((f) => index.slice(g.groups[f].start, g.groups[f].start + g.groups[f].count)));
+    g.clearGroups();
+    const lettered = new THREE.Mesh(g, mesh.material[2 * thin]);
+    lettered.scale.setComponent(thin, 1 + 0.003 / prop.size[thin]);
+    lettered.raycast = () => {};
+    lettered.receiveShadow = true;
+    mesh.add(lettered);
+  }
+  mesh.material = card.hidden();
 }
 
 const INK = "#1f1b16";

@@ -1,4 +1,4 @@
-import { rectsMinus, type Figure, type BodyPart, type Prop, type Rect, type Room, type Vantage, type Vec3 } from "./types";
+import { rectsMinus, type Figure, type BodyPart, type Prop, type Rect, type Room, type Strand, type Vantage, type Vec3 } from "./types";
 
 // The house, built once and shared by every moment and by the present day.
 // Metres; see Vec3 (x east, z south). The front is to the south: pavement,
@@ -214,6 +214,11 @@ export function chain(id: string, a: Vec3, c: Vec3, n: number, size: number, col
  */
 export function limb(props: Prop[], hand?: BodyPart): Prop[] {
   return props.map((p, i) => ({ ...p, body: hand && i === props.length - 1 ? hand : true }));
+}
+
+/** The links of a chain drawn as one strand where shapes are drawn (Prop.strand): a rope, a cord, a strap, a rail. */
+export function strung(props: Prop[], strand: Strand): Prop[] {
+  return props.map((p) => ({ ...p, strand }));
 }
 
 /** A part of a figure's body, for Prop.body: the figure's id, its own left or right, the part (a hand unless given). */
@@ -554,13 +559,14 @@ function loftLadder(): Prop[] {
   const out: Prop[] = [];
   for (let k = 0; k < n; k++) {
     const y = S + (k + 1) * rise;
-    out.push(b(`loft-tread-${k}`, [x0, y - 0.04, z0 + k * run], [x1, y, z0 + (k + 1) * run], WOOD, { walk: true }));
+    out.push(b(`loft-tread-${k}`, [x0, y - 0.04, z0 + k * run], [x1, y, z0 + (k + 1) * run], WOOD, { walk: true, shape: "slab" }));
   }
   for (const [i, x] of [x0 - 0.04, x1].entries()) {
-    out.push(...chain(`loft-stile-${i}`, [x + 0.02, S + 0.3, z0 + 0.1], [x + 0.02, top + 0.6, hz1 - 0.05], 18, 0.04, [WOOD]).map((p) => ({ ...p, solid: false })));
+    const stile = chain(`loft-stile-${i}`, [x + 0.02, S + 0.3, z0 + 0.1], [x + 0.02, top + 0.6, hz1 - 0.05], 18, 0.04, [WOOD]);
+    out.push(...strung(stile, { profile: "flat", upright: true, width: 0.09, thick: 0.03 }).map((p) => ({ ...p, solid: false })));
   }
   // The hatch lid, swung up and resting open on the roof.
-  out.push(b("hatch-lid", [hx0, top, HATCH[1] - 0.06], [hx1, top + 0.9, HATCH[1] - 0.02], WOOD, { solid: false }));
+  out.push(b("hatch-lid", [hx0, top, HATCH[1] - 0.06], [hx1, top + 0.9, HATCH[1] - 0.02], WOOD, { solid: false, shape: "slab" }));
   return out;
 }
 

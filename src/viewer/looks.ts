@@ -166,6 +166,8 @@ export interface Switches {
   line: boolean;
   /** A thin paper-white rim round each figure. */
   rim: boolean;
+  /** Props drawn as their shapes (Prop.shape, Prop.strand) in the card look; `?shape=0` draws every box. */
+  shape: boolean;
   /** Forced quality, or null to choose from measured frame time. */
   quality: Quality | null;
 }
@@ -177,6 +179,7 @@ export function readSwitches(search = location.search): Switches {
     look: p.get("look") === "plain" ? "plain" : "card",
     line: p.get("line") !== "0",
     rim: p.get("rim") !== "0",
+    shape: p.get("shape") !== "0",
     quality: q === "low" || q === "med" || q === "high" ? q : null,
   };
 }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { S } from "../game/house";
 import { ceilingRects, floorRects, rectsMinus, type Opening, type Prop, type Rect, type Room, type Scene, type Vec3 } from "../game/types";
 import type { Look, Quality } from "./looks";
-import { Batches, V, seeded, worldUV, type Batch } from "./build";
+import { Batches, V, seeded, worldUV, type Batch, type UV } from "./build";
 import { dressFacade } from "./facade";
 import { backdrop, dressGrounds, paintedBackdrop } from "./grounds";
 import { Roof, isRoofCourse } from "./roof";
@@ -960,15 +960,54 @@ export class CardBuilder {
 
   // ---- props and figures
 
-  /** Fold a plain fixture into the merged batches. Returns false for anything that must stay its own mesh. */
-  absorb(mesh: THREE.Mesh, prop: Prop): boolean {
-    if (prop.damage || prop.hit || prop.tag || prop.text || prop.mark || prop.wedding || Array.isArray(mesh.material)) return false;
-    const color = (prop.color ?? "#a89a87").toLowerCase();
-    const outdoor = !this.indoor(...prop.position);
+  /** Whether a prop is a plain fixture (merged into the batches) rather than its own mesh. */
+  plain(prop: Prop): boolean {
+    return !(prop.damage || prop.hit || prop.tag || prop.text || prop.mark || prop.wedding);
+  }
+
+  /** How a plain fixture of this colour is painted where it stands: its material, and world texture mapping for a surface. */
+  fixture(colour: string, at: Vec3): { mat: THREE.MeshLambertMaterial; uv?: UV; slot?: Slot } {
+    const color = colour.toLowerCase();
+    const outdoor = !this.indoor(...at);
     const slot = PROP_SLOTS[color];
     // Furnishings indoors in dustier tints, so the cast carries the colour (by colour, not by piece, so the parts of
     // one thing stay one colour). Outdoors (the cars, the bins) stay as painted.
     const mat = slot ? this.kit.mat({ slot, outdoor, tint: TINTED.has(slot) ? color : undefined }) : this.kit.mat({ color: outdoor ? color : dusty(color), outdoor });
+    return { mat, uv: slot ? worldUV(slot) : undefined, slot };
+  }
+
+  /**
+   * A plain fixture drawn as a shape (or a strand, or left to a neighbour's shape): its box goes into a batch that is
+   * never drawn but takes taps exactly as the drawn box did (a tap on its top walks, if it is walkable).
+   */
+  untouched(mesh: THREE.Mesh, prop: Prop): void {
+    mesh.updateMatrix();
+    this.batches.geometry(this.batches.get(this.hidden(), { pick: true, walk: !!prop.walk }), mesh.geometry, mesh.matrix);
+  }
+
+  /** A material that is never drawn (for boxes that only take taps). */
+  hidden(): THREE.MeshBasicMaterial {
+    return this.kit.shared("hidden", () => new THREE.MeshBasicMaterial({ visible: false }));
+  }
+
+  /** Coloured pieces of a plain fixture's shape, in the frame of `prop`'s box (or in the world, with `world`), merged. */
+  shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string }[], world = false): void {
+    const m = world
+      ? new THREE.Matrix4()
+      : new THREE.Matrix4().compose(V(...prop.position), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(prop.turn ?? 0) * (Math.PI / 180)), V(1, 1, 1));
+    for (const p of parts) {
+      const f = this.fixture(p.color, prop.position);
+      this.batches.geometry(this.batches.get(f.mat), p.geometry, m, f.uv);
+      p.geometry.dispose();
+    }
+  }
+
+  /** Fold a plain fixture into the merged batches. Returns false for anything that must stay its own mesh. */
+  absorb(mesh: THREE.Mesh, prop: Prop): boolean {
+    if (!this.plain(prop) || Array.isArray(mesh.material)) return false;
+    const color = (prop.color ?? "#a89a87").toLowerCase();
+    const outdoor = !this.indoor(...prop.position);
+    const { mat, slot } = this.fixture(color, prop.position);
     mesh.updateMatrix();
     if (prop.id === "porch-roof") {
       // The canopy: painted boards round its edge and underneath, a lead top.

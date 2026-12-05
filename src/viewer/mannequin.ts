@@ -5,6 +5,7 @@ import { SKIN } from "../game/house";
 import { built, type Cue, type Face, type Figure, type Moment, type Prop, type Vec3 } from "../game/types";
 import type { CardMaterial } from "./figures";
 import { readSwitches } from "./looks";
+import { SHAPES as PROP_SHAPES } from "./shapes";
 import { EARLY } from "./poses/early";
 import { LATE } from "./poses/late";
 import { MIDDLE } from "./poses/middle";
@@ -1689,12 +1690,23 @@ function torsoExtras(m: Mesher, face: Face, figure: Figure, cues: Cue[], J: Join
   const back = -(b.sw * b.depth) - 0.01;
   const neckY = J.neck.clone().sub(J.pelvis).length();
   m.within(J.chest, () => {
-    if (face.id === "yellow" && !has(cues, "tee")) {
-      // A cream tote on the left shoulder, a sketchbook out of its top.
-      m.box(v3(b.sw + 0.06, 0.02, 0), v3(0.05, 0.3, 0.28), flat("#e9dfc8"));
-      m.box(v3(b.sw + 0.06, 0.2, -0.04), v3(0.03, 0.08, 0.18), flat("#3a3026"));
-      m.seg(v3(b.sw + 0.05, 0.16, 0.12), v3(b.sw * 0.7, neckY - 0.3 * u, 0.0), 0.012, 0.012, flat("#e9dfc8"));
-      m.seg(v3(b.sw + 0.05, 0.16, -0.12), v3(b.sw * 0.7, neckY - 0.3 * u, -0.02), 0.012, 0.012, flat("#e9dfc8"));
+    // A moment that draws the tote in its data (a prop shaped "tote") has it there instead.
+    if (face.id === "yellow" && !has(cues, "tee") && !momentOf(figure)?.props.some((p) => p.shape === "tote")) {
+      // A cream canvas tote on the left shoulder, a spiral sketchbook out of its top (the prop shapes, shapes/early.ts).
+      const parts = (name: string, size: Vec3, color: string, colors: string[] = []) =>
+        PROP_SHAPES[name]({ size, color, colors, rand: () => 0.5, detail: 1 });
+      const put = (ps: ReturnType<typeof parts>, at: THREE.Vector3): void => {
+        for (const p of ps) {
+          const g = p.geometry;
+          g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+          m.add(g, new THREE.Matrix4().makeTranslation(at.x, at.y, at.z), flat(p.color));
+          g.dispose();
+        }
+      };
+      put(parts("tote", [0.08, 0.3, 0.27], "#e9dfc8"), v3(b.sw + 0.065, 0.0, 0));
+      put(parts("sketchbook", [0.03, 0.2, 0.17], "#3a3026", ["#f4eee0", "#9aa0a6"]), v3(b.sw + 0.065, 0.1, -0.03));
+      m.seg(v3(b.sw + 0.065, 0.14, 0.09), v3(b.sw * 0.7, neckY - 0.3 * u, 0.0), 0.012, 0.012, flat("#e9dfc8"), { depth: 0.35 });
+      m.seg(v3(b.sw + 0.065, 0.14, -0.09), v3(b.sw * 0.7, neckY - 0.3 * u, -0.02), 0.012, 0.012, flat("#e9dfc8"), { depth: 0.35 });
     }
     if (has(cues, "braid")) {
       // An auburn braid from the nape to the waist.
