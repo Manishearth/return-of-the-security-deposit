@@ -8,6 +8,7 @@ import { Beat } from "./ui/beat";
 import { Inspect } from "./ui/inspect";
 import { Intro } from "./ui/intro";
 import { Notebook } from "./ui/notebook";
+import { Watch } from "./ui/watch";
 import { SceneViewer, type Place, type Pose } from "./viewer/SceneViewer";
 
 /** The file on this device. Its format version is inside it (`v`, see serialize and restore), not in the key. */
@@ -78,6 +79,9 @@ const viewer = new SceneViewer(sceneHost);
 const beat = new Beat(sceneHost);
 // Wordless sound in the dark beat of three moments (src/audio). `?sound=0` turns it off, and then nothing of it loads.
 if (query.get("sound") !== "0") import("./audio/play").then((a) => a.attach(beat)).catch(() => {});
+// The Tenanto Mori comes out when the next damage to inspect is near, and is used on touching it.
+const watch = new Watch(sceneHost, query.get("sound") !== "0");
+window.setInterval(() => watch.near(state.current === null && !beat.running ? viewer.markDistance() : null), 120);
 const notebook = new Notebook(app.querySelector<HTMLElement>("#notebook")!, game, state);
 
 const momentOf = (id: Id): Moment | undefined => items(game).find((i): i is Moment => i.id === id && built(i));
@@ -182,6 +186,7 @@ function go(id: Id, via: "touch" | "file"): void {
   const chapter = game.chapters[chapterOf(game, id)];
   const seen = state.viewed.has(id);
   enter(state, id);
+  watch.use();
   notebook.close();
   notebook.refresh();
   viewer.frozen = true;

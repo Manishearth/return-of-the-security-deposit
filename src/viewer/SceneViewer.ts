@@ -435,6 +435,16 @@ export class SceneViewer {
    * Show the tags of the damage seen, each with its number, and hide the rest (a hidden tag takes no taps either); set a
    * glow on each glowing item of the scene shown, at its focus, as wide as the damage (within GLOW_MIN and GLOW_MAX).
    */
+  /** How far the eye is from the nearest glowing damage of the scene shown, in metres (null when nothing glows). */
+  markDistance(): number | null {
+    let best: number | null = null;
+    for (const o of this.halos.children) {
+      const d = this.camera.position.distanceTo(o.userData.focus as THREE.Vector3);
+      if (best === null || d < best) best = d;
+    }
+    return best;
+  }
+
   private applyMarks(): void {
     const b = this.built;
     if (!b) return;

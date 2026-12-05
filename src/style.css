@@ -459,3 +459,27 @@ body.sheet-wide { --side: min(780px, 58vw); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .chip.picked { transform: none; }
 }
+
+/* ---------------- the Tenanto Mori ---------------- */
+/* The inspector's pocket watch, in the lower left of the view: up from below the edge when the next damage is near,
+   swelling towards the eye when it is used. --close runs 0 (just in range) to 1 (at arm's length). */
+.tm-watch { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: 16px; z-index: 12; width: clamp(84px, 16vmin, 132px);
+  pointer-events: none; transform: translateY(130%) rotate(-14deg); transform-origin: 50% 60%; opacity: 0;
+  transition: transform .5s cubic-bezier(.2,.9,.3,1.15), opacity .3s ease; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.tm-watch[hidden] { display: none; }
+.tm-watch.out { transform: translateY(0) rotate(-8deg) scale(calc(.92 + .12 * var(--close, 0))); opacity: 1; }
+.tm-watch.use { transform: translate(30vw, -30vh) rotate(0deg) scale(4); opacity: 0; transition: transform .6s ease-in, opacity .5s ease-in .1s; }
+.tm-watch svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tm-brass { fill: #b88a3a; stroke: #5d4317; stroke-width: 2; }
+.tm-bow { stroke: #8a6526; stroke-width: 3.5; }
+.tm-chain { stroke: #8a6526; stroke-width: 2.5; stroke-dasharray: 5 3; }
+.tm-rim { stroke: #e2c27a; stroke-width: 2; }
+.tm-face { fill: #f6efdc; stroke: #5d4317; stroke-width: 1.5; }
+.tm-marks line { stroke: #2a2018; stroke-width: 1.6; }
+.tm-name { font-family: var(--type); font-size: 6.4px; font-weight: 700; letter-spacing: .12em; fill: #2a2018; }
+.tm-maker { font-family: var(--type); font-size: 4.6px; letter-spacing: .2em; fill: #7a6a52; }
+.tm-hour, .tm-minute { stroke: #2a2018; stroke-width: 3; stroke-linecap: round; }
+.tm-minute { stroke-width: 2.2; }
+.tm-second { stroke: #a8321f; stroke-width: 1.3; stroke-linecap: round; transition: transform .08s cubic-bezier(.3,1.6,.6,1); }
+.tm-pin { fill: #5d4317; }
+@media (prefers-reduced-motion: reduce) { .tm-watch, .tm-second { transition: opacity .2s ease; } .tm-watch.out { transform: rotate(-8deg); } .tm-watch.use { transform: rotate(-8deg); } }
