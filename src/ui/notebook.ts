@@ -492,7 +492,7 @@ export class Notebook {
     const fig = (n: number): string => shown ? esc(word(n)) : `<span class="struck" aria-hidden="true"></span><span class="sr">a number not yet released</span>`;
     const lines = fig(truth.length);
     const ended = fig(truth.filter((r) => !!r.endedBy).length);
-    return `<p class="on-file-count typed${shown ? "" : " withheld"}">The office holds ${lines} lines on file for this tenancy. ${shown ? ended.charAt(0).toUpperCase() + ended.slice(1) : ended} are recorded as ended.${shown ? "" : ` <span class="small-print">Figures are released once nine lines are filed.</span>`}</p>`;
+    return `<p class="on-file-count typed${shown ? "" : " withheld"}">The office holds ${lines} lines on file for this tenancy. ${shown ? ended.charAt(0).toUpperCase() + ended.slice(1) : ended} are recorded as ended.</p>`;
   }
 
   // ---------------------------------------------------------------- C. Schedule C

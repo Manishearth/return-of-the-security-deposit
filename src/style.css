@@ -203,7 +203,7 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .rel .badge.open circle { stroke: var(--pencil); stroke-dasharray: 3 2.5; }
 .rel .badge.open text { fill: var(--pencil); }
 .rel.selected .strokes > * { stroke: var(--focus); }
-.s-sheet { left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg); font-size: 1.3rem; padding: 6px 14px; }
+.s-sheet { left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg); font-size: 1.3rem; padding: 6px 14px; z-index: 2; mix-blend-mode: normal; opacity: 1; background: rgba(251,246,233,.9); }
 .s-sheet.fresh { animation: thunk-c .3s ease-out; }
 @keyframes thunk-c { from { transform: translate(-50%, -50%) rotate(-8deg) scale(1.6); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: .9; } }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--type); font-size: .74rem; color: var(--muted); margin: 8px 0; }
@@ -480,4 +480,3 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .on-file-count { font-size: .86rem; line-height: 1.5; margin: 0 0 10px; padding: 6px 8px; border: 1px solid var(--ink); }
 .on-file-count.withheld { color: var(--muted); border-color: var(--muted); border-style: dashed; }
 .on-file-count .struck { display: inline-block; width: 3.2em; height: .85em; vertical-align: -0.08em; background: var(--muted); opacity: .55; }
-.on-file-count .small-print { display: block; }
