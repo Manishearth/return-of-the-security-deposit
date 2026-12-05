@@ -278,6 +278,15 @@ export function closingReadable(game: Game, state: State): boolean {
     items(game).every((i) => state.confirmed.has(`damage:${i.id}`));
 }
 
+/**
+ * How many lines Schedule C holds is not printed until late: once sections A, B and D are all confirmed, or nine
+ * lines are filed. Before that the count would turn "is this pair together?" into filling a quota.
+ */
+export function lineTotalShown(game: Game, state: State): boolean {
+  const filed = state.lines.filter((l) => state.confirmed.has(lineKey(l))).length;
+  return filed >= 9 || (closingReadable(game, state) && game.people.every((p) => state.confirmed.has(`forward:${p.id}`)));
+}
+
 // ---- Confirmation ----
 
 /** How many of `right` to lock: whole batches of `size`, or all of the rest once fewer than `size` are open. */

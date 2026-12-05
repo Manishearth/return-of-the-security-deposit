@@ -4,8 +4,7 @@ import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, 
 import {
   LETTERS, SHEET_C, STICKERS, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
   findLine, freeLetters, itemNo, items, leaseOf, lineKey, named, newState, partyLine, progress, sameParty, see, sketched,
-  type Confirmation, type Line, type Party, type Section, type State,
-} from "../game/state";
+  type Confirmation, type Line, type Party, type Section, type State, lineTotalShown } from "../game/state";
 import { NOTE_BLANK, noteTilt, pencilSticker } from "./margin";
 import { bow, noteSize, quad, ringLayout, type Pt, type RingLayout } from "./ring";
 
@@ -492,7 +491,7 @@ export class Notebook {
         <span><svg class="sample" viewBox="0 0 44 12" aria-hidden="true"><g class="strokes"><line x1="2" y1="6" x2="16" y2="6"/><line x1="28" y1="6" x2="42" y2="6"/></g><line class="snip" x1="16" y1="1" x2="16" y2="11"/><line class="snip" x1="28" y1="1" x2="28" y2="11"/></svg> ended; the numbered tag (Schedule C-2) is on the side of the party who ended it</span>
         <span><span class="typed" aria-hidden="true">(?)</span> outcome not yet entered: select the line and mark it continuing or ended</span>
       </div>
-      <h3 class="sub-head typed">Register of lines <span class="small-print">(${s.lines.length} drawn · ${s.lines.filter((l) => !!l.kind && (l.ended === false || (l.ended === true && !!l.by && l.how !== null))).length} complete · ${s.lines.filter((l) => this.has(lineKey(l))).length} filed)</span></h3>
+      <h3 class="sub-head typed">Register of lines <span class="small-print">(${s.lines.length} drawn · ${s.lines.filter((l) => !!l.kind && (l.ended === false || (l.ended === true && !!l.by && l.how !== null))).length} complete · ${s.lines.filter((l) => this.has(lineKey(l))).length}${lineTotalShown(this.game, s) ? ` of ${this.game.scheduleC.truth.length}` : ""} filed)</span></h3>
       ${reg ? `<ol class="register">${reg}</ol>` : `<p class="small-print">No lines entered.</p>`}
       <details class="methods-ref">
         <summary class="typed">Schedule C-2: Recognised methods of ending</summary>
