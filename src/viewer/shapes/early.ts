@@ -904,17 +904,18 @@ export const EARLY: Record<string, Shape> = {
     const [X, Y, Z] = s.size;
     const pts: [number, number][] = [];
     // Outline in (u, y) with u = -z: heel at u = +Z/2, tip at u = -Z/2.
-    pts.push([Z / 2, Y / 2], [-Z / 2, Y / 2 - Y * 0.42], [-Z / 2, -Y / 2 + 0.006]);
-    const pitch = s.detail < 1 ? 0.01 : 0.006;
+    pts.push([Z / 2, Y / 2], [-Z / 2, Y / 2 - Y * 0.42], [-Z / 2, -Y / 2 + 0.012]);
+    const pitch = s.detail < 1 ? 0.024 : 0.016;
     const teeth = Math.floor(Z / pitch);
     for (let i = 0; i < teeth; i++) {
       const u = -Z / 2 + i * pitch;
-      pts.push([u + pitch * 0.7, -Y / 2], [u + pitch, -Y / 2 + 0.005]);
+      pts.push([u + pitch * 0.7, -Y / 2], [u + pitch, -Y / 2 + 0.011]);
     }
-    pts.push([Z / 2, -Y / 2 + 0.006]);
-    const g = extrude(pts, Math.min(X, 0.0015)).rotateY(Math.PI / 2);
-    const glint=extrude([[Z/2,Y/2],[-Z/2,Y/2-Y*.42],[-Z/2,Y/2-Y*.42-.012],[Z/2,Y/2-.012]],.004).rotateY(Math.PI/2);
-    return [part(s.color, g),barePart("#f1f5f7",glint)];
+    pts.push([Z / 2, -Y / 2 + 0.012]);
+    const thick = Math.min(X, 0.008);
+    const g = extrude(pts, thick).rotateY(Math.PI / 2);
+    const glint = extrude([[Z / 2, Y / 2], [-Z / 2, Y / 2 - Y * 0.42], [-Z / 2, Y / 2 - Y * 0.42 - 0.014], [Z / 2, Y / 2 - 0.014]], thick + 0.002).rotateY(Math.PI / 2);
+    return [part(s.color, g), barePart("#f1f5f7", glint)];
   },
 
   /** A handsaw's wooden handle, thin along x: a closed grip with its finger hole, two brass screws (colors[0]). */

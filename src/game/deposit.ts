@@ -288,8 +288,8 @@ const m2: Moment = {
   cause: "bart",
   rooms: HOUSE,
   vantages: vantages([
-    // From the hall: Jules at the wardrobe's doors, Bart beyond at the cut over its south shoulder, the toolbox at his feet.
-    ["hall", [4.28, 1.6, 5.76], [3.16, 1.45, 6.68]],
+    // From the hall: full view of Jules holding the wardrobe shut, Bart uncropped sawing the head, and the acorn toolbox.
+    ["hall", [4.38, 1.6, 4.95], [3.35, 1.44, 6.82]],
     ["north", [4.2, 1.6, 4.2], [3.3, 0.9, 6.0]],
     ["porch", [3.8, 1.6, 11.2], [3.6, 1.0, 6.6]],
     // Pip's face, through the gap in the wardrobe's back.
@@ -326,7 +326,7 @@ const m2: Moment = {
     at("saw-notch", KERF, [0.07, 0.064, 0.02], "#3a2a1e", { enlarge: "anchor" }),
     at("saw-notch-wood", nearKerf([0, 2.142, 0]), [0.066, 0.086, 0.09], "#d8c29a", withKerf),
     // The saw held overhead, level, pointing into the doorway, teeth up in the cut (canted over), its tip at the wall.
-    at("saw-blade", nearKerf([0.231, 2.065, 0]), [0.03, 0.17, 0.55], "#c9d1d5", { turn: 90, cant: 180, shape: "saw-blade", ...withKerf }),
+    at("saw-blade", nearKerf([0.231, 2.065, 0]), [0.03, 0.17, 0.55], "#b8c4cc", { turn: 90, cant: 180, shape: "saw-blade", ...withKerf }),
     at("saw-handle", nearKerf([0.576, 1.96, 0]), [0.09, 0.22, 0.18], WOOD, {
       turn: 90, cant: 180, shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }], ...withKerf,
     }),
