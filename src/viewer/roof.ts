@@ -4,6 +4,7 @@ import { HATCH as PLAN_HATCH } from "../game/house";
 import { rectsMinus, type Prop, type Rect } from "../game/types";
 import { V, worldUV, type Batch, type Batches, type UV } from "./build";
 import type { Kit } from "./card";
+import { OUTSIDE } from "./facade";
 import { TILE } from "./surfaces";
 
 // The card look's roof. The game builds its pitched roofs as stacked,
@@ -41,7 +42,7 @@ const VERGE = 0;
 /** The gable wall stands this far inside the end of the courses (on the wall below). */
 const GABLE_IN = 0.08;
 /** Fascia and barge board depth below the roof surface. */
-const BOARD = 0.1;
+const BOARD = 0.16;
 const LIFT = 0.012;
 /** The loft hatch, where the house is built (src/game/enlarge.ts). */
 const HATCH = growRect(PLAN_HATCH);
@@ -114,16 +115,18 @@ export class Roof {
   }
 
   build({ kit, batches }: RoofParts): void {
-    const tiles = batches.get(kit.mat({ slot: "roof-tiles", outdoor: true }), { pick: true, walk: true, cast: true });
-    const ridgeTiles = batches.get(kit.mat({ color: "#7d5a4b", outdoor: true }), { cast: true });
+    // Slate, the house's weatherboard on the gables, cream boards (OUTSIDE in facade.ts).
+    const tiles = batches.get(kit.mat({ slot: "roof-slate", tint: OUTSIDE.roof, outdoor: true }), { pick: true, walk: true, cast: true });
+    const ridgeTiles = batches.get(kit.mat({ color: "#4a4f55", outdoor: true }), { cast: true });
     // Seen from the roof too (from behind): both sides.
-    const board = batches.get(kit.mat({ color: "#ebe5d8", outdoor: true, side: THREE.DoubleSide }), { pick: true, cast: true });
+    const board = batches.get(kit.mat({ color: OUTSIDE.trim, outdoor: true, side: THREE.DoubleSide }), { pick: true, cast: true });
     const soffit = batches.get(kit.mat({ color: "#e3ddd0", outdoor: true }), { pick: true });
-    const gable = batches.get(kit.mat({ slot: "wall-render", outdoor: true }), { pick: true, cast: true });
-    const gutter = batches.get(kit.mat({ color: "#3b3936", outdoor: true }));
+    const gable = batches.get(kit.mat({ slot: "wall-boards", tint: OUTSIDE.boards, outdoor: true }), { pick: true, cast: true });
+    const gutter = batches.get(kit.mat({ color: OUTSIDE.gutter, outdoor: true }));
     const plain = worldUV(undefined);
-    const render = worldUV("wall-render");
+    const render = worldUV("wall-boards");
     for (const p of this.list) this.pitch(p, batches, tiles, ridgeTiles, board, soffit, gable, gutter, plain, render);
+    this.valleys(batches, batches.get(kit.mat({ color: OUTSIDE.lead, outdoor: true, offset: 2 })));
     if (this.hatch) this.hatchLining(batches, batches.get(kit.mat({ color: "#9a8466", outdoor: true }), { pick: true }), plain);
   }
 
@@ -207,6 +210,9 @@ export class Roof {
     for (const [open, G, L, dir] of [[openLo, G0, L0, -1], [openHi, G1, L1, 1]] as const) {
       if (!open) continue;
       batches.tri(gable, P(a0, eaves - 0.06, G), P(a1, eaves - 0.06, G), P(ac, top, G), D(0, 0, dir), render);
+      // A continuous cream tie at the gable foot relates the addition to the
+      // main block without changing either pitch, hatch or walkable course.
+      batches.quad(board, P(a0, eaves - 0.055, G + dir * 0.009), D(a1 - a0, 0, 0), D(0, 0.10, 0), D(0, 0, dir), plain);
       // The gable's foot: the eave line carried across it (the wall top below meets it).
       for (const side of [0, 1] as const) {
         const [lo, hi] = side === 0 ? [e0, ac] : [ac, e1];
@@ -217,6 +223,63 @@ export class Roof {
         const mid = side === 0 ? ac - p.c / 2 / k : ac + p.c / 2 / k;
         batches.quad4(board, P(lo, h(lo) - BOARD, L), P(mid, h(mid) - BOARD, L), P(mid, up(mid), L), P(lo, up(lo), L), D(0, 0, dir), plain);
         batches.quad4(board, P(mid, h(mid) - BOARD, L), P(hi, h(hi) - BOARD, L), P(hi, up(hi), L), P(mid, up(mid), L), D(0, 0, dir), plain);
+      }
+    }
+  }
+
+  /**
+   * Lead in the valleys: wherever two pitches' slopes meet (the addition's roof running into the east wing's slope,
+   * and its west slope meeting the front roof's east slope at their shared eave), a lead strip along the line where
+   * they are level, a hair above both, only where they are the top of the roof. Two boxes touching become one roof.
+   */
+  private valleys(batches: Batches, lead: Batch): void {
+    // Each slope as a plane h = c + bx x + bz z over its half of its pitch's footprint.
+    const planes = this.list.flatMap((p) => {
+      const ac = (p.a0 + p.a1) / 2;
+      return ([0, 1] as const).map((side) => {
+        const s = side === 0 ? p.k : -p.k;
+        const c = p.eaves + (side === 0 ? -p.a0 * p.k : p.a1 * p.k);
+        const [bx, bz] = p.ridge === "z" ? [s, 0] : [0, s];
+        const [lo, hi] = side === 0 ? [p.a0, ac] : [ac, p.a1];
+        const inside = (x: number, z: number, e = 0.03): boolean => {
+          const [a, b] = p.ridge === "z" ? [x, z] : [z, x];
+          return a >= lo - e && a <= hi + e && b >= p.b0 - e && b <= p.b1 + e;
+        };
+        return { p, c, bx, bz, inside };
+      });
+    });
+    const step = 0.05;
+    for (let i = 0; i < planes.length; i++) {
+      for (let j = i + 1; j < planes.length; j++) {
+        const [P, Q] = [planes[i], planes[j]];
+        if (P.p === Q.p) continue;
+        // The line where the two are level: dc + dx x + dz z = 0.
+        const [dc, dx, dz] = [P.c - Q.c, P.bx - Q.bx, P.bz - Q.bz];
+        const len = Math.hypot(dx, dz);
+        if (len < 1e-6) continue;
+        const nx = dx / len;
+        const nz = dz / len;
+        const o = V((-dc / len) * nx, 0, (-dc / len) * nz);
+        const t = V(-nz, 0, nx);
+        let run: THREE.Vector3[] = [];
+        const flush = (): void => {
+          if (run.length > 2) {
+            const [a, c] = [run[0], run[run.length - 1]];
+            const w = V(nx, 0, nz).multiplyScalar(0.09);
+            const h = (v: THREE.Vector3): THREE.Vector3 => V(v.x, P.c + P.bx * v.x + P.bz * v.z + LIFT * 1.5, v.z);
+            batches.quad4(lead, h(a.clone().sub(w)), h(c.clone().sub(w)), h(c.clone().add(w)), h(a.clone().add(w)), V(0, 1, 0), worldUV(undefined));
+          }
+          run = [];
+        };
+        for (let s = -40; s <= 40; s += step) {
+          const q = o.clone().add(t.clone().multiplyScalar(s));
+          const y = P.c + P.bx * q.x + P.bz * q.z;
+          const top = this.at(q.x, q.z);
+          const ok = P.inside(q.x, q.z) && Q.inside(q.x, q.z) && (top === null || top < y + 0.03);
+          if (ok) run.push(q);
+          else flush();
+        }
+        flush();
       }
     }
   }
@@ -265,7 +328,7 @@ export class Roof {
 
   /** Downpipes: from an eave's gutter to the ground, on a solid stretch of wall. `at` is the pipe's centre in plan. */
   downpipe(batches: Batches, kit: Kit, x: number, z: number, top: number): void {
-    const b = batches.get(kit.mat({ color: "#3b3936", outdoor: true }), { cast: true });
+    const b = batches.get(kit.mat({ color: OUTSIDE.gutter, outdoor: true }), { cast: true });
     const r = 0.035;
     batches.box(b, V(x - r, 0, z - r), V(x + r, top, z + r), worldUV(undefined));
     // Brackets round it, a hair thicker.

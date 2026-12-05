@@ -23,6 +23,7 @@ import { buildFigure, replacedByFigure } from "./figures";
 import { motes } from "./motes";
 import { lookFor, readSwitches, type Look, type Quality } from "./looks";
 import { CardPass } from "./post";
+import { shellOf } from "./shell";
 import { Shaper } from "./shapes";
 import type { Part } from "./shapes/model";
 import { paintedDetail } from "./surfaces";
@@ -493,7 +494,7 @@ export class SceneViewer {
     pass.uniforms.uLift.value = look.grade.lift;
     const reach = this.scene?.reach;
     // The same boxes the player's feet are kept near (src/game/reach.ts): the fuzz is where the walking stops.
-    pass.setReach(reach ? painted(reach) : null, look.weather === "night" || look.weather === "fire");
+    pass.setReach(reach ? painted(reach) : null, look.weather === "night" || look.weather === "fire", this.scene ? shellOf(this.scene) : []);
     kit.u.gradeSat.value = look.grade.saturation;
     kit.u.gradeTint.value.set(look.grade.tint);
     kit.u.gradeLift.value = look.grade.lift;

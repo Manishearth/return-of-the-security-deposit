@@ -30,6 +30,10 @@ uniform mat4 uUnproject;
 uniform vec3 uVoid;
 uniform vec3 uVoidInk;
 uniform float uMemory;
+#define SHELL_MAX 32
+uniform int uShellN;
+uniform vec3 uShellMin[SHELL_MAX];
+uniform vec3 uShellMax[SHELL_MAX];
 varying vec2 vUv;
 
 /**
@@ -68,6 +72,24 @@ float beyond(vec3 p) {
   return best;
 }
 
+/**
+ * On the outside of the house, in a moment seen from outdoors: near a roofed room (out past the eaves and the
+ * porch, up over the ridge and the chimney) but not on or inside it, and off the ground.
+ */
+bool shell(vec3 p) {
+  if (p.y < 0.03) return false;
+  bool near = false;
+  for (int i = 0; i < SHELL_MAX; i++) {
+    if (i >= uShellN) break;
+    vec3 lo = uShellMin[i];
+    vec3 hi = uShellMax[i];
+    // Well inside a room (its furniture, its people's things) stays the memory's; its walls' faces count as shell.
+    if (all(greaterThan(p, lo + vec3(0.12, 0.02, 0.12))) && all(lessThan(p, hi - vec3(0.12, 0.02, 0.12)))) return false;
+    if (all(greaterThan(p, lo - vec3(1.6, 0.0, 1.6))) && all(lessThan(p, hi + vec3(1.6, 4.0, 1.6)))) near = true;
+  }
+  return near;
+}
+
 float grain(vec2 p) {
   return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -89,6 +111,7 @@ void main() {
     if (d < 1.0) {
       vec4 wp = uUnproject * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
       away = uReachN > 0 ? beyond(wp.xyz / wp.w) : 0.0;
+      if (uShellN > 0 && shell(wp.xyz / wp.w)) away = 0.0;
     }
     float wash = smoothstep(0.2, 2.2, away);
     // A little of the colour survives as a pale wash before it goes.
@@ -142,6 +165,7 @@ void main() {
 }`;
 
 const REACH_MAX = 16;
+const SHELL_MAX = 32;
 
 export class CardPass {
   readonly target: THREE.WebGLRenderTarget;
@@ -170,6 +194,9 @@ export class CardPass {
     uVoid: { value: new THREE.Color("#efe7d6") },
     uVoidInk: { value: new THREE.Color("#6f6558") },
     uMemory: { value: 0 },
+    uShellN: { value: 0 },
+    uShellMin: { value: Array.from({ length: SHELL_MAX }, () => new THREE.Vector3()) },
+    uShellMax: { value: Array.from({ length: SHELL_MAX }, () => new THREE.Vector3()) },
   };
 
   /**
@@ -177,8 +204,15 @@ export class CardPass {
    * that is all there. Beyond them the picture thins to paper: cream by day,
    * blue-black by night.
    */
-  setReach(boxes: Area[] | null, night: boolean): void {
+  setReach(boxes: Area[] | null, night: boolean, shell: Area[] = []): void {
     const u = this.uniforms;
+    // The house's rooms, when the memory is outdoors: its outside is drawn in full (see shell.ts).
+    const rooms = shell.slice(0, SHELL_MAX);
+    u.uShellN.value = rooms.length;
+    rooms.forEach((b, i) => {
+      u.uShellMin.value[i].set(...b.min);
+      u.uShellMax.value[i].set(...b.max);
+    });
     u.uMemory.value = boxes ? 1 : 0;
     const list = (boxes ?? []).slice(0, REACH_MAX);
     if (boxes && boxes.length > REACH_MAX) console.warn(`Reach has ${boxes.length} boxes; only ${REACH_MAX} are drawn`);

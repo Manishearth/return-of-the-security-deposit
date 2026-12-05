@@ -3,6 +3,7 @@ import { grow } from "../game/enlarge";
 import type { Prop } from "../game/types";
 import { V, seeded, worldUV, type Batch, type Batches } from "./build";
 import type { Kit } from "./card";
+import { Clear, dot, foliage, leafy, lobes, lying, upright, type Life } from "./planting";
 
 // The grounds round the house, and the neighbourhood beyond them.
 //
@@ -33,13 +34,14 @@ function boxOf(p: Prop): Box {
   return { x0: x - hx, x1: x + hx, y0: y - sy / 2, y1: y + sy / 2, z0: z - hz, z1: z + hz };
 }
 
-export interface GroundParts {
+export interface GroundParts extends Life {
   kit: Kit;
   batches: Batches;
   props: Prop[];
 }
 
-export function dressGrounds({ kit, batches, props }: GroundParts): void {
+export function dressGrounds(life: GroundParts): void {
+  const { kit, batches, props, garden } = life;
   const mat = (color: string, extra: { slot?: "wall-brick"; bright?: number } = {}): Batch =>
     batches.get(kit.mat({ color, outdoor: true, offset: 2, ...extra }));
   const uv = worldUV(undefined);
@@ -71,8 +73,8 @@ export function dressGrounds({ kit, batches, props }: GroundParts): void {
   }
 
   // ---- fences: a post every couple of metres, and a capping rail ----
-  const post = mat("#5f4b39");
-  const capping = mat("#6a5440");
+  const post = mat("#827f74");
+  const capping = mat("#989589");
   for (const id of ["fence-e", "side-fence-n", "side-fence-s", "side-gate"]) {
     const b = find(id);
     if (!b) continue;
@@ -89,7 +91,7 @@ export function dressGrounds({ kit, batches, props }: GroundParts): void {
   }
 
   // ---- the front path's edging, in rope-top tiles on the lawn either side ----
-  const edge = mat("#8a5f4c");
+  const edge = mat("#a6a397");
   const path = find("path");
   if (path) {
     const y = path.y1 + LIFT;
@@ -111,6 +113,93 @@ export function dressGrounds({ kit, batches, props }: GroundParts): void {
     batches.quad(side, V(x1, bed.y0, z0 - LIFT), V(x0 - x1, 0, 0), V(0, bed.y1 - bed.y0, 0), V(0, 0, -1), uv);
     batches.quad(side, V(x1 + LIFT, bed.y0, z1), V(0, 0, z0 - z1), V(0, bed.y1 - bed.y0, 0), V(1, 0, 0), uv);
     batches.quad(side, V(x0 - LIFT, bed.y0, z0), V(0, 0, z1 - z0), V(0, bed.y1 - bed.y0, 0), V(-1, 0, 0), uv);
+  }
+
+  // ---- planting against the boundary walls and the blank house walls round the nook ----
+  // Shrubs as cut cards in two or three layers, the nearest 14 cm off the wall (closer than the player gets: they are
+  // never walked into), sized and coloured by the season, flowering (round dots) from mid-May; scruffy and grey in
+  // the vacant present. Never where a figure or a loose prop of the scene stands, never in the flowerbed, never on
+  // the side fence or the drive (the fire night's truck comes through there).
+  const clear = new Clear(props, life.figures, life.indoor);
+  const tone = foliage(garden);
+  const back = batches.get(leafy(kit, tone.back));
+  const fore = batches.get(leafy(kit, tone.front));
+  const rnd = seeded(31);
+  const g = (v: number): number => grow(v);
+  /** A run of shrubs along a wall face from (ax, az) to (bx, bz), facing n (into the garden). */
+  const shrubs = (ax: number, az: number, bx: number, bz: number, n: THREE.Vector3, tall = 1): void => {
+    const len = Math.hypot(bx - ax, bz - az);
+    const ux = (bx - ax) / len;
+    const uz = (bz - az) / len;
+    // Cards run along up x n; start each at the end of its span in that direction.
+    const along = V(0, 1, 0).cross(n);
+    const flip = along.x * ux + along.z * uz < 0;
+    for (let s = rnd() * 0.6; s < len - 0.6; ) {
+      const w = Math.min(len - s, 0.8 + rnd() * 0.8);
+      const gap = 0.15 + rnd() * (garden.vacant ? 1.4 : 0.9);
+      const [x0, z0] = [ax + ux * s, az + uz * s];
+      const [x1, z1] = [ax + ux * (s + w), az + uz * (s + w)];
+      s += w + gap;
+      if (!clear.ok(x0 + n.x * 0.05, z0 + n.z * 0.05, x1 + n.x * 0.3, z1 + n.z * 0.3)) continue;
+      const h = tall * (garden.vacant ? 0.45 + rnd() * 0.25 : (0.45 + 0.5 * garden.growth) * (0.8 + rnd() * 0.4));
+      const [sx, sz] = flip ? [x1, z1] : [x0, z0];
+      const at = (d: number, inset: number): THREE.Vector3 => V(sx + (flip ? -ux : ux) * inset + n.x * d, 0, sz + (flip ? -uz : uz) * inset + n.z * d);
+      // Several lobes to a card, so a bush reads as a mound of growth rather than one rounded slab.
+      upright(batches, back, lobes(w, h, rnd, Math.max(3, Math.round(w / 0.28))), at(0.035, 0), n);
+      const fw = w * (0.55 + rnd() * 0.2);
+      upright(batches, fore, lobes(fw, h * 0.68, rnd, Math.max(2, Math.round(fw / 0.25))), at(0.1, (w - fw) * rnd()), n);
+      if (w > 1.1) upright(batches, back, lobes(w * 0.35, h * 0.45, rnd, 2), at(0.14, w * 0.6), n);
+      // Flowers: a few pale dots in April's blossom, more from mid-May, most in June.
+      const k = tone.dots.length ? Math.round((garden.growth < 0.35 ? 2 : 2 + 10 * garden.growth) * w) : 0;
+      for (let i = 0; i < k; i++) {
+        const d = batches.get(leafy(kit, tone.dots[i % tone.dots.length], false));
+        upright(batches, d, dot(0, 0, 0.03 + rnd() * 0.015), at(0.105 + (i % 3) * 0.004, 0.08 + rnd() * (fw - 0.16)).add(V(0, h * (0.2 + rnd() * 0.42), 0)), n, 2);
+      }
+    }
+  };
+  const fw = find("front-wall-w");
+  if (fw) shrubs(fw.x0 + 0.4, fw.z0 - LIFT, fw.x1 - 0.3, fw.z0 - LIFT, V(0, 0, -1));
+  const fe = find("front-wall-e");
+  if (fe) shrubs(fe.x0 + 0.3, fe.z0 - LIFT, fe.x1 - 0.5, fe.z0 - LIFT, V(0, 0, -1));
+  const ww = find("wall-w");
+  if (ww) shrubs(ww.x1 + LIFT, g(15.4), ww.x1 + LIFT, g(-3), V(1, 0, 0), 1.15);
+  const wn = find("wall-n");
+  // Along the back wall: east of the shed (and of what is left behind it), well short of the side fence and the drive.
+  if (wn) shrubs(g(0.5), wn.z1 + LIFT, g(8.2), wn.z1 + LIFT, V(0, 0, 1), 1.2);
+  // The nook west of the pantry room: its blank west wall, and the dining room's front beside it.
+  shrubs(g(0) - 0.05 - LIFT, g(5) + 0.4, g(0) - 0.05 - LIFT, g(10) - 0.3, V(-1, 0, 0), 0.9);
+  shrubs(g(-2) + 0.3, g(5) + 0.05 + LIFT, g(0) - 0.35, g(5) + 0.05 + LIFT, V(0, 0, 1), 0.9);
+
+  // ---- the vacant present: weeds come up along the front path's edges, small low tufts ----
+  if (garden.vacant && path) {
+    for (let i = 0; i < 18; i++) {
+      const west = i % 2 === 0;
+      const x = west ? path.x0 + 0.03 : path.x1 - 0.03;
+      const z = path.z0 + 0.2 + rnd() * (path.z1 - path.z0 - 0.4);
+      const w = 0.12 + rnd() * 0.14;
+      const tuft = lobes(w, w * (0.6 + rnd() * 0.5), rnd, 3);
+      // Two crossed cards, so a tuft has body from any side; each stands on the slab's top.
+      upright(batches, fore, tuft, V(x, path.y1, z - w / 2), V(west ? 1 : -1, 0, 0));
+      upright(batches, back, tuft, V(x - w / 2, path.y1, z), V(0, 0, 1));
+    }
+  }
+
+  // ---- after rain: puddles in the low spots, flat, a little of the sky in them ----
+  if (garden.wet) {
+    const water = batches.get(kit.mat({ color: "#66727a", outdoor: true, offset: 2 }));
+    const sheen = batches.get(kit.mat({ color: "#9aa6ac", outdoor: true, offset: 2 }));
+    const spots: [number, number, number][] = [
+      [g(6.4), g(-3.6), 0.5], [g(8.6), g(-3.4), 0.4], [g(1.0), g(-6.0), 0.45], [g(3.6), g(-5.2), 0.4],
+      [g(-3.6), g(-6.5), 0.5], [g(6.8), g(-8.6), 0.55], [g(-3.4), g(2.4), 0.45], [g(-3.0), g(7.6), 0.4],
+      [g(4.1), g(13.2), 0.35], [g(4.0), g(15.1), 0.3],
+    ];
+    for (const [x, z, r] of spots) {
+      if (!clear.ok(x - r, z - r, x + r, z + r, 0.5, 2)) continue;
+      const shape = [dot(0, 0, r), dot(r * 0.9, r * 0.2, r * 0.75), dot(-r * 0.7, -r * 0.3, r * 0.65)];
+      const turn = rnd() * 6;
+      lying(batches, water, shape, x, 0.016, z, turn);
+      lying(batches, sheen, [dot(r * 0.25, r * 0.15, r * 0.35)], x, 0.0175, z, turn);
+    }
   }
 
   // ---- the street: a grass verge along the kerb, and the kerb's top dressed ----

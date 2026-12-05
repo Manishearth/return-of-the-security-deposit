@@ -13,7 +13,7 @@ export type Weather = "present" | "day" | "low" | "night" | "rain" | "fire";
 
 export interface Look {
   weather: Weather;
-  /** Sky gradient: zenith, horizon, and the ground haze below the horizon. */
+  /** Flat sky bands: zenith, horizon, and ground haze below the horizon. */
   sky: [top: string, horizon: string, below: string];
   /** The one directional light: colour, intensity, and the direction it shines from. */
   sun: { color: string; intensity: number; from: Vec3 };
@@ -131,25 +131,83 @@ const PRESENT: Look = {
 
 /** Per scene id. Unbuilt moments are listed so they get the right weather when built. */
 export const LOOKS: Record<string, Look> = {
-  house: PRESENT,
-  m1: DAY, // move-in, an April afternoon
-  m2: DAY,
-  g1: NIGHT, // game night
-  g2: NIGHT,
-  m3: MORNING, // 6:40, daylight in the window
-  m4: NIGHT, // 3:10, dark in the window
-  m5: RAIN, // 8:15, an umbrella over Dev
-  m6: NIGHT, // a Tuesday night
-  m7: NIGHT, // the same night
-  m8: LOW_SUN, // week 5, late in the day
-  m9: LOW_SUN, // 7:05 by the wall clock
-  m10: FIRE, // the big night: the pergola alight
-  m10a: FIRE,
-  m11: FIRE,
-  m12: { ...FIRE, rain: true }, // everyone is wet
-  m13: DAY, // move-out
-  m14: NIGHT, // the basement, late
+  // Not dated (visit after departures); Not specified; overcast daytime.
+  house: { ...PRESENT, sky: ["#B8BEC0","#D1D0C8","#C5C2B7"], sun: {"from":[-3,9,4],"color":"#EEF2F4","intensity":0.35} },
+  // 12 Apr 2024; Not specified; afternoon is an art choice.
+  m1: { ...DAY, sky: ["#A9BDC4","#E5DDCB","#C5C2B7"], sun: {"from":[-5,9,6],"color":"#FFF1D6","intensity":1.25} },
+  // 12 Apr 2024; Not specified; same afternoon.
+  m2: { ...DAY, sky: ["#AFBEC2","#E5DECE","#C5C2B7"], sun: {"from":[-6,8,6],"color":"#FFF0D2","intensity":1.2} },
+  // 26 Apr 2024; Not specified; game-night lighting.
+  g1: { ...NIGHT, sky: ["#252734","#494854","#2E2C36"], sun: {"from":[4,9,-3],"color":"#B9C2D0","intensity":0.16} },
+  // 26 Apr 2024; Not specified; later same game night.
+  g2: { ...NIGHT, sky: ["#232530","#43434E","#2E2C36"], sun: {"from":[5,9,-3],"color":"#BEC3CE","intensity":0.14} },
+  // 1 May 2024; 6:40 clock; morning from daylight context.
+  m3: { ...MORNING, sky: ["#B9C6C8","#ECE2C8","#C5C2B7"], sun: {"from":[9,5,-4],"color":"#FFE6C0","intensity":1.35} },
+  // 1 May 2024; 3:10 clock; night explicit.
+  m4: { ...NIGHT, sky: ["#232432","#44424E","#2E2C36"], sun: {"from":[4,9,-3],"color":"#B7BFD0","intensity":0.12} },
+  // 1 May 2024; 8:15 clock; rainy morning art choice.
+  m5: { ...RAIN, sky: ["#9CA6AA","#CBCBC2","#C5C2B7"], sun: {"from":[-2,9,3],"color":"#E6EAEE","intensity":0.15} },
+  // 7–21 May 2024 (week 4 suggests 7 May); Not specified; night explicit.
+  m6: { ...NIGHT, sky: ["#292B38","#4A4A56","#2E2C36"], sun: {"from":[4,9,-3],"color":"#BDC5D2","intensity":0.16} },
+  // 7–21 May 2024 (week 4 suggests 7 May); Not specified; same night.
+  m7: { ...NIGHT, sky: ["#2E303C","#50505A","#2E2C36"], sun: {"from":[4,8,-2],"color":"#C0C6D0","intensity":0.16} },
+  // 7–21 May 2024 (week 5 suggests 14 May); Not specified; late afternoon art choice.
+  m8: { ...LOW_SUN, sky: ["#BCC1BF","#E8D8BC","#C5C2B7"], sun: {"from":[-8,4,3],"color":"#FFE0BA","intensity":1.35} },
+  // 7–21 May 2024 (week 6 suggests 21 May); 7:05 clock; daylight explicit, AM art choice.
+  m9: { ...MORNING, sky: ["#B5C3C7","#E7DDC7","#C5C2B7"], sun: {"from":[8,4,-3],"color":"#FFE5C2","intensity":1.25} },
+  // 28 May 2024; Not specified; night explicit.
+  m10: { ...FIRE, sky: ["#29232E","#564047","#2E2C36"], sun: {"from":[4,9,-3],"color":"#C1B8C9","intensity":0.12} },
+  // 28 May 2024; Not specified; same night.
+  m10a: { ...FIRE, sky: ["#2D2630","#59444A","#2E2C36"], sun: {"from":[4,9,-3],"color":"#C4BDCB","intensity":0.12} },
+  // 28 May 2024; Not specified; same night.
+  m11: { ...FIRE, sky: ["#302832","#5B454B","#2E2C36"], sun: {"from":[4,9,-3],"color":"#C5BFCD","intensity":0.12} },
+  // 28 May 2024; Not specified; same wet night.
+  m12: { ...FIRE, sky: ["#34323C","#5B5258","#2E2C36"], sun: {"from":[4,9,-3],"color":"#C7C5CF","intensity":0.1}, rain: true },
+  // 15 Jun 2024; Not specified; daytime explicit.
+  m13: { ...DAY, sky: ["#BCC7C8","#E8E3D3","#C5C2B7"], sun: {"from":[-3,11,5],"color":"#FFF2D8","intensity":1.3} },
+  // 17 Jun 2024; Not specified; daytime explicit.
+  m14: { ...DAY, sky: ["#C4CACC","#E5E3D9","#C5C2B7"], sun: {"from":[5,10,4],"color":"#F6F1E4","intensity":0.8} },
 };
+
+/**
+ * The garden and the house's outside life in a scene, by scene id: how far the year has grown (0 mid-April, 1 mid-June;
+ * dates from the chapters, src/game/deposit.ts), whether the ground is wet (rain), and the vacant present day (no
+ * growth counted: cut back, weeds in the path, an empty window box, no lights). Decoration only: none of it is placed
+ * where a figure or a prop of the scene stands (see facade.ts and grounds.ts).
+ */
+export interface Garden {
+  growth: number;
+  vacant?: boolean;
+  wet?: boolean;
+}
+
+export const GARDENS: Record<string, Garden> = {
+  house: { growth: 0.9, vacant: true },
+  m1: { growth: 0.08 }, // 12 April
+  m2: { growth: 0.08 },
+  g1: { growth: 0.3 }, // 26 April
+  g2: { growth: 0.3 },
+  m3: { growth: 0.38 }, // 1 May
+  m4: { growth: 0.38 },
+  m5: { growth: 0.38, wet: true }, // the rainy morning
+  m6: { growth: 0.5 }, // week 4
+  m7: { growth: 0.5 },
+  m8: { growth: 0.62 }, // week 5
+  m9: { growth: 0.72 }, // week 6
+  m10: { growth: 0.8 }, // 28 May
+  m10a: { growth: 0.8 },
+  m11: { growth: 0.8 },
+  m12: { growth: 0.8, wet: true }, // the same night, raining
+  m13: { growth: 1 }, // 15 June
+  m14: { growth: 1 },
+};
+
+export function gardenFor(scene: Scene): Garden {
+  const id = (scene as { id?: string }).id;
+  if (id && GARDENS[id]) return GARDENS[id];
+  if (!id || scene.outside === "grey") return GARDENS.house;
+  return { growth: 0.6 };
+}
 
 export function lookFor(scene: Scene): Look {
   const id = (scene as { id?: string }).id;

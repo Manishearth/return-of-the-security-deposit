@@ -54,7 +54,9 @@ export type Slot =
   // Round three (handoff/out/10/b): a wall for every room, and floors that are not all boards.
   | "wall-landing" | "wall-bedroom-big" | "wall-bedroom-cook" | "wall-bedroom-pair" | "wall-bedroom-band"
   | "wall-bedroom-new-down" | "wall-bedroom-new-up" | "wall-bathroom-down" | "wall-bathroom-up"
-  | "floor-bathroom-down" | "floor-bathroom-up" | "floor-hall" | "floor-carpet-stairs" | "floor-rug-bedroom" | "floor-cork";
+  | "floor-bathroom-down" | "floor-bathroom-up" | "floor-hall" | "floor-carpet-stairs" | "floor-rug-bedroom" | "floor-cork"
+  // The painted timber house outside (light neutrals, tinted by the paint colour): lapped weatherboards, slate courses.
+  | "wall-boards" | "roof-slate";
 
 /** World size of one tile, metres. */
 export const TILE: Record<Slot, number> = {
@@ -68,6 +70,8 @@ export const TILE: Record<Slot, number> = {
   "wall-bedroom-new-down": 1.2, "wall-bedroom-new-up": 1.2, "wall-bathroom-down": 0.6, "wall-bathroom-up": 0.6,
   "floor-bathroom-down": 0.6, "floor-bathroom-up": 0.6, "floor-hall": 1.2, "floor-carpet-stairs": 1, "floor-rug-bedroom": 1,
   "floor-cork": 0.6,
+  // Six boards of 0.2 m a tile: a storey (2.8 m) is fourteen, so the band at the upstairs floor sits on a joint.
+  "wall-boards": 1.2, "roof-slate": 1,
 };
 
 /**
@@ -124,7 +128,7 @@ export const ORIGIN: Partial<Record<Slot, [number, number]>> = {
 };
 
 /** Slots whose texture is multiplied by the surface's own colour (it is painted in light neutrals). */
-export const TINTED = new Set<Slot>(["door-paint", "door-panels"]);
+export const TINTED = new Set<Slot>(["door-paint", "door-panels", "wall-boards", "roof-slate"]);
 
 /**
  * Slots with a hand-painted tile in public/surfaces/<slot>.webp (1024 px; a
@@ -177,7 +181,7 @@ export function paintedDetail(q: Quality | "none"): void {
 
 const SIZE = 256;
 /** Slots drawn larger than SIZE (a big tile seen close). */
-const SIZES: Partial<Record<Slot, number>> = { "ground-lawn": 512 };
+const SIZES: Partial<Record<Slot, number>> = { "ground-lawn": 512, "wall-boards": 384 };
 const cache = new Map<Slot, THREE.Texture>();
 
 /** The texture for a slot: the painted tile if there is one (once it has loaded), else the generated tile. */
@@ -481,6 +485,44 @@ const GENERATORS: Record<Slot, Gen> = {
       g.fillRect(0, j * h + h - 3, n, 3);
     }
     speckle(g, n, r, 0.05);
+  },
+  "wall-boards": (g, n, r) => {
+    // Lapped weatherboards, light neutral (the paint colour tints them): each board a little lighter at its top, a
+    // soft shade under its lower edge where it laps the board below, and one dark line at the lap. Mipmapped, so the
+    // joints soften with distance instead of shimmering.
+    const rows = 6;
+    const h = n / rows;
+    for (let j = 0; j < rows; j++) {
+      const y = j * h;
+      const grad = g.createLinearGradient(0, y, 0, y + h);
+      grad.addColorStop(0, "#f7f7f5");
+      grad.addColorStop(0.7, "#eeeeec");
+      grad.addColorStop(1, "#dcdcd9");
+      g.fillStyle = grad;
+      g.fillRect(0, y, n, h);
+      g.fillStyle = "#b9b9b6";
+      g.fillRect(0, y + h - 3, n, 3);
+      g.fillStyle = "#fbfbfa";
+      g.fillRect(0, (y + h) % n, n, 1);
+    }
+    speckle(g, n, r, 0.025);
+  },
+  "roof-slate": (g, n, r) => {
+    // Slate courses along u (the eaves), lapped and staggered: light neutral, tinted by the roof's colour.
+    const rows = 5;
+    const cols = 4;
+    const h = n / rows;
+    const w = n / cols;
+    for (let j = 0; j < rows; j++) {
+      const off = j % 2 ? w / 2 : 0;
+      for (let i = -1; i <= cols; i++) {
+        g.fillStyle = pick(r, ["#efefef", "#e6e6e6", "#f4f4f4", "#e9e9e9"]);
+        g.fillRect(i * w + off + 1, j * h, w - 2, h);
+      }
+      g.fillStyle = "#b4b4b4";
+      g.fillRect(0, j * h + h - 4, n, 4);
+    }
+    speckle(g, n, r, 0.04);
   },
   "fence-planks": (g, n, r) => {
     boards(g, n, r, 7, "vertical", ["#7a6248", "#735c43", "#81694e"], "#4a3a2a", 0.4);

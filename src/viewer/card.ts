@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { S } from "../game/house";
 import { ceilingRects, floorRects, rectsMinus, type Opening, type Prop, type Rect, type Room, type Scene, type Vec3 } from "../game/types";
-import type { Look, Quality } from "./looks";
+import { gardenFor, type Look, type Quality } from "./looks";
 import { Batches, V, seeded, worldUV, type Batch, type UV } from "./build";
-import { dressFacade } from "./facade";
+import { OUTSIDE, dressFacade } from "./facade";
 import { backdrop, dressGrounds, paintedBackdrop } from "./grounds";
 import { Roof, isRoofCourse } from "./roof";
 import { STRIPS, TINTED, backdropTexture, paintedSize, paperGrain, strip, surface, type Slot, type Strip } from "./surfaces";
@@ -607,15 +607,26 @@ export class CardBuilder {
   private roof: Roof;
   private props: Prop[];
 
+  private scene: Scene;
+
   constructor(private kit: Kit, scene: Scene, private look: Look, private quality: Quality) {
+    this.scene = scene;
     this.rooms = scene.rooms;
     this.props = scene.props;
     this.roof = new Roof(scene.props);
   }
 
+  /** Whether somebody is in a room (their feet inside it): its light is on at night. */
+  private occupied(r: Room): boolean {
+    const y = r.y ?? 0;
+    return this.scene.figures.some(({ position: [x, fy, z] }) =>
+      x > r.min[0] && x < r.max[0] && z > r.min[1] && z < r.max[1] && fy > y - 0.05 && fy < y + r.height - 0.5);
+  }
+
   /** Props the card look does not draw: the roof's stepped courses (drawn as smooth slopes instead). */
   skip(prop: Prop): boolean {
-    return isRoofCourse(prop);
+    // The porch canopy (solid: false, above every head) is drawn by the front porch that replaces it (facade.ts).
+    return isRoofCourse(prop) || prop.id === "porch-roof";
   }
 
   /** Whether a point is inside the walls of a room (not out in the open). */
@@ -886,8 +897,9 @@ export class CardBuilder {
           continue;
         }
         if (mid.y < -0.05) continue;
-        const slot: Slot = !house ? "fence-planks" : mid.y < S - 0.01 ? "wall-brick" : "wall-render";
-        const m = this.kit.mat({ slot, outdoor: true, offset: 1 });
+        // The house is painted weatherboard, both storeys (OUTSIDE in facade.ts); the shed keeps its planks.
+        const slot: Slot = !house ? "fence-planks" : "wall-boards";
+        const m = this.kit.mat(house ? { slot, tint: OUTSIDE.boards, outdoor: true, offset: 1 } : { slot, outdoor: true, offset: 1 });
         // 3 mm proud of the wall as well as offset: the polygon offset alone loses to the wall box in places.
         this.batches.quad(this.batches.get(m), P(s0, h0, -HALF - 0.003), ALONG(s1 - s0), UP(h1 - h0), outN, worldUV(slot, 0));
         if (Math.abs(y + h0) < 1e-3) {
@@ -903,21 +915,16 @@ export class CardBuilder {
           if (b - a < 1e-3 || sb - sa < 1e-3) return;
           this.batches.quad(this.batches.get(mat), P(sa, a, -HALF - 0.005), ALONG(sb - sa), UP(b - a), outN, worldUV(undefined));
         };
-        band(-1, 0.3, this.kit.mat({ slot: "wall-brick", outdoor: true, offset: 2, bright: 0.8 }));
-        band(S - 0.05, S + 0.07, this.kit.mat({ color: "#ddd4c2", outdoor: true, offset: 2 }));
-        // Brick quoins up the corners of the rendered storey, long and short in turn (the other face of the corner
-        // takes the other turn).
-        if (y + h0 >= S - 0.01) {
-          const brick = this.kit.mat({ slot: "wall-brick", outdoor: true, offset: 2 });
-          for (const [end, s, dir] of [[i === 0, along[0], 1], [i === along.length - 2, along[along.length - 1], -1]] as const) {
-            if (!end || (s !== ends[0] && s !== ends[1]) || !corner(s, -dir, hm)) continue;
-            const edge = s - dir * HALF;
-            for (let row = 0, yy = S + 0.09; yy < y + h1 - 0.1; row++, yy += 0.3) {
-              const w = (row + (alongX ? 0 : 1)) % 2 ? 0.36 : 0.22;
-              const [qa, qb] = dir > 0 ? [edge, Math.min(edge + w, s1)] : [Math.max(edge - w, s0), edge];
-              band(yy, yy + 0.25, brick, qa, qb);
-            }
-          }
+        // A dark plinth board, a cream band at the upstairs floor, and cream corner boards up every outside corner
+        // (band() clips each to this solid piece of wall, so every opening and reveal stays exactly as authored).
+        band(-1, 0.3, this.kit.mat({ color: OUTSIDE.plinth, outdoor: true, offset: 2 }));
+        band(S - 0.05, S + 0.11, this.kit.mat({ color: OUTSIDE.trim, outdoor: true, offset: 2 }));
+        const board = this.kit.mat({ color: OUTSIDE.trim, outdoor: true, offset: 2 });
+        for (const [end, s, dir] of [[i === 0, along[0], 1], [i === along.length - 2, along[along.length - 1], -1]] as const) {
+          if (!end || (s !== ends[0] && s !== ends[1]) || !corner(s, -dir, hm)) continue;
+          const edge = s - dir * HALF;
+          const [qa, qb] = dir > 0 ? [edge, Math.min(edge + 0.16, s1)] : [Math.max(edge - 0.16, s0), edge];
+          band(0.3, y + h1, board, qa, qb);
         }
       }
     }
@@ -984,7 +991,7 @@ export class CardBuilder {
     const faces: { off: number; n: THREE.Vector3; color: string; outdoor: boolean }[] = [];
     // Door architraves in the room's woodwork; window frames stay white.
     if (inside && !NO_TRIM.has(r.id)) faces.push({ off: HALF, n: inN, color: win ? "#f3efe6" : DECOR[r.id]?.wood ?? "#e6dfd0", outdoor: false });
-    if (exterior && r.id !== "shed") faces.push({ off: -HALF - 0.005, n: inN.clone().negate(), color: win ? "#f1ede4" : "#e9e3d6", outdoor: true });
+    if (exterior && r.id !== "shed") faces.push({ off: -HALF - 0.005, n: inN.clone().negate(), color: "#ece7da", outdoor: true });
     for (const f of faces) {
       const fb = this.batches.get(this.kit.mat({ color: f.color, offset: 2, outdoor: f.outdoor }));
       const s0 = gap.from - (left ? FRAME : 0);
@@ -995,9 +1002,8 @@ export class CardBuilder {
       if (sill) this.batches.quad(fb, P(gap.from, bottom - FRAME, f.off), ALONG(gap.to - gap.from), UP(FRAME), f.n, uv);
     }
 
-    // Outside, on the house: a stone sill under a window and a brick lintel (stone, on the render) over it, painted
-    // flat beyond the frame. The front door has its own surround (facade.ts).
-    const y = r.y ?? 0;
+    // Outside, on the house: a timber sill under a window and a head board over it, painted flat beyond the frame,
+    // each with a thin proud edge. The front door has its own surround (facade.ts).
     const frontDoor = r.id === "stairwell" && gap.wall === "s" && !win;
     if (exterior && r.id !== "shed" && !frontDoor) {
       const outN = inN.clone().negate();
@@ -1006,16 +1012,24 @@ export class CardBuilder {
         this.batches.get(this.kit.mat(slot ? { slot, outdoor: true, offset: 2, bright } : { color, outdoor: true, offset: 2 }));
       // Proud of the cladding (3 mm out), not behind it.
       const off = -HALF - 0.006;
+      // A timber sill under a window, standing 3.5 cm proud below the opening (never in it), with its shadow painted
+      // under it; and a head board over the frame with a thin drip cap on it.
+      const proud = (s0: number, s1: number, h0: number, h1: number, d: number): void => {
+        const a = P(s0, h0, -HALF - 0.004);
+        const c = P(s1, h1, -HALF - 0.004 - d);
+        this.batches.box(this.batches.get(this.kit.mat({ color: OUTSIDE.trim, outdoor: true }), { cast: true }), a.clone().min(c), a.clone().max(c), uv);
+      };
       if (sill && bottom - FRAME - 0.07 > 0) {
         const w = reach(FRAME + 0.06);
-        this.batches.quad(flat("#ddd4c2"), P(gap.from - w, bottom - FRAME - 0.07, off), ALONG(gap.to - gap.from + 2 * w), UP(0.07), outN, uv);
+        this.batches.quad(flat(OUTSIDE.trim), P(gap.from - w, bottom - FRAME - 0.07, off), ALONG(gap.to - gap.from + 2 * w), UP(0.07), outN, uv);
+        this.batches.quad(flat(OUTSIDE.shadow), P(gap.from - w, bottom - FRAME - 0.11, off), ALONG(gap.to - gap.from + 2 * w), UP(0.04), outN, uv);
+        proud(gap.from - w - 0.02, gap.to + w + 0.02, bottom - FRAME - 0.05, bottom - FRAME, 0.035);
       }
       if (top + FRAME + 0.16 <= r.height - 0.02) {
-        const brick = y + top < S - 0.1;
         const w = reach(FRAME + 0.08);
-        const h = brick ? 0.16 : 0.09;
-        const m = brick ? flat("", "wall-brick", 0.84) : flat("#ddd4c2");
-        this.batches.quad(m, P(gap.from - w, top + FRAME, off), ALONG(gap.to - gap.from + 2 * w), UP(h), outN, uv);
+        const h = 0.14;
+        this.batches.quad(flat(OUTSIDE.trim), P(gap.from - w, top + FRAME, off), ALONG(gap.to - gap.from + 2 * w), UP(h), outN, uv);
+        if (w > FRAME) proud(gap.from - w - 0.02, gap.to + w + 0.02, top + FRAME + h, top + FRAME + h + 0.03, 0.03);
       }
     }
 
@@ -1037,6 +1051,11 @@ export class CardBuilder {
       return m;
     });
     this.batches.quad(this.batches.get(glass, { layer: 1 }), P(gap.from, bottom, 0), ALONG(gap.to - gap.from), UP(top - bottom), inN, uv);
+    // At night a room with somebody in it has its light on: a warm wash added over the pane, seen from outside. It
+    // hides nothing (added light, no depth), and it fades with whatever is behind it beyond a memory's reach.
+    if (inside && this.occupied(r) && (this.look.weather === "night" || this.look.weather === "fire")) {
+      this.batches.quad(this.batches.get(glowMaterial(this.kit)), P(gap.from, bottom, -0.01), ALONG(gap.to - gap.from), UP(top - bottom), inN.clone().negate(), uv);
+    }
     // Sash bars (a meeting rail across the middle, and uprights in wide windows), only where the view through
     // the window is not part of anything: thin, never inked, and they take no taps.
     if (BARS.has(`${r.id}:${gap.wall}`)) {
@@ -1089,6 +1108,17 @@ export class CardBuilder {
   fixture(colour: string, at: Vec3, prop?: Prop): { mat: THREE.MeshLambertMaterial; uv?: UV; slot?: Slot } {
     let color = colour.toLowerCase();
     const outdoor = !this.indoor(...at);
+    // Repaint intact boundary boards in place, including their modelled relief;
+    // an overlay quad would fight the plank geometry. Story damage is untouched.
+    if (prop?.color && !prop.damage && /^(fence-e|side-fence-[ns]|side-gate)$/.test(prop.id)) {
+      const k = toneOf(color, prop.color.toLowerCase());
+      if (k !== null) return { mat: this.kit.mat({ color: "#" + new THREE.Color("#989589").multiplyScalar(k).getHexString(), outdoor: true }) };
+    }
+    // The front door in the house's one strong colour (OUTSIDE.door), in its own tones; undamaged only.
+    if (prop?.id === "front-door" && prop.color && !prop.damage) {
+      const k = toneOf(color, prop.color.toLowerCase());
+      if (k !== null) return { mat: this.kit.mat({ color: "#" + new THREE.Color(OUTSIDE.door).multiplyScalar(k).getHexString(), outdoor }) };
+    }
     // A door leaf takes the door colour of the room it belongs to: its own colour, and the darker tones of it its
     // shape paints the panels in (not the brass, not the steel).
     let door = false;
@@ -1167,16 +1197,6 @@ export class CardBuilder {
     const outdoor = !this.indoor(...prop.position);
     const { mat, slot } = this.fixture(color, prop.position, prop);
     mesh.updateMatrix();
-    if (prop.id === "porch-roof") {
-      // The canopy: painted boards round its edge and underneath, a lead top.
-      const board = this.kit.mat({ color: "#e7e0d2", outdoor: true });
-      this.batches.geometry(this.batches.get(board, { pick: true, cast: true }), mesh.geometry, mesh.matrix, worldUV(undefined));
-      const [x, y, z] = prop.position;
-      const [sx, sy, sz] = prop.size;
-      const lead = this.batches.get(this.kit.mat({ color: "#7b7872", outdoor: true, offset: 2 }));
-      this.batches.quad(lead, V(x - sx / 2 + 0.03, y + sy / 2, z - sz / 2 + 0.03), V(sx - 0.06, 0, 0), V(0, 0, sz - 0.06), V(0, 1, 0), worldUV(undefined));
-      return true;
-    }
     const b = this.batches.get(mat, { pick: true, walk: !!prop.walk });
     // Something lying on a floor with a room under it leaves its underside out: it is that room's ceiling, and
     // would fight it.
@@ -1298,7 +1318,8 @@ export class CardBuilder {
         varying vec3 vDir;
         void main() {
           float h = normalize(vDir).y;
-          vec3 c = h > 0.0 ? mix(uHorizon, uTop, pow(clamp(h * 1.4, 0.0, 1.0), 0.7)) : mix(uHorizon, uBelow, clamp(-h * 6.0, 0.0, 1.0));
+          // Opaque gouache bands, not an airbrushed gradient.
+          vec3 c = h > 0.06 ? uTop : (h > -0.04 ? uHorizon : uBelow);
           // Id 0 (no surface) for the ink pass; opaque when drawn straight to the screen.
           gl_FragColor = vec4(c, uGradeOn);
           ${GRADE_F}
@@ -1378,8 +1399,11 @@ export class CardBuilder {
   finish(): CardBuild {
     this.flatRoofs();
     this.roof.build({ kit: this.kit, batches: this.batches });
-    dressFacade({ kit: this.kit, batches: this.batches, roof: this.roof, props: this.props });
-    dressGrounds({ kit: this.kit, batches: this.batches, props: this.props });
+    const garden = gardenFor(this.scene);
+    const night = this.look.weather === "night" || this.look.weather === "fire";
+    const life = { garden, night, figures: this.scene.figures, glow: glowMaterial(this.kit), indoor: (x: number, y: number, z: number) => this.indoor(x, y, z) };
+    dressFacade({ kit: this.kit, batches: this.batches, roof: this.roof, props: this.props, ...life });
+    dressGrounds({ kit: this.kit, batches: this.batches, props: this.props, ...life });
     if (paintedSize()) paintedBackdrop(this.kit, this.batches);
     else backdrop(this.kit, this.batches, this.look.backdrop);
     const meshes: THREE.Object3D[] = [this.sky(), ...this.batches.meshes()];
@@ -1397,6 +1421,22 @@ export class CardBuilder {
     }
     return { meshes, lights };
   }
+}
+
+/**
+ * Lamplight seen from outside, added over a lit window or a porch lamp's pool: warm light added to whatever is drawn
+ * there, writing no depth and leaving the surface id (the ink and the memory's fade) to what is behind it.
+ */
+function glowMaterial(kit: Kit): THREE.MeshBasicMaterial {
+  return kit.shared("window-glow", () => {
+    const m = new THREE.MeshBasicMaterial({ color: "#6b4a1e", transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
+    return m;
+  });
 }
 
 /** If `hex` is `base` times a scalar (a shape's darker tone of it), that scalar; else null. */
