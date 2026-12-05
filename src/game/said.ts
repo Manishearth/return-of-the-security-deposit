@@ -65,7 +65,8 @@ export const SAID: Record<Id, string[]> = {
     "“Here. Your things.” “Me too?! What did I do?!”",
   ],
   m9: [
-    "“Twelve hours on nights! You lied about Tuesdays, and now DRUMMING?!”",
+    "“Seven in the morning! Twelve hours on nights and you’re DRUMMING?!”",
+    "“You gave him your key! Tuesdays in your basement, and not a word!”",
     "“Save your breath, he’s in headphones. Where d’you want his clothes?”",
     "“Right— keep drumming, then. I’m having this back.”",
   ],
