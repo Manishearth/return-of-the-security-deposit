@@ -1784,6 +1784,27 @@ function paintFace(canvas: HTMLCanvasElement, prop: Prop, background: string, w:
   const W = (canvas.width = Math.max(32, Math.round(w * scale)));
   const H = (canvas.height = Math.max(32, Math.round(h * scale)));
   const g = canvas.getContext("2d")!;
+  // Complete wedding paintings replace the old head crops and costume overlays.
+  // Draw the whole artwork with contain sizing, including its existing frame.
+  if (prop.wedding) {
+    const pair = [...prop.wedding].sort().join("/");
+    const name = pair === "rust/teal" ? "wedding-margo-bart"
+      : pair === "pink/stripes" ? "wedding-kemi-remi" : null;
+    if (name) {
+      const draw = (img: HTMLImageElement): void => {
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = "#62432d";
+        g.fillRect(0, 0, W, H);
+        const k = Math.min(W / img.width, H / img.height);
+        const iw = img.width * k, ih = img.height * k;
+        g.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+      };
+      const image = paperImage(name, (img) => { draw(img); repainted?.(); });
+      if (image) draw(image);
+      else { g.fillStyle = "#62432d"; g.fillRect(0, 0, W, H); }
+      return canvas;
+    }
+  }
   const sheet = prop.paper ? paperImage(prop.paper, (img) => {
     paperFace(g, prop, img, W, H);
     repainted?.();
