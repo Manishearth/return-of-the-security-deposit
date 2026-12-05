@@ -123,7 +123,7 @@ function refuse(id: Id): void {
   if (n < 0 || !item) return;
   const list = game.chapters[n].items;
   // The schedule does not name an item before it may be opened, so neither does the slip.
-  const line = { no: "—", wording: "Further damage, not yet scheduled", date: game.chapters[n].date };
+  const line = { no: "—", wording: "Inspect earlier damage first", date: game.chapters[n].date };
   if (access(game, state, id) === "later") {
     const before = list.slice(0, list.findIndex((i) => i.id === id)).find((i) => built(i) && !state.viewed.has(i.id));
     // The earlier item is named by number only once it has been found in the house.
