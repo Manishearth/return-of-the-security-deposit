@@ -1,7 +1,7 @@
 import { GUEST, type Figure, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   CHIMNEY, CREAM, EAST_RIDGE, GLASS, HOUSE, HOUSE_HATCH, INK, PAPER, RIDGE, ROOF_NORTH, ROOMS, S, S2, SAWDUST, SKIN, STEEL, WOOD,
-  b, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
+  b, CHAIRS, chain, chair, fig, handOf, houseFixtures, limb, pergola, roofAt, sticker, strung, toward, vantages,
 } from "./house";
 import {
   BACK_SHAFT, PERGOLA, STOREY, UP_FLIGHT, box, floorArea, flight, gardenBack, gardenFront, loftLadder, mainRoof, rect, seenIn,
@@ -336,7 +336,7 @@ export const m10: Moment = {
     fig("grey", PIP10, 0, { sitting: true }),
   ],
   props: [
-    ...houseFixtures({ garden: false, hatch: true }),
+    ...houseFixtures({ garden: false, hatch: true, week: 7, dress: ["garden"] }),
     ...gardenThen({ pergola: "lit", shed: "shut", fence: "whole" }),
     ...arch("arch", ARCH10, 0, { carved: true }),
     ...proposal(),
@@ -429,7 +429,7 @@ export const m10a: Moment = {
     wearing(fig("olive", FITZ10A, toward(FITZ10A, DOOR10A), { dress: ["long", "stripes"] }), INK, CREAM),
   ],
   props: [
-    ...houseFixtures({ garden: false, hatch: true }),
+    ...houseFixtures({ garden: false, hatch: true, week: 7, dress: ["garden"] }),
     ...gardenThen({ pergola: "lit", shed: "held", fence: "whole" }),
     ...arch("arch", ARCH10, 0, { carved: true }),
     b("sawdust", [3.4, 0, -7.2], [4.6, 0.01, -6.9], SAWDUST),
@@ -593,7 +593,7 @@ export const m11: Moment = {
     fig("navy", NACHO11, NACHO11_H),
   ],
   props: [
-    ...houseFixtures({ garden: false, hatch: true }),
+    ...houseFixtures({ garden: false, hatch: true, week: 7 }),
     ...gardenThen({ pergola: "ablaze", shed: "off", fence: "flat" }),
     ...truck(),
     // The taut tow rope from the truck's hook to the arch, and Bart at the other end holding it up.
@@ -651,12 +651,12 @@ const table12 = (): Prop[] => {
   const { x0, x1, z0, z1, top } = TABLE12;
   const xm = (x0 + x1) / 2;
   return [
-    b("table-top-a", [x0, top - 0.04, z0], [xm, top, z1], "#e8e0cc", { shape: "slab" }),
-    b("table-top-b", [xm, top - 0.04, z0], [x1, top, z1], "#e4dcc6", { shape: "slab" }),
+    b("table-top-a", [x0, top - 0.04, z0], [xm, top, z1], "#C5B9AE", { shape: "slab" }),
+    b("table-top-b", [xm, top - 0.04, z0], [x1, top, z1], "#BFB3A8", { shape: "slab" }),
     ...[x0 + 0.2, xm, x1 - 0.2].flatMap((x, i) => [
-      b(`trestle-a-${i}`, [x - 0.03, 0, z0 + 0.05], [x + 0.03, top - 0.04, z0 + 0.11], WOOD, { shape: "timber" }),
-      b(`trestle-b-${i}`, [x - 0.03, 0, z1 - 0.11], [x + 0.03, top - 0.04, z1 - 0.05], WOOD, { shape: "timber" }),
-      b(`trestle-top-${i}`, [x - 0.05, top - 0.08, z0 + 0.05], [x + 0.05, top - 0.04, z1 - 0.05], WOOD, { solid: true, shape: "timber" }),
+      b(`trestle-a-${i}`, [x - 0.03, 0, z0 + 0.05], [x + 0.03, top - 0.04, z0 + 0.11], "#C5B9AE", { shape: "timber" }),
+      b(`trestle-b-${i}`, [x - 0.03, 0, z1 - 0.11], [x + 0.03, top - 0.04, z1 - 0.05], "#C5B9AE", { shape: "timber" }),
+      b(`trestle-top-${i}`, [x - 0.05, top - 0.08, z0 + 0.05], [x + 0.05, top - 0.04, z1 - 0.05], "#C5B9AE", { solid: true, shape: "timber" }),
     ]),
     b("table-burn", [x1 - 0.85, top + 0.001, z0 + 0.47], [x1 - 0.5, top + 0.004, z0 + 0.8], "#2a2018"),
   ];
@@ -877,11 +877,11 @@ export const m12: Moment = {
   },
   figures: figures12,
   props: [
-    ...houseFixtures({ garden: false }),
+    ...houseFixtures({ garden: false, week: 7, dress: ["dining", "kitchen", "hall"] }),
     ...gardenThen({ pergola: "burnt", shed: "off", fence: "flat" }),
     WEEK7,
     ...table12(),
-    ...chair("chair-tamsin", TAMSIN12[0], TAMSIN12[2], 2),
+    ...chair("chair-tamsin", TAMSIN12[0], TAMSIN12[2], 2, CHAIRS[4]),
     ...glazedDoor12(),
     ...kemiElbow(),
     ...arm("fitz12-arm", near(FITZ12, FITZ12_H, [0.0, 1.22, -0.2]), near(FITZ12, FITZ12_H, [0.58, 1.15, -0.08]), "#2b2722", 5, handOf("olive", "left")),

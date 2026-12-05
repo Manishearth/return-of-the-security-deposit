@@ -18,12 +18,17 @@ function rmFinish(s: ShapeInput, parts: Part[]): Part[] {
 const rmBox = (size: Vec3, at: Vec3): THREE.BufferGeometry => place(block(size), { at });
 const rmColour = (s: ShapeInput, i: number): string => i % 4 === 0 ? s.color : extra(s, (i % 4) - 1, ["#352f28", "#8a4d43", "#7b969d"][(i % 4) - 1]);
 
+/**
+ * A bedside lamp: a turned base (a foot, a round belly, a neck) and a tall six-sided drum shade, a little narrower at
+ * the top, standing straight on it. The shade is taller than it is wide and nearly as wide as the belly, so it never
+ * reads as a cap on a stalk (a mushroom). colors[0]: the neck.
+ */
 export const deskLamp: Shape = (s) => {
-  const n = seg(s, 12, 6);
-  const base = lathe([[0, -.5], [.3, -.5], [.33, -.43], [0, -.40]], n);
-  const shade = lathe([[.29, .18], [.30, .18], [.20, .48], [.18, .48], [.27, .21]], n).translate(.02, 0, .16);
-  const arm = [rod([0, -.42, -.1], [-.12, .23, -.17], .025, .025, n), rod([-.12, .23, -.17], [.02, .42, .16], .025, .025, n)];
-  return rmFinish(s, [part(s.color, base, shade), part(extra(s, 0, "#b8b8b0"), ...arm)]);
+  const n = seg(s, 10, 6);
+  const base = lathe([[0, -.5], [.24, -.5], [.25, -.46], [.17, -.43], [.27, -.30], [.25, -.18], [.13, -.12], [0, -.12]], n);
+  const neck = rod([0, -.13, 0], [0, -.03, 0], .06, .05, n);
+  const shade = lathe([[.31, -.04], [.32, -.04], [.25, .5], [.24, .5], [.30, -.02]], 6);
+  return rmFinish(s, [part(s.color, base, shade), part(extra(s, 0, "#b8b8b0"), neck)]);
 };
 
 function rmBook(size: Vec3): { covers: THREE.BufferGeometry[]; pages: THREE.BufferGeometry } {

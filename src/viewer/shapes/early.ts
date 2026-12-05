@@ -552,8 +552,10 @@ export const EARLY: Record<string, Shape> = {
   },
 
   /**
-   * A glass jar (a clip-top kilner) standing up the box: a full body, a shoulder and a neck, open at the top so the
-   * inside shows; scraped streaks down its side (colors[0]).
+   * A glass storage jar (a clip-top kilner) standing up the box: a straight body to a broad, rounded shoulder, a short
+   * neck with a thick glass bead round its mouth (where the clip lid seats), open at the top so the inside shows;
+   * scraped streaks down its side (colors[0]) and two bright highlights down the glass (colors[1]), so it reads as
+   * glass and not as a tin.
    */
   jar: (s) => {
     const [X, Y, Z] = s.size;
@@ -561,9 +563,12 @@ export const EARLY: Record<string, Shape> = {
     const h = Y / 2;
     const n = seg(s, 20, 10);
     const wall = Math.max(0.003, R * 0.05);
-    const neck = R * 0.8;
-    const outside = lathe([[0, -h], [R * 0.9, -h], [R, -h + 0.01], [R, h - Y * 0.24], [R * 0.95, h - Y * 0.14], [neck, h - Y * 0.08], [neck, h]], n);
-    const inside = lathe([[neck - wall, h], [neck - wall, h - Y * 0.08], [R - wall, h - Y * 0.2], [R - wall, -h + 0.012], [0, -h + 0.01]], n);
+    const neck = R * 0.7;
+    const outside = lathe([
+      [0, -h], [R * 0.9, -h], [R, -h + 0.01], [R, h - Y * 0.42], [R * 0.96, h - Y * 0.3], [R * 0.85, h - Y * 0.2],
+      [neck * 1.04, h - Y * 0.14], [neck, h - Y * 0.11], [neck * 1.13, h - Y * 0.085], [neck * 1.13, h - Y * 0.02], [neck, h],
+    ], n);
+    const inside = lathe([[neck - wall, h], [neck - wall, h - Y * 0.11], [R - wall, h - Y * 0.34], [R - wall, -h + 0.012], [0, -h + 0.01]], n);
     const lip = ring(neck - wall, neck, n).translate(0, h, 0);
     const streaks: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 4; i++) {
@@ -573,20 +578,28 @@ export const EARLY: Record<string, Shape> = {
       streaks.push(ribbon([v3(Math.cos(a) * R, y0, Math.sin(a) * R), v3(Math.cos(a + 0.1) * R, (y0 + y1) / 2, Math.sin(a + 0.1) * R), v3(Math.cos(a) * R, y1, Math.sin(a) * R)],
         R * 0.12, 0.002, 6, v3(-Math.sin(a), 0, Math.cos(a))));
     }
-    return [part(s.color, outside, lip), part(tone(s.color, 0.8), inside), part(extra(s, 0, "#a9bfc6"), ...streaks)];
+    const shine = [0.75, 2.35].map((a) => ribbon([v3(Math.cos(a) * R * 1.01, -h + Y * 0.14, Math.sin(a) * R * 1.01), v3(Math.cos(a) * R * 1.01, h - Y * 0.46, Math.sin(a) * R * 1.01)],
+      R * 0.2, 0.002, 2, v3(-Math.sin(a), 0, Math.cos(a))));
+    return [part(s.color, outside, lip), part(tone(s.color, 0.8), inside), part(extra(s, 0, "#a9bfc6"), ...streaks), part(extra(s, 1, "#f6fafb"), ...shine)];
   },
 
-  /** A jar's clip-top lid: a domed glass lid on an orange rubber seal (colors[0]), a wire bail over it and its lever at -x. */
+  /**
+   * A jar's clip-top lid: a thick flat glass lid with a broad rim standing proud of the jar's neck, a low crown on top,
+   * a thin rubber seal under it (colors[0]); at -x its hinge and a small wire clip down the side with its lever. No
+   * wire arches over the top (that reads as a pail's handle).
+   */
   "clip-lid": (s) => {
     const [X, Y, Z] = s.size;
     const R = Math.min(X, Z) / 2 * 0.9;
     const n = seg(s, 20, 10);
-    const seal = rod(v3(0, -Y / 2, 0), v3(0, -Y / 2 + Y * 0.22, 0), R * 0.96, R * 0.96, n);
-    const lid = dome([R, Y * 0.5, R], n).translate(0, -Y / 2 + Y * 0.22, 0);
-    const wire = tube([v3(-R * 0.98, -Y / 2 + Y * 0.1, -R * 0.5), v3(-R * 0.3, Y / 2 - Y * 0.12, -R * 0.35), v3(R * 0.3, Y / 2 - Y * 0.12, -R * 0.35), v3(R * 0.98, -Y / 2 + Y * 0.1, -R * 0.5)], 0.0025, 5, 10);
-    const wire2 = wire.clone().scale(1, 1, -1);
-    const lever = block([0.008, Y * 0.7, R * 1.1]).translate(-R - 0.004, -Y * 0.05, 0);
-    return [part(s.color, lid), part(extra(s, 0, "#d8743a"), seal), part("#8d9196", wire, wire2, lever)];
+    const y0 = -Y / 2;
+    const seal = rod(v3(0, y0, 0), v3(0, y0 + Y * 0.2, 0), R * 0.9, R * 0.9, n);
+    const rim = rod(v3(0, y0 + Y * 0.2, 0), v3(0, y0 + Y * 0.72, 0), R, R, n);
+    const crown = dome([R * 0.8, Y * 0.28, R * 0.8], n).translate(0, y0 + Y * 0.72, 0);
+    const hinge = block([0.012, Y * 0.36, R * 0.5]).translate(-R - 0.004, y0 + Y * 0.5, 0);
+    const clip = [-1, 1].map((k) => block([0.006, Y * 1.1, 0.006]).translate(-R - 0.012, y0 + Y * 0.3, k * R * 0.22));
+    const lever = block([0.012, Y * 0.22, R * 0.6]).translate(-R - 0.018, y0 + Y * 0.02, 0);
+    return [part(tone(s.color, 0.9), rim), part(s.color, crown), part(extra(s, 0, "#d0784a"), seal), part("#5d6166", hinge, ...clip, lever)];
   },
 
   /**
@@ -1499,7 +1512,7 @@ export const EARLY: Record<string, Shape> = {
   /** A coat hook sticking out towards +x from a rail: a short arm turning up at its end. */
   hook: (s) => {
     const [X, Y] = s.size;
-    const g = tube([v3(-X / 2, Y * 0.2, 0), v3(X * 0.1, -Y * 0.1, 0), v3(X / 2 - 0.006, Y * 0.05, 0), v3(X / 2 - 0.004, Y / 2 - 0.004, 0)], 0.005, 4, seg(s, 6, 4));
+    const g = tube([v3(-X / 2, Y * 0.2, 0), v3(X * 0.1, -Y * 0.1, 0), v3(X / 2 - 0.006, Y * 0.05, 0), v3(X / 2 - 0.004, Y / 2 - 0.004, 0)], 0.005, s.detail < 1 ? 3 : 4, seg(s, 5, 3));
     return [part(s.color, g)];
   },
 };

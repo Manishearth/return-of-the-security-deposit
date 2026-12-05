@@ -1,7 +1,7 @@
 import { GUEST, PET, rectsMinus, type Face, type Figure, type Game, type BodyPart, type Moment, type Prop, type Vec3 } from "./types";
 import {
   BASEMENT, CREAM, FLOUR, GLASS, HOUSE, INK, PAPER, PLANT, ROOMS, S, S2, SAWDUST, SKIN, SOIL, STEEL, WELL, WOOD,
-  b, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
+  b, CHAIRS, chain, chair, fig, handOf, houseFixtures, limb, post, sticker, strung, toward, tread, vantages,
 } from "./house";
 import { BRIEFING, LETTER, present } from "./present";
 import {
@@ -143,7 +143,7 @@ const m1: Moment = {
     fig("cat", [5.0, tread(8.65), 8.65], 270),
   ],
   props: [
-    ...houseFixtures(),
+    ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining"] }),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
     // A strip of the same painted paper over the pantry room door.
     b("banner-strip", [3.05, 2.23, 6.2], [3.075, 2.45, 7.0], PAPER, { text: "JULES" }),
@@ -244,10 +244,13 @@ const m2: Moment = {
     fig("grey", [2.88, 0.2, 6.6], 270, { sitting: true }),
   ],
   props: [
-    ...houseFixtures(),
+    ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining", "eastBath", "eastBedroom"] }),
     ...wardrobeInDoorway(),
     b("jules-hand", [3.45, 1.05, 6.85], [3.51, 1.13, 6.97], SKIN, { body: handOf("yellow", "right") }),
-    b("saw-notch", [3.03, 0.66, 5.9], [3.11, 0.72, 6.0], "#3a2a1e"),
+    // (Notch and bare wood stand a little proud of the jamb's faces: they keep their size as the jamb grows.)
+    b("saw-notch", [3.025, 0.66, 5.9], [3.115, 0.72, 6.025], "#3a2a1e"),
+    // The bare wood either side of the cut, through the jamb's slate paint.
+    b("saw-notch-wood", [3.03, 0.635, 5.9], [3.11, 0.745, 6.02], "#d8c29a"),
     b("saw-blade", [3.06, 0.62, 5.62], [3.08, 0.74, 6.0], STEEL, { shape: "saw-blade" }),
     b("saw-handle", [3.04, 0.6, 5.48], [3.11, 0.78, 5.62], WOOD, { shape: "saw-handle" }),
     b("sawdust", [3.1, 0, 5.6], [3.45, 0.03, 5.95], SAWDUST, { shape: "heap" }),
@@ -270,23 +273,23 @@ const LAMP_DOWN: Vec3 = [0.38, 0, 2.72];
 const table = (): Prop[] => {
   const { x0, x1, z0, z1, top } = TABLE;
   return [
-    b("table-top", [x0, top - 0.04, z0], [x1, top, z1], "#e8e0cc", { shape: "slab" }),
+    b("table-top", [x0, top - 0.04, z0], [x1, top, z1], "#C5B9AE", { shape: "slab" }),
     ...[[x0 + 0.05, z0 + 0.05], [x1 - 0.09, z0 + 0.05], [x0 + 0.05, z1 - 0.09], [x1 - 0.09, z1 - 0.09]].map(([x, z], i) =>
-      b(`table-leg${i}`, [x, 0, z], [x + 0.04, top - 0.04, z + 0.04], WOOD, { shape: "leg" })),
+      b(`table-leg${i}`, [x, 0, z], [x + 0.04, top - 0.04, z + 0.04], "#C5B9AE", { shape: "leg" })),
   ];
 };
 
 /** Seven chairs: Fitz's at the north middle, then clockwise Remi, Kemi, Tamsin, Dev, Jules (west end), Wen. */
 const gameRoom = (): Prop[] => [
-  ...houseFixtures(),
+  ...houseFixtures({ week: 2, dress: ["dining", "hall", "kitchen"] }),
   ...table(),
-  ...chair("chair-wen", -0.2, NORTH, 0),
-  ...chair("chair-fitz", 0.5, NORTH, 0),
-  ...chair("chair-remi", 1.2, NORTH, 0),
-  ...chair("chair-dev", -0.2, SOUTH, 2),
-  ...chair("chair-tamsin", 0.5, SOUTH, 2),
-  ...chair("chair-kemi", 1.2, SOUTH, 2),
-  ...chair("chair-jules", WEST, 2.75, 3),
+  ...chair("chair-wen", -0.2, NORTH, 0, CHAIRS[0]),
+  ...chair("chair-fitz", 0.5, NORTH, 0, CHAIRS[1]),
+  ...chair("chair-remi", 1.2, NORTH, 0, CHAIRS[2]),
+  ...chair("chair-dev", -0.2, SOUTH, 2, CHAIRS[3]),
+  ...chair("chair-tamsin", 0.5, SOUTH, 2, CHAIRS[4]),
+  ...chair("chair-kemi", 1.2, SOUTH, 2, CHAIRS[5]),
+  ...chair("chair-jules", WEST, 2.75, 3, CHAIRS[6]),
 ];
 
 /** The dining room over the game-night table, floor to ceiling (the lamp's rose is in the ceiling there). */
@@ -434,6 +437,9 @@ const WEEK4 = calendar("WEEK OF 6 MAY", [
 
 // ---- Chapter 3: the starter. Kitchen, then garden; the oven clock is in view. ----
 
+/** The storage jar's glass: pale blue-grey. */
+const JAR_GLASS = "#b2cde0";
+
 const kitchenVantages = vantages([
   ["door", [0.9, 1.6, 0.2], [-1.0, 1.0, -1.3]],
   ["counter", [-0.6, 1.6, -0.3], [-1.7, 0.95, -1.8]],
@@ -469,12 +475,12 @@ const m3: Moment = {
     fig("cat", [2.2, 0, -2.55], 0),
   ],
   props: [
-    ...houseFixtures({ clock: "6:40" }),
+    ...houseFixtures({ clock: "6:40", week: 3, dress: ["kitchen", "hall"] }),
     ...kitchenPapers(),
     // The jar in mid-air below Dev's open hands: lid on, empty, scraped to the glass.
-    b("jar", [0.07, 0.45, -1.39], [0.25, 0.68, -1.21], GLASS, { shape: "jar" }),
+    b("jar", [0.07, 0.45, -1.39], [0.25, 0.68, -1.21], JAR_GLASS, { shape: "jar" }),
     ...[0.1, 0.16, 0.22].map((x, i) => b(`jar-scrape-${i}`, [x, 0.47, -1.392], [x + 0.012, 0.66, -1.388], "#b4cad0", { covered: true })),
-    b("jar-lid", [0.06, 0.68, -1.4], [0.26, 0.74, -1.2], STEEL, { shape: "clip-lid" }),
+    b("jar-lid", [0.06, 0.68, -1.4], [0.26, 0.74, -1.2], JAR_GLASS, { shape: "clip-lid" }),
     sticker("jar-sticker", [0.265, 0.71, -1.3], "mushroom", "x", 0.08),
     b("dev-hand-a", [0.04, 0.92, -1.52], [0.14, 0.97, -1.4], SKIN, { body: handOf("mustard", "left") }),
     b("dev-hand-b", [0.04, 0.92, -1.2], [0.14, 0.97, -1.08], SKIN, { body: handOf("mustard", "right") }),
@@ -518,12 +524,12 @@ const m4: Moment = {
     fig("yellow", [3.15, 0, 0.0], [-1.05, 0, -1.2]),
   ],
   props: [
-    ...houseFixtures({ clock: "3:10" }),
+    ...houseFixtures({ clock: "3:10", week: 3, dress: ["kitchen", "hall"] }),
     b("scorch", [-1.98, 0.9, -1.5], [-1.45, 0.904, -0.9], "#2a2018", { shape: "char" }),
     b("griddle", [-1.95, 0.904, -1.45], [-1.5, 0.94, -0.95], INK, { shape: "griddle" }),
     b("pancakes", [-1.92, 0.9, -0.85], [-1.66, 1.45, -0.6], "#d9a95a", { shape: "pancakes" }),
     // The same jar, scraped out, a crusted spatula in it; its lid beside it.
-    b("jar", [-1.86, 0.9, -1.8], [-1.66, 1.15, -1.6], GLASS, { shape: "jar" }),
+    b("jar", [-1.86, 0.9, -1.8], [-1.66, 1.15, -1.6], JAR_GLASS, { shape: "jar" }),
     b("jar-crust", [-1.84, 0.91, -1.78], [-1.68, 0.95, -1.62], "#a88a5a", { shape: "disc" }),
     b("spatula", [-1.78, 0.95, -1.72], [-1.75, 1.38, -1.69], WOOD, { shape: "cylinder" }),
     b("spatula-blade", [-1.8, 0.95, -1.74], [-1.73, 1.06, -1.67], "#a88a5a", { shape: "round" }),
@@ -590,7 +596,7 @@ const m5: Moment = {
     fig("cat", [0.0, 0.12, -4.52], 90),
   ],
   props: [
-    ...houseFixtures({ clock: "8:15" }),
+    ...houseFixtures({ clock: "8:15", week: 3, dress: ["garden", "patio", "sunroom", "kitchen"] }),
     ...flowerbed(),
     // (The spade and the umbrella are in Tamsin's hands: they move with her.)
     ...spade().map((p) => ({ ...p, enlarge: { with: "violet" } })),
@@ -724,7 +730,7 @@ const m6: Moment = {
     fig("yellow", JULES6, 270, { dress: ["curls", "tee"] }),
   ],
   props: [
-    ...houseFixtures(),
+    ...houseFixtures({ week: 4, dress: ["garden", "patio", "basement", "hall"] }),
     ...basementWork(),
     ...screenDoor(),
     // Margo's phone raised to the well; the binder dropped at her feet.
@@ -743,10 +749,10 @@ const WEN7: Vec3 = [7.3, 0, 1.55];
 const DEV7: Vec3 = [8.35, 0.45, 1.95];
 
 const sofa = (): Prop[] => [
-  b("sofa-seat", [6.3, 0, 1.6], [8.9, 0.45, 2.45], "#7d6a8a", { shape: "cushions" }),
-  b("sofa-back", [6.3, 0.45, 2.25], [8.9, 0.95, 2.45], "#6d5a7a", { shape: "cushions" }),
-  b("sofa-arm-w", [6.15, 0, 1.6], [6.3, 0.65, 2.45], "#6d5a7a", { shape: "soft" }),
-  b("sofa-arm-e", [8.9, 0, 1.6], [9.05, 0.65, 2.45], "#6d5a7a", { shape: "soft" }),
+  b("sofa-seat", [6.3, 0, 1.6], [8.9, 0.45, 2.45], "#7E8D88", { shape: "cushions" }),
+  b("sofa-back", [6.3, 0.45, 2.25], [8.9, 0.95, 2.45], "#6E7D78", { shape: "cushions" }),
+  b("sofa-arm-w", [6.15, 0, 1.6], [6.3, 0.65, 2.45], "#6E7D78", { shape: "soft" }),
+  b("sofa-arm-e", [8.9, 0, 1.6], [9.05, 0.65, 2.45], "#6E7D78", { shape: "soft" }),
 ];
 
 const m7: Moment = {
@@ -784,10 +790,10 @@ const m7: Moment = {
     fig("yellow", [5.65, 0, -0.78], 90, { dress: ["helmet", "toggles", "curls", "laugh"] }),
   ],
   props: [
-    ...houseFixtures(),
+    ...houseFixtures({ week: 4, dress: ["living", "hall", "kitchen"] }),
     WEEK4,
     ...sofa(),
-    b("rug", [6.0, 0, -1.2], [9.0, 0.01, 1.55], "#9a5a48", { shape: "rug" }),
+    b("rug", [6.0, 0, -1.2], [9.0, 0.01, 1.55], "#79708B", { shape: "rug", shapeColors: ["#565068", "#e6dcc6"] }),
     // Margo's phone held out to Wen and Dev, the screen towards them, its back to the doorway.
     // Held up above Wen's head: from in front of the sofa the screen is in plain view.
     // The screen turned to Wen and Dev (north-east), its back to the doorway.
@@ -888,7 +894,7 @@ const m8: Moment = {
     fig("red", [5.0, tread(8.45), 8.45], 0),
   ],
   props: [
-    ...houseFixtures(),
+    ...houseFixtures({ week: 5, dress: ["hall", "bigBedroom", "devRoom", "adeyemiRoom", "tamsinRoom", "sunroom", "upBath", "upBedroom"] }),
     ...mattress(),
     // Wen holds out the shelf to Bart: empty, handmade, the acorn sticker on its front edge.
     at("shelf", SHELF, [0.6, 0.04, 0.2], "#b08850", { turn: SHELF_H, shape: "slab" }),
@@ -913,7 +919,7 @@ const m8: Moment = {
     b("brush-handle", [4.76, S2(0.12), 4.37], [4.79, S2(0.34), 4.4], WOOD, { shape: "stick" }),
     // The big bedroom: post at its door, one pile.
     ...post("post-bigbed", 3.32, S, 2.85, ["M. OKAFOR", "B. LINDQVIST"]),
-    b("bedframe", [-1.5, S, 1.3], [0.2, S2(0.35), 3.2], WOOD, { shape: "round" }),
+    b("bedframe", [-1.5, S, 1.3], [0.2, S2(0.35), 3.2], "#737B67", { shape: "round" }),
     // The Adeyemis' door: their wedding photograph, and one pile of post with two parcels.
     b("adeyemi-photo", [5.43, S2(1.25), 2.35], [5.46, S2(1.85), 2.95], WOOD, { wedding: ["stripes", "pink"], oneSide: false, shape: "slab" }),
     ...post("post-adeyemi", 5.2, S, 1.55, [], 2),
@@ -1020,7 +1026,7 @@ const m9: Moment = {
     fig("navy", NACHO9, 90, { sitting: true, dress: ["shaggy", "headphones", "tee"] }),
   ],
   props: [
-    ...houseFixtures({ basementDoor: "none" }),
+    ...houseFixtures({ basementDoor: "none", week: 6, dress: ["basement", "cellarShower"] }),
     ...kit(),
     ...shrouded(),
     ...brokenDoor(),

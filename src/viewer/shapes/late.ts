@@ -225,8 +225,9 @@ function seatBack(s: ShapeInput): Part[] {
   const back = roundBox([t, h * 0.76, W], Math.min(0.05, t * 0.45), 1).translate(0, -h / 2 + h * 0.38, 0);
   const rests = (W > 0.9 ? [-W / 4, W / 4] : [0]).map((zz) =>
     (s.detail < 1 ? block([t * 0.8, h * 0.18, Math.min(0.28, W * 0.5)]) : roundBox([t * 0.8, h * 0.18, Math.min(0.28, W * 0.5)], Math.min(0.04, t * 0.38), 1)).translate(0, h / 2 - h * 0.09, zz));
-  const posts = (W > 0.9 ? [-W / 4, W / 4] : [0]).flatMap((zz) => [-0.06, 0.06].map((d) => rod(v3(0, -h / 2 + h * 0.76, zz + d), v3(0, h / 2 - h * 0.17, zz + d), 0.007, 0.007, 4)));
-  const parts = [part(s.color, back, ...rests), part(extra(s, 0, "#8d8f90"), ...posts)];
+  // The headrests' posts: too thin to see at low detail.
+  const posts = s.detail < 1 ? [] : (W > 0.9 ? [-W / 4, W / 4] : [0]).flatMap((zz) => [-0.06, 0.06].map((d) => rod(v3(0, -h / 2 + h * 0.76, zz + d), v3(0, h / 2 - h * 0.17, zz + d), 0.007, 0.007, 4, true)));
+  const parts = [part(s.color, back, ...rests), ...(posts.length ? [part(extra(s, 0, "#8d8f90"), ...posts)] : [])];
   return thinX ? parts : parts.map((p) => ({ ...p, geometry: p.geometry.rotateY(Math.PI / 2) }));
 }
 
@@ -541,8 +542,8 @@ function flame(s: ShapeInput): Part[] {
   const ratio = Math.min(w, d) / h;
   // A squat box holds a cluster of licks; a tall narrow one a single lick.
   const count = ratio > 0.75 ? 3 : ratio > 0.3 ? 2 : 1;
-  const sides = seg(s, 6, 5);
-  const rings = seg(s, 6, 4);
+  const sides = seg(s, 5, 4);
+  const rings = seg(s, 5, 3);
   const g: THREE.BufferGeometry[] = [];
   const core: THREE.BufferGeometry[] = [];
   for (let k = 0; k < count; k++) {
@@ -1045,17 +1046,15 @@ function jewelBox(s: ShapeInput): Part[] {
 
 export const LATE: Record<string, Shape> = {
   /**
-   * A ladder's rung: a round bar along the box's longest side, a collar at each end where it is fixed into the rail.
-   * The rails are strands (Prop.strand, flat and upright).
+   * A ladder's rung: a round bar along the box's longest side, its ends in the rails (Prop.strand, flat and upright).
+   * Open-ended: the rails hide its ends.
    */
   rung: (s) => {
     const axis = axisOf(s.size);
     const len = s.size[axis];
     const r = Math.min(...s.size.filter((_, i) => i !== axis)) / 2;
-    const sides = seg(s, 12, 6);
-    const bar = rod(v3(0, -len / 2, 0), v3(0, len / 2, 0), r * 0.85, r * 0.85, sides);
-    const collars = [-1, 1].map((k) => rod(v3(0, k * (len / 2 - 0.03), 0), v3(0, k * len / 2, 0), r, r, sides));
-    return [part(s.color, ...[bar, ...collars].map((g) => alongAxis(g, axis)))];
+    const bar = rod(v3(0, -len / 2, 0), v3(0, len / 2, 0), r * 0.9, r * 0.9, seg(s, 8, 5), true);
+    return [part(s.color, alongAxis(bar, axis))];
   },
 
   /**

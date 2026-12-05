@@ -216,7 +216,8 @@ export const plateRack: Shape = (s) => {
 /** Broad exposed pot lip; blunt lobes become upright straps in a tall box. */
 export const potPlant: Shape = (s) => {
   const [w, h, d] = s.size;
-  const n = seg(s, 12, 6);
+  // A pot on a sill or a shelf is small: fewer sides do.
+  const n = seg(s, Math.max(w, d) < 0.36 ? 8 : 10, 6);
   // Construct in a unit box, then scale all coordinates together. The pot
   // starts exactly on the floor and keeps its body visible below the foliage.
   const pot = lathe([

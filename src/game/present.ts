@@ -1,5 +1,5 @@
 import type { DamageSpot, Decal, House, Id, Prop, Scene, Vec3 } from "./types";
-import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, WOOD, b, houseFixtures, pergola } from "./house";
+import { BASEMENT, GLASS, HOUSE, PAPER, S, SAWDUST, SOIL, STEEL, b, houseFixtures, pergola } from "./house";
 
 // The house as the inspector finds it, a week after everyone left (docs/
 // house-plan.md, "The empty house as evidence"). Nobody is in it. The
@@ -66,6 +66,9 @@ const flatTag = (item: string, at: Vec3, turn = 0): Prop =>
 const hit = (item: string, centre: Vec3, size: Vec3): Prop =>
   ({ id: `hit-${item}`, position: centre, size, damage: item, hit: true, solid: false });
 
+/** Bare wood where the saw went through the painted jamb. */
+const SAWN = "#d8c29a";
+
 const dmg = (item: string, a: Vec3, c: Vec3, color: string, more: Partial<Prop> = {}): Prop =>
   b(`${item}-${Math.round(a[0] * 100)}-${Math.round(a[1] * 100)}-${Math.round(a[2] * 100)}`, a, c, color, { damage: item, ...more });
 
@@ -97,8 +100,11 @@ const damage: Prop[] = [
   ...tag("m1", [3.08, 1.12, 8.75], "x"),
   hit("m1", [3.15, 0.85, 8.75], [0.3, 0.7, 0.75]),
   // 2. The pantry room's door frame, sawn through near the bottom.
-  // (No painted mark: sawn-wood on the jamb's face read as a pale smudge, not a cut; the dark kerf reads as one.)
-  dmg("m2", [3.03, 0.66, 5.9], [3.11, 0.72, 6.0], "#3a2a1e"),
+  // (No painted mark: sawn-wood on the jamb's face read as a pale smudge, not a cut; the dark kerf reads as one.) On the
+  // slate-painted jamb the kerf has the bare wood either side of it, so it still shows. Both stand a little proud of
+  // the jamb's hall and doorway faces: they keep their size as the jamb grows (src/game/enlarge.ts).
+  dmg("m2", [3.025, 0.66, 5.9], [3.115, 0.72, 6.025], "#3a2a1e"),
+  dmg("m2", [3.03, 0.635, 5.9], [3.11, 0.745, 6.02], SAWN),
   dmg("m2", [3.1, 0, 5.75], [3.35, 0.006, 6.05], SAWDUST),
   ...tag("m2", [3.12, 0.95, 5.95], "x"),
   hit("m2", [3.12, 0.6, 5.95], [0.3, 1.2, 0.4]),
@@ -111,12 +117,12 @@ const damage: Prop[] = [
   ...tag("g1", [0.5, 2.45, 2.75], "z"),
   hit("g1", [0.5, 2.5, 2.75], [0.6, 0.6, 0.6]),
   // G2. The table, two doors on trestles, with a burn on its top. (Where it stood on game night: it moves as it did in g2.)
-  b("table-top-a", [-0.7, 0.72, 2.25], [0.5, 0.76, 3.25], "#e8e0cc", { enlarge: { as: "g2/table-top" }, shape: "slab" }),
-  b("table-top-b", [0.5, 0.72, 2.25], [1.7, 0.76, 3.25], "#e4dcc6", { shape: "slab" }),
+  b("table-top-a", [-0.7, 0.72, 2.25], [0.5, 0.76, 3.25], "#C5B9AE", { enlarge: { as: "g2/table-top" }, shape: "slab" }),
+  b("table-top-b", [0.5, 0.72, 2.25], [1.7, 0.76, 3.25], "#BFB3A8", { shape: "slab" }),
   ...[-0.5, 0.5, 1.5].flatMap((x, i) => [
-    b(`trestle-a-${i}`, [x - 0.03, 0, 2.3], [x + 0.03, 0.72, 2.36], WOOD, { shape: "timber" }),
-    b(`trestle-b-${i}`, [x - 0.03, 0, 3.14], [x + 0.03, 0.72, 3.2], WOOD, { shape: "timber" }),
-    b(`trestle-top-${i}`, [x - 0.05, 0.68, 2.3], [x + 0.05, 0.72, 3.2], WOOD, { solid: true, shape: "timber" }),
+    b(`trestle-a-${i}`, [x - 0.03, 0, 2.3], [x + 0.03, 0.72, 2.36], "#C5B9AE", { shape: "timber" }),
+    b(`trestle-b-${i}`, [x - 0.03, 0, 3.14], [x + 0.03, 0.72, 3.2], "#C5B9AE", { shape: "timber" }),
+    b(`trestle-top-${i}`, [x - 0.05, 0.68, 2.3], [x + 0.05, 0.72, 3.2], "#C5B9AE", { solid: true, shape: "timber" }),
   ]),
   dmg("g2", [0.85, 0.761, 2.72], [1.2, 0.764, 3.05], "#2a2018", standIn("burn-table")),
   dmg("g2", [0.92, 0.762, 2.78], [1.12, 0.766, 2.98], "#14100c", standIn("burn-table")),

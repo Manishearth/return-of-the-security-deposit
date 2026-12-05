@@ -112,10 +112,10 @@ export const CORE: Record<string, Shape> = {
     const R = Math.min(a, b) / 2;
     const w = s.size[axis];
     const tube = Math.min(w / 2, R * 0.28);
-    // Twelve round reads as round at a car's length away (the tyre's normals are smooth); a small one fewer.
-    const sides = seg(s, R < 0.12 ? 10 : 12, 8);
+    // Ten round reads as round at a car's length away (the tyre's normals are smooth); a small one fewer.
+    const sides = seg(s, R < 0.12 ? 8 : 10, 6);
     // The tyre: a fat torus squashed to the wheel's width.
-    const tyre = torus(R - tube, tube, sides, seg(s, 5, 4));
+    const tyre = torus(R - tube, tube, sides, seg(s, 4, 3));
     tyre.scale(1, 1, w / 2 / tube);
     // The hub: a disc each side, a little in.
     const hubR = (R - tube * 1.6);

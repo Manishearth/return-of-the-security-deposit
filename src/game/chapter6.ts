@@ -679,7 +679,9 @@ export const m13: Moment = {
   },
   figures: figures13,
   props: [
-    ...houseFixtures({ now: true }),
+    // Moving day, all of it outside: the bedrooms already cleared (and out of sight), and the bathrooms' fittings left
+    // out of the scene, behind their shut doors and frosted windows (to keep it within its triangle budget).
+    ...houseFixtures({ now: true, furnished: false }).filter((p) => !/^(eastBath|upBath|cellarShower)-/.test(p.id)),
     ...gardenAfter(),
     ...gatepostBreaking(),
     // (Each vehicle moves as one thing with what is in it, and not with the one it touches; the wardrobe is under the
