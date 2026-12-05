@@ -3,8 +3,8 @@ import { letterHtml } from "./intro";
 import { HOWS, KINDS, OTHER_CAUSES, type Face, type Figure, type Game, type Id, type Item, type Person } from "../game/types";
 import {
   LETTERS, SHEET_C, access, affix, causeOpen, chapterOf, chapterOpen, check, closingReadable, drawLine, eraseLine,
-  findLine, freeLetters, items, leaseOf, lineKey, newState, progress, see,
-  type Confirmation, type Line, type Section, type State,
+  findLine, freeLetters, items, leaseOf, lineKey, named, newState, partyLine, progress, sameParty, see, sketched,
+  type Confirmation, type Line, type Party, type Section, type State,
 } from "../game/state";
 import { bow, quad, ringLayout, type Pt, type RingLayout } from "./ring";
 
@@ -35,6 +35,11 @@ type Slip =
   | { kind: "line"; a: Id; b: Id }
   | { kind: "closing"; q: Id; n: number }
   | { kind: "reset" };
+
+/** A party as a slip button's value: "n:<id>" for a name, "s:<face>" for a sketch, "" for blank. */
+const partyVal = (p: Party | null): string => (!p ? "" : p.kind === "named" ? `n:${p.id}` : `s:${p.face}`);
+const parseParty = (v: string | undefined): Party | null =>
+  v?.startsWith("n:") ? named(v.slice(2)) : v?.startsWith("s:") ? sketched(v.slice(2)) : null;
 
 /** Checklist number as printed: m1 -> 1, g1 -> G1, m10a -> 10a. */
 const itemNo = (id: Id): string => (id.startsWith("m") ? id.slice(1) : id.toUpperCase());
@@ -184,15 +189,34 @@ export class Notebook {
   private handTenant(): Id | null {
     return leaseOf(this.game, this.state, this.state.hand);
   }
-  private causeLabel(c: Id | null): string {
-    return this.person(c)?.name ?? OTHER_CAUSES.find(([id]) => id === c)?.[1] ?? "";
+  /**
+   * A filled-in party in words, for screen readers: a name, or a sketch and,
+   * only while the player has it affixed to a lease line, that line's name.
+   */
+  private partyLabel(c: Party | null): string {
+    if (!c) return "blank";
+    if (c.kind === "named") return this.person(c.id)?.name ?? OTHER_CAUSES.find(([id]) => id === c.id)?.[1] ?? "";
+    const on = partyLine(this.game, this.state, c);
+    return `${this.faceAlt(this.face(c.face))}${on ? `, affixed to line ${this.lineNo(on)}, ${this.person(on)!.name}` : ", not affixed"}`;
   }
-  /** A filled-in party: their likeness (if affixed) and lease name, in pencil or ink. */
-  private partyText(c: Id | null): string {
+  /**
+   * A filled-in party as written in a blank. A name: the likeness on its lease
+   * line (if any) and the name. A sketch: the sketch itself, and beside it the
+   * lease name only while the player has that sketch affixed to a line.
+   */
+  private partyText(c: Party | null, locked: boolean): string {
     if (!c) return "";
-    const p = this.person(c);
+    if (c.kind === "sketch") {
+      const on = partyLine(this.game, this.state, c);
+      return `${this.photo(this.face(c.face), `mini as-sketch${locked ? "" : " pencil"}`)}${on ? `<span class="hand-write sk-name">${esc(this.person(on)!.name)}</span>` : ""}`;
+    }
+    const p = this.person(c.id);
     if (p) return `${this.photo(this.face(this.state.lease[p.id]), "mini")}<span class="hand-write">${esc(p.name)}</span>`;
-    return `<span class="hand-write">${esc(this.causeLabel(c))}</span>`;
+    return `<span class="hand-write">${esc(this.partyLabel(c))}</span>`;
+  }
+  /** Whether tapping a blank holding `v` enters the sketch in hand: there is one, and it is not already there. */
+  private canEnterHand(v: Party | null): boolean {
+    return !!this.face(this.state.hand) && !sameParty(v, sketched(this.state.hand!));
   }
 
   // ---------------------------------------------------------------- changes
@@ -358,7 +382,6 @@ export class Notebook {
   private panelB(): string {
     const g = this.game;
     const s = this.state;
-    const handOn = this.handTenant();
     const jump = g.chapters.map((c, n) => {
       const stamped = this.has(`damage:${c.items[0].id}`);
       const open = chapterOpen(g, s, n);
@@ -370,7 +393,7 @@ export class Notebook {
     const chapters = g.chapters.map((c, n) => {
       const stamped = this.has(`damage:${c.items[0].id}`);
       const open = chapterOpen(g, s, n);
-      const list = c.items.map((it, k) => this.itemRow(it, k, stamped, handOn)).join("");
+      const list = c.items.map((it, k) => this.itemRow(it, k, stamped)).join("");
       const name = c.epilogue ? "Epilogue" : `Incident ${n + 1}`;
       return `<section class="chapter${stamped ? " stamped" : ""}${open ? "" : " sealed"}" id="ch-${n}" aria-labelledby="chh-${n}">
         <h3 class="ch-head" id="chh-${n}" tabindex="-1"><span class="typed">${esc(name.toUpperCase())}</span><span class="date">${esc(c.date)}</span>${stamped ? `<span class="sr">, assessed</span>` : ""}</h3>
@@ -384,7 +407,7 @@ export class Notebook {
       `<nav class="chapter-jump" aria-label="Jump to incident">${jump}</nav>${chapters}`;
   }
 
-  private itemRow(it: Item, k: number, stamped: boolean, handOn: Id | null): string {
+  private itemRow(it: Item, k: number, stamped: boolean): string {
     const s = this.state;
     const cur = it.id === s.current;
     const acc = access(this.game, s, it.id);
@@ -395,12 +418,13 @@ export class Notebook {
     // The number is entered once the damage has been found in the house.
     const no = found ? itemNo(it.id) : "—";
     const spoken = found ? no : "unnumbered";
-    const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : acc === "later" ? "Later" : found ? "Open" : "Find it";
+    const word = cur ? "Viewing" : revisit ? "See it" : acc === "sealed" ? "Sealed" : acc === "later" ? "Later" : found ? "Go to it" : "Find it";
     const why = revisit || cur ? "" : acc === "sealed" ? ", sealed"
       : acc === "later" && found ? `, after item ${itemNo(this.game.chapters[chapterOf(this.game, it.id)].items[k - 1].id)}` : ", not yet seen";
-    const ready = fillable && handOn ? " ready" : "";
+    const enter = fillable && this.canEnterHand(val);
+    const ready = enter ? " ready" : "";
     const blank = !fillable && !val ? `<span class="blank-hint">${stamped ? "" : "sealed"}</span>`
-      : val ? this.partyText(val) : `<span class="blank-hint">${handOn ? "enter sketch in hand" : "fill in"}</span>`;
+      : val ? this.partyText(val, stamped) : `<span class="blank-hint">${enter ? "enter sketch in hand" : "fill in"}</span>`;
     return `<li class="item${cur ? " current" : ""}${stamped ? " locked inked" : ""}" id="item-${esc(it.id)}">
       ${cur ? `<span class="here-flag" aria-hidden="true">Viewing</span>` : ""}
       <div class="item-top">
@@ -412,7 +436,7 @@ export class Notebook {
       <div class="cause-row">
         <span class="lbl typed">Caused by</span>
         <button type="button" class="blank-line${val ? (stamped ? " inked" : " pencil") : ""}${ready}" data-action="cause-slot" data-id="${esc(it.id)}" data-key="cause-${esc(it.id)}"
-          aria-label="Item ${esc(spoken)}, caused by: ${esc(val ? this.causeLabel(val) : "blank")}${stamped ? ", assessed" : !fillable ? ", sealed" : handOn ? ". Enter the party for the sketch in hand." : ""}"${fillable ? "" : ` aria-disabled="true"`}>${blank}</button>
+          aria-label="Item ${esc(spoken)}, caused by: ${esc(this.partyLabel(val))}${stamped ? ", assessed" : !fillable ? ", sealed" : enter ? ". Enter the sketch in hand." : ""}"${fillable ? "" : ` aria-disabled="true"`}>${blank}</button>
       </div>
     </li>`;
   }
@@ -708,12 +732,12 @@ export class Notebook {
         `<ol class="closing redacted" aria-label="Three questions, sealed">${g.closing.map((q) => `<li><span class="bars" aria-hidden="true">${bars(q.question)}</span><span class="sr">Sealed.</span></li>`).join("")}</ol>`;
     }
     const locked = this.has(`closing:${g.closing[0].id}`);
-    const handOn = this.handTenant();
     const qs = g.closing.map((q) => {
       const slots = q.answer.map((_, k) => {
         const v = this.state.closing[q.id][k] ?? null;
-        return `<button type="button" class="blank-line${v ? (locked ? " inked" : " pencil") : ""}${!locked && handOn ? " ready" : ""}" data-action="closing-slot" data-id="${esc(q.id)}" data-n="${k}" data-key="cl-${esc(q.id)}-${k}"
-          aria-label="${esc(q.question)}${q.answer.length > 1 ? `, ${k + 1} of ${q.answer.length}` : ""}: ${v ? esc(this.person(v)!.name) : "blank"}"${locked ? ` aria-disabled="true"` : ""}>${v ? this.partyText(v) : `<span class="blank-hint">${handOn ? "enter sketch in hand" : "fill in"}</span>`}</button>`;
+        const enter = !locked && this.canEnterHand(v);
+        return `<button type="button" class="blank-line${v ? (locked ? " inked" : " pencil") : ""}${enter ? " ready" : ""}" data-action="closing-slot" data-id="${esc(q.id)}" data-n="${k}" data-key="cl-${esc(q.id)}-${k}"
+          aria-label="${esc(q.question)}${q.answer.length > 1 ? `, ${k + 1} of ${q.answer.length}` : ""}: ${esc(this.partyLabel(v))}${locked ? ", so declared" : enter ? ". Enter the sketch in hand." : ""}"${locked ? ` aria-disabled="true"` : ""}>${v ? this.partyText(v, locked) : `<span class="blank-hint">${enter ? "enter sketch in hand" : "fill in"}</span>`}</button>`;
       }).join("");
       return `<li class="q"><p class="typed">${esc(q.question)}:</p><div class="q-slots">${slots}</div></li>`;
     }).join("");
@@ -766,13 +790,29 @@ export class Notebook {
   }
 
   /** A grid of the twelve lease lines, each with its likeness if affixed. */
-  private tenantGrid(action: string, id: string, chosen: Id | null, extra = ""): string {
+  private tenantGrid(action: string, id: string, chosen: Party | null, extra = ""): string {
     const hand = this.state.hand;
     return `<div class="pick-grid tenants">${this.game.people.map((p) => {
       const f = this.face(this.state.lease[p.id]);
       const inHand = !!hand && this.state.lease[p.id] === hand;
-      return `<button type="button" class="pick${inHand ? " in-hand" : ""}" data-action="${action}" data-id="${esc(id)}" data-val="${esc(p.id)}" ${extra} data-key="pk-${esc(p.id)}" aria-pressed="${chosen === p.id}"
+      return `<button type="button" class="pick${inHand ? " in-hand" : ""}" data-action="${action}" data-id="${esc(id)}" data-val="${esc(partyVal(named(p.id)))}" ${extra} data-key="pk-${esc(p.id)}" aria-pressed="${sameParty(chosen, named(p.id))}"
         aria-label="${esc(p.name)}${f ? `, ${esc(this.faceAlt(f))}` : ", no likeness"}${inHand ? ", the sketch in hand" : ""}">${this.photo(f, "mini")}<span class="typed">${esc(p.name)}</span>${inHand ? `<span class="tag">in hand</span>` : ""}</button>`;
+    }).join("")}</div>`;
+  }
+
+  /**
+   * The collected sketches on no lease line, to enter as "this person,
+   * whoever they are" (and the one already entered here, wherever it is).
+   */
+  private sketchGrid(action: string, id: string, chosen: Party | null, extra = ""): string {
+    const s = this.state;
+    const fs = s.seen.map((f) => this.face(f)!).filter((f) =>
+      !f.cat && (!leaseOf(this.game, s, f.id) || sameParty(chosen, sketched(f.id))));
+    if (!fs.length) return "";
+    return `<h3 class="slip-sub typed">A sketch</h3><div class="pick-grid faces">${fs.map((f) => {
+      const v = sketched(f.id);
+      return `<button type="button" class="pick face-pick" data-action="${action}" data-id="${esc(id)}" data-val="${esc(partyVal(v))}" ${extra} data-key="ps-${esc(f.id)}" aria-pressed="${sameParty(chosen, v)}"
+        aria-label="${esc(this.faceAlt(f))}${s.hand === f.id ? ", in hand" : ""}">${this.photo(f)}${s.hand === f.id ? `<span class="tag">in hand</span>` : ""}</button>`;
     }).join("")}</div>`;
   }
 
@@ -802,14 +842,16 @@ export class Notebook {
         const v = s.damage[it.id];
         return this.slipHead("Caused by", `No. ${esc(itemNo(it.id))}: ${esc(it.item)}. One party only.`) +
           `<h3 class="slip-sub typed">A tenant</h3>${this.tenantGrid("set-cause", it.id, v)}
+          ${this.sketchGrid("set-cause", it.id, v)}
           <h3 class="slip-sub typed">Or</h3><div class="pick-grid others">${OTHER_CAUSES.map(([id, label]) =>
-            `<button type="button" class="pick other" data-action="set-cause" data-id="${esc(it.id)}" data-val="${id}" data-key="pk-${id}" aria-pressed="${v === id}"><span class="tickbox" aria-hidden="true"></span><span class="typed">${esc(label[0].toUpperCase() + label.slice(1))}</span></button>`).join("")}</div>` +
+            `<button type="button" class="pick other" data-action="set-cause" data-id="${esc(it.id)}" data-val="${esc(partyVal(named(id)))}" data-key="pk-${id}" aria-pressed="${sameParty(v, named(id))}"><span class="tickbox" aria-hidden="true"></span><span class="typed">${esc(label[0].toUpperCase() + label.slice(1))}</span></button>`).join("")}</div>` +
           this.slipFoot(v ? `<button type="button" class="btn-quiet" data-action="set-cause" data-id="${esc(it.id)}" data-val="" data-key="pk-none">Leave blank</button>` : "");
       }
       case "closing": {
         const q = g.closing.find((x) => x.id === slip.q)!;
         return this.slipHead(esc(q.question), q.answer.length > 1 ? `Name ${slip.n + 1} of ${q.answer.length}.` : "") +
           this.tenantGrid("set-closing", q.id, s.closing[q.id][slip.n] ?? null, `data-n="${slip.n}"`) +
+          this.sketchGrid("set-closing", q.id, s.closing[q.id][slip.n] ?? null, `data-n="${slip.n}"`) +
           this.slipFoot(s.closing[q.id][slip.n] ? `<button type="button" class="btn-quiet" data-action="set-closing" data-id="${esc(q.id)}" data-n="${slip.n}" data-val="" data-key="pk-none">Leave blank</button>` : "");
       }
       case "line": return this.lineSlip(slip.a, slip.b);
@@ -954,30 +996,31 @@ export class Notebook {
       case "cause-slot": {
         const id = d.id!;
         if (!causeOpen(g, s, id)) return;
-        const on = this.handTenant();
-        if (on) {
-          s.damage[id] = on;
+        // The sketch in hand goes in as itself, affixed to a lease line or not. Tapping it again opens the slip.
+        if (this.canEnterHand(s.damage[id])) {
+          s.damage[id] = sketched(s.hand!);
+          this.announce(`${this.faceAlt(this.face(s.hand))} entered, item ${s.found.has(id) ? itemNo(id) : "unnumbered"}.`);
           return this.changed();
         }
         return this.openSlip({ kind: "cause", item: id }, `cause-${id}`);
       }
       case "set-cause":
-        if (causeOpen(g, s, d.id!)) s.damage[d.id!] = val;
+        if (causeOpen(g, s, d.id!)) s.damage[d.id!] = parseParty(d.val);
         this.closeSlip();
         return this.changed();
       case "closing-slot": {
         const q = d.id!;
         const n = Number(d.n);
         if (this.has(`closing:${q}`) || !closingReadable(g, s)) return;
-        const on = this.handTenant();
-        if (on) {
-          s.closing[q][n] = on;
+        if (this.canEnterHand(s.closing[q][n] ?? null)) {
+          s.closing[q][n] = sketched(s.hand!);
+          this.announce(`${this.faceAlt(this.face(s.hand))} entered.`);
           return this.changed();
         }
         return this.openSlip({ kind: "closing", q, n }, `cl-${q}-${n}`);
       }
       case "set-closing":
-        if (!this.has(`closing:${d.id}`)) s.closing[d.id!][Number(d.n)] = val;
+        if (!this.has(`closing:${d.id}`) && closingReadable(g, s)) s.closing[d.id!][Number(d.n)] = parseParty(d.val);
         this.closeSlip();
         return this.changed();
       case "node":

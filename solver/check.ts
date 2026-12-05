@@ -317,7 +317,7 @@ console.log('Blind = every rule off, no soft readings, literal Facts only. Infor
   const eBlind = (12 * 12 * 66 + 1) / 2, eInf = (eSize('E:lessor') * eSize('E:admitter') * eSize('E:breach') + 1) / 2;
   const rows: [string, number, number, string][] = [
     ['A lease (any 4 right confirm)', aBlind, aInf, `informed per-line candidates ${hardCands.map(c => c.length).join('/')}`],
-    ['B damage (per chapter)', bBlind, bInf, 'blind: 13 options per tenant act; after A confirms, B is 1 per chapter'],
+    ['B damage (per chapter)', bBlind, bInf, 'blind: 13 options per tenant act (a sketch answers as the person in it, so adds none); after A confirms, B is 1 per chapter'],
     ['C Schedule C (threes, last alone, stamp)', cBlindKnownPairs, cInf, `blind: ${perLine} options per line; drawing all 66 lines is free, so pairs are effectively known (one at a time: ${Math.round(cBlind)}); informed options per line ${cInfOpts.join('/')}`],
     ['D households (whole grouping)', dBlind, dInf, 'blind: set partitions of twelve; informed: product of options per household'],
     ['E closing (all three)', eBlind, eInf, 'readable only after A and B confirm'],

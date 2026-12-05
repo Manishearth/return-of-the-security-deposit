@@ -167,6 +167,9 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .blank-line.ready .blank-hint { color: var(--focus); }
 .blank-hint { font-family: var(--type); font-size: .74rem; color: var(--muted); }
 .blank-line.inked { border-bottom-color: var(--pen); }
+/* A party entered as a sketch: the sketch itself, tucked in at a slant; the lease name beside it only once affixed. */
+.blank-line .photo.as-sketch { width: 30px; height: 36px; transform: rotate(-3deg); }
+.blank-line .sk-name { font-size: .92rem; }
 
 /* ---------------- C: the ring ---------------- */
 /* Fixed height: the ring must not move between the first and second tap of a line. */

@@ -4,7 +4,9 @@
 // checks the gating: the order moments open in (state.ts `access`), the
 // present-day house at each stage (stuck doors and fencing present or gone,
 // checked by walking into them with the viewer's own collision), that the file
-// completes, and that saves (this version's and an older v7 one) load.
+// completes, that a cause or closing answer given as an unnamed sketch is
+// checked by who is in the sketch (not by any lease line), and that saves
+// (this version's and an older v7 one) load.
 // Exits non-zero on any failure.
 
 import { register } from "node:module";
@@ -171,7 +173,7 @@ ok(scenes.size === 3, `three present-day stages, three Scene objects (${scenes.s
 // ---- the right answers ----
 
 for (const p of game.people) S.affix(game, state, p.id, game.faces.find((f) => f.person === p.id)!.id);
-for (const i of S.items(game)) state.damage[i.id] = i.cause;
+for (const i of S.items(game)) state.damage[i.id] = S.named(i.cause);
 for (const t of game.scheduleC.truth) {
   const l = S.drawLine(game, state, t.pair[0], t.pair[1])!;
   l.kind = t.kind;
@@ -181,7 +183,7 @@ for (const t of game.scheduleC.truth) {
 }
 game.households.forEach((members, k) => members.forEach((id) => (state.household[id] = S.LETTERS[k])));
 S.check(game, state);
-for (const q of game.closing) state.closing[q.id] = [...q.answer];
+for (const q of game.closing) state.closing[q.id] = q.answer.map(S.named);
 S.check(game, state);
 
 const prog = S.progress(game, state);
@@ -191,6 +193,110 @@ for (const k of ["A", "B", "C", "D", "E"] as const) {
 if (!prog.B.complete && unbuilt.length) {
   console.log(`note  section B cannot complete while ${unbuilt.join(", ")} has no moment (B confirms a chapter only when it can all be viewed),`);
   console.log(`note  and section E opens only once A and B are confirmed`);
+}
+
+// ---- answering by sketch, before the lease is filled ----
+
+{
+  const st = S.newState(game);
+  for (const i of S.items(game)) if (T.built(i)) { st.viewed.add(i.id); st.found.add(i.id); }
+  const faceOf = (who: string): string => game.faces.find((f) => f.person === who)!.id;
+  const sk = (who: string) => S.sketched(faceOf(who));
+  const chapter = (id: string): number => game.chapters.findIndex((c) => c.id === id);
+  const assessed = (id: string): boolean => st.confirmed.has(`damage:${game.chapters[chapter(id)].items[0].id}`);
+  for (const f of game.faces) if (!f.cat) S.see(st, f.id);
+
+  // Chapter 1 (m1 Nacho, m2 Bart) by unnamed sketches; nothing on the lease at all.
+  st.damage.m1 = sk("nacho");
+  st.damage.m2 = sk("bart");
+  let done = S.check(game, st);
+  ok(assessed("c1") && done.some((d) => d.section === "B" && d.chapter === 0), "chapter 1 assessed with both causes given as unnamed sketches");
+  ok(game.people.every((p) => st.lease[p.id] === null), "and the lease is still empty");
+
+  // Chapter 3 (m3 Dev, m4 a guest, m5 Tamsin): the guest's sketch counts for "guest".
+  st.damage.m3 = sk("dev");
+  st.damage.m4 = sk(T.GUEST);
+  st.damage.m5 = sk("dev");
+  S.check(game, st);
+  ok(!assessed("c3"), "chapter 3 not assessed with the wrong sketch on one item");
+  st.damage.m5 = sk("tamsin");
+  // Not on the lease: Pip (the guest, "grey") and the firefighter ("charcoal"). The wrong non-tenant's sketch is wrong.
+  st.damage.m4 = S.sketched("charcoal");
+  S.check(game, st);
+  ok(!assessed("c3"), "chapter 3 not assessed with the firefighter's sketch for the guest's item");
+  // The typed "guest or unauthorised occupant" and Pip's sketch are both right for item 4.
+  for (const [p, what] of [[S.named(T.GUEST), "the typed guest"], [sk(T.GUEST), "Pip's sketch"]] as const) {
+    const t = S.restore(game, S.serialize(st))!;
+    t.damage.m4 = p;
+    S.check(game, t);
+    ok(t.confirmed.has("damage:m3"), `chapter 3 assessed with ${what} for item 4`);
+  }
+  st.damage.m4 = sk(T.GUEST);
+  S.check(game, st);
+  ok(assessed("c3"), "chapter 3 assessed by sketches, the guest's sketch standing for the guest");
+  // Pip's sketch on a lease line never verifies it: with three right lines and Pip on a fourth, no batch of four.
+  {
+    const t = S.restore(game, S.serialize(st))!;
+    for (const p of ["margo", "bart", "nacho"]) S.affix(game, t, p, faceOf(p));
+    S.affix(game, t, "jules", faceOf(T.GUEST));
+    S.check(game, t);
+    ok(!game.people.some((p) => t.confirmed.has(`lease:${p.id}`)), "Pip's sketch on a lease line (Jules's) does not verify it");
+    ok(S.partyLine(game, t, sk(T.GUEST)) === "jules", "and a cause given as Pip's sketch then reads as the line the player chose");
+    ok(t.confirmed.has("damage:m3"), "while item 4 stays assessed: the sketch is still Pip");
+  }
+
+  // Chapter 2 mixed: a sketch for G1 (Fitz), the pet by name. A sketch on the WRONG lease line still counts.
+  S.affix(game, st, "bart", faceOf("fitz"));
+  ok(S.partyLine(game, st, sk("fitz")) === "bart", "a sketch answer follows its sketch onto a lease line");
+  st.damage.g1 = sk("fitz");
+  st.damage.g2 = S.named(T.PET);
+  S.check(game, st);
+  ok(assessed("c2"), "chapter 2 assessed: the sketch is right though it sits on the wrong lease line");
+  ok(!st.confirmed.has("lease:bart"), "and the wrong lease line stays unverified");
+  S.affix(game, st, "fitz", faceOf("fitz"));
+  ok(S.partyLine(game, st, sk("fitz")) === "fitz" && st.lease.bart === null, "moving the sketch on the lease moves the answer's line with it");
+  S.affix(game, st, "fitz", null);
+  ok(S.partyLine(game, st, sk("fitz")) === null, "removing it leaves the answer an unnamed sketch");
+
+  // A name stays a name: the wrong name with the right face on its line is still wrong.
+  st.damage.m6 = S.named("wen");
+  S.affix(game, st, "wen", faceOf("wen"));
+  for (const id of ["m7", "m8", "m9"]) st.damage[id] = sk(S.items(game).find((i) => i.id === id)!.cause);
+  S.check(game, st);
+  ok(!assessed("c4"), "chapter 4 not assessed while item 6 (the pet) is named as a tenant");
+  st.damage.m6 = S.named(T.PET);
+  S.check(game, st);
+  ok(assessed("c4"), "chapter 4 assessed once item 6 is named as the pet");
+
+  // The rest by sketch where a person did it, by name otherwise.
+  for (const i of S.items(game)) if (!st.damage[i.id]) st.damage[i.id] = i.cause === T.PET || i.cause === T.WEAR ? S.named(i.cause) : sk(i.cause);
+  // A save round trip keeps sketch answers as sketches, and the verification holds.
+  const sv = S.restore(game, S.serialize(st));
+  ok(!!sv && S.items(game).every((i) => S.sameParty(sv.damage[i.id], st.damage[i.id])), "sketch answers survive a save as sketches");
+  ok(!!sv && ["c1", "c2", "c3", "c4"].every((c) => sv.confirmed.has(`damage:${game.chapters[chapter(c)].items[0].id}`)), "and their chapters stay assessed");
+  S.check(game, st);
+  ok(S.progress(game, st).B.complete, "section B complete with causes given by sketch");
+
+  // Section E opens once the lease is verified too; then answer it by sketch.
+  for (const p of game.people) S.affix(game, st, p.id, faceOf(p.id));
+  S.check(game, st);
+  ok(S.closingReadable(game, st), "Schedule E released");
+  for (const q of game.closing) st.closing[q.id] = q.answer.map(sk);
+  // Swap the two breach answers' order: still right.
+  st.closing.breach.reverse();
+  S.check(game, st);
+  ok(game.closing.every((q) => st.closing[q.id] && st.confirmed.has(`closing:${q.id}`)), "Schedule E declared with every answer given as a sketch");
+  const e2 = S.newState(game);
+  Object.assign(e2, { ...st, confirmed: new Set([...st.confirmed].filter((k) => !k.startsWith("closing:"))) });
+  e2.closing = { ...st.closing, breach: [sk("tamsin"), S.named("tamsin")] };
+  S.check(game, e2);
+  ok(!e2.confirmed.has("closing:breach"), "the same person twice (sketch and name) does not answer a question for two");
+  const e3 = S.newState(game);
+  Object.assign(e3, { ...st, confirmed: new Set([...st.confirmed].filter((k) => !k.startsWith("closing:"))) });
+  e3.closing = { ...st.closing, admitted: [sk(T.GUEST)] };
+  S.check(game, e3);
+  ok(!e3.confirmed.has("closing:admitted"), "Pip's own sketch does not answer who admitted him");
+  ok(S.sameParty(st.damage.m10, sk(T.GUEST)) && st.confirmed.has("damage:m10"), "item 10 (the pergola) assessed with Pip's sketch as the cause");
 }
 
 // ---- saves ----
@@ -219,6 +325,7 @@ ok(!!old, "a v7 save loads");
 if (old) {
   ok(old.viewed.size === 11 && old.found.has("m13") && old.current === null && old.hand === "navy", "a v7 save keeps what was viewed, found and in hand, and starts in the house");
   ok(["lease:margo", "lease:bart", "lease:nacho", "damage:m1", "damage:m2"].every((k) => old.confirmed.has(k)), "a v7 save keeps its confirmations");
+  ok(S.sameParty(old.damage.m1, S.named("nacho")) && S.sameParty(old.closing.lessor[0], S.named("nacho")), "a v7 save's plain names load as names");
   ok(S.chapterIdOpen(game, old, "c5") && S.access(game, old, "m10") === "open", "a v7 save that had seen chapters 1 to 4 finds the garden open");
   ok(S.houseScene(game, old) === S.houseScene(game, state) || !S.houseScene(game, old).props.some((p) => p.id === "site-fence-0-mid"), "and its house has no fencing");
 }

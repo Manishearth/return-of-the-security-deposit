@@ -1,4 +1,4 @@
-import { built, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
+import { OTHER_CAUSES, built, type Game, type Id, type Item, type Moment, type Relationship, type Scene } from "./types";
 
 /**
  * A line the player has drawn on Schedule C between two lease lines (person
@@ -18,6 +18,35 @@ export interface Line {
 }
 
 /**
+ * A party entered in a blank that takes one (a damage cause, a closing
+ * answer): a name off the form (a lease line, or one of OTHER_CAUSES), or a
+ * sketch, "this person, whoever they are". A sketch carries no name: the file
+ * shows a lease name beside it only while the player has that sketch affixed
+ * to a lease line, and follows it if it moves.
+ */
+export type Party = { kind: "named"; id: Id } | { kind: "sketch"; face: Id };
+
+export const named = (id: Id): Party => ({ kind: "named", id });
+export const sketched = (face: Id): Party => ({ kind: "sketch", face });
+export const sameParty = (a: Party | null | undefined, b: Party | null | undefined): boolean =>
+  !!a && !!b && (a.kind === "named" ? b.kind === "named" && a.id === b.id : b.kind === "sketch" && a.face === b.face);
+
+/** Who a party really is: a person id, PET, GUEST, WEAR or another non-tenant id. Ground truth; never shown. */
+export const partyTruth = (game: Game, p: Party | null | undefined): Id | null =>
+  !p ? null : p.kind === "named" ? p.id : game.faces.find((f) => f.id === p.face)?.person ?? null;
+
+/**
+ * The lease line a party stands for as the file reads now: a named tenant, or
+ * the line its sketch is affixed to (null while it is on none). This is only
+ * what the player has written, never the truth.
+ */
+export function partyLine(game: Game, state: State, p: Party | null | undefined): Id | null {
+  if (!p) return null;
+  if (p.kind === "sketch") return leaseOf(game, state, p.face);
+  return game.people.some((x) => x.id === p.id) ? p.id : null;
+}
+
+/**
  * The inspector's form. Confirmed keys are "lease:<person>", "damage:<item>",
  * "line:<a>|<b>", "sheet:C" (Schedule C stamped as exactly right),
  * "forward:<person>" and "closing:<question>". Confirmed entries are locked.
@@ -31,14 +60,14 @@ export interface State {
   current: Id | null;
   /** Person id -> face id. */
   lease: Record<Id, Id | null>;
-  /** Item id -> cause (person id, PET, GUEST or WEAR). */
-  damage: Record<Id, Id | null>;
+  /** Item id -> cause: a name (person id, PET, GUEST or WEAR) or a sketch. */
+  damage: Record<Id, Party | null>;
   /** Schedule C, in the order drawn. */
   lines: Line[];
   /** Person id -> household letter. Letters are arbitrary labels. */
   household: Record<Id, string | null>;
-  /** Question id -> one person id per blank. */
-  closing: Record<Id, (Id | null)[]>;
+  /** Question id -> one party per blank. */
+  closing: Record<Id, (Party | null)[]>;
   /** Moments the player has opened. */
   viewed: Set<Id>;
   /** Damage the player has walked up to or touched in the house (its moment may still be shut). */
@@ -86,7 +115,7 @@ export function newState(game: Game): State {
     damage: map(items(game).map((i) => i.id), () => null),
     lines: [],
     household: map(people, () => null),
-    closing: map(game.closing.map((c) => c.id), (): (Id | null)[] => []),
+    closing: map(game.closing.map((c) => c.id), (): (Party | null)[] => []),
     viewed: new Set(),
     found: new Set(),
     flipped: false,
@@ -249,7 +278,9 @@ const batch = (right: number, open: number, size: number): number =>
 /**
  * Lock in whatever is right (docs/design.md, "Confirmation"):
  * - A: any four unconfirmed right lease lines, together.
- * - B: a chapter's causes, only when every one is right.
+ * - B: a chapter's causes, only when every one is right. A cause given as a
+ *   sketch is right when the person sketched caused it, whichever lease line
+ *   (if any) the sketch is on; one given as a name, when that name did.
  * - C: any three unconfirmed lines right in every part, together; when only
  *   one real line is still unconfirmed, it confirms alone once right. The
  *   whole sheet is stamped only when it is exactly right: every real line
@@ -276,7 +307,7 @@ export function check(game: Game, state: State): Confirmation[] {
   // B
   game.chapters.forEach((c, n) => {
     const keys = c.items.map((i) => `damage:${i.id}`);
-    if (!has(keys[0]) && c.items.every((i) => built(i) && state.damage[i.id] === i.cause)) {
+    if (!has(keys[0]) && c.items.every((i) => built(i) && partyTruth(game, state.damage[i.id]) === i.cause)) {
       lock({ section: "B", keys, chapter: n });
     }
   });
@@ -309,8 +340,12 @@ export function check(game: Game, state: State): Confirmation[] {
   }
 
   // E
-  const same = (x: (Id | null)[], y: Id[]): boolean =>
-    x.filter(Boolean).length === y.length && y.every((id) => x.includes(id));
+  // The blanks of a question, as who they really are, against its answer, in any order.
+  const same = (x: (Party | null)[], y: Id[]): boolean => {
+    const got = x.filter(Boolean).map((p) => partyTruth(game, p) ?? "").sort();
+    const want = [...y].sort();
+    return got.length === want.length && got.every((id, k) => id === want[k]);
+  };
   if (closingReadable(game, state) && !has(`closing:${game.closing[0].id}`) &&
     game.closing.every((c) => same(state.closing[c.id], c.answer))) {
     lock({ section: "E", keys: game.closing.map((c) => `closing:${c.id}`) });
@@ -366,7 +401,7 @@ export function progress(game: Game, state: State): Record<Section, Progress> {
 
 /** Plain JSON for storage. */
 export function serialize(state: State): string {
-  return JSON.stringify({ v: 7, ...state, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
+  return JSON.stringify({ v: 8, ...state, viewed: [...state.viewed], found: [...state.found], confirmed: [...state.confirmed] });
 }
 
 /**
@@ -381,12 +416,12 @@ export function restore(game: Game, json: string | null): State | null {
   } catch {
     return null;
   }
-  if (!raw || typeof raw !== "object" || (raw.v !== 6 && raw.v !== 7)) return null;
+  if (!raw || typeof raw !== "object" || ![6, 7, 8].includes(raw.v as number)) return null;
   const s = newState(game);
   const faceIds = new Set(game.faces.map((f) => f.id));
   const people = new Set(game.people.map((p) => p.id));
   const itemIds = new Set(items(game).map((i) => i.id));
-  const causes = new Set([...people, ...game.faces.map((f) => f.person), "pet", "guest", "wear"]);
+  const causes = new Set([...people, ...OTHER_CAUSES.map(([id]) => id)]);
   const str = (x: unknown): x is string => typeof x === "string";
   const rec = (x: unknown): Record<string, unknown> => (x && typeof x === "object" ? (x as Record<string, unknown>) : {});
   const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
@@ -395,10 +430,18 @@ export function restore(game: Game, json: string | null): State | null {
   s.hand = str(raw.hand) && s.seen.includes(raw.hand) ? raw.hand : null;
   s.current = str(raw.current) && itemIds.has(raw.current) ? raw.current : null;
   for (const [k, v] of Object.entries(rec(raw.lease))) if (people.has(k) && str(v) && faceIds.has(v)) s.lease[k] = v;
-  for (const [k, v] of Object.entries(rec(raw.damage))) if (itemIds.has(k) && str(v) && causes.has(v)) s.damage[k] = v;
+  // A party: before version 8, a plain name; since, a name or a collected sketch.
+  const party = (v: unknown, names: Set<Id>): Party | null => {
+    if (str(v)) return names.has(v) ? named(v) : null;
+    const r = rec(v);
+    if (r.kind === "named" && str(r.id) && names.has(r.id)) return named(r.id);
+    if (r.kind === "sketch" && str(r.face) && s.seen.includes(r.face)) return sketched(r.face);
+    return null;
+  };
+  for (const [k, v] of Object.entries(rec(raw.damage))) if (itemIds.has(k)) s.damage[k] = party(v, causes);
   for (const [k, v] of Object.entries(rec(raw.household))) if (people.has(k) && str(v) && LETTERS.includes(v)) s.household[k] = v;
   for (const q of game.closing) {
-    s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => (str(v) && people.has(v) ? v : null));
+    s.closing[q.id] = arr(rec(raw.closing)[q.id]).slice(0, q.answer.length).map((v) => party(v, people));
   }
   for (const l of arr(raw.lines)) {
     const r = rec(l);
