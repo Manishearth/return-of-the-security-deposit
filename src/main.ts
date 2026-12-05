@@ -272,7 +272,7 @@ beat.onLeave = leave;
 // read again from the sheaf of papers under the file's tabs (tab F). `?post` plays it whatever the file's state, for looking at.
 const finale = new Finale(app, game);
 // The rubber on a refused entry (src/audio/rub). Like the scores, nothing of it loads with `?sound=0`.
-if (query.get("sound") !== "0") notebook.onRub = () => void import("./audio/rub").then((a) => a.rub()).catch(() => {});
+if (query.get("sound") !== "0") notebook.onRub = (quick) => void import("./audio/rub").then((a) => a.rub(quick)).catch(() => {});
 // The pencil on a new entry and the stamp on a confirmed one (src/audio/desk), on the same terms.
 if (query.get("sound") !== "0") {
   notebook.onWrite = () => void import("./audio/desk").then((a) => a.write()).catch(() => {});

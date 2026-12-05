@@ -70,7 +70,7 @@ export class Notebook {
   /** The sheaf was picked up. */
   onPost: () => void = () => {};
   /** An entry is being rubbed out (for a sound). */
-  onRub: () => void = () => {};
+  onRub: (quick?: boolean) => void = () => {};
   /** Something was written into the file (for a sound). */
   onWrite: () => void = () => {};
   /** The office stamped this many sections at once (for a sound). */
@@ -270,11 +270,11 @@ export class Notebook {
   private changed(): void {
     const readable = closingReadable(this.game, this.state);
     const done = check(this.game, this.state);
-    // A pencil for anything newly written or written over (not for rubbing out); the stamp for anything confirmed.
+    // A pencil for anything newly written or written over, the rubber for anything rubbed out; the stamp for anything confirmed.
     const now = this.entries();
     const was = this.written;
     this.written = now;
-    if (!this.hush && now[0] !== was[0] && now[1] >= was[1]) this.onWrite();
+    if (!this.hush && now[0] !== was[0]) now[1] >= was[1] ? this.onWrite() : this.onRub(true);
     this.hush = false;
     if (done.length) this.onStamp(done.length);
     this.fresh = new Set(done.flatMap((d) => d.keys));

@@ -3,7 +3,8 @@
 
 let ctx: AudioContext | null = null;
 
-export function rub(): void {
+/** `quick`: an entry simply rubbed out, at once and in three strokes (no words are written first). */
+export function rub(quick = false): void {
   try {
     ctx ??= new AudioContext({ latencyHint: "interactive" });
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
@@ -13,8 +14,8 @@ export function rub(): void {
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     // The rubber comes down about half a second after the words are written, then goes back and forth five times.
-    const t0 = c.currentTime + 0.5;
-    for (let k = 0; k < 5; k++) {
+    const t0 = c.currentTime + (quick ? 0.02 : 0.5);
+    for (let k = 0; k < (quick ? 3 : 5); k++) {
       const t = t0 + k * 0.2;
       const dur = 0.15;
       const src = c.createBufferSource();
