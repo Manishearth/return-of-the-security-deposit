@@ -50,7 +50,7 @@ export const SAID: Record<Id, string[]> = {
   m6: [
     "“‘Working late.’ Every bloody Tuesday!”",
     "“Don’t. Please don’t look down there—”",
-    "“That is HER raincoat. On HIS hook! Wait till they see this.”",
+    "“That’s him. And that’s HER! Oh, the whole house is seeing this.”",
   ],
   m7: [
     "“Look at this. Every Tuesday. In our basement. With HER.”",
