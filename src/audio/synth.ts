@@ -1,4 +1,4 @@
-// Wordless sound for the dark beat (a trial, behind `?sound=1`): a few synthesis
+// Wordless sound for the dark beat: a few synthesis
 // primitives on Web Audio. No samples, no network. Every primitive schedules
 // itself at an absolute context time `t` on a Mix. Voices are a glottal pulse
 // with jitter through a cascade of moving formant resonators, gliding between

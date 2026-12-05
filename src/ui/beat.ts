@@ -27,7 +27,7 @@ export class Beat {
    * Starts an item's sound, if it has one, and returns how many seconds from
    * now it ends (0 for none). The black lasts at least `black` seconds and is
    * lengthened to the sound's end, where the moment is revealed. Silent unless
-   * a player is attached (src/audio, behind `?sound=1`).
+   * a player is attached (src/audio; `?sound=0` leaves it out).
    */
   sound: (item: string, black: number) => number = () => 0;
   /** The moment was revealed early (the slip was skipped): stop any sound. */

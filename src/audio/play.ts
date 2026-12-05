@@ -1,4 +1,4 @@
-// `?sound=1`: plays a moment's score in its dark beat, so that the freeze lands as
+// Plays a moment's score in its dark beat, so that the freeze lands as
 // the moment is revealed. Loaded only with that switch (see main.ts). The audio
 // context is made and resumed on the player's first press or key; if it cannot
 // run, the beat stays silent. Nothing here throws.
