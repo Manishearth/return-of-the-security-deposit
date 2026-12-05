@@ -183,6 +183,8 @@ export class SceneViewer {
   /** A lock has been asked for and not yet granted or refused. */
   private lockPending = false;
   /** The browser would not capture the pointer: clicks tap where they land, as on a touch screen. */
+  /** The mouse is over the scene. */
+  private over = false;
   private lockRefused = false;
   private lockFailures = 0;
   /** The click that asked for the lock, tapped after all if the lock is refused. */
@@ -257,7 +259,12 @@ export class SceneViewer {
     canvas.addEventListener("pointercancel", (e) => {
       if (this.press?.id === e.pointerId) this.press = null;
     });
-    canvas.addEventListener("pointerleave", () => (canvas.style.cursor = ""));
+    canvas.addEventListener("pointerleave", () => {
+      canvas.style.cursor = "";
+      this.over = false;
+    });
+    canvas.addEventListener("pointerenter", (e) => (this.over = e.pointerType === "mouse"));
+    canvas.addEventListener("pointermove", (e) => (this.over = e.pointerType === "mouse"), { passive: true });
     // Mouse look: the pointer is captured by a click on the scene and let go with Escape (the browser's own).
     document.addEventListener("pointerlockchange", this.onLockChange);
     document.addEventListener("pointerlockerror", this.onLockError);
@@ -770,6 +777,9 @@ export class SceneViewer {
     const t = e.target;
     if (t === this.renderer.domElement || t === document.body || t === document.documentElement || t === window) return true;
     if (document.querySelector("dialog[open]")) return false;
+    // With the mouse over the scene, a button left focused by the last click (a file tab, a way in) does not keep the
+    // arrow keys from walking.
+    if (this.over && t instanceof HTMLButtonElement) return true;
     return t instanceof HTMLButtonElement && !e.key.startsWith("Arrow") && e.key !== "Enter" && e.key !== " ";
   }
 
