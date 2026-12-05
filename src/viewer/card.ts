@@ -6,7 +6,7 @@ import { Batches, V, seeded, worldUV, type Batch, type UV } from "./build";
 import { dressFacade } from "./facade";
 import { backdrop, dressGrounds, paintedBackdrop } from "./grounds";
 import { Roof, isRoofCourse } from "./roof";
-import { TINTED, backdropTexture, paintedSize, paperGrain, surface, type Slot } from "./surfaces";
+import { STRIPS, TINTED, backdropTexture, paintedSize, paperGrain, strip, surface, type Slot, type Strip } from "./surfaces";
 import { DOOR_HEIGHT, WALL_THICKNESS } from "./walk";
 
 // The "card" look: the house as a card model painted in flat gouache. Built
@@ -27,47 +27,108 @@ const FRAME = 0.07;
 
 // ---------------------------------------------------------------- per-room paint
 
-type Band = { to: number; slot?: Slot; color?: string };
-const HALL: Band[] = [{ to: 0.9, color: "#b6bea2" }, { to: 99, slot: "wall-hall" }];
-const WALL_BANDS: Record<string, Band[]> = {
+/**
+ * One height band of a room's wall paint, from the band below it up to `to` (metres above the floor): a tiled
+ * surface, a flat colour, or a strip (a dado, a tile border, a picture rail) laid along the wall at that height.
+ * `rail`: a moulding stands proud along its top (a dado rail).
+ */
+type Band = { to: number; slot?: Slot; color?: string; strip?: Strip; rail?: boolean };
+
+/**
+ * Each room's decoration, from the colour plan of handoff/out/10 (a/plan.json, room-materials.json): its wall paint
+ * in bands, its floor, its woodwork (skirting where it has no skirting strip, rails, architraves) and the colour its
+ * doors are painted. The plan names rooms by use; the game's ids are mapped here (the hall group is the hall,
+ * stairwell and the addition's ground-floor lobby; the landing group the upstairs hall and lobby; bedroom-cook is
+ * the long front room, bedroom-pair the Adeyemis', bedroom-band Tamsin's).
+ */
+type Decor = { bands: Band[]; floor: Slot; wood: string; door: string; skirting?: Strip };
+
+const HALL: Decor = {
+  bands: [{ to: 0.85, strip: "band-dado-hall", rail: true }, { to: 99, slot: "wall-hall" }],
+  floor: "floor-hall", wood: "#4c566a", door: "#667587", skirting: "band-skirting-a",
+};
+const LANDING: Decor = {
+  bands: [{ to: 2.2, slot: "wall-landing" }, { to: 2.3, strip: "band-picture-rail" }, { to: 99, slot: "wall-landing" }],
+  floor: "floor-boards", wood: "#7b7785", door: "#a19ba8", skirting: "band-skirting-b",
+};
+const CELLAR: Decor = { bands: [{ to: 99, slot: "wall-cellar" }], floor: "floor-concrete", wood: "#879080", door: "#aab2a0" };
+const DECOR: Record<string, Decor> = {
   hall: HALL,
   stairwell: HALL,
-  upHall: HALL,
-  kitchen: [{ to: 1.4, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
-  dining: [{ to: 99, slot: "wall-dining" }],
-  living: [{ to: 99, slot: "wall-living" }],
-  pantry: [{ to: 99, slot: "wall-pantry" }],
-  sunroom: [{ to: 99, slot: "wall-sunroom" }],
-  bigBedroom: [{ to: 99, slot: "wall-bedroom" }],
-  devRoom: [{ to: 99, slot: "wall-bedroom" }],
-  adeyemiRoom: [{ to: 99, slot: "wall-bedroom" }],
-  tamsinRoom: [{ to: 99, slot: "wall-bedroom" }],
-  basement: [{ to: 99, slot: "wall-basement" }],
-  cellarway: [{ to: 99, slot: "wall-cellar" }],
-  backStair: [{ to: 99, slot: "wall-cellar" }],
-  shed: [{ to: 99, slot: "wall-shed" }],
-  // The addition and the cellar shower room (stand-in slots until they have tiles of their own).
   eastLobby: HALL,
-  upLobby: HALL,
-  eastBath: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
-  upBath: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
-  cellarShower: [{ to: 1.2, slot: "wall-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
-  eastBedroom: [{ to: 99, slot: "wall-bedroom" }],
-  upBedroom: [{ to: 99, slot: "wall-bedroom" }],
+  upHall: LANDING,
+  upLobby: LANDING,
+  kitchen: {
+    bands: [{ to: 1.4, slot: "wall-kitchen" }, { to: 1.55, strip: "band-tile-border-kitchen" }, { to: 99, slot: "wall-kitchen-paint" }],
+    floor: "floor-lino", wood: "#777c68", door: "#a5ac98", skirting: "band-skirting-c",
+  },
+  dining: {
+    bands: [{ to: 0.95, strip: "band-dado-dining", rail: true }, { to: 99, slot: "wall-dining" }],
+    floor: "floor-parquet", wood: "#675463", door: "#806773", skirting: "band-skirting-b",
+  },
+  living: { bands: [{ to: 99, slot: "wall-living" }], floor: "floor-carpet", wood: "#697970", door: "#8a746d", skirting: "band-skirting-c" },
+  pantry: { bands: [{ to: 99, slot: "wall-pantry" }], floor: "floor-cork", wood: "#807c69", door: "#aca89a", skirting: "band-skirting-c" },
+  sunroom: { bands: [{ to: 99, slot: "wall-sunroom" }], floor: "floor-cork", wood: "#7c9383", door: "#a6b9a5", skirting: "band-skirting-c" },
+  // Boards in the big bedroom as on the landing: the drag marks run from one onto the other.
+  bigBedroom: { bands: [{ to: 99, slot: "wall-bedroom-big" }], floor: "floor-boards", wood: "#737b67", door: "#949c87", skirting: "band-skirting-c" },
+  devRoom: { bands: [{ to: 99, slot: "wall-bedroom-cook" }], floor: "floor-boards", wood: "#8a8173", door: "#a59b8b", skirting: "band-skirting-c" },
+  adeyemiRoom: {
+    bands: [{ to: 2.2, slot: "wall-bedroom-pair" }, { to: 2.3, strip: "band-picture-rail" }, { to: 99, slot: "wall-bedroom-pair" }],
+    floor: "floor-rug-bedroom", wood: "#86768a", door: "#a597a9",
+  },
+  tamsinRoom: { bands: [{ to: 99, slot: "wall-bedroom-band" }], floor: "floor-parquet", wood: "#6d8184", door: "#8ca0a1", skirting: "band-skirting-b" },
+  eastBath: {
+    bands: [{ to: 1.2, slot: "wall-bathroom-down" }, { to: 99, color: "#e5e8d8" }],
+    floor: "floor-bathroom-down", wood: "#7c8466", door: "#a6ae8c",
+  },
+  upBath: {
+    bands: [{ to: 1.2, slot: "wall-bathroom-up" }, { to: 1.33, strip: "band-tile-border-bath" }, { to: 99, color: "#d8d2df" }],
+    floor: "floor-bathroom-up", wood: "#7c8395", door: "#a7b0c3",
+  },
+  // Not in the plan: the cellar's limewash over a patched tile dado, the upstairs bathroom's floor.
+  cellarShower: {
+    bands: [{ to: 1.2, slot: "wall-bathroom-down" }, { to: 99, slot: "wall-cellar" }],
+    floor: "floor-bathroom-up", wood: "#879080", door: "#aab2a0",
+  },
+  eastBedroom: { bands: [{ to: 99, slot: "wall-bedroom-new-down" }], floor: "floor-boards", wood: "#8b8978", door: "#b0ad99", skirting: "band-skirting-c" },
+  upBedroom: { bands: [{ to: 99, slot: "wall-bedroom-new-up" }], floor: "floor-rug-bedroom", wood: "#798a7c", door: "#9daf9f", skirting: "band-skirting-c" },
+  basement: { bands: [{ to: 99, slot: "wall-basement" }], floor: "floor-concrete", wood: "#655e70", door: "#8c8298" },
+  cellarway: CELLAR,
+  backStair: CELLAR,
+  shed: { bands: [{ to: 99, slot: "wall-shed" }], floor: "floor-shed", wood: TRIM, door: "#6f5a3e" },
 };
+const WALL_BANDS: Record<string, Band[]> = Object.fromEntries(Object.entries(DECOR).map(([id, d]) => [id, d.bands]));
 
+/** Where a band starts: the top of the band below it. */
+const bandStart = (bands: Band[], band: Band): number => {
+  const i = bands.indexOf(band);
+  return i > 0 ? bands[i - 1].to : 0;
+};
+/** How a rail is painted: a flat colour, or a strip's painting on its face. */
+type Trim = { color?: string; strip?: Strip };
+
+/**
+ * Texture coordinates for a strip laid along a wall from height `base` (world) up `height` metres: one painting
+ * covers its height, and its aspect times that along the wall.
+ */
+function stripUV(name: Strip, alongX: boolean, base: number, height: number): UV {
+  const w = height * STRIPS[name].aspect;
+  return (p) => [(alongX ? p.x : p.z) / w, (p.y - base) / height];
+}
+
+/** Floors outside, and in rooms without a decor entry. */
 const FLOORS: Record<string, Slot> = {
-  hall: "floor-boards", stairwell: "floor-boards", upHall: "floor-boards", pantry: "floor-boards",
-  dining: "floor-parquet", kitchen: "floor-lino", living: "floor-carpet", sunroom: "floor-boards",
-  bigBedroom: "floor-boards", devRoom: "floor-boards", adeyemiRoom: "floor-boards", tamsinRoom: "floor-boards",
-  basement: "floor-concrete", cellarway: "floor-concrete", backStair: "floor-concrete", well: "floor-concrete",
-  trench: "floor-concrete", shed: "floor-shed", porch: "ground-paving", patio: "ground-paving",
+  well: "floor-concrete",
+  trench: "floor-concrete", porch: "ground-paving", patio: "ground-paving",
   pavement: "ground-slabs", drive: "ground-gravel",
   frontLawn: "ground-lawn", lawnWest: "ground-lawn", lawnEast: "ground-lawn", nook: "ground-lawn",
   sideWest: "ground-lawn", garden: "ground-lawn",
-  eastLobby: "floor-boards", upLobby: "floor-boards", eastBedroom: "floor-boards", upBedroom: "floor-boards",
-  eastBath: "floor-lino", upBath: "floor-lino", cellarShower: "floor-lino",
+  ...Object.fromEntries(Object.entries(DECOR).map(([id, d]) => [id, d.floor])),
 };
+/** Rooms whose doors are hung in another room's doorway (the hall's, the landing's): they take the other room's door colour. */
+const PASSAGE = new Set(["hall", "stairwell", "eastLobby", "upHall", "upLobby", "cellarway", "backStair"]);
+/** Prop colours of door leaves, as the game paints them all; repainted per room here. */
+const DOOR_COLOURS = new Set(["#c9b08a"]);
 
 /** Props of these colours are painted with a surface (world-mapped), when they are plain fixtures. */
 const PROP_SLOTS: Record<string, Slot> = {
@@ -147,6 +208,8 @@ const TONE_F = /* glsl */ `
 
 type MatOpts = {
   color?: string; slot?: Slot; outdoor?: boolean; offset?: 0 | 1 | 2; side?: THREE.Side; tint?: string; bright?: number;
+  /** A wall strip's painting (see STRIPS), mapped by stripUV. */
+  strip?: Strip;
   /** Light of its own, as a fraction of its colour (a ceiling lit by the room it is over). */
   glow?: number;
   /** Never inked (sash bars, lettering). */
@@ -254,8 +317,8 @@ export class Kit {
     if (!m) {
       const tinted = o.slot && TINTED.has(o.slot);
       m = new THREE.MeshLambertMaterial({
-        color: o.slot ? (tinted ? o.tint ?? "#ffffff" : "#ffffff") : o.color ?? "#a89a87",
-        map: o.slot ? surface(o.slot) : null,
+        color: o.slot ? (tinted ? o.tint ?? "#ffffff" : "#ffffff") : o.strip ? "#ffffff" : o.color ?? "#a89a87",
+        map: o.slot ? surface(o.slot) : o.strip ? strip(o.strip) : null,
         side: o.side ?? THREE.FrontSide,
       });
       if (o.bright) m.color.multiplyScalar(o.bright);
@@ -684,11 +747,11 @@ export class CardBuilder {
           const yb = Math.min(pc.hi, band.to);
           start = band.to;
           if (yb - ya < 1e-3) continue;
-          const m = this.kit.mat(band.slot ? { slot: band.slot, offset: 1 } : { color: band.color, offset: 1 });
+          const { mat: m, uv: buv } = this.bandPaint(band, bandStart(bands, band), alongX, y);
           const cuts = [ya, ...levels.filter((h) => h > ya && h < yb), yb];
           for (let i = 0; i < cuts.length - 1; i++) {
             if (shared(cuts[i], cuts[i + 1])) continue;
-            this.batches.quad(this.batches.get(m), P(l0, cuts[i], HALF), ALONG(l1 - l0), UP(cuts[i + 1] - cuts[i]), inN, worldUV(band.slot, y));
+            this.batches.quad(this.batches.get(m), P(l0, cuts[i], HALF), ALONG(l1 - l0), UP(cuts[i + 1] - cuts[i]), inN, buv);
           }
         }
       }
@@ -696,16 +759,21 @@ export class CardBuilder {
       // Outside: brick on the ground storey, render above, where the far side is open air.
       this.cladding(r, pc, P, ALONG, UP, outN, alongX, [a, b]);
 
-      // Trim: skirting, rails, cornice, standing proud except near openings.
+      // Trim: skirting, rails, cornice, standing proud except near openings. The skirting is the room's skirting
+      // strip where it has one (on the face of the board), else its woodwork colour; rails are woodwork; the
+      // cornice stays ceiling white.
       if (trimmed) {
-        const rails: [number, number, number][] = [[0, 0.13, 0.014]];
-        if (bands) for (const band of bands.slice(0, -1)) rails.push([band.to - 0.02, band.to + 0.025, 0.016]);
-        if (r.height >= 2.55 && (!bands || bands.length === 1)) rails.push([2.28, 2.32, 0.016]);
+        const decor = DECOR[r.id];
+        const wood = decor?.wood ?? TRIM;
+        const rails: [number, number, number, Trim][] = [];
+        rails.push(decor?.skirting ? [0, 0.17, 0.016, { strip: decor.skirting }] : [0, 0.13, 0.014, { color: wood }]);
+        if (bands) for (const band of bands) if (band.rail) rails.push([band.to - 0.02, band.to + 0.025, 0.016, { color: wood }]);
+        if (r.height >= 2.55 && (!bands || bands.length === 1)) rails.push([2.28, 2.32, 0.016, { color: wood }]);
         // A cornice in two steps: a deep cove under the ceiling and a bead below it.
-        if (!r.sky) rails.push([r.height - 0.09, r.height, 0.055], [r.height - 0.115, r.height - 0.09, 0.022]);
-        for (const [ra, rb, depth] of rails) {
+        if (!r.sky) rails.push([r.height - 0.09, r.height, 0.055, { color: TRIM }], [r.height - 0.115, r.height - 0.09, 0.022, { color: TRIM }]);
+        for (const [ra, rb, depth, paint] of rails) {
           if (pc.lo > ra + 1e-3 || pc.hi < rb - 1e-3) continue;
-          this.rail({ ...pc, from: l0, to: l1 }, ra, rb, depth, P, ALONG, UP, ACROSS, inN);
+          this.rail({ ...pc, from: l0, to: l1 }, ra, rb, depth, paint, alongX, y, P, ALONG, UP, ACROSS, inN);
         }
       }
 
@@ -727,16 +795,23 @@ export class CardBuilder {
     for (const gap of gaps) this.opening(r, gap, pieces, P, ALONG, UP, inN, alongX);
   }
 
+  /** A band's material and texture mapping, the band starting `start` above a floor at world height `y`. */
+  private bandPaint(band: Band, start: number, alongX: boolean, y: number): { mat: THREE.MeshLambertMaterial; uv: UV } {
+    if (band.strip) return { mat: this.kit.mat({ strip: band.strip, offset: 1 }), uv: stripUV(band.strip, alongX, y + start, band.to - start) };
+    return { mat: this.kit.mat(band.slot ? { slot: band.slot, offset: 1 } : { color: band.color, offset: 1 }), uv: worldUV(band.slot, y) };
+  }
+
   /** A rail (skirting, dado, picture rail, cornice) along one piece; flat paint within CLEAR of an opening. */
   private rail(
     pc: Piece,
-    ra: number, rb: number, depth: number,
+    ra: number, rb: number, depth: number, paint: Trim, alongX: boolean, y: number,
     P: (s: number, h: number, off: number) => THREE.Vector3,
     ALONG: (l: number) => THREE.Vector3, UP: (h: number) => THREE.Vector3, ACROSS: (d: number) => THREE.Vector3, inN: THREE.Vector3,
   ): void {
-    const proud = this.batches.get(this.kit.mat({ color: TRIM }));
-    const flat = this.batches.get(this.kit.mat({ color: TRIM, offset: 2 }));
-    const uv = worldUV(undefined);
+    const base = paint.strip ? { strip: paint.strip } : { color: paint.color };
+    const proud = this.batches.get(this.kit.mat(base));
+    const flat = this.batches.get(this.kit.mat({ ...base, offset: 2 }));
+    const uv = paint.strip ? stripUV(paint.strip, alongX, y + ra, rb - ra) : worldUV(undefined);
     // An end is near an opening only if the rail is level with it (or its architrave).
     const near = (span: Span): boolean => !!span && ra < span[1] + FRAME && rb > span[0];
     const openLo = near(pc.openLo);
@@ -879,8 +954,9 @@ export class CardBuilder {
       const b = Math.min(h1, band.to + oy - ry);
       start = band.to;
       if (b - a < 1e-3) continue;
-      const m = this.kit.mat(band.slot ? { slot: band.slot, offset: 1 } : { color: band.color, offset: 1 });
-      this.batches.quad(this.batches.get(m), P(s0, a, -HALF - 0.003), ALONG(s1 - s0), UP(b - a), outN, worldUV(band.slot, oy));
+      const alongX = Math.abs(outN.z) > 0.5;
+      const { mat: m, uv } = this.bandPaint(band, bandStart(bands, band), alongX, oy);
+      this.batches.quad(this.batches.get(m), P(s0, a, -HALF - 0.003), ALONG(s1 - s0), UP(b - a), outN, uv);
     }
   }
 
@@ -906,7 +982,8 @@ export class CardBuilder {
     const uv = worldUV(undefined);
 
     const faces: { off: number; n: THREE.Vector3; color: string; outdoor: boolean }[] = [];
-    if (inside && !NO_TRIM.has(r.id)) faces.push({ off: HALF, n: inN, color: win ? "#f3efe6" : "#e6dfd0", outdoor: false });
+    // Door architraves in the room's woodwork; window frames stay white.
+    if (inside && !NO_TRIM.has(r.id)) faces.push({ off: HALF, n: inN, color: win ? "#f3efe6" : DECOR[r.id]?.wood ?? "#e6dfd0", outdoor: false });
     if (exterior && r.id !== "shed") faces.push({ off: -HALF - 0.005, n: inN.clone().negate(), color: win ? "#f1ede4" : "#e9e3d6", outdoor: true });
     for (const f of faces) {
       const fb = this.batches.get(this.kit.mat({ color: f.color, offset: 2, outdoor: f.outdoor }));
@@ -1009,14 +1086,42 @@ export class CardBuilder {
   }
 
   /** How a plain fixture of this colour is painted where it stands: its material, and world texture mapping for a surface. */
-  fixture(colour: string, at: Vec3): { mat: THREE.MeshLambertMaterial; uv?: UV; slot?: Slot } {
-    const color = colour.toLowerCase();
+  fixture(colour: string, at: Vec3, prop?: Prop): { mat: THREE.MeshLambertMaterial; uv?: UV; slot?: Slot } {
+    let color = colour.toLowerCase();
     const outdoor = !this.indoor(...at);
-    const slot = PROP_SLOTS[color];
+    // A door leaf takes the door colour of the room it belongs to: its own colour, and the darker tones of it its
+    // shape paints the panels in (not the brass, not the steel).
+    let door = false;
+    const own = prop?.color?.toLowerCase();
+    if (prop && own && DOOR_COLOURS.has(own) && /door/.test(prop.id)) {
+      const k = toneOf(color, own);
+      const room = k === null ? undefined : this.doorColour(at);
+      if (room && k !== null) {
+        color = `#${new THREE.Color(room).multiplyScalar(k).getHexString()}`;
+        door = true;
+      }
+    }
+    const slot = door ? "door-paint" : PROP_SLOTS[color];
     // Furnishings indoors in dustier tints, so the cast carries the colour (by colour, not by piece, so the parts of
     // one thing stay one colour). Outdoors (the cars, the bins) stay as painted.
     const mat = slot ? this.kit.mat({ slot, outdoor, tint: TINTED.has(slot) ? color : undefined }) : this.kit.mat({ color: outdoor ? color : dusty(color), outdoor });
     return { mat, uv: slot ? worldUV(slot) : undefined, slot };
+  }
+
+  /**
+   * The door colour for a leaf at `at`: of the room it opens into, or for a leaf in the doorway between a passage
+   * (the hall, the landing) and a room, of the room. Undefined where no decorated room is near.
+   */
+  private doorColour(at: Vec3): string | undefined {
+    const [x, y, z] = at;
+    const m = 0.35;
+    const near = this.rooms.filter(
+      (r) => DECOR[r.id] && !isOutdoorRoom(r) && x > r.min[0] - m && x < r.max[0] + m && z > r.min[1] - m && z < r.max[1] + m &&
+        y > (r.y ?? 0) - 0.05 && y < (r.y ?? 0) + Math.min(r.height, 3),
+    );
+    const room = near.find((r) => !PASSAGE.has(r.id) && x > r.min[0] && x < r.max[0] && z > r.min[1] && z < r.max[1]) ??
+      near.find((r) => !PASSAGE.has(r.id)) ?? near[0];
+    return room && DECOR[room.id].door;
   }
 
   /**
@@ -1049,7 +1154,7 @@ export class CardBuilder {
         p.geometry.dispose();
         continue;
       }
-      const f = this.fixture(p.color, prop.position);
+      const f = this.fixture(p.color, prop.position, prop);
       this.batches.geometry(this.batches.get(f.mat), p.geometry, m, f.uv);
       p.geometry.dispose();
     }
@@ -1060,7 +1165,7 @@ export class CardBuilder {
     if (!this.plain(prop) || Array.isArray(mesh.material)) return false;
     const color = (prop.color ?? "#a89a87").toLowerCase();
     const outdoor = !this.indoor(...prop.position);
-    const { mat, slot } = this.fixture(color, prop.position);
+    const { mat, slot } = this.fixture(color, prop.position, prop);
     mesh.updateMatrix();
     if (prop.id === "porch-roof") {
       // The canopy: painted boards round its edge and underneath, a lead top.
@@ -1090,7 +1195,10 @@ export class CardBuilder {
     } else {
       this.batches.geometry(b, g, mesh.matrix, slot ? worldUV(slot) : undefined);
     }
-    if (DOOR_LEAF.test(prop.id)) this.panels(mesh, color, outdoor, prop.id === "front-door");
+    if (DOOR_LEAF.test(prop.id)) {
+      const tint = DOOR_COLOURS.has(color) && /door/.test(prop.id) ? this.doorColour(prop.position) ?? color : color;
+      this.panels(mesh, tint, outdoor, prop.id === "front-door");
+    }
     return true;
   }
 
@@ -1289,6 +1397,15 @@ export class CardBuilder {
     }
     return { meshes, lights };
   }
+}
+
+/** If `hex` is `base` times a scalar (a shape's darker tone of it), that scalar; else null. */
+function toneOf(hex: string, base: string): number | null {
+  const a = new THREE.Color(hex);
+  const b = new THREE.Color(base);
+  const ks = [a.r / b.r, a.g / b.g, a.b / b.b];
+  const k = (ks[0] + ks[1] + ks[2]) / 3;
+  return ks.every((x) => Math.abs(x - k) < 0.04) ? k : null;
 }
 
 /**

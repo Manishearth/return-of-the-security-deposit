@@ -58,8 +58,10 @@ const LOW_SUN: Look = {
   sky: ["#8ea7c6", "#f2d7ae", "#d8c3a2"],
   sun: { color: "#ffd9a8", intensity: 1.45, from: [-8, 4, 3] },
   hemi: { sky: "#ffe9cf", ground: "#a8957a", intensity: 1.8 },
+  // The rooms' shade a little cooler than the sun, so pale walls stay paint colours in the low light, not tan.
+  indoor: [0.97, 0.98, 1.03],
   lit: 1.3,
-  grade: { saturation: 1.02, tint: "#fff2e0", lift: 0 },
+  grade: { saturation: 1.02, tint: "#fff5e8", lift: 0 },
   backdrop: ["#a5a698", "#c9c2b0"],
 };
 

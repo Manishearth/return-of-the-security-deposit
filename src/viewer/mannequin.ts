@@ -80,6 +80,11 @@ function tile(key: string, draw: Draw): number {
   const i = tiles.size;
   if (i >= COLS * ROWS) return 0;
   tiles.set(key, i);
+  paintTile(i, draw);
+  return i;
+}
+
+function paintTile(i: number, draw: Draw): void {
   const { canvas, texture } = atlas();
   const g = canvas.getContext("2d")!;
   g.save();
@@ -87,11 +92,52 @@ function tile(key: string, draw: Draw): number {
   g.beginPath();
   g.rect(0, 0, TILE, TILE);
   g.clip();
+  g.clearRect(0, 0, TILE, TILE);
   g.scale(TILE, TILE);
   draw(g);
   g.restore();
   texture.needsUpdate = true;
-  return i;
+}
+
+// ---- painted skins (handoff/out/06/a, registered to these tiles: public/cast/skins/<face id>-face[-glad|-alarm].webp
+// and <face id>-hair.webp, 128 px), drawn only with `?skin=painted`. Not the default: seen in the game at a figure's
+// size, the painted faces read worse than the code's (small low-contrast eyes with no catch-light, no cheeks, almost
+// nothing left of the features on the darker skins), and the painted hair is indistinguishable from flat at that size.
+
+const SKINS = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("skin") === "painted";
+/** People with painted skins, by face id (the cat and the firefighter have none). */
+const SKINNED = new Set(["teal", "rust", "mustard", "stripes", "pink", "violet", "navy", "olive", "red", "sky", "green", "yellow", "grey"]);
+const skinImages = new Map<string, HTMLImageElement>();
+/** Tiles drawn before their painting arrived, redrawn when it does. */
+const waiting = new Map<string, { i: number; draw: Draw }[]>();
+function skinImage(name: string): HTMLImageElement {
+  let img = skinImages.get(name);
+  if (!img) {
+    img = new Image();
+    img.onload = () => {
+      for (const w of waiting.get(name) ?? []) paintTile(w.i, w.draw);
+      waiting.delete(name);
+    };
+    img.src = new URL(`cast/skins/${name}.webp`, document.baseURI).href;
+    skinImages.set(name, img);
+  }
+  return img;
+}
+/** A painted tile drawn by `draw` (given the painting once it has loaded, null before), redrawn when it loads. */
+function skinned(key: string, name: string, draw: (g: CanvasRenderingContext2D, img: HTMLImageElement | null) => void): Paint {
+  const img = skinImage(name);
+  const d: Draw = (g) => draw(g, img.complete && img.naturalWidth ? img : null);
+  return {
+    c: WHITE,
+    t: key,
+    draw: (g) => {
+      d(g);
+      if (!(img.complete && img.naturalWidth)) {
+        const i = tiles.get(key);
+        if (i !== undefined) waiting.set(name, [...(waiting.get(name) ?? []), { i, draw: d }]);
+      }
+    },
+  };
 }
 
 const fill = (g: CanvasRenderingContext2D, c: string, x = 0, y = 0, w = 1, h = 1): void => {
@@ -205,9 +251,39 @@ interface FaceMarks {
  */
 const FACE_PHI = 130;
 const FACE_THETA: [number, number] = [32, 140];
-function faceTile(skin: string, brow: string, f: FaceMarks): Paint {
+function faceTile(skin: string, brow: string, f: FaceMarks, id?: string): Paint {
   const key = `face:${skin}:${brow}:${f.glasses ? "g" : ""}${f.freckles ? "f" : ""}${f.beard ?? ""}${f.mouth ?? ""}${f.child ? "c" : ""}`;
-  return painted(key, (g) => {
+  if (SKINS && id && SKINNED.has(id)) {
+    const name = `${id}-face${f.mouth === "laugh" ? "-glad" : f.mouth === "agape" ? "-alarm" : ""}`;
+    return skinned(`p${key}:${id}`, name, (g, img) => {
+      if (!img) return codeFace(g, skin, brow, f);
+      g.drawImage(img, 0, 0, 1, 1);
+      if (f.glasses) glasses(g);
+    });
+  }
+  return painted(key, (g) => codeFace(g, skin, brow, f));
+}
+
+/** Round glasses over the eyes, in the face tile's frame. */
+function glasses(g: CanvasRenderingContext2D): void {
+  g.save();
+  g.translate(0.5, -FACE_THETA[0] / (FACE_THETA[1] - FACE_THETA[0]));
+  g.scale(1 / FACE_PHI, 1 / (FACE_THETA[1] - FACE_THETA[0]));
+  const eyeX = 19;
+  const eyeY = 93;
+  g.strokeStyle = "#3a3026";
+  g.lineWidth = 2.6;
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(s * eyeX, eyeY, 10.5, 10.5 * 0.8, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+  line(g, "#3a3026", 2.2, [[-eyeX + 10.5, eyeY - 1], [eyeX - 10.5, eyeY - 1]]);
+  g.restore();
+}
+
+function codeFace(g: CanvasRenderingContext2D, skin: string, brow: string, f: FaceMarks): void {
+  {
     fill(g, skin);
     g.save();
     // x: degrees round from the front; y: degrees down from the top of the head. The head is taller than it is wide:
@@ -270,13 +346,27 @@ function faceTile(skin: string, brow: string, f: FaceMarks): Paint {
     } else if (f.mouth === "agape") oval(g, "#5a1e1e", 0, 118, 6.5, 9 * sq);
     else line(g, lip, 3, [[-8, 114], [0, 117], [8, 114]]);
     g.restore();
-  });
+  }
 }
 
 type Hair = "short" | "buzz" | "bob" | "long" | "shaggy" | "curls" | "sleek";
 
-function hairTile(style: Hair, c: string): Paint {
-  return painted(`hair:${style}:${c}`, (g) => {
+function hairTile(style: Hair, c: string, id?: string): Paint {
+  if (SKINS && id && SKINNED.has(id)) {
+    // The head of hair's shape in code, painted with the person's own hair.
+    return skinned(`phair:${style}:${c}:${id}`, `${id}-hair`, (g, img) => {
+      hairShape(g, style, c);
+      if (!img) return;
+      g.globalCompositeOperation = "source-atop";
+      g.drawImage(img, 0, 0, 1, 1);
+      g.globalCompositeOperation = "source-over";
+    });
+  }
+  return painted(`hair:${style}:${c}`, (g) => hairShape(g, style, c));
+}
+
+function hairShape(g: CanvasRenderingContext2D, style: Hair, c: string): void {
+  {
     g.fillStyle = c;
     const back = (to: number): void => {
       fill(g, c, 0, 0, 0.3, to);
@@ -333,7 +423,7 @@ function hairTile(style: Hair, c: string): Paint {
         }
         break;
     }
-  });
+  }
 }
 
 /** A sticker from the house's sticker set, alone on a tile (transparent round it), for a decal. */
@@ -1841,13 +1931,13 @@ function head(m: Mesher, face: Face, cues: Cue[], J: Joints, b: Build, around: A
     }
   };
   m.ball(v3(), v3(rx, ry, rz), skin, { geo: H, warp: jaw });
-  m.ball(v3(), v3(rx * 1.006, ry * 1.006, rz * 1.006), { ...faceTile(b.skin, has(cues, "beard") ? hairC : shade(hairC === "#efe8d4" ? "#b8ad98" : hairC, 1), marks), keep: true }, { geo: shape().face, warp: jaw });
+  m.ball(v3(), v3(rx * 1.006, ry * 1.006, rz * 1.006), { ...faceTile(b.skin, has(cues, "beard") ? hairC : shade(hairC === "#efe8d4" ? "#b8ad98" : hairC, 1), marks, face.id), keep: true }, { geo: shape().face, warp: jaw });
   // A nose; ears.
   m.ball(v3(0, -0.2 * ry, rz * 0.97), v3(0.13 * rx, 0.17 * ry, 0.14 * rz), skin);
   for (const s of SIDES) m.ball(v3(s * rx * 0.97, -0.06 * ry, -0.04 * rz), v3(0.13 * rx, 0.24 * ry, 0.17 * rz), skin);
   const hair = flat(hairC);
   const shell = (style: Hair, k = 1.08, dy = 0.03, warp?: (p: THREE.Vector3) => void): void =>
-    m.ball(v3(0, dy * ry, -0.03 * rz), v3(rx * k, ry * k, rz * k), hairTile(style, hairC), { geo: H, warp });
+    m.ball(v3(0, dy * ry, -0.03 * rz), v3(rx * k, ry * k, rz * k), hairTile(style, hairC, face.id), { geo: H, warp });
   /** Curls round the head: a ring at the nape and sides, and over the crown unless something covers it. */
   /** Curls round the head: under a helmet, a mass of them round the sides and nape; bare, over the crown too; in a hood, only the fringe. */
   const curls = (cover: "none" | "helmet" | "hood", k = 1): void => {

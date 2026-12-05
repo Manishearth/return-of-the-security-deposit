@@ -50,7 +50,11 @@ export type Slot =
   | "wall-basement" | "wall-cellar" | "wall-shed" | "wall-brick" | "wall-render" | "ceiling-plaster"
   | "floor-boards" | "floor-parquet" | "floor-lino" | "floor-carpet" | "floor-concrete" | "floor-shed"
   | "ground-lawn" | "ground-paving" | "ground-gravel" | "ground-slabs" | "ground-asphalt" | "ground-soil"
-  | "roof-tiles" | "fence-planks" | "door-paint" | "door-panels";
+  | "roof-tiles" | "fence-planks" | "door-paint" | "door-panels"
+  // Round three (handoff/out/10/b): a wall for every room, and floors that are not all boards.
+  | "wall-landing" | "wall-bedroom-big" | "wall-bedroom-cook" | "wall-bedroom-pair" | "wall-bedroom-band"
+  | "wall-bedroom-new-down" | "wall-bedroom-new-up" | "wall-bathroom-down" | "wall-bathroom-up"
+  | "floor-bathroom-down" | "floor-bathroom-up" | "floor-hall" | "floor-carpet-stairs" | "floor-rug-bedroom" | "floor-cork";
 
 /** World size of one tile, metres. */
 export const TILE: Record<Slot, number> = {
@@ -60,7 +64,57 @@ export const TILE: Record<Slot, number> = {
   "floor-boards": 1, "floor-parquet": 1, "floor-lino": 1.2, "floor-carpet": 1, "floor-concrete": 1, "floor-shed": 1,
   "ground-lawn": 4, "ground-paving": 1, "ground-gravel": 2, "ground-slabs": 1, "ground-asphalt": 2, "ground-soil": 1,
   "roof-tiles": 1, "fence-planks": 1, "door-paint": 1, "door-panels": 1,
+  "wall-landing": 1.2, "wall-bedroom-big": 1.2, "wall-bedroom-cook": 1.2, "wall-bedroom-pair": 1.2, "wall-bedroom-band": 1.2,
+  "wall-bedroom-new-down": 1.2, "wall-bedroom-new-up": 1.2, "wall-bathroom-down": 0.6, "wall-bathroom-up": 0.6,
+  "floor-bathroom-down": 0.6, "floor-bathroom-up": 0.6, "floor-hall": 1.2, "floor-carpet-stairs": 1, "floor-rug-bedroom": 1,
+  "floor-cork": 0.6,
 };
+
+/**
+ * Strips for the foot of a wall (handoff/out/10/b): seamless left to right only, laid along a wall at a fixed height
+ * band, broken at doorways. `aspect` is the painting's width over its height (one painting covers height x aspect
+ * metres of wall); `color` stands in until it has loaded.
+ */
+export type Strip =
+  | "band-dado-hall" | "band-dado-dining" | "band-skirting-a" | "band-skirting-b" | "band-skirting-c" | "band-picture-rail"
+  | "band-tile-border-kitchen" | "band-tile-border-bath";
+export const STRIPS: Record<Strip, { aspect: number; color: string }> = {
+  "band-dado-hall": { aspect: 4, color: "#a9bcc8" },
+  "band-dado-dining": { aspect: 4, color: "#6b5262" },
+  "band-skirting-a": { aspect: 4, color: "#4c566a" },
+  "band-skirting-b": { aspect: 4, color: "#6b5560" },
+  "band-skirting-c": { aspect: 4, color: "#74876f" },
+  "band-picture-rail": { aspect: 4, color: "#7b7380" },
+  "band-tile-border-kitchen": { aspect: 4, color: "#d8d6c6" },
+  "band-tile-border-bath": { aspect: 8, color: "#a8a8c4" },
+};
+
+const strips = new Map<Strip, THREE.Texture>();
+/** A strip's texture: a flat stand-in colour until the painting has loaded (none below detail 512: it stays flat). */
+export function strip(name: Strip): THREE.Texture {
+  let t = strips.get(name);
+  if (t) return t;
+  const c = document.createElement("canvas");
+  c.width = c.height = 4;
+  const g = c.getContext("2d")!;
+  g.fillStyle = STRIPS[name].color;
+  g.fillRect(0, 0, 4, 4);
+  const tex = (t = new THREE.CanvasTexture(c));
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = detail === 1024 ? 8 : 4;
+  if (detail) {
+    const img = new Image();
+    img.onload = () => {
+      tex.source = new THREE.Source(img);
+      tex.needsUpdate = true;
+    };
+    img.src = new URL(`surfaces/${detail === 512 ? "512/" : ""}${name}.webp`, document.baseURI).href;
+  }
+  strips.set(name, tex);
+  return tex;
+}
 
 /** Where a slot's tile grid starts in the world (x, z), when it has to line up with something. */
 export const ORIGIN: Partial<Record<Slot, [number, number]>> = {
@@ -88,8 +142,13 @@ export const TINTED = new Set<Slot>(["door-paint", "door-panels"]);
 const PAINTED: Partial<Record<Slot, number>> = {
   "wall-hall": 1.2, "wall-dining": 1.2, "wall-kitchen": 1.2, "wall-kitchen-paint": 1.2, "wall-living": 1.2,
   "wall-bedroom": 1.2, "wall-pantry": 1.2, "wall-sunroom": 1.2, "wall-basement": 1.2, "wall-cellar": 1.2,
-  "wall-shed": 1.2, "wall-brick": 1, "wall-render": 1, "ceiling-plaster": 1.2,
+  "wall-shed": 1.2, "wall-brick": 1, "wall-render": 1, "ceiling-plaster": 1,
   "floor-boards": 1, "floor-parquet": 1, "floor-carpet": 1, "floor-concrete": 1, "floor-shed": 1,
+  "door-paint": 1,
+  "wall-landing": 1.2, "wall-bedroom-big": 1.2, "wall-bedroom-cook": 1.2, "wall-bedroom-pair": 1.2, "wall-bedroom-band": 1.2,
+  "wall-bedroom-new-down": 1.2, "wall-bedroom-new-up": 1.2, "wall-bathroom-down": 0.6, "wall-bathroom-up": 0.6,
+  "floor-bathroom-down": 0.6, "floor-bathroom-up": 0.6, "floor-hall": 1.2, "floor-carpet-stairs": 1, "floor-rug-bedroom": 1,
+  "floor-cork": 0.6,
   // Two squares across: 0.3 m squares, lined up with the cracked tile through ORIGIN.
   "floor-lino": 0.6,
   "ground-lawn": 2, "ground-paving": 1, "ground-gravel": 2, "ground-asphalt": 2, "ground-soil": 1,
@@ -103,7 +162,12 @@ const PAINTED: Partial<Record<Slot, number>> = {
  * mirrored, which doubles the period and breaks the marks' rhythm, at no cost (the tiles are seamless, so the
  * mirrored edges meet too).
  */
-const MIRROR = new Set<Slot>(["wall-bedroom", "wall-living", "wall-pantry", "floor-concrete", "ground-paving"]);
+const MIRROR = new Set<Slot>([
+  "wall-bedroom", "wall-living", "wall-pantry", "floor-concrete", "ground-paving",
+  // Round three's plain washes.
+  "wall-hall", "wall-kitchen-paint", "wall-landing", "wall-bedroom-cook", "wall-bedroom-band", "wall-bedroom-new-down",
+  "wall-bedroom-new-up", "floor-carpet", "floor-carpet-stairs", "floor-rug-bedroom",
+]);
 
 /** Which painted tiles to load: full size, the 512 px copies, or none (generated tiles only). */
 let detail: 0 | 512 | 1024 = 1024;
@@ -468,7 +532,30 @@ const GENERATORS: Record<Slot, Gen> = {
     }
     g.globalAlpha = 1;
   },
+  // Stand-ins for the round-three paintings: their plain colour, until the painting has loaded.
+  "wall-landing": plain("#efe9df"),
+  "wall-bedroom-big": plain("#cfd3bf"),
+  "wall-bedroom-cook": plain("#d6c5b8"),
+  "wall-bedroom-pair": plain("#cdbfd0"),
+  "wall-bedroom-band": plain("#cddbcb"),
+  "wall-bedroom-new-down": plain("#e2d4bc"),
+  "wall-bedroom-new-up": plain("#b8c8b6"),
+  "wall-bathroom-down": plain("#d4dac2"),
+  "wall-bathroom-up": plain("#b6aecb"),
+  "floor-bathroom-down": plain("#d4d9c2"),
+  "floor-bathroom-up": plain("#b9b2cb"),
+  "floor-hall": plain("#c5cfc9"),
+  "floor-carpet-stairs": plain("#c4bad0"),
+  "floor-rug-bedroom": plain("#d3cac0"),
+  "floor-cork": plain("#d2c2b1"),
 };
+
+function plain(color: string): Gen {
+  return (g, n, r) => {
+    wash(g, n, r, color, 0.04);
+    speckle(g, n, r, 0.03);
+  };
+}
 
 // ---------------------------------------------------------------- painting helpers
 
