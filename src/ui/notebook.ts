@@ -552,7 +552,10 @@ export class Notebook {
     const L = this.ring;
     const s = this.state;
     const sheet = this.has(SHEET_C);
-    const lines = s.lines.map((l) => this.lineSvg(l, L, this.lineNo(l.a) - 1, this.lineNo(l.b) - 1)).join("");
+    // Each line's path as points, so a badge on one line can be put where it is clear of the others.
+    const ends = s.lines.map((l) => [this.lineNo(l.a) - 1, this.lineNo(l.b) - 1] as const);
+    const paths = ends.map(([i, j]) => Array.from({ length: 81 }, (_, k) => quad(L.nodes[i], bow(L, i, j), L.nodes[j], k / 80)));
+    const lines = s.lines.map((l, n) => this.lineSvg(l, L, ends[n][0], ends[n][1], paths.flatMap((pts, m) => (m === n ? [] : pts)))).join("");
     const ns = noteSize(L.font);
     const labels = g.people.map((p, i) => {
       const n = L.nodes[i];
@@ -587,7 +590,7 @@ export class Notebook {
     if (key) el.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus({ preventScroll: true });
   }
 
-  private lineSvg(l: Line, L: RingLayout, i: number, j: number): string {
+  private lineSvg(l: Line, L: RingLayout, i: number, j: number, others: Pt[] = []): string {
     const A = L.nodes[i];
     const B = L.nodes[j];
     const c = bow(L, i, j);
@@ -632,6 +635,19 @@ export class Notebook {
     for (const o of l.kind === "married" ? [-3.2, 3.2] : [0]) {
       body += ended ? poly(t0, tm - gap, o) + poly(tm + gap, t1, o) : poly(t0, t1, o);
     }
+    // Where a badge goes: the spot nearest `want` (a fraction of the trimmed line) that is clear of every other line.
+    const clear = (want: number, lo: number, hi: number): Pt => {
+      let best = at(t0 + (t1 - t0) * want);
+      let score = -Infinity;
+      for (let k = 0; k <= 24; k++) {
+        const u = lo + ((hi - lo) * k) / 24;
+        const p = at(t0 + (t1 - t0) * u);
+        const room = Math.min(22, ...others.map((o) => Math.hypot(o.x - p.x, o.y - p.y)));
+        const sc = room - Math.abs(u - want) * 12;
+        if (sc > score) { score = sc; best = p; }
+      }
+      return best;
+    };
     let marks = "";
     if (ended) {
       for (const t of [tm - gap, tm + gap]) {
@@ -640,13 +656,13 @@ export class Notebook {
         marks += `<line class="snip" x1="${f(p.x + d.y * 8)}" y1="${f(p.y - d.x * 8)}" x2="${f(p.x - d.y * 8)}" y2="${f(p.y + d.x * 8)}"/>`;
       }
       if (l.by) {
-        const b = at(l.by === l.a ? t0 + (t1 - t0) * 0.24 : t1 - (t1 - t0) * 0.24);
+        const b = l.by === l.a ? clear(0.24, 0.1, 0.46) : clear(0.76, 0.54, 0.9);
         marks += `<g class="badge"><circle cx="${f(b.x)}" cy="${f(b.y)}" r="9.5"/><text x="${f(b.x)}" y="${f(b.y + 4)}" text-anchor="middle">${l.how === null ? "?" : l.how + 1}</text></g>`;
       }
     }
     // No outcome entered yet: a pencil query on the middle of the line, so it cannot be mistaken for "continuing".
     if (l.ended === null) {
-      const m = at(tm);
+      const m = clear(0.5, 0.3, 0.7);
       marks += `<g class="badge open"><circle cx="${f(m.x)}" cy="${f(m.y)}" r="9.5"/><text x="${f(m.x)}" y="${f(m.y + 4)}" text-anchor="middle">?</text></g>`;
     }
     const locked = this.has(lineKey(l));
