@@ -28,6 +28,7 @@ const load = (key: string): string | null => {
   }
 };
 const store = (key: string, value: string | null): void => {
+  if (key === SAVE && new URLSearchParams(location.search).has("admin")) return;
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
@@ -36,7 +37,27 @@ const store = (key: string, value: string | null): void => {
   }
 };
 
+const query = new URLSearchParams(location.search);
+/**
+ * `?admin`: every moment is open from the start, as if each had been reached and seen. The file on this device is
+ * read but never written, so a real save is left as it was.
+ */
+const ADMIN = query.has("admin");
+// `?still`: while developing, the page stays as it is when the source changes (reload by hand to pick changes up).
+if (query.has("still") && import.meta.hot) {
+  const hold = (): Promise<void> => new Promise(() => {});
+  import.meta.hot.on("vite:beforeFullReload", hold);
+  import.meta.hot.on("vite:beforeUpdate", hold);
+}
+
 const state = restore(game, load(SAVE) ?? load(OLD_SAVE)) ?? newState(game);
+if (ADMIN) {
+  for (const item of items(game)) {
+    if (!built(item)) continue;
+    state.viewed.add(item.id);
+    state.found.add(item.id);
+  }
+}
 
 const sceneHost = app.querySelector<HTMLElement>("#scene")!;
 const viewer = new SceneViewer(sceneHost);
