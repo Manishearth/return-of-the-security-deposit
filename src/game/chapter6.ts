@@ -542,7 +542,7 @@ const nachoDoorway = (): Prop[] => {
   const ring = near(NACHO13, h, [0.16, 0.86, -0.25]);
   const out: Prop[] = [
     // The front door, open into the hall.
-    { id: "front-door", position: [4.176, 1.05, 9.576], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 45 },
+    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90 },
     ...arm("nacho13-arm-mug", near(NACHO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
     at("nacho13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea"),
     at("nacho13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea"),

@@ -278,7 +278,7 @@ function glazedDoor(): Prop[] {
 
 const dressing: Prop[] = [
   // The front door, open into the hall, hinged on the east.
-  { id: "front-door", position: [4.176, 1.05, 9.576], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 45 },
+  { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90 },
   // Pale rectangles where the two wedding photographs hung.
   b("pale-hall", [3.041, 1.4, 7.4], [3.045, 2.1, 8.25], "#fdfaf3"),
   b("pale-upstairs", [5.455, S + 1.25, 2.35], [5.459, S + 1.85, 2.95], "#fdfaf3"),
