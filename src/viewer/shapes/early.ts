@@ -1361,20 +1361,31 @@ export const EARLY: Record<string, Shape> = {
   },
 
   /**
-   * A sock lying flat (thin along y): the leg along the box's longer side, the heel turned, the foot across the end;
-   * a ribbed cuff (colors[0]).
+   * A sock lying flat and limp (thin along y), seen from above as a sock: the leg along the box's longer side from its
+   * ribbed cuff, the heel at the far corner, the foot turned across the end to a round toe; cuff, heel and toe in a
+   * second tone (colors[0]).
    */
   sock: (s) => {
     const [X, Y, Z] = s.size;
     const alongX = X >= Z;
     const L = Math.max(X, Z);
     const W = Math.min(X, Z);
-    const r = Math.min(W * 0.32, L * 0.18);
-    const pts = [v3(-L / 2 + r, 0, -W / 2 + r), v3(L / 2 - W * 0.9, 0, -W / 2 + r), v3(L / 2 - r * 1.2, 0, -W / 2 + r * 1.6), v3(L / 2 - r, 0, W / 2 - r)];
-    const leg = tube(pts, r, seg(s, 8, 6), 14);
-    leg.scale(1, Math.min(1, (Y / 2) / r), 1);
-    const cuff = rod(v3(-L / 2, 0, -W / 2 + r), v3(-L / 2 + r * 1.3, 0, -W / 2 + r), r * 1.05, r * 1.05, seg(s, 8, 6)).scale(1, Math.min(1, (Y / 2) / r), 1);
-    const parts = [part(s.color, leg), part(extra(s, 0, tone(s.color, 0.8)), cuff)];
+    // The leg's width; the foot is as long as the box is wide.
+    const w = Math.min(W * 0.55, L * 0.3);
+    const [x0, x1, z0, z1] = [-L / 2, L / 2, -W / 2, W / 2];
+    const t = Math.min(Y * 0.7, 0.012);
+    // Flat outlines in (x, z), laid down on y = 0 and lifted to lie on the box's floor.
+    const flat = (pts: [number, number][], thick: number, lift = 0) =>
+      extrude(pts.map(([x, z]) => [x, -z] as [number, number]), thick).rotateX(-Math.PI / 2).translate(0, -Y / 2 + thick / 2 + lift, 0);
+    const body = flat([
+      [x0, z0], [x1 - w * 0.35, z0], [x1 - w * 0.08, z0 + w * 0.1], [x1, z0 + w * 0.4],
+      [x1, z1 - w * 0.45], [x1 - w * 0.12, z1 - w * 0.12], [x1 - w * 0.4, z1], [x1 - w * 0.65, z1], [x1 - w * 0.92, z1 - w * 0.14], [x1 - w, z1 - w * 0.45],
+      [x1 - w, z0 + w * 1.15], [x1 - w * 1.2, z0 + w], [x0, z0 + w],
+    ], t);
+    const cuff = flat([[x0, z0 - w * 0.03], [x0 + w * 0.42, z0 - w * 0.03], [x0 + w * 0.42, z0 + w * 1.03], [x0, z0 + w * 1.03]], t * 1.25);
+    const heel = flat([[x1 - w * 0.5, z0], [x1 - w * 0.35, z0], [x1 - w * 0.08, z0 + w * 0.1], [x1, z0 + w * 0.4], [x1, z0 + w * 0.55]], t, t * 0.2);
+    const toe = flat([[x1, z1 - w * 0.5], [x1, z1 - w * 0.45], [x1 - w * 0.12, z1 - w * 0.12], [x1 - w * 0.4, z1], [x1 - w * 0.65, z1], [x1 - w * 0.92, z1 - w * 0.14], [x1 - w, z1 - w * 0.45], [x1 - w, z1 - w * 0.5]], t, t * 0.2);
+    const parts = [part(s.color, body), part(extra(s, 0, tone(s.color, 0.72)), cuff, heel, toe)];
     if (!alongX) for (const p of parts) p.geometry.rotateY(-Math.PI / 2);
     return parts;
   },

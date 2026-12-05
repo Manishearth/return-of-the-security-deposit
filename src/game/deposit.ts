@@ -120,7 +120,7 @@ const carriedWardrobe = (): Prop[] => {
     at("splinter-a", onWardrobe([-0.4, 1.08, 1.0]), [0.015, 0.015, 0.09], "#e0c898", { turn: turn + 25, shape: "stick" }),
     at("splinter-b", onWardrobe([-0.44, 1.04, 0.99]), [0.012, 0.012, 0.07], "#e0c898", { turn: turn - 30, shape: "stick" }),
     // A grey sock caught in the door.
-    at("sock", onWardrobe([-0.02, 1.16, -0.25]), [0.3, 0.05, 0.1], PIP_GREY, { ...along, shape: "sock" }),
+    at("sock", onWardrobe([-0.07, 1.187, -0.25]), [0.3, 0.03, 0.18], PIP_GREY, { ...along, shape: "sock", enlarge: { with: "wardrobe" } }),
   ];
 };
 
@@ -326,7 +326,7 @@ const m2: Moment = {
     at("saw-notch", KERF, [0.07, 0.064, 0.02], "#3a2a1e", { enlarge: "anchor" }),
     at("saw-notch-wood", nearKerf([0, 2.142, 0]), [0.066, 0.086, 0.09], "#d8c29a", withKerf),
     // The saw held overhead, level, pointing into the doorway, teeth up in the cut (canted over), its tip at the wall.
-    at("saw-blade", nearKerf([0.231, 2.065, 0]), [0.03, 0.17, 0.55], "#e7edef", { turn: 90, cant: 180, shape: "saw-blade", ...withKerf }),
+    at("saw-blade", nearKerf([0.231, 2.065, 0]), [0.03, 0.17, 0.55], "#c9d1d5", { turn: 90, cant: 180, shape: "saw-blade", ...withKerf }),
     at("saw-handle", nearKerf([0.576, 1.96, 0]), [0.09, 0.22, 0.18], WOOD, {
       turn: 90, cant: 180, shape: "saw-handle", heldBy: [{ figure: "rust", side: "left" }, { figure: "rust", side: "right" }], ...withKerf,
     }),
