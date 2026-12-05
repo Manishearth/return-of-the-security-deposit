@@ -368,6 +368,17 @@ body.sheet-wide { --side: min(780px, 58vw); }
   background: linear-gradient(#b9b3a6, #8f887b); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .leave-btn svg { width: 26px; height: 26px; }
 .leave-btn[hidden] { display: none; }
+/* What was overheard, to read again: a second clipboard tab under the door, and the lines beside the two. */
+.heard-btn { position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 70px); left: max(12px, env(safe-area-inset-left)); z-index: 15;
+  width: 52px; height: 46px; padding: 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 0 0 3px var(--board), 0 3px 8px rgba(0,0,0,.35); display: grid; place-items: center; }
+.heard-btn svg { width: 26px; height: 26px; }
+.heard-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+.heard-btn[hidden], .heard[hidden] { display: none; }
+.heard { position: absolute; top: max(12px, env(safe-area-inset-top)); left: calc(max(12px, env(safe-area-inset-left)) + 66px); z-index: 14;
+  max-width: min(24em, calc(100% - 90px)); padding: 10px 14px; border-radius: 4px; background: rgba(12,10,8,.82); color: #f1ead9;
+  font-family: var(--type); font-size: .9rem; line-height: 1.35; display: grid; gap: .4em; pointer-events: none; }
+.heard p { margin: 0; }
 
 /* ---------------- a face from the scene held up to read ---------------- */
 /* Over the scene and its buttons, under the dark beat; the sheet is the scene's own painting, a shadow under its edge. */

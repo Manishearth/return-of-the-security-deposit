@@ -42,6 +42,11 @@ export class Beat {
   private said: HTMLElement;
   private saidTimers: number[] = [];
   private leave: HTMLButtonElement;
+  /** What was overheard on the way into this moment, to read again: a button, and the lines in a corner. */
+  private heardBtn: HTMLButtonElement;
+  private heardBox: HTMLElement;
+  private heard: string[] = [];
+  private heardOpen = false;
   private busy = false;
   private skip: (() => void) | null = null;
   /** A moment seen before is being entered; and the player has already asked to hurry it. */
@@ -78,6 +83,25 @@ export class Beat {
     });
     host.appendChild(this.leave);
 
+    this.heardBtn = document.createElement("button");
+    this.heardBtn.type = "button";
+    this.heardBtn.className = "heard-btn";
+    this.heardBtn.setAttribute("aria-label", "What was overheard");
+    this.heardBtn.title = "What was overheard";
+    this.heardBtn.setAttribute("aria-expanded", "false");
+    // A speech balloon.
+    this.heardBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    this.heardBtn.hidden = true;
+    this.heardBtn.addEventListener("click", () => {
+      this.heardOpen = !this.heardOpen;
+      this.syncHeard();
+    });
+    host.appendChild(this.heardBtn);
+    this.heardBox = document.createElement("div");
+    this.heardBox.className = "heard";
+    this.heardBox.hidden = true;
+    host.appendChild(this.heardBox);
+
     this.notice = document.createElement("div");
     this.notice.className = "refusal";
     this.notice.setAttribute("role", "status");
@@ -112,6 +136,21 @@ export class Beat {
   /** Show or hide the Leave button. */
   inside(v: boolean): void {
     this.leave.hidden = !v;
+    if (!v) this.heard = [];
+    this.syncHeard();
+  }
+
+  /** The button shows inside a moment that had lines; the lines stay up from one moment to the next once asked for. */
+  private syncHeard(): void {
+    const any = !this.leave.hidden && this.heard.length > 0;
+    this.heardBtn.hidden = !any;
+    this.heardBtn.setAttribute("aria-expanded", String(this.heardOpen));
+    this.heardBox.hidden = !any || !this.heardOpen;
+    this.heardBox.replaceChildren(...this.heard.map((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      return p;
+    }));
   }
 
   focusLeave(): void {
@@ -132,6 +171,8 @@ export class Beat {
     const cut = reduced();
     await this.dark(cut);
     swap();
+    this.heard = said;
+    this.syncHeard();
     let skipped = false;
     const pause = (ms: number, skippable: boolean): Promise<void> =>
       new Promise<void>((done) => {
