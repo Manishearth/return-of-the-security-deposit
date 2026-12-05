@@ -1,6 +1,6 @@
 // The Tenanto Mori: the inspector's pocket watch, which shows a piece of damage as it happened. It comes up into a
 // corner of the view when the next item to inspect is near, and ticks faster the closer it is; touching the damage
-// uses it (it swells and the view goes dark). It stays in the pocket for damage that is out of turn. A drawn overlay,
+// uses it (it swells and the view goes dark). It stays in the pocket for damage that is out of turn. A painted overlay,
 // not a thing in the scene, so it reads the same at any size.
 
 /** It is out of the pocket within this many metres of the next damage. */
@@ -12,26 +12,13 @@ const CLOSE = 1.2;
 
 const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const SVG = `<svg viewBox="0 0 120 150" aria-hidden="true">
-  <path class="tm-chain" d="M60 12 C 40 -6, 12 2, 4 -8" fill="none"/>
-  <rect class="tm-brass" x="53" y="14" width="14" height="13" rx="3"/>
-  <circle class="tm-bow" cx="60" cy="12" r="8" fill="none"/>
-  <circle class="tm-brass" cx="60" cy="88" r="54"/>
-  <circle class="tm-rim" cx="60" cy="88" r="47" fill="none"/>
-  <circle class="tm-face" cx="60" cy="88" r="44"/>
-  <g class="tm-marks">${Array.from({ length: 12 }, (_, i) => `<line x1="60" y1="${i % 3 ? 49 : 47}" x2="60" y2="54" transform="rotate(${i * 30} 60 88)"/>`).join("")}</g>
-  <path id="tm-arc" d="M34 88 A 26 26 0 0 1 86 88" fill="none"/>
-  <text class="tm-name"><textPath href="#tm-arc" startOffset="50%" text-anchor="middle">TENANTO MORI</textPath></text>
-  <text class="tm-maker" x="60" y="112" text-anchor="middle">BACKBEAT</text>
-  <line class="tm-hour" x1="60" y1="88" x2="60" y2="64"/>
-  <line class="tm-minute" x1="60" y1="88" x2="78" y2="100"/>
-  <line class="tm-second" x1="60" y1="96" x2="60" y2="50"/>
-  <circle class="tm-pin" cx="60" cy="88" r="2.6"/>
-</svg>`;
+/** The painted layers (public/watch, all on one canvas), bottom to top; the dial's centre is the pivot (see style.css). */
+const LAYERS = ["chain", "case", "hour", "minute", "second", "pin"];
+const ART = LAYERS.map((n) => `<img class="tm-${n}" src="${import.meta.env.BASE_URL}watch/${n}.webp" alt="" draggable="false">`).join("");
 
 export class Watch {
   private el: HTMLElement;
-  private second: SVGLineElement;
+  private second: HTMLElement;
   private shown = false;
   private close = 0;
   private turn = 0;
@@ -44,10 +31,10 @@ export class Watch {
     this.el.className = "tm-watch";
     this.el.setAttribute("role", "img");
     this.el.setAttribute("aria-label", "The Tenanto Mori is ticking: damage to inspect is near");
-    this.el.innerHTML = SVG;
+    this.el.innerHTML = ART;
     this.el.hidden = true;
     host.appendChild(this.el);
-    this.second = this.el.querySelector<SVGLineElement>(".tm-second")!;
+    this.second = this.el.querySelector<HTMLElement>(".tm-second")!;
   }
 
   /** How far the eye is from the next damage to inspect, in metres; null when there is none, or not in the house. */
@@ -82,7 +69,7 @@ export class Watch {
   private tick(): void {
     if (!this.shown) return;
     this.turn += 6;
-    this.second.setAttribute("transform", `rotate(${this.turn} 60 88)`);
+    this.second.style.transform = `rotate(${this.turn}deg)`;
     this.click();
     const wait = TICK[0] + (TICK[1] - TICK[0]) * this.close;
     this.timer = window.setTimeout(() => this.tick(), reduced() ? Math.max(wait, 600) : wait);
