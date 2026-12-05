@@ -1,8 +1,7 @@
-import { SMOKE } from "./smoke";
 import { glowPart as stagingGlow, block as stagingBlock } from "./model";
 import * as THREE from "three";
 import {
-  alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod, roundBox, seg, torus, tube, v3,
+  alongAxis, axisOf, ball, block, extra, extrude, glowPart, lathe, loft, part, ribbon, ring, rod, roundBox, seg, torus, tube, v3, veilPart,
   type Part, type Shape, type ShapeInput, type V3,
 } from "./model";
 
@@ -1212,7 +1211,44 @@ export const LATE: Record<string, Shape> = {
   flame,
   /** A puff of smoke: a lumpy ball. */
   puff,
-  "cooking-smoke": (s) => SMOKE["smoke-wisp"](s).map(p => ({...p, bare: true})),
+  /** Translucent curling smoke ribbon rising off a scorched surface: seamless tapered S-veils drawn on layer 1 without ink. */
+  "cooking-smoke": (s) => {
+    const [X, Y, Z] = s.size;
+    const salt = s.rand() * 6.28;
+    const steps = seg(s, 14, 8);
+    const colOuter = extra(s, 1, "#dcd8d2");
+    const colCore = extra(s, 0, "#c8c2ba");
+    const veil = (tMax: number, wScale: number, angle: number): THREE.BufferGeometry => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      const ca = Math.cos(angle);
+      const sa = Math.sin(angle);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const t = u * tMax;
+        const cx = Math.sin(t * 4.8 + salt) * X * 0.28 * (0.2 + 0.8 * t);
+        const cy = -Y * 0.5 + Y * t;
+        const cz = Math.cos(t * 3.8 + salt) * Z * 0.24 * (0.2 + 0.8 * t);
+        // Taper smoothly from 0 at the base through a soft S-belly to 0 at the wispy tip (zero squared edges).
+        const env = Math.sin(Math.pow(u, 0.78) * Math.PI);
+        const hw = Math.min(X, Z) * 0.44 * env * wScale;
+        pos.push(cx - ca * hw, cy, cz - sa * hw, cx + ca * hw, cy, cz + sa * hw);
+        if (i < steps) {
+          const k = i * 2;
+          idx.push(k, k + 1, k + 3, k, k + 3, k + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    return [
+      veilPart(colOuter, 0.22, veil(1.0, 1.0, salt), veil(0.92, 0.82, salt + Math.PI / 2)),
+      veilPart(colCore, 0.16, veil(0.58, 0.62, salt + 0.5)),
+    ];
+  },
   /** A sawn timber, its arrises eased. */
   timber,
   /** A timber charred: pitted, thinned and ragged at the ends. */

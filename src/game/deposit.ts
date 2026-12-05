@@ -763,11 +763,13 @@ const m4: Moment = {
   ],
   props: [
     ...houseFixtures({ clock: "3:10", week: 3, dress: ["kitchen", "hall"] }),
-    // Irregular browned scorch halo and smoke wisps directly under the hot bare griddle on the counter.
-    { id: "mark-scorch-counter-m4", position: [-1.72, 0.903, -1.2], size: [0.58, 0, 0.72], solid: false, decal: { name: "scorch-counter", face: "+y" }, enlarge: { with: "griddle" } },
-    b("scorch", [-2.04, 0.901, -1.64], [-1.36, 0.903, -0.76], "#201713", { shape: "char", shapeColors: ["#704020", "#a86b32"], solid: false, enlarge: { with: "griddle" } }),
-    ...([[-1.48, 0.98, -1.04, 0.055], [-1.52, 1.07, -0.98, 0.07], [-1.46, 1.15, -1.08, 0.05]] as const).map(([x, y, z, s], i) =>
-      at(`scorch-smoke-${i}`, [x, y, z], [s*.7, s*3, s*.7], "#766a5f", { solid: false, shape: "cooking-smoke", enlarge: { with: "griddle" } })),
+    // Ink-free charred scorch halo seared into the worktop under the bare griddle, with thin translucent smoke veils curling off the burnt rim.
+    { id: "mark-scorch-counter-m4", position: [-1.72, 0.9035, -1.2], size: [0.58, 0, 0.72], solid: false, decal: { name: "scorch-counter", face: "+y" }, enlarge: { with: "griddle" } },
+    b("scorch", [-1.99, 0.9005, -1.62], [-1.41, 0.9028, -0.78], "#120e0b", { shape: "char", shapeColors: ["#2b1a10", "#724e30"], solid: false, enlarge: { with: "griddle" } }),
+    ...([[-1.48, 1.12, -0.94, 0.22, 0.42], [-1.54, 1.10, -1.46, 0.20, 0.38], [-1.66, 1.14, -0.88, 0.24, 0.44]] as const).map(([x, y, z, w, h], i) =>
+      at(`scorch-smoke-${i}`, [x, y, z], [w, h, w], "#c8c2ba", {
+        solid: false, shape: "cooking-smoke", shapeColors: ["#c8c2ba", "#dedad3", "#f0eee9"], turn: i * 58, enlarge: { with: "griddle" },
+      })),
     b("griddle", [-1.95, 0.904, -1.45], [-1.5, 0.94, -0.95], INK, { shape: "griddle" }),
     b("cooking-pancake", [-1.85, 0.94, -1.36], [-1.63, 0.967, -1.14], "#e6b965", { shape: "pancakes", enlarge: { with: "griddle" } }),
     b("turner-blade", [-1.7, 0.97, -1.26], [-1.55, 0.985, -1.12], STEEL, { shape: "slab", enlarge: { with: "griddle" } }),

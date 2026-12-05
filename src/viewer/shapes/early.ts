@@ -384,7 +384,7 @@ export const EARLY: Record<string, Shape> = {
     const ox = (s.rand() - 0.5) * X * 0.1;
     const oz = (s.rand() - 0.5) * Z * 0.1;
     const core = plate(blobPts(X * 0.26, Z * 0.26, s.rand, n, 0.25, 0.08, ox, oz), t, -Y / 2 + 2 * t);
-    return [part(extra(s, 1, "#a07a50"), outer), part(extra(s, 0, "#5e3e26"), mid), part(s.color, core)];
+    return [barePart(extra(s, 1, "#a07a50"), outer), barePart(extra(s, 0, "#5e3e26"), mid), barePart(s.color, core)];
   },
 
   /**

@@ -655,6 +655,13 @@ export class CardBuilder {
     return this.kit.mat({ color, noInk: true });
   }
 
+  /** A translucent un-inked veil drawn on layer 1 after the ink pass (smoke, steam: Part.alpha). */
+  veil(color: string, alpha: number): THREE.MeshBasicMaterial {
+    return this.kit.shared(`veil:${color}:${alpha}`, () =>
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: alpha, depthWrite: false, side: THREE.DoubleSide }),
+    );
+  }
+
   /** Patch a prop's own material (lettering, tags) for the card look. Lettering is never inked over. */
   patchProp(m: THREE.MeshLambertMaterial, at: Vec3, lettering = false): void {
     this.kit.patch(m, !this.indoor(at[0], at[1], at[2]), lettering);
@@ -1172,12 +1179,17 @@ export class CardBuilder {
   }
 
   /** Coloured pieces of a plain fixture's shape, in the frame of `prop`'s box (or in the world, with `world`), merged. */
-  shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string; glow?: boolean; bare?: boolean }[], world = false): void {
+  shaped(prop: Prop, parts: { geometry: THREE.BufferGeometry; color: string; glow?: boolean; bare?: boolean; alpha?: number }[], world = false): void {
     const m = world
       ? new THREE.Matrix4()
       : new THREE.Matrix4().compose(V(...prop.position), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -(prop.turn ?? 0) * (Math.PI / 180))
         .multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), (prop.cant ?? 0) * (Math.PI / 180))), V(1, 1, 1));
     for (const p of parts) {
+      if (p.alpha !== undefined) {
+        this.batches.geometry(this.batches.get(this.veil(p.color, p.alpha), { layer: 1 }), p.geometry, m);
+        p.geometry.dispose();
+        continue;
+      }
       if (p.glow) {
         this.batches.geometry(this.batches.get(this.flame(p.color)), p.geometry, m);
         p.geometry.dispose();

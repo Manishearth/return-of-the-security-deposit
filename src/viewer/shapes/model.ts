@@ -54,6 +54,11 @@ export interface Part {
    * into a grey ring. Painted and lit like any other part.
    */
   bare?: true;
+  /**
+   * Translucent overlay (smoke, steam): drawn on layer 1 after the ink pass with opacity `alpha` and no depth write,
+   * so it takes no outline and reads as vapour rather than solid geometry.
+   */
+  alpha?: number;
 }
 
 export type Shape = (s: ShapeInput) => Part[];
@@ -92,6 +97,9 @@ export const glowPart = (color: string, ...gs: THREE.BufferGeometry[]): Part => 
 
 /** A part never inked: see Part.bare. */
 export const barePart = (color: string, ...gs: THREE.BufferGeometry[]): Part => ({ geometry: merge(...gs), color, bare: true });
+
+/** A translucent un-inked veil drawn after the ink pass (smoke, steam): see Part.alpha. */
+export const veilPart = (color: string, alpha: number, ...gs: THREE.BufferGeometry[]): Part => ({ geometry: merge(...gs), color, bare: true, alpha });
 
 /** Index of the longest (or, with `least`, shortest) of three sizes: 0 x, 1 y, 2 z. */
 export function axisOf(size: Vec3, least = false): 0 | 1 | 2 {
