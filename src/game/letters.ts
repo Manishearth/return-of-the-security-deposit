@@ -25,7 +25,7 @@ export interface Reply {
   paper: Paper;
   /** What the sheet is, for a screen reader and the caption under it. */
   sheet: string;
-  /** Printed at the head of the sheet, where the paper has a heading of its own. */
+  /** Printed at the head of the sheet, where the paper has a heading of its own. A line break is kept; words between carets are written in by hand. */
   heading?: string;
   text: Block[];
 }
@@ -97,8 +97,8 @@ export const REPLIES: Reply[] = [
     from: ["jules", "bart"],
     items: ["m2", "m11"],
     paper: "estimate",
-    sheet: "A joinery estimate slip, a second name added by hand in the heading",
-    heading: "LINDQVIST & ABERNATHY JOINERY \u00b7 ESTIMATE",
+    sheet: "Joinery headed paper, a second name added by hand in the heading",
+    heading: "LINDQVIST ^& Abernathy^\nJOINERY",
     text: [
       "Dear Inspector,",
       "Fair enough on the pantry frame\u2014take it out of my deposit, Bart only sawed it because I wouldn\u2019t let him open my wardrobe, and it was a very tidy cut. On the side fence, though, the pergola was alight, the fire engine couldn\u2019t get past, and the firefighter was waving. A fence is cheaper than a house.",

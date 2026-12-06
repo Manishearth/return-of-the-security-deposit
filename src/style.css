@@ -516,7 +516,8 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .f-letter.rota { background-image: url("/post/rota.webp"); padding: 16% 10% 13.3%; color: #1f2a33; }
 .f-letter.lined { background-image: url("/post/lined.webp"); padding: 16% 8% 10% 19%; }
 .f-letter.estimate { background-image: url("/post/estimate.webp"); padding: 24% 9% 14%; color: #3a2415; }
-.f-letter.estimate .f-heading { left: 19%; right: 7%; top: 2.6%; height: 11%; }
+.f-letter.estimate .f-heading { left: 19%; right: 7%; top: 2.6%; height: 11%; font-size: .92rem; letter-spacing: .14em; }
+.f-added { font-family: var(--hand); font-weight: 400; font-size: 1.15em; letter-spacing: 0; text-transform: none; color: #24304e; display: inline-block; transform: rotate(-4deg) translateY(-1px); margin-left: .2em; }
 .f-letter.sketch { background-image: url("/post/sketchbook.webp"); padding: 11% 9% 34% 11%; color: #3d3d3d; transform: rotate(2.6deg); font-size: 1.04rem; }
 .f-letter.headed { background-image: url("/post/headed.webp"); padding: 20% 9% 9%; font-family: var(--type); color: var(--ink); font-size: .88rem; transform: rotate(.6deg); }
 .f-letter.headed .f-heading { left: 8%; right: 8%; top: 2%; height: 10%; justify-content: center; text-align: center; font-size: 1rem; letter-spacing: .16em; }

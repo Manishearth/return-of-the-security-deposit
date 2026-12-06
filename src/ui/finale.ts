@@ -165,7 +165,7 @@ export class Finale {
         : "sign" in b ? `<p class="f-sign">${esc(b.sign)}</p>`
           : `<p class="f-ps">${esc(b.ps)}</p>`;
     return `<article class="f-letter ${r.paper}" aria-label="Reply: ${esc(r.sheet)}">
-        ${r.heading ? `<p class="f-heading typed">${esc(r.heading)}</p>` : ""}
+        ${r.heading ? `<p class="f-heading typed"><span>${esc(r.heading).replace(/\^([^^]+)\^/g, `<span class="f-added">$1</span>`).replace(/\n/g, "<br>")}</span></p>` : ""}
         <div class="f-text">${r.text.map(block).join("")}</div>
       </article>`;
   }
