@@ -1353,11 +1353,11 @@ const kit = (): Prop[] => [
   b("kick", [0.95, B(0), 0.2], [1.35, B(0.56), 0.8], "#7a1f2a", { shape: "drum-x" }),
   b("kick-head", [1.35, B(0.03), 0.23], [1.37, B(0.53), 0.77], "#efe9dc", { shape: "disc" }),
   sticker("kick-lightning", [1.371, B(0.36), 0.62], "lightning", "x"),
-  // Where the flame sat: a paler patch, the sticker half peeled.
-  b("kick-patch", [1.37, B(0.265), 0.415], [1.373, B(0.335), 0.485], "#f8f4ea", { shape: "disc" }),
-  // Lifted off the head a centimetre and slid half off the patch: peeling.
-  { ...sticker("kick-flame", [1.51, B(0.35), 0.42], "flame", "x", 0.17, -55), heldBy: [{ figure: "red", side: "right" }] },
-  at("kick-sticker-backing", [1.45, B(.32), .42], [.16,.18,.18], "#fffdf2", { shape: "peeled-sticker", solid: false }),
+  // Where the flame sat: an ink-free pale clean patch exposed on the drum head behind the lifted upper half of the sticker.
+  b("kick-patch", [1.371, B(0.25), 0.365], [1.375, B(0.40), 0.515], "#fbf7ee", { shape: "sticker-ghost", solid: false }),
+  // Half-lifted sticker: lower third stuck flat on the head, upper two-thirds curling smoothly forward (+x) behind the flame decal.
+  at("kick-sticker-backing", [1.384, B(0.308), 0.435], [0.028, 0.145, 0.145], "#fffdf4", { shape: "peeled-sticker", solid: false }),
+  { ...sticker("kick-flame", [1.412, B(0.322), 0.435], "flame", "x", 0.155, 10), heldBy: [{ figure: "red", side: "right" }] },
   b("snare", [0.65, B(0.55), -0.05], [0.95, B(0.68), 0.25], "#c9ccd1", { shape: "drum-y" }),
   b("snare-stand", [0.78, B(0), 0.08], [0.82, B(0.55), 0.12], STEEL, { shape: "stand" }),
   b("floor-tom", [0.6, B(0), 0.85], [0.95, B(0.5), 1.2], "#7a1f2a", { shape: "drum-y" }),
@@ -1444,7 +1444,7 @@ const m9: Moment = {
   rooms: HOUSE,
   vantages: vantages([
     ["door", [3.75, B(1.6), 1.05], [0.8, B(0.9), 0.4]],
-    ["room", [2.2, B(1.6), 1.25], [0.6, B(0.9), 0.2]],
+    ["room", [2.22, B(1.6), 0.42], [1.35, B(0.42), 0.52]],
     ["window", [1.6, B(1.6), -2.3], [0.5, B(0.9), 0.8]],
     ["behind", [-1.8, B(1.6), 0.3], [-1.0, B(1.55), 0.3]],
   ]),
@@ -1470,10 +1470,10 @@ const m9: Moment = {
     // Saoirse peels the flame sticker; her lanyard and hospital staff ID (photo, hospital, name; no sticker), on a clip.
     // Crouched on her heels at the kick drum, peeling the flame sticker off its head with her right hand.
     ...arm("saoirse-arm", [1.64, B(0.95), 0.61], [1.385, B(0.33), 0.42], "#D63B3B", 5, handOf("red", "right")),
-    // Her lanyard round her neck, the hospital ID hanging on her chest.
-    ...strung(chain("lanyard", [1.5, B(1.06), 0.67], [1.46, B(0.84), 0.63], 4, 0.02, ["#2a4a8a"]), { profile: "flat", width: 0.02, thick: 0.003 }),
-    at("badge", [1.45, B(0.79), 0.62], [0.1, 0.07, 0.006], "#ffffff", { text: "ST. BRIGID'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 140, shape: "slab" }),
-    at("badge-clip", [1.452, B(0.836), 0.622], [0.018, 0.024, 0.008], STEEL, { turn: 140, shape: "slab" }),
+    // Her lanyard round her neck, anchored to her crouched chest so the hospital ID hangs naturally in front of her.
+    ...strung(chain("lanyard", near(RED9, 320, [0.16, B(0.94), 0.0]), near(RED9, 320, [0.24, B(0.75), 0.0]), 4, 0.02, ["#2a4a8a"]), { profile: "flat", width: 0.02, thick: 0.003 }).map((p) => ({ ...p, enlarge: { with: "red" } })),
+    at("badge", near(RED9, 320, [0.25, B(0.70), 0.0]), [0.1, 0.07, 0.006], "#ffffff", { text: "ST. BRIGID'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 140, shape: "slab", enlarge: { with: "red" } }),
+    at("badge-clip", near(RED9, 320, [0.248, B(0.746), 0.0]), [0.018, 0.024, 0.008], STEEL, { turn: 140, shape: "slab", enlarge: { with: "red" } }),
     // Saoirse's boots, muddy (her prints lead back to the door); Tamsin's clean white trainers.
     b("saoirse-boot-a", [1.646, B(0), 0.727], [1.826, B(0.18), 0.847], "#2a2420", { body: handOf("red", "right", "foot") }),
     b("saoirse-boot-b", [1.478, B(0), 0.869], [1.658, B(0.18), 0.989], "#2a2420", { body: handOf("red", "left", "foot") }),

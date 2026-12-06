@@ -84,9 +84,9 @@ export const MIDDLE: PoseTable = {
     red: { head: 24, arms: [EASY, EASY], step: [0.2, 0], stride: 30, lean: 6, feet: [{ at: [.102, 0, .188] }, { at: [-.102, -.2, -.188] }] },
   },
   m9: {
-    // Crouched on her heels at the kick drum, peeling the sticker (right hand from data), left hand on her knee.
-    red: { kind: "crouch", lean: 10, spine: [{ bend: 10 }, { bend: 10 }], head: -10, arms: [{fwd:0,out:35,elbow:65}, EASY],
-      grip: [null, { prop: "kick-flame", offset: [.02, .065, 0] }], handShape: ["relaxed", "pinch"],
+    // Crouched on her heels at the kick drum, pinching the lifted top-right corner of the flame sticker (leaving the flame legible).
+    red: { kind: "crouch", lean: 6, spine: [{ bend: 8 }, { bend: 8 }], head: -12, arms: [{fwd:0,out:35,elbow:65}, EASY],
+      grip: [null, { prop: "kick-flame", offset: [.02, .055, .048] }], handShape: ["relaxed", "pinch"],
     },
     // A step short of the threshold, having just dropped the bin bag at her feet: the right hand open above its neck
     // where she let go, the left still out where it held the bag; looking at him, not the door.
