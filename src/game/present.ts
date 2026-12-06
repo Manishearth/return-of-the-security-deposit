@@ -333,13 +333,18 @@ const spots: DamageSpot[] = [
   // From the west end of the table, lifted so the torn ceiling rose, taut cord, whacked lamp, orb staff, and seated players all read in one view.
   { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [0.5, 1.48, 2.58] },
   { item: "g2", focus: [1.0, 0.76, 2.9], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
-  { item: "m3", focus: [0.16, 0.0, -1.3], stand: [.9, 0, .2], look: [-.04,.6,-1.3] },
-  { item: "m4", focus: [-1.7, 0.9, -1.2], stand: [-.6,0,-.3], look: [-1.712,.95,-1.78] },
-  // Off to the east of the bed: in the moment, the one with the spade, the hole and the cat by it, clear of the one
-  // under the umbrella (who stands between the old stand and the hole).
-  { item: "m5", focus: [0.45, 0.15, -4.75], stand: [1.28, 0, -6.0] },
+  // From the east end of the kitchen: the jar falling beside the one who dropped it, and beyond, the one in rubber
+  // gloves spraying the paw prints, both in one narrow view.
+  { item: "m3", focus: [0.16, 0.0, -1.3], stand: [1.5, 0, 0.35], look: [-0.7, 0.6, -1.4] },
+  // Back by the oven, off the griddle's shoulder: the one at the griddle, the scorch under it and the pancake stack.
+  { item: "m4", focus: [-1.7, 0.9, -1.2], stand: [0.2, 0, -0.1], look: [-1.6, 0.8, -1.1] },
+  // Back on the lawn, looking a little up: the one with the spade and the hole, the one beside her, the cat, and the
+  // one at the upstairs window above, in one view.
+  { item: "m5", focus: [0.45, 0.15, -4.75], stand: [1.0, 0, -8.0], look: [0.5, 1.5, -4.2] },
   { item: "m6", focus: [5.95, 0.85, -3.12], look: [3.44, .85, -3.36], stand: [7.04, 0, -6] },
-  { item: "m7", focus: [7.8, 0.0, 1.2], stand: [8.56, 0, -.56], look: [7.52,1.1,1.92] },
+  // From the south-east corner of the room: the tipped glass and the stain with the phone held out beside it on the
+  // left, and the open doorway with the pair laughing over the pizza box on the right.
+  { item: "m7", focus: [7.8, 0.0, 1.2], stand: [8.6, 0, -2.2], look: [6.6, 0.9, 0.67] },
   // From the top of the stairs: the kicked box (Dev, Jules, Bart) in front, Margo dragging the mattress over the drag marks in the middle, and Mei over the north-end pile beyond.
   { item: "m8", focus: [3.4, S, 1.9], stand: [5.05, 2.4, 6.02], look: [3.68, S + 0.72, 1.9] },
   { item: "m9", focus: [3.07, y(1.0), 0.65], look: [.71, y(.9), .42], stand: [3.75, BASEMENT, 1.05] },
@@ -347,15 +352,18 @@ const spots: DamageSpot[] = [
   // On the west lawn facing the shed doorway: Remi holding the lifted door clear of its frame, Johanne's hand on his
   // shoulder, and the two caught in each other's clothes beside the open doorway in one view.
   { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [-3.05, 0, -5.15], look: [-2.20, 1.15, -8.80] },
-  // Out on the lawn, south-west of the gap: in the moment, the arch being dragged clear and, beyond it, the truck's
-  // tail through the fence, in one view.
-  { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.28, 0, -10], look: [9.2, 1.4, -8.16] },
+  // Back by the garden wall, south-west of the gap: the truck's tail through the flattened fence with the driver
+  // looking back from the cab, the arch being dragged clear, the fire engine beyond the fence and the pair on the roof.
+  { item: "m11", focus: [8.8, 0.05, -7.7], stand: [6.5, 0, -11.6], look: [9, 1.3, -6] },
   // North-west of the table corner, looking across the two chilli pots toward the north-east group: Kemi recoiling into
   // the glazed door on the left, Remi's bare ring hand and Johanne's clay-bead hand extended toward her in the middle,
   // and on the right the olive scarf pulled taut from her neck to Theo's fist, its knitted-die end hanging from it.
   { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.0, 1.06, 1.78], stand: [-0.14, 0, 1.24] },
-  { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },
-  { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [0.9, BASEMENT, 0.2] },
+  // Out on the pavement: the estate car's tail over the wardrobe and into the snapped gatepost, the driver at the wheel
+  // through its back, and the people in the front garden beyond.
+  { item: "m13", focus: [9.3, 0.3, 13.9], look: [10, 0.9, 14.2], stand: [9.3, 0, 17.8] },
+  // Back from the padded wall, off to one side: the one screwing the brass plate on, face and drill both in view.
+  { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [1.8, BASEMENT, -1.0], look: [0.6, y(1.2), 1.2] },
 ];
 
 // ---- gating ----
