@@ -352,10 +352,9 @@ Facts:
 Facts:
 - Present: Theo, Remi, Kemi, Tamsin, Dev, Jules, Mei.
 - Theo is up off his chair behind a three-sided cardboard game screen, both
-  arms flung up, head turned up. The pendant lamp's flex is wound round his
-  raised left wrist: the shade hangs off plumb, pulled towards him, the
-  flex snagged by the long wooden staff he has brandished, bowing loose
-  below its tip, with the ceiling rose torn half out of a ragged
+  arms up, head turned up. He has swung a wizard's staff (a wooden shaft
+  with an orb at its tip, gripped above the middle) and whacked the
+  pendant lamp: the shade is knocked out sideways on a taut flex, with the ceiling rose torn half out of a ragged
   hole (lath showing, two wires). Plaster falls in mid-air and lies on the
   table and the sheets. Die sticker on the outside of the screen.
 - Six players sit round the table. In front of each, a character sheet
@@ -611,11 +610,12 @@ Facts:
   the striped smock stands beside her.
 - Remi holds a wedding ring out at the fingertips of his left hand, which
   is bare, towards the afro-puff figure.
-- On the table at the afro-puff figure's corner lies a necklace of clay
-  beads, the clasp undone, put down there and left; a small clay tag on
-  it carries a chilli stamp. Beside it, two of the afro-puff figure's
-  pots, each with the same chilli stamp. Johanne, turned away from it, her
-  arms down, faces the afro-puff figure. Her own neck is bare.
+- Johanne holds a necklace of clay beads out to the afro-puff figure in
+  her left hand, the clasp undone, both ends hanging; a small clay tag on
+  it carries a chilli stamp. On the table corner below it, two of the
+  afro-puff figure's pots, each with the same chilli stamp. Her own neck
+  is bare. The ring and the necklace are offered side by side; the
+  afro-puff figure leans away from both.
 - Remi's right hand is winding the finished olive scarf round Johanne's
   neck. Its loose end hangs from her shoulder with the knitted die on it,
   and the long-haired figure's hand is reaching for that end.

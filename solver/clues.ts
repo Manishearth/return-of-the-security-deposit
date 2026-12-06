@@ -360,12 +360,12 @@ export const OBS: Obs[] = [
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
   { m: '12', id: 'ring', k: 'act', who: 'face:round', to: 'face:afro', aim: 'direct', method: M.ring },
-  // The necklace is left lying open on the table at the corner by the afro-puff figure, held out to no one (Johanne has
-  // turned away from it): whose it is comes from the chilli pressed into its clay tag, as into the two pots beside it.
-  { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: null, aim: 'none', method: M.made },
+  // The necklace is held out to the afro-puff figure in the low-bun figure's hand, undone, beside the ring: whose making
+  // it is comes from the chilli pressed into its clay tag, as into the two pots on the table corner below it.
+  { m: '12', id: 'necklace', k: 'act', who: 'face:lowbun', to: 'face:afro', aim: 'direct', method: M.made },
   { m: '12', id: 'necklace-out', k: 'putOut', act: 'necklace', who: 'face:lowbun', obj: 'clay-bead necklace' },
   { m: '12', id: 'necklace-chilli', k: 'mark', obj: 'clay-bead necklace', sticker: 'chilli' }, // pressed into the clay tag
-  { m: '12', id: 'necklace-left', k: 'scene', text: 'the clay-bead necklace lies open on the table at the corner nearest the afro-puff figure, beside two pots glazed like its beads, each with a chilli pressed in; the low-bun figure has turned away from it, her neck bare of it under the scarf' },
+  { m: '12', id: 'necklace-left', k: 'scene', text: 'the low-bun figure holds the clay-bead necklace out to the afro-puff figure, its clasp undone and its clay tag hanging, above two pots glazed like its beads, each with a chilli pressed in; her neck is bare of it under the scarf' },
   { m: '12', id: 'scarf', k: 'act', who: 'face:round', to: null, aim: 'none', method: M.gift },
   { m: '12', id: 'scarf-aim', k: 'aimHint', act: 'scarf', to: 'face:lowbun', variant: 'scarf-aimed-at-johanne' },
   { m: '12', id: 'scarf-hand', k: 'handed', who: 'face:round', obj: 'olive knitting', to: 'face:lowbun' },
