@@ -8,8 +8,6 @@ const spot = (m: Moment, id: string): Vec3 | null => m.props.find((p) => p.id ==
 
 /** Both hands clasped in front of the chest. */
 const CLASP: Arm = { fwd: 30, out: 10, elbow: 80, turn: 60 };
-/** One hand drawn back against the chest. */
-const CLASP_ONE: Arm = { fwd: 15, out: 0, elbow: 130, turn: 70 };
 /** A forearm raised before the face against heat or light. */
 const SHIELD: Arm = { fwd: 75, out: 10, elbow: 80, turn: 70 };
 /** Hands in the front pocket of a hoodie. */
@@ -97,23 +95,21 @@ export const LATE: PoseTable = {
   },
   // The north-east corner of the dining room, everyone wet.
   m12: {
-    // Backing into the glazed door, the left elbow thrust back through the pane (data); the right hand up, warding
-    // off; leaning back from the ankles, one foot back.
+    // Backing into the glazed door from the offered ring and beads, left elbow thrust back through the pane (data);
+    // right hand up warding them off; eyes fixed on the offered ring and beads, not on the scarf.
     stripes: {
-      tilt: { back: 3 }, head: 10, yaw: -25, knees: 8, stride: -20, twist: 0,
+      tilt: { back: 3 }, head: -12, yaw: -16, knees: 8, stride: -20, twist: 0,
       // Keep the hand just forward of the shoulder so the folded elbow meets the broken pane.
       grip: [{ prop: "glazed-pane-1-0-w", offset: [0.10, -0.10, 0.38] }, null],
       pole: [[.6,-.7,-1.6],null],
-      arms: [HANG, { fwd: 45, out: 60, elbow: 80, turn: -30 }],
+      arms: [HANG, { fwd: 42, out: 52, elbow: 82, turn: -28 }],
     },
-    // Reaching in at the corner (data): the left arm out and down, the hand open under the end of the scarf, looking
-    // down at it.
-    olive: { lean: 10, head: -22, yaw: 6, stride: 24, handShape: ["open", "relaxed"] },
-    // Right hand winding the scarf round the other's neck, left hand open where the ring left it (data); eyes on her.
-    pink: { head: -10, roll: -8 },
-    // Turned away from the one she faces and the table where she has left the necklace: head turned hard to her right
-    // and down, the right hand drawn back to her chest, the left at her side.
-    sky: { head: -14, yaw: -55, lean: 0, arms: [HANG, CLASP_ONE] },
+    // Reaching in from Johanne's south-east side to grab the knitted-die end of the scarf (data), looking straight at the scarf.
+    olive: { lean: 14, head: -20, yaw: 0, stride: 26, grip: [{ prop: "scarf-end", offset: [0.02, -0.17, 0] }, null], handShape: ["grip", "relaxed"], pole: [[-0.2, -1, 0.4], null] },
+    // Right hand winding the scarf round Johanne's neck, bare left hand extended with the ring toward Kemi (data).
+    pink: { head: -6, roll: -4, lean: 6, handShape: ["open", "grip"] },
+    // Facing Kemi beside Remi's right shoulder, bare neck under the scarf, left hand extended holding the undone beads toward Kemi (data).
+    sky: { head: -8, yaw: 0, lean: 6, arms: [HANG, HANG], handShape: ["pinch", "relaxed"], pole: [[-0.4, -1, 0.2], null] },
     // In the garden doorway with the scorched arch (data), braced under it.
     rust: { tilt: { back: 8 }, knees: 20, stride: 24, head: -4 },
     // The plate held out (data), looking up at the one with the lid.

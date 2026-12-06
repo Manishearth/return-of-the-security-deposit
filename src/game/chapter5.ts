@@ -920,12 +920,16 @@ export const m11: Moment = {
 const TABLE12 = { x0: -0.6, x1: 1.2, z0: 1.4, z1: 2.4, top: 0.76 };
 // Backed up to the door, an upper arm's length from the pane, so her elbow goes through it and no further.
 const KEMI12: Vec3 = [2.06, 0, 0.91];
-const REMI12: Vec3 = [2.0, 0, 2.6];
+// Remi and Johanne stand side by side facing Kemi: Johanne north-east and Remi south-west so both faces, both extended
+// left hands (his bare ring hand and her undone clay-bead necklace hand), and both groups stay completely unobstructed
+// from the table corner; on their east side Remi's right hand winds the olive scarf round Johanne's bare neck while
+// Theo reaches in for its knitted-die loose end.
+const REMI12: Vec3 = [1.56, 0, 1.94];
 const REMI12_H = toward(REMI12, KEMI12);
-const JOHANNE12: Vec3 = [2.7, 0, 1.85];
+const JOHANNE12: Vec3 = [2.24, 0, 1.96];
 const JOHANNE12_H = toward(JOHANNE12, KEMI12);
-// Between Kemi and Johanne, off the line from the ring to Kemi, a long reach from the scarf end at Johanne's neck.
-const THEO12: Vec3 = [2.28, 0, 1.33];
+// On Johanne's south-east side, cleanly visible to the right of Remi and within natural reach of the scarf's loose end.
+const THEO12: Vec3 = [2.44, 0, 2.62];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -937,22 +941,25 @@ const PIP12_H = toward(PIP12, DEV12);
 const TAMSIN12: Vec3 = [0.15, 0.46, 2.62];
 // Off to the west side of the pancakes, so that nobody stands between the plate and the lid it is held out to.
 const JULES12: Vec3 = [-1.0, 0, 3.55];
-const SAOIRSE12: Vec3 = [2.55,0,2.8];
+const SAOIRSE12: Vec3 = [1.90, 0, 3.30];
 const IGNACIO12: Vec3 = [2.45, 0, 3.75];
 const BART12: Vec3 = [-3.25, 0, 4.1];
-const KEMI12_H = toward(KEMI12, REMI12);
-/** Johanne still faces Kemi; her head is turned away from her and from the table where she has left the necklace. */
+// Keep torso heading aligned to the glazed door so Kemi's left elbow stays seated in the cracked pane; her head turns toward the ring and beads.
+const KEMI12_H = toward(KEMI12, [2.0, 0, 2.6]);
+/** Johanne faces Kemi, offering the undone clay-bead necklace forward in her left hand. */
 const JOHANNE12_FACE = JOHANNE12_H;
-/** The finished end of the scarf, hanging from the front of the loop round Johanne's neck on her left. */
-const SCARF_TAIL: Vec3 = near(JOHANNE12, JOHANNE12_FACE, [0.11, 1.05, -0.13]);
-const TAIL_LEN = 0.42;
-/** Theo's open hand, just under the end of the scarf, towards him. */
-const THEO_REACH: Vec3 = [SCARF_TAIL[0] - 0.07, SCARF_TAIL[1] - TAIL_LEN / 2 - 0.03, SCARF_TAIL[2] - 0.04];
+/** Johanne's extended left hand holding the clay-bead necklace out toward Kemi, clearly above and left of Remi's ring hand. */
+const JOHANNE_LEFT_HAND = near(JOHANNE12, JOHANNE12_FACE, [0.54, 1.30, -0.16]);
+/** The finished end of the scarf, tugged cleanly out south-east from Johanne's shoulder into open air toward Theo. */
+const SCARF_TAIL: Vec3 = near(JOHANNE12, JOHANNE12_FACE, [-0.42, 1.04, 0.32]);
+const TAIL_LEN = 0.50;
+/** Theo's hand reaching in from the south-east to grab the loose knitted-die end of the scarf. */
+const THEO_REACH: Vec3 = [SCARF_TAIL[0] + 0.04, SCARF_TAIL[1] - TAIL_LEN / 2 + 0.05, SCARF_TAIL[2] + 0.08];
 const THEO12_H = toward(THEO12, THEO_REACH);
 const SCARF_NECK: Vec3 = [JOHANNE12[0], 1.34, JOHANNE12[2]];
-const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.18, 1.38, 0.28]);
-const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.36, 1.0, -0.2]);
-/** The ring, pinched at the tips of Remi's held-out left hand. */
+const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.06, 1.36, 0.48]);
+const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.38, 0.96, -0.24]);
+/** The ring, pinched at the tips of Remi's held-out bare left hand. */
 const RING12: Vec3 = near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1] + 0.03, 0]);
 
 /** The table in 12: the burn from game night on it. */
@@ -1040,9 +1047,9 @@ const ringAndScarf = (): Prop[] => {
     strand:{profile:"flat",upright:true,width:.085,thick:.018},
     ...(i===12?{heldBy:[{figure:"pink",side:"right"}]}:{}),
   }));
-  // The other end, the finished one, hanging from the front of the loop on her left: the die knitted into it in pale
-  // wool, low down, facing the room (and the hand out towards it).
-  const tail = knittedDie("scarf-end", SCARF_TAIL, [0.105, TAIL_LEN, 0.02], 0.095, { face: "+z", at: [0, -TAIL_LEN / 2 + 0.075], turn: 90, cant: 4, shape: "slab", enlarge: { with: "sky" } });
+  // The other end, the finished one, tugged out from Johanne's right (south-east) shoulder into open air toward Theo:
+  // the die knitted into it in pale wool, low down, facing west-northwest toward the arrival camera and Theo's hand.
+  const tail = knittedDie("scarf-end", SCARF_TAIL, [0.105, TAIL_LEN, 0.02], 0.095, { face: "+z", at: [0, -TAIL_LEN / 2 + 0.095], turn: 108, cant: 24, shape: "slab", enlarge: { with: "sky" }, heldBy: [{ figure: "olive", side: "left" }] });
   const foot = SCARF_TAIL[1] - TAIL_LEN / 2;
   return [
     ...cloth,
@@ -1054,9 +1061,9 @@ const ringAndScarf = (): Prop[] => {
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),
     at("remi12-palm", REMI_LEFT_HAND, [0.09, 0.03, 0.09], SKIN, { turn: REMI12_H, body: handOf("pink", "left") }),
     ...[-0.04, -0.013, 0.013, 0.04].map((d, i) => at(`remi12-finger-${i}`, near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1], d * 1.4]), [0.06, 0.015, 0.015], SKIN, { turn: REMI12_H - 90 + d * 400, body: true })),
-    // The ring, held out to Kemi between his fingertips (it was in mid-air: it read as floating).
-    at("wedding-ring", RING12, [0.065, 0.065, 0.012], "#f2cf62", { turn: REMI12_H, shape: "band", enlarge: { with: "pink" }, heldBy: [{ figure: "pink", side: "left" }] }),
-    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: REMI12_H, covered: true, enlarge: { with: "pink" } }),
+    // The ring, held out to Kemi between his bare left fingertips, angled 3/4 so the gold band reads clearly on phone.
+    at("wedding-ring", RING12, [0.065, 0.065, 0.012], "#f2cf62", { turn: REMI12_H + 65, shape: "band", enlarge: { with: "pink" }, heldBy: [{ figure: "pink", side: "left" }] }),
+    at("wedding-ring-hole", RING12, [0.026, 0.026, 0.014], "#3a3026", { turn: REMI12_H + 65, covered: true, enlarge: { with: "pink" } }),
   ];
 };
 
@@ -1066,30 +1073,35 @@ const GLAZES12 = ["#c87950", CREAM];
 const KEMI_MARK = { mark: "chilli", oneSide: true } as const;
 
 /**
- * Johanne's necklace of Kemi's clay beads, left lying on the table at the corner nearest Kemi, beside two of Kemi's own
- * pots: the cord in a loose open curl, the clasp undone (a ring at one end, a hook at the other), the beads in the
- * same three glazes as the pots, and a flat clay tag on it with Kemi's chilli pressed into it, as on each pot. Johanne
- * has put it down and turned away; her hands are back at her sides and her neck is bare under the scarf.
+ * Johanne holds Kemi's clay-bead necklace out toward Kemi in her extended left hand: the clasp is visibly undone (the
+ * brass ring beside her pinched fingers, the hook dangling free at the open lower end), the ten terracotta and cream
+ * clay beads drape in a hanging loop, and the flat cream clay tag with Kemi's chili stamp hangs face-out at the bottom
+ * of the loop so it matches the two stamped pots staying on the table corner below.
  */
 const necklace = (): Prop[] => {
   const top = TABLE12.top;
-  const C: Vec3 = [0.98, top, 1.73];
-  // The curl: a little more than three quarters of a circle, opening out as it goes, the gap (the undone clasp)
-  // towards the room corner. Points by distance along the cord.
-  const from = 1.05 * Math.PI;
-  const span = 1.62 * Math.PI;
-  const radius = (t: number) => 0.112 + 0.03 * t;
-  const curl = (t: number, up: number, out = 0): Vec3 => {
-    const a = from + span * t;
-    const r = radius(t) + out;
-    return [C[0] + r * Math.cos(a), top + up, C[2] + r * Math.sin(a)];
+  const H = JOHANNE_LEFT_HAND;
+  const hers = { enlarge: { with: "sky" } } as const;
+  // Hanging undone strand pinched near its middle by Johanne's left fingers: both halves hang straight down under
+  // gravity with a gentle parting so the ten terracotta/cream beads, both open clasp ends (brass ring on one bottom
+  // tip, brass hook on the other), and the chili-stamped clay tag read naturally at phone size.
+  const uDir: Vec3 = [0.42, 0, -0.91]; // along the hanging plane (SW-NE)
+  const nDir: Vec3 = [-0.91, 0, -0.42]; // face-out toward the west/north-west viewer
+  const drape = (t: number, out = 0): Vec3 => {
+    // t = 0 at the bottom of the north-side hanging end (brass ring); t = 0.5 pinched in Johanne's left fingers at H;
+    // t = 1 at the bottom of the south-side hanging end (brass hook, slightly longer).
+    const s = (t - 0.5) * 2; // -1..+1
+    const abs = Math.abs(s);
+    const spread = s * (0.045 + 0.045 * Math.sin(abs * Math.PI * 0.7));
+    const drop = abs * (s < 0 ? 0.25 : 0.29);
+    const bow = abs * 0.015 + out;
+    return [H[0] + uDir[0] * spread + nDir[0] * bow, H[1] - drop, H[2] + uDir[2] * spread + nDir[2] * bow];
   };
-  // Arc length, by sampling, so the beads sit end to end along it.
-  const N = 200;
+  const N = 160;
   const lens: number[] = [0];
   for (let i = 1; i <= N; i++) {
-    const p = curl((i - 1) / N, 0), q = curl(i / N, 0);
-    lens.push(lens[i - 1] + Math.hypot(q[0] - p[0], q[2] - p[2]));
+    const p = drape((i - 1) / N), q = drape(i / N);
+    lens.push(lens[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]));
   }
   const total = lens[N];
   const tAt = (d: number): number => {
@@ -1097,30 +1109,39 @@ const necklace = (): Prop[] => {
     while (i < N && lens[i] < d) i++;
     return (i - 1 + (d - lens[i - 1]) / (lens[i] - lens[i - 1])) / N;
   };
-  const sizes = Array.from({ length: 10 }, (_, i) => 0.05 * (0.88 + 0.24 * ((i * 7) % 5) / 4));
-  const run = sizes.reduce((t, d) => t + d, 0) + 0.009 * 9;
-  let d = (total - run) / 2;
+  const sizes = Array.from({ length: 10 }, (_, i) => 0.044 * (0.9 + 0.2 * ((i * 7) % 5) / 4));
+  const run = sizes.reduce((sum, d) => sum + d, 0) + 0.005 * 9;
+  let d = Math.max(0.03, (total - run) / 2);
   const beads: Prop[] = sizes.map((size, i) => {
     const c = d + size / 2;
-    d += size + 0.009;
-    return at(`bead-${i}`, curl(tAt(c), size / 2), [size, size, size], GLAZES12[i % 2], { solid: false, shape: "bead" });
+    d += size + 0.005;
+    return at(`bead-${i}`, drape(tAt(c)), [size, size, size], GLAZES12[i % 2], {
+      solid: false, shape: "bead", ...hers,
+      ...(i === 4 ? { heldBy: [{ figure: "sky", side: "left" }] } : {}),
+    });
   });
-  // The cord shows only at the two ends, between the last beads and the clasp (the beads hide the rest of it).
   const bare = (end: string, a: number, b: number): Prop[] => [0, 1, 2].map((i) =>
-    at(`necklace-cord-${end}-${i}`, curl(tAt(a + ((b - a) * i) / 2), 0.004), [0.004, 0.004, 0.004], "#4a3a2c", { solid: false, strand: { profile: "round", width: 0.003 } }));
-  const first = (total - run) / 2;
-  const cord: Prop[] = [...bare("a", 0, first + 0.01), ...bare("b", total - first - 0.01, total)];
-  const ends = [curl(0, 0.006), curl(1, 0.006)];
-  // The tag: a flat clay disc on the cord at the middle of the run of beads, flopped outwards, mark up.
-  const mid = curl(0.5, 0.006, 0.05);
+    at(`necklace-cord-${end}-${i}`, drape(tAt(a + ((b - a) * i) / 2)), [0.004, 0.004, 0.004], "#4a3a2c", {
+      solid: false, strand: { profile: "round", width: 0.003 }, ...hers,
+    }));
+  const first = Math.max(0.03, (total - run) / 2);
+  const cord: Prop[] = [...bare("a", 0, first + 0.01), ...bare("b", Math.min(total - 0.02, first + run - 0.01), total)];
+  const ends = [drape(0), drape(1)];
+  // Flat cream clay tag hanging cleanly between the two dangling bead strands, chili mark turned out toward viewer & Kemi.
+  const tagPos = drape(0.16, 0.024);
+  tagPos[1] -= 0.02;
   return [
+    ...arm("johanne12-left", near(JOHANNE12, JOHANNE12_FACE, [0.0, 1.34, -0.20]), H, SKY, 5, handOf("sky", "left")),
     ...beads,
     ...cord,
-    at("necklace-tag", mid, [0.062, 0.012, 0.062], CREAM, { solid: false, shape: "cylinder-y", ...KEMI_MARK, markAt: { face: "+y", size: 0.05, brand: true } }),
-    at("clasp-a", ends[0], [0.024, 0.012, 0.024], BRASS, { shape: "clasp-ring" }),
-    at("clasp-b", ends[1], [0.024, 0.012, 0.024], BRASS, { shape: "clasp-hook" }),
-    // Two of her pots, at the same corner: a tall one in terracotta, a squat one in cream. Her chilli on the side of
-    // each, turned towards the room.
+    at("necklace-tag", tagPos, [0.072, 0.072, 0.012], CREAM, {
+      solid: false, turn: 112, shape: "cylinder-z", ...hers,
+      ...KEMI_MARK, markAt: { face: "+z", size: 0.06, brand: true },
+    }),
+    at("clasp-a", ends[0], [0.024, 0.014, 0.024], BRASS, { shape: "clasp-ring", ...hers }),
+    at("clasp-b", ends[1], [0.024, 0.014, 0.024], BRASS, { shape: "clasp-hook", ...hers }),
+    // Two of her pots, staying on the table corner: a tall one in terracotta, a squat one in cream. Her chili stamp on
+    // the side of each, turned towards the room so it can be matched to the tag in Johanne's hand.
     at("kemi-pot", [0.83, top + 0.085, 1.5], [0.13, 0.17, 0.13], GLAZES12[0], { turn: 14, shape: "clay-pot", shapeColors: ["#5c2e1c"], ...KEMI_MARK, markAt: { face: "+z", at: [0, 0.0], size: 0.075, lift: -0.003, brand: true } }),
     at("kemi-pot-squat", [1.06, top + 0.055, 1.5], [0.15, 0.11, 0.15], GLAZES12[1], { turn: 14, shape: "clay-pot", shapeColors: ["#5c2e1c"], ...KEMI_MARK, markAt: { face: "+z", at: [0, 0], size: 0.07, lift: -0.003, brand: true } }),
   ];
@@ -1239,7 +1260,7 @@ export const m12: Moment = {
   vantages: vantages([
     ["door", [2.72,1.6,1.52], [2.1925,1.15,.575]],
     ["pane", [2.88, 1.6, 1.3], [2.33, 1.08, 0.6]],
-    ["corner", [0.25, 1.6, 0.92], [1.58, 0.84, 1.88]],
+    ["corner", [0.42, 1.46, 1.18], [1.94, 1.08, 1.76]],
     ["kitchen", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     ["hall", [4.4, 1.6, -0.05], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     ["south", [0.3, 1.6, 4.55], [0.3, 1.0, 2.6]],
