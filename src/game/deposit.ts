@@ -1123,6 +1123,30 @@ const MARGO8: Vec3 = [3.84, S, 0.66];
 const REMI8: Vec3 = [5.1, S, 0.85];
 const IGNACIO8: Vec3 = [5.0, tread(7.85), 7.85];
 
+/**
+ * Ignacio's key in 8: his right hand at his side, chest high, a little ahead of him (towards nobody); the key pinched
+ * by its blade under his fingers, bow down; through the bow a short loop of string and a small paper tag hanging plumb,
+ * BASEMENT on both faces (east and west, the way the front hall and the gallery see it), legible held up close.
+ */
+const keyTag8 = (): Prop[] => {
+  const hand = near(IGNACIO8, 270, [0.2, IGNACIO8[1] + 1.05, 0.26]);
+  const KEY = { len: 0.065, wide: 0.026 };
+  const TAG = { wide: 0.045, tall: 0.028 };
+  const LOOP = 0.014;
+  // The key hangs from the pinch at the front of the hand, under the fingertips.
+  const top = near(hand, 270, [0.04, hand[1] - 0.025, 0]);
+  const keyAt: Vec3 = [top[0], top[1] - KEY.len / 2, top[2]];
+  const bow = top[1] - KEY.len;
+  const tagTop = bow - LOOP;
+  return [
+    // (Bow down: the key shape hangs bow up, so turned over about the box's own z.)
+    at("key", keyAt, [0.006, KEY.len, KEY.wide], STEEL, { shape: "key", cant: 180 }),
+    at("key-tag-string", [top[0], bow - LOOP / 2 + 0.003, top[2]], [0.0015, LOOP + 0.006, 0.0015], "#d9d2c0"),
+    at("key-tag", [top[0], tagTop - TAG.tall / 2, top[2]], [0.003, TAG.tall, TAG.wide], PAPER, { text: "BASEMENT" }),
+    ...arm("ignacio8-arm", near(IGNACIO8, 270, [0.02, IGNACIO8[1] + 1.22, 0.19]), hand, NAVY, 3, handOf("navy", "right")),
+  ];
+};
+
 /** A point in the frame of something centred on `c`, turned `turn` and canted `cant` (as Prop.turn, Prop.cant). */
 const canted = (c: Vec3, turn: number, cant: number, [u, v, w]: Vec3): Vec3 => {
   const a = cant * DEG;
@@ -1304,10 +1328,9 @@ const m8: Moment = {
       { id: "parcel-kemi", kind: "parcel", from: "KILN & CLAY SUPPLY CO", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
       { id: "parcel-remi", kind: "parcel", from: "THE WOOL BARN", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
     ] }),
-    // Ignacio, on the stairs between Tamsin and Saoirse, holding up a key on a tag.
-    b("key-tag", [4.88, tread(7.85) + 1.2, 7.76], [4.9, tread(7.85) + 1.3, 7.94], PAPER, { text: "BASEMENT", shape: "slab" }),
-    b("key", [4.88, tread(7.85) + 1.3, 7.83], [4.9, tread(7.85) + 1.38, 7.87], STEEL, { shape: "key" }),
-    ...arm("ignacio8-arm", [4.95, tread(7.85) + 1.45, 7.65], [4.89, tread(7.85) + 1.38, 7.85], NAVY, 3, handOf("navy", "right")),
+    // Ignacio, on the stairs between Tamsin and Saoirse, a key in his right hand at his side, chest high: pinched by
+    // the blade, bow down, a small paper tag on a loop of string hanging plumb under it (BASEMENT, read close to).
+    ...keyTag8(),
   ],
 };
 

@@ -77,8 +77,9 @@ export const MIDDLE: PoseTable = {
     pink: { head: -4, yaw: -30, arms: [KNIT, KNIT] },
     // On the stairs facing down, one foot a tread lower, looking down at the key navy holds up.
     violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .14] }, { at: [-.102, 0, -.106] }] },
-    // Holding up the key (data), looking at it, one foot a tread up.
-    navy: { head: 18, yaw: 15, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.13, -.2, -.096] }, { at: [-.0935, 0, .096] }] },
+    // The key pinched in his right hand at his side, chest high (data), looking down at it, one foot a tread up.
+    navy: { head: -30, yaw: -35, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.13, -.2, -.096] }, { at: [-.0935, 0, .096] }],
+      pole: [null, [-0.3, -1, -0.4]], handShape: ["relaxed", "pinch"] },
     // Coming up the stairs, the left foot on the next tread, looking up at the key.
     red: { head: 24, arms: [EASY, EASY], step: [0.2, 0], stride: 30, lean: 6, feet: [{ at: [.102, 0, .188] }, { at: [-.102, -.2, -.188] }] },
   },

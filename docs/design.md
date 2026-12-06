@@ -508,7 +508,8 @@ Facts:
 - Remi on the landing by that door, knitting; the olive knitting reaches
   the floor, the knitted die in it.
 - On the stairs below: Tamsin and Saoirse, both turned to Ignacio, who
-  stands between them holding a key on a tag marked BASEMENT.
+  stands between them with a key in his hand at his side, a small paper
+  tag marked BASEMENT hanging from it (legible close to, or tapped).
 
 **9. Basement door off its hinges (week 6; wall clock 7:05).** Cause:
 Saoirse.
