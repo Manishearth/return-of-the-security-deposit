@@ -119,7 +119,12 @@ export class Finale {
       return;
     }
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-f]");
-    if (!b) return;
+    if (!b) {
+      // A press on the dark ground beside the papers puts them away (not the end of dragging a selection across them).
+      const off = this.el.dataset.stage === "letters" && !(e.target as HTMLElement).closest(".f-slip, .f-letter, .f-check, .f-bar");
+      if (off && !String(getSelection() ?? "")) this.close();
+      return;
+    }
     if (b.dataset.f === "close") this.close();
     else if (b.dataset.f === "prev") this.turn(-1);
     else if (b.dataset.f === "next") this.turn(1);

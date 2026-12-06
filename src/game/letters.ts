@@ -103,8 +103,8 @@ export const REPLIES: Reply[] = [
     items: ["m2", "m11", "m4", "m10"],
     host: "jules",
     paper: "estimate",
-    sheet: "Joinery letterhead, a second name added by hand",
-    heading: "LINDQVIST ^& Abernathy^\nJOINERY",
+    sheet: "Woodworks letterhead, a second name added by hand",
+    heading: "LINDQVIST ^& Abernathy^\nWOODWORKS",
     text: [
       "Dear Inspector,",
       "Fair enough on the pantry frame\u2014take it out of my deposit, Bart only sawed it because I wouldn\u2019t let him open my wardrobe, and it was a very clean cut. On the side fence, though, the pergola was on fire, the fire truck couldn\u2019t get past, and the firefighter was waving. A fence is cheaper than a house.",
@@ -122,7 +122,7 @@ export const REPLIES: Reply[] = [
     text: [
       "Dear Inspector,",
       "Sorry about the counter and the pergola. I didn\u2019t know the griddle needed a board under it at three in the morning, and I honestly didn\u2019t know the bubbly stuff belonged to Dev\u2014I did make him fresh pancakes out of it, though. The card said light when she says yes, and Saoirse got me off the roof fine.",
-      "If a gray sock turns up in the hall, could you send it care of Lindqvist & Abernathy Joinery? I\u2019ve got a real bed now.",
+      "If a gray sock turns up in the hall, could you send it care of Lindqvist & Abernathy Woodworks? I\u2019ve got a real bed now.",
       { sign: "Pip" },
     ],
   },
@@ -141,7 +141,7 @@ export const REPLIES: Reply[] = [
       { sign: "Ignacio Beltr\u00e1n" },
       { sign: "Backbeat Properties LLC" },
     ],
-    // The company pays its only remaining tenant, who signs for it.
-    check: { date: "July 1, 2024", payee: "Ignacio Beltr\u00e1n", figures: "$1,800.00", words: "One thousand eight hundred and 00/100", memo: "Deposit, returned in full" },
+    // The inspector is paid: the company's check, signed by its only remaining tenant.
+    check: { date: "July 1, 2024", payee: "The Inspector", figures: "$1,800.00", words: "One thousand eight hundred and 00/100", memo: "Move-out inspection" },
   },
 ];
