@@ -90,7 +90,7 @@ export function dressFacade(parts: FacadeParts): void {
 
   // ---- the front door: surround, step ----
   {
-    const [x0, x1, top] = [g(3.4), g(4.6), 2.1];
+    const [x0, x1, top] = [g(3.4), g(4.24), 2.1];
     const w = 0.15;
     onZ(batches, stone, x0 - w, x0, 0.12, top, front, 1);
     onZ(batches, stone, x1, x1 + w, 0.12, top, front, 1);
@@ -123,7 +123,7 @@ export function dressFacade(parts: FacadeParts): void {
 
   // ---- the porch lamp, right of the door: lit at night in a lived-in moment, a pool of light on the boards ----
   {
-    const [x, z] = [g(4.6) + 0.42, front];
+    const [x, z] = [g(4.24) + 0.42, front];
     const dark = batches.get(kit.mat({ color: "#3d3f3e", outdoor: true }), { cast: true });
     batches.box(dark, V(x - 0.02, 1.98, z), V(x + 0.02, 2.02, z + 0.12), worldUV(undefined));
     batches.box(dark, V(x - 0.085, 2.0, z + 0.06), V(x + 0.085, 2.04, z + 0.2), worldUV(undefined));

@@ -592,7 +592,7 @@ const ignacioDoorway = (): Prop[] => {
   const his = { enlarge: { with: "navy" } } as const;
   const out: Prop[] = [
     // The front door, open into the hall.
-    { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, shape: "panel-door" },
+    { id: "front-door", position: [3.43, 1.05, 9.58], size: [0.84, 2.1, 0.05], color: "#5f4a3a", turn: 90, shape: "panel-door" },
     ...arm("ignacio13-arm-mug", near(IGNACIO13, h, [0.02, 1.32, 0.2]), [mug[0], mug[1] - 0.02, mug[2] - 0.04], NAVY, 5, handOf("navy", "right")),
     at("ignacio13-mug", mug, [0.09, 0.1, 0.09], "#f4f1ea", { shape: "mug-body" }),
     at("ignacio13-mug-handle", [mug[0] - 0.06, mug[1], mug[2]], [0.03, 0.06, 0.02], "#f4f1ea", { shape: "cup-handle-w" }),

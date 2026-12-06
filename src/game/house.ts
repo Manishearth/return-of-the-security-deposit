@@ -79,10 +79,10 @@ const BS = { x0: 3, xm: 3.65, x1: 4.3, z0: -3, landing: -2.3, z1: -0.6 };
 const ADD = {
   x0: 5.5, xl: 6.6, x1: 9.5, z0: 2.5, zm: 4.1, z1: 6.2,
   // (The two doors in the stairwell's east wall must not overlap along it: a wall's openings are cut one after another.)
-  stairDoor: [4.36, 5.2], galleryDoor: [3.5, 4.32], bathDoor: [3.15, 4.0], bedDoor: [4.3, 5.15],
+  stairDoor: [4.42, 5.12], galleryDoor: [3.56, 4.26], bathDoor: [3.22, 3.92], bedDoor: [4.38, 5.08],
 } as const;
 /** The cellar shower room, east of the cellarway under the hall; its door from the cellarway. */
-const CS = { x0: BS.x1, x1: 5.5, z0: BS.z1, z1: 1.5, door: [0.6, 1.4] } as const;
+const CS = { x0: BS.x1, x1: 5.5, z0: BS.z1, z1: 1.5, door: [0.65, 1.35] } as const;
 /**
  * Fittings and beds are built (they grow on plan with the house, src/game/enlarge.ts, by 1.25): author them at their
  * real plan size times this, so a 1.7 m bath comes out 1.7 m long. Heights are real.
@@ -100,9 +100,9 @@ export const ROOMS = {
   stairwell: room("stairwell", [3, 3.4], [5.5, 10], {
     height: S + UP, walls: "sew",
     openings: [
-      { wall: "s", from: 3.4, to: 4.6 }, // front door
+      { wall: "s", from: 3.4, to: 4.24 }, // front door
       { wall: "w", from: 6, to: 7.2 }, // pantry room
-      { wall: "w", from: 4.25, to: 5.05, bottom: S, top: S + 2.1 }, // Dev, off the gallery landing
+      { wall: "w", from: 4.3, to: 5.0, bottom: S, top: S + 2.1 }, // Dev, off the gallery landing
       { wall: "e", from: 6.4, to: 7.8, bottom: 2.0, top: 3.4 }, // window over the stair
       { wall: "e", from: ADD.stairDoor[0], to: ADD.stairDoor[1] }, // the addition's lobby, under the gallery
       { wall: "e", from: ADD.galleryDoor[0], to: ADD.galleryDoor[1], bottom: S, top: S + 2.1 }, // the addition upstairs, off the gallery
@@ -114,37 +114,37 @@ export const ROOMS = {
     ceilingHoles: [[BS.xm, BS.landing, BS.x1, BS.z1]],
     openings: [
       { wall: "n", from: 4.4, to: 5.4 }, // back door
-      { wall: "w", from: -0.5, to: 0.4 }, // kitchen
-      { wall: "w", from: 2, to: 3.2 }, // dining room
-      { wall: "e", from: -1.4, to: 0.9 }, // living room, double doors
+      { wall: "w", from: -0.5, to: 0.22 }, // kitchen
+      { wall: "w", from: 2.35, to: 3.15 }, // dining room
+      { wall: "e", from: -1.36, to: -0.04 }, // living room, double doors
     ],
   }),
   pantry: room("pantry", [0, 5], [3, 10], {
     openings: [
       { wall: "e", from: 6, to: 7.2 },
-      { wall: "n", from: 0.3, to: 1.1 }, // through to the dining room
+      { wall: "n", from: 0.36, to: 1.06 }, // through to the dining room
     ],
   }),
   dining: room("dining", [-2, 0.5], [3, 5], {
     openings: [
-      { wall: "e", from: 2, to: 3.2 },
+      { wall: "e", from: 2.35, to: 3.15 },
       { wall: "n", from: 0.6, to: 1.6 }, // the glazed door to the kitchen
-      { wall: "s", from: 0.3, to: 1.1 },
+      { wall: "s", from: 0.36, to: 1.06 },
       { wall: "w", from: 3.6, to: 4.6 }, // French windows to the side garden
     ],
   }),
   kitchen: room("kitchen", [-2, -3], [3, 0.5], {
     openings: [
       { wall: "s", from: 0.6, to: 1.6 },
-      { wall: "e", from: -0.5, to: 0.4 },
+      { wall: "e", from: -0.5, to: 0.22 },
       { wall: "n", from: -1.6, to: -0.1, bottom: 1, top: 2 },
     ],
   }),
   living: room("living", [5.5, -3], [9.5, 2.5], {
     floor: "#b9a689",
     openings: [
-      { wall: "w", from: -1.4, to: 0.9 },
-      { wall: "n", from: 7.4, to: 8.4 }, // glazed door to the patio
+      { wall: "w", from: -1.36, to: -0.04 },
+      { wall: "n", from: 7.54, to: 8.26 }, // glazed door to the patio
       { wall: "e", from: -1.8, to: 1.4, bottom: 0.7, top: 2.2 }, // bay
       // (No window in the south wall: the addition is built against it.)
     ],
@@ -193,10 +193,10 @@ export const ROOMS = {
     y: S, height: UP, walls: "new", floor: "#a8916f",
     floorHoles: [[BS.xm, BS.landing, BS.x1, BS.z1]],
     openings: [
-      { wall: "w", from: -2.5, to: -1.6 }, // Mei's sunroom
-      { wall: "w", from: 1.6, to: 2.5 }, // the big bedroom
-      { wall: "e", from: -1.2, to: -0.3 }, // Tamsin
-      { wall: "e", from: 1.2, to: 2.1 }, // the Adeyemis
+      { wall: "w", from: -2.4, to: -1.7 }, // Mei's sunroom
+      { wall: "w", from: 1.68, to: 2.38 }, // the big bedroom
+      { wall: "e", from: -1.1, to: -0.4 }, // Tamsin
+      { wall: "e", from: 1.3, to: 2.0 }, // the Adeyemis
     ],
   }),
   sunroom: room("sunroom", [-2, -3], [3, 0.5], {
@@ -204,24 +204,24 @@ export const ROOMS = {
     openings: [
       { wall: "n", from: -1.6, to: 2.4, bottom: 0.8, top: 2.2 },
       { wall: "w", from: -2.6, to: 0.1, bottom: 0.8, top: 2.2 },
-      { wall: "e", from: -2.5, to: -1.6 },
+      { wall: "e", from: -2.4, to: -1.7 },
     ],
   }),
   bigBedroom: room("bigBedroom", [-2, 0.5], [3, 3.6], {
     y: S, height: UP,
-    openings: [{ wall: "e", from: 1.6, to: 2.5 }, { wall: "w", from: 1.2, to: 2.8, bottom: 0.8, top: 2.0 }],
+    openings: [{ wall: "e", from: 1.68, to: 2.38 }, { wall: "w", from: 1.2, to: 2.8, bottom: 0.8, top: 2.0 }],
   }),
   devRoom: room("devRoom", [0, 3.6], [3, 10], {
     y: S, height: UP,
-    openings: [{ wall: "e", from: 4.25, to: 5.05 }, { wall: "s", from: 1.0, to: 2.0, bottom: 0.8, top: 2.0 }],
+    openings: [{ wall: "e", from: 4.3, to: 5.0 }, { wall: "s", from: 1.0, to: 2.0, bottom: 0.8, top: 2.0 }],
   }),
   adeyemiRoom: room("adeyemiRoom", [5.5, 0], [9.5, 2.5], {
     y: S, height: UP,
-    openings: [{ wall: "w", from: 1.2, to: 2.1 }, { wall: "e", from: 0.5, to: 2.0, bottom: 0.8, top: 2.0 }],
+    openings: [{ wall: "w", from: 1.3, to: 2.0 }, { wall: "e", from: 0.5, to: 2.0, bottom: 0.8, top: 2.0 }],
   }),
   tamsinRoom: room("tamsinRoom", [5.5, -3], [9.5, 0], {
     y: S, height: UP,
-    openings: [{ wall: "w", from: -1.2, to: -0.3 }, { wall: "n", from: 7.0, to: 8.5, bottom: 0.8, top: 2.0 }],
+    openings: [{ wall: "w", from: -1.1, to: -0.4 }, { wall: "n", from: 7.0, to: 8.5, bottom: 0.8, top: 2.0 }],
   }),
   // The addition upstairs: the same plan as below, reached from the gallery landing.
   upLobby: room("upLobby", [ADD.x0, ADD.z0], [ADD.xl, ADD.z1], {
@@ -621,8 +621,8 @@ function doors(): Prop[] {
     b("back-step-in", [4.4, 0, -3], [5.4, 0.2, -2.65], WOOD, { walk: true }),
     b("back-sill", [4.4, 0, -3.04], [5.4, 0.4, -2.96], WOOD, { walk: true }),
     b("back-door", [5.33, 0.42, -2.95], [5.38, 2.1, -2.05], DOOR, { shape: "door-panel" }),
-    b("living-door-a", [5.56, 0, -1.4], [6.7, 2.1, -1.36], DOOR, { shape: "door-panel" }),
-    b("living-door-b", [5.56, 0, 0.86], [6.7, 2.1, 0.9], DOOR, { shape: "door-panel" }),
+    b("living-door-a", [5.56, 0, -1.36], [6.22, 2.1, -1.32], DOOR, { shape: "door-panel" }),
+    b("living-door-b", [5.56, 0, -0.08], [6.22, 2.1, -0.04], DOOR, { shape: "door-panel" }),
   ];
 }
 
@@ -1276,15 +1276,15 @@ function roomDoors(addition: "shut" | "open"): Prop[] {
           b(`${bed}-door`, [xl - 0.02, y, bedDoor[0]], [xl + 0.02, y + H, bedDoor[1]], DOOR, { shape: "door-leaf" }),
         ];
   return [
-    // Ground floor: the pantry room's two doors (the hall's doorway z 6 to 7.2; the dining room's x 0.3 to 1.1).
+    // Ground floor: the pantry room's two doors (the hall's doorway z 6 to 7.2; the dining room's x 0.36 to 1.06).
     openDoor("pantry-door", [xIn, 0, 7.2], [xIn + 0.04, H, 8.4]),
-    openDoor("pantry-door-dining", [1.1, 0, ROOMS.pantry.min[1] + 0.04], [1.9, H, ROOMS.pantry.min[1] + 0.08]),
+    openDoor("pantry-door-dining", [1.06, 0, ROOMS.pantry.min[1] + 0.04], [1.76, H, ROOMS.pantry.min[1] + 0.08]),
     // Upstairs, off the gallery landing and the upstairs hall.
-    openDoor("devRoom-door", [xIn, S, 5.05], [xIn + 0.04, S + H, 5.85]),
-    openDoor("bigBedroom-door", [xIn, S, 2.5], [xIn + 0.04, S + H, 3.4]),
-    openDoor("sunroom-door", [xIn, S, -1.6], [xIn + 0.04, S + H, -0.7]),
-    openDoor("adeyemiRoom-door", [xEast, S, 0.3], [xEast + 0.04, S + H, 1.2], true),
-    openDoor("tamsinRoom-door", [xEast, S, -2.1], [xEast + 0.04, S + H, -1.2], true),
+    openDoor("devRoom-door", [xIn, S, 5.0], [xIn + 0.04, S + H, 5.7]),
+    openDoor("bigBedroom-door", [xIn, S, 2.38], [xIn + 0.04, S + H, 3.08]),
+    openDoor("sunroom-door", [xIn, S, -1.7], [xIn + 0.04, S + H, -1.0]),
+    openDoor("adeyemiRoom-door", [xEast, S, 0.6], [xEast + 0.04, S + H, 1.3], true),
+    openDoor("tamsinRoom-door", [xEast, S, -1.8], [xEast + 0.04, S + H, -1.1], true),
     // The addition.
     ...wing(0, "down", "eastBedroom"),
     ...wing(S, "up", "upBedroom"),

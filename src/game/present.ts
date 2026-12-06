@@ -297,8 +297,8 @@ function glazedDoor(): Prop[] {
 // ---- the rest of the empty house ----
 
 const dressing: Prop[] = [
-  // The front door, open into the hall, hinged on the east.
-  { id: "front-door", position: [3.43, 1.05, 9.4], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 90, enlarge: "built", shape: "panel-door" },
+  // The front door, open into the hall, hinged on the west.
+  { id: "front-door", position: [3.43, 1.05, 9.58], size: [0.84, 2.1, 0.05], color: "#5f4a3a", turn: 90, enlarge: "built", shape: "panel-door" },
   // Pale rectangles where the two wedding photographs hung.
   b("pale-hall", [3.041, 1.4, 7.4], [3.045, 2.1, 8.25], "#fdfaf3"),
   b("pale-upstairs", [5.455, S + 1.25, 2.35], [5.459, S + 1.85, 2.95], "#fdfaf3"),
@@ -451,13 +451,13 @@ function backDoorLeaves(open: boolean): Prop[] {
     return [
       ...openLeaf("french-a", "x", -2, 3.62, -1, 0.5),
       ...openLeaf("french-b", "x", -2, 4.58, -1, 0.5),
-      ...openLeaf("patio-door", "z", -3, 7.42, -1, 1.0),
+      ...openLeaf("patio-door", "z", -3, 7.56, -1, 0.72),
     ];
   }
   return [
     ...glazedLeaf("french-a", "x", -2, 3.6, 4.1),
     ...glazedLeaf("french-b", "x", -2, 4.1, 4.6),
-    ...glazedLeaf("patio-door", "z", -3, 7.4, 8.4),
+    ...glazedLeaf("patio-door", "z", -3, 7.54, 8.26),
   ];
 }
 

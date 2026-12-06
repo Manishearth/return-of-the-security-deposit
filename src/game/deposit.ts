@@ -165,7 +165,7 @@ const m1: Moment = {
     ...houseFixtures({ week: 0, dress: ["hall", "pantry", "dining"] }),
     b("banner", [3.08, 2.05, 5.21], [4.45, 2.55, 5.24], PAPER, { text: "WELCOME JULES" }),
     // The front door folded right back for the move: flat against the outside wall, west of the doorway.
-    { id: "front-door", position: [2.8, 1.05, 10.08], size: [1.2, 2.1, 0.05], color: "#5f4a3a", turn: 180, enlarge: "built", shape: "panel-door" },
+    { id: "front-door", position: [2.98, 1.05, 10.08], size: [0.84, 2.1, 0.05], color: "#5f4a3a", turn: 180, enlarge: "built", shape: "panel-door" },
     b("gouge", [3.04, 0.72, 8.55], [3.07, 0.98, 8.95], "#5a4636"),
     ...carriedWardrobe(),
     // The gouge as the present day has it, painted through the wallpaper where the dropped corner goes in.
