@@ -16,12 +16,14 @@ export interface Reply {
   id: string;
   /** The parties replying, as on the lease; none for a correspondent with no lease line. */
   from: Id[];
-  /** Printed where a correspondent has no lease name. */
+  /** A correspondent with no lease line: no statement was sent, so the letter is shown on its own. Read out, never printed. */
   unnamed?: string;
   /** The items the statement charged to this household. */
   items: Id[];
   /** Who answers for the pet, where the statement charges the pet's items to this household. */
   keeper?: Id;
+  /** Who answers for the guest (the tenant who let him in), where the statement charges the guest's items here. */
+  host?: Id;
   paper: Paper;
   /** What the sheet is, for a screen reader and the caption under it. */
   sheet: string;
@@ -95,7 +97,9 @@ export const REPLIES: Reply[] = [
   {
     id: "truck",
     from: ["jules", "bart"],
-    items: ["m2", "m11"],
+    // The guest's two items are charged to the tenant who let him in. Their letter leaves those to his.
+    items: ["m2", "m11", "m4", "m10"],
+    host: "jules",
     paper: "estimate",
     sheet: "Joinery headed paper, a second name added by hand in the heading",
     heading: "LINDQVIST ^& Abernathy^\nJOINERY",

@@ -4,7 +4,7 @@
 
 import { REPLIES, type Block, type Reply } from "../game/letters";
 import { itemNo, items } from "../game/state";
-import { PET, type Game } from "../game/types";
+import { GUEST, PET, type Game } from "../game/types";
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -142,20 +142,19 @@ export class Finale {
     const rows = r.items.map((id) => {
       const it = all.find((i) => i.id === id);
       // A tenant's own item is charged to that tenant; the pet's, to whoever keeps it.
-      const who = !it ? "" : r.from.includes(it.cause) ? this.name(it.cause) : it.cause === PET && r.keeper ? `${this.name(r.keeper)}, for the pet` : "";
+      const who = !it ? "" : r.from.includes(it.cause) ? this.name(it.cause) : it.cause === PET && r.keeper ? `${this.name(r.keeper)}, for the pet` : it.cause === GUEST && r.host ? `${this.name(r.host)}, for the guest` : "";
       return `<li><span class="typed f-no">Item ${esc(itemNo(this.game, id))}</span><span class="typed f-what">${esc(it?.item ?? id)}</span><span class="f-less">less ${esc(who)}</span></li>`;
     }).join("");
-    const to = r.from.length ? r.from.map((id) => esc(this.name(id).toUpperCase())).join(", ") : esc((r.unnamed ?? "").toUpperCase());
+    // Nobody off the lease is sent a statement: such a reply is shown on its own.
+    if (!r.from.length) return "";
+    const to = r.from.map((id) => esc(this.name(id).toUpperCase())).join(", ");
     return `<article class="f-slip" aria-label="Statement of deductions">
         <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
         <p class="form-ref">RETURN OF DEPOSIT &middot; STATEMENT OF DEDUCTIONS</p>
         <p class="typed f-to"><span class="small-print">To</span> ${to}</p>
         <p class="typed f-re"><span class="small-print">Re</span> 12 Halfpenny Lane, as assessed on Schedule B</p>
-        ${rows
-          ? `<ol class="f-rows">${rows}</ol><p class="typed f-total">Balance returned herewith.</p>`
-          : `<p class="typed f-none">No deposit held. No statement issued.</p>`}
+        <ol class="f-rows">${rows}</ol><p class="typed f-total">Balance returned herewith.</p>
         <p class="small-print f-right">A party may dispute a deduction in writing to the independent inspector within fourteen days of this statement.</p>
-        ${r.from.length ? "" : `<p class="stamp f-slip-stamp">Not on lease</p>`}
       </article>`;
   }
 
@@ -189,7 +188,7 @@ export class Finale {
       `<button type="button" class="f-dot${i === n ? " cur" : ""}" data-f="go" data-n="${i}" aria-label="Reply ${i + 1} of ${REPLIES.length}"${i === n ? ` aria-current="true"` : ""}></button>`).join("");
     // The papers lie straight on the darkened screen; the only chrome is a bar floating at the foot of it.
     this.el.innerHTML = `<h1 class="sr">Schedule F: correspondence received. Reply ${n + 1} of ${REPLIES.length}.</h1>
-      <div class="f-desk">${this.statement(r)}${this.reply(r)}</div>
+      <div class="f-desk${r.from.length ? "" : " solo"}">${this.statement(r)}${this.reply(r)}</div>
       <nav class="f-bar" aria-label="Replies">
         <button type="button" class="f-btn" data-f="prev" aria-label="Previous reply"${n === 0 ? " disabled" : ""}>&larr;</button>
         <span class="f-dots">${dots}</span>

@@ -502,10 +502,11 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .f-rows { list-style: none; margin: 12px 0 8px; padding: 0; border-top: 1px solid var(--ink); }
 .f-rows li { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 8px; padding: 6px 0; border-bottom: 1px dotted var(--muted); font-size: .84rem; }
 .f-less { grid-column: 2; font-family: var(--hand); color: var(--pencil); font-size: .9rem; }
-.f-total, .f-none { font-size: .84rem; margin: 8px 0; }
+.f-total { font-size: .84rem; margin: 8px 0; }
 .f-right { margin-top: 10px; }
-.f-slip-stamp { right: 12%; top: 13%; font-size: .9rem; }
 .f-letter { position: relative; align-self: flex-end; width: 84%; aspect-ratio: 3 / 4; margin-top: calc(-1 * var(--over, 104px)); background: center / 100% 100% no-repeat; padding: 13.3% 10%; transform: rotate(1.4deg); font-family: var(--hand); color: #24304e; font-size: .98rem; line-height: 1.5; }
+.f-desk.solo { padding-top: 28px; }
+.f-desk.solo .f-letter { margin-top: 0; align-self: center; }
 .f-text p { margin: 0 0 10px; }
 .f-text em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
 .f-text .f-sign { text-align: right; font-size: 1.08rem; }
