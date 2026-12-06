@@ -1244,6 +1244,8 @@ const m8: Moment = {
     // Down in the front hall, beside the stairs.
     ["stairs", [3.45, 1.6, 8.0], [5.0, tread(7.85) + 1.3, 7.85]],
     ["sunroom", [2.2, S2(1.6), -2.0], [4.5, S2(0.9), 3.0]],
+    // At the north end of the hall, on the pile in the corner and the shelf in her hands.
+    ["pile", [3.0, S2(1.6), -1.3], [3.5, S2(0.8), -2.75]],
   ]),
   start: "landing",
   // The upstairs hall and everything that looks onto it: the gallery, the main stair and the front hall at its foot,
