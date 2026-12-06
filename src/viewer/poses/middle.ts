@@ -26,7 +26,7 @@ export const MIDDLE: PoseTable = {
   m6: {
     // Leaning over the window well, the phone (right hand, from data) held out and down into it, looking down at it;
     // left hand open, the binder just dropped.
-    teal: { head: -42, lean: 26, knees: 10, arms: [STARTLED, STARTLED] },
+    teal: { head: -50, lean: 34, knees: 14, arms: [STARTLED, STARTLED] },
     // Half-risen from the back door step, feet on the patio below it, left hand out to teal (data), right braced on
     // the knee, looking up at her.
     navy: { head: 18, yaw: 10, lean: 30, knees: 60, step: [-0.2, -0.2], stride: 16, feet: [{ at: [.0935, 0, .095] }, { at: [-.0935, 0, -.095] }], arms: [KNEE, KNEE] },

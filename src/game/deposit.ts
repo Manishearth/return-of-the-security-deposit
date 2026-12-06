@@ -987,8 +987,8 @@ const m6: Moment = {
     ...basementWork(),
     ...screenDoor(),
     // Teal's phone held out and down over the window well; the binder dropped at her feet.
-    at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.46, 1.18, 0.14]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING, shape: "phone", enlarge: { with: "teal" } }),
-    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.06, 1.24, 0.18]), near(MARGO6, MARGO6_FACING, [0.44, 1.14, 0.14]), "#1B6B72", 4, handOf("teal", "right")),
+    at("margo6-phone", near(MARGO6, MARGO6_FACING, [0.56, 0.86, 0.14]), [0.08, 0.15, 0.012], INK, { turn: MARGO6_FACING, shape: "phone", enlarge: { with: "teal" } }),
+    ...arm("margo6-arm", near(MARGO6, MARGO6_FACING, [0.06, 1.24, 0.18]), near(MARGO6, MARGO6_FACING, [0.54, 0.9, 0.14]), "#1B6B72", 5, handOf("teal", "right")),
     at("binder-dropped", near(MARGO6, MARGO6_FACING, [0.24, 0.025, -0.34]), [0.25, 0.05, 0.32], CREAM, { mark: "star", oneSide: true, turn: MARGO6_FACING + 20, shape: "ring-binder", enlarge: { with: "teal" } }),
     // Navy, half-risen on the steps, one hand out towards teal.
     ...arm("ignacio6-arm", near(IGNACIO6, IGNACIO6_FACING, [0.03, IGNACIO6[1] + 1.12, -0.17]), near(IGNACIO6, IGNACIO6_FACING, [0.6, IGNACIO6[1] + 1.2, -0.2]), NAVY, 6, handOf("navy", "left")),
