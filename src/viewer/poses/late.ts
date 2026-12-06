@@ -108,7 +108,7 @@ export const LATE: PoseTable = {
     // between them; looking at the one who knitted it.
     olive: { lean: 6, head: 0, yaw: -35, stride: 12, grip: [{ prop: "scarf-end", offset: [0, 0.12, 0] }, null], handShape: ["grip", "relaxed"], pole: [[-0.2, -1, 0.4], null] },
     // Right hand on Johanne's shoulder, bare left hand extended with the ring toward Kemi (data).
-    pink: { head: -6, roll: -4, lean: 6, handShape: ["open", "relaxed"] },
+    pink: { head: -6, roll: -4, lean: 6, handShape: ["pinch", "relaxed"] },
     // Facing Kemi beside Remi's right shoulder, bare neck under the scarf, left hand extended holding the undone beads toward Kemi (data).
     sky: { head: -8, yaw: 0, lean: 6, arms: [HANG, HANG], handShape: ["pinch", "relaxed"], pole: [[-0.4, -1, 0.2], null] },
     // In the garden doorway with the scorched arch (data), braced under it.

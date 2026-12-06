@@ -332,6 +332,14 @@ function populateGlb(
       applyWorldDelta(sh, new THREE.Quaternion().setFromAxisAngle(v3(0, 0, s), uDir.y * 0.28));
     }
     aimBone(ua, la, uDir);
+    // The poses and every hand contact are written for the skeleton's arm lengths, not the model's: stretch the
+    // upper arm so that the elbow is where the skeleton has it.
+    la.updateMatrixWorld(true);
+    la.getWorldPosition(_laPos);
+    {
+      const have = _laPos.distanceTo(_uaPos), want = J.elbow[i].distanceTo(_uaPos);
+      if (have > 1e-5) la.position.multiplyScalar(THREE.MathUtils.clamp(want / have, 0.7, 1.6));
+    }
 
     // Target wrist position (pull slightly outward & separate depth gently on clasped poses so hands meet cleanly!)
     la.updateMatrixWorld(true);
@@ -361,6 +369,12 @@ function populateGlb(
     const curForeBack = v3(0, 0, 1).applyQuaternion(_wq);
     const softRollTarget = curForeBack.clone().lerp(_hz, 0.55).normalize();
     aimBone(la, ha, fDir, { curAxis: curForeBack, targetAxis: softRollTarget });
+    // And the forearm, so that the wrist is where the skeleton (and whatever it holds) has it.
+    ha.updateMatrixWorld(true);
+    {
+      const have = ha.getWorldPosition(new THREE.Vector3()).distanceTo(_laPos), want = targetWrist.distanceTo(_laPos);
+      if (have > 1e-5) ha.position.multiplyScalar(THREE.MathUtils.clamp(want / have, 0.7, 1.6));
+    }
 
     // Scale oversized Quaternius paddle hands down to natural human proportions!
     const hScale = b.bulk > 1.2 ? 0.72 : b.child ? 0.60 : 0.65;

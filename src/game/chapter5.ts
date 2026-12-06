@@ -936,7 +936,7 @@ const REMI12_H = toward(REMI12, KEMI12);
 const JOHANNE12: Vec3 = [2.24, 0, 1.96];
 const JOHANNE12_H = toward(JOHANNE12, KEMI12);
 // On Johanne's south-east side, cleanly visible to the right of Remi and within natural reach of the scarf's loose end.
-const THEO12: Vec3 = [2.28, 0, 2.82];
+const THEO12: Vec3 = [2.4, 0, 2.64];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -958,7 +958,7 @@ const JOHANNE12_FACE = JOHANNE12_H;
 /** Johanne's extended left hand holding the clay-bead necklace out toward Kemi, clearly above and left of Remi's ring hand. */
 const JOHANNE_LEFT_HAND = near(JOHANNE12, JOHANNE12_FACE, [0.54, 1.30, -0.16]);
 /** The finished end of the scarf, pulled out south of Johanne to where it shows past Remi from the corner. */
-const SCARF_TAIL: Vec3 = [1.9, 1.0, 2.5];
+const SCARF_TAIL: Vec3 = [2.04, 1.0, 2.3];
 /** Theo's fist, closed on the top of the scarf's knitted-die end, holding it up at chest height. */
 const SCARF_FOOT = 0.84;
 const SCARF_PANEL = 0.3;
@@ -966,10 +966,10 @@ const THEO_REACH: Vec3 = [SCARF_TAIL[0] + 0.01, SCARF_FOOT + SCARF_PANEL - 0.03,
 const THEO12_H = toward(THEO12, THEO_REACH);
 const SCARF_NECK: Vec3 = [JOHANNE12[0], 1.34, JOHANNE12[2]];
 /** Remi's right hand, resting on Johanne's near shoulder. */
-const REMI_RIGHT_HAND: Vec3 = [JOHANNE12[0] - 0.2, 1.43, JOHANNE12[2] + 0.02];
+const REMI_RIGHT_HAND: Vec3 = [JOHANNE12[0] - 0.2, 1.38, JOHANNE12[2] + 0.02];
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.38, 0.96, -0.24]);
 /** The ring, pinched at the tips of Remi's held-out bare left hand. */
-const RING12: Vec3 = near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1] + 0.03, 0]);
+const RING12: Vec3 = near(REMI_LEFT_HAND, REMI12_H, [0.1, REMI_LEFT_HAND[1] + 0.0, 0]);
 
 /** The table in 12: the burn from game night on it. */
 const table12 = (): Prop[] => {
