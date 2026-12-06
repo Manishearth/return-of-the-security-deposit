@@ -1058,7 +1058,7 @@ pieces so they can stand open in 13.
 
 | # | Prop | Moments | States and notes |
 |---|---|---|---|
-| 83 | Truck | 11 (reversed through the side fence to clear the drive for the fire engine: tail in the garden, front wheels on the drive, reversing lights on, driver's door ajar; Jules in the cab looking back), 13 (doors open; the arch roped down in the back; tailgate down) | Door lettering in code. Before: LINDQVIST JOINERY. After: LINDQVIST & ABERNATHY JOINERY, the last two words in fresh paint (brighter, slightly uneven) |
+| 83 | Truck | 11 (reversed through the side fence to clear the drive for the fire engine: tail in the garden, front wheels on the drive, reversing lights on, driver's door ajar; Jules in the cab looking back), 13 (doors open; the arch roped down in the back; tailgate down) | Door lettering in code. Before: LINDQVIST WOODWORKS. After: LINDQVIST & ABERNATHY WOODWORKS, the last two words in fresh paint (brighter, slightly uneven) |
 | 84 | Hatchback | 13 | Boxes, the binder on the dashboard |
 | 85 | Small car | 13 | The new jar belted into the back seat; a skull sticker on the seat where the carrier goes |
 | 86 | Estate car | 13 | Reversed over the wardrobe into the snapped gatepost. Roller bag, knitting bag, climbing helmet; photo strip in the visor; shift rota on the mirror |
@@ -1124,11 +1124,11 @@ Lettering by moment, verbatim from the Facts:
 | 10 | The arch, carved | M & B / XX YEARS |
 | 10 | Slip in Margo's right hand | NOTICE TO QUIT, RECEIVED, BACKBEAT PROPERTIES LTD. REASON FOR LEAVING, then in handwriting: HIS TUESDAYS |
 | 10 | Card on the roof | LIGHT WHEN SHE SAYS YES |
-| 11 | Truck door | LINDQVIST JOINERY |
+| 11 | Truck door | LINDQVIST WOODWORKS |
 | 11 | Card Ignacio hands the firefighter | BACKBEAT PROPERTIES LTD |
 | 12 | Notice slip, face down | None visible |
 | 12 | Calendar, week 7 | Tuesday: OUT; LIFE DRAWING. Thursday: GAME PREP; KILN |
-| 13 | Truck door | LINDQVIST & ABERNATHY JOINERY (& ABERNATHY in fresh paint) |
+| 13 | Truck door | LINDQVIST & ABERNATHY WOODWORKS (& ABERNATHY in fresh paint) |
 | 13 | Sketchbook on the truck's dashboard | Measurements on the staircase drawing (values not given) |
 | 13 | Hospital shift rota on the estate car's mirror | Today ringed (contents not given) |
 | 13 | Key ring in Ignacio's hand | Eleven plain tags, numbered (numbers not given) |

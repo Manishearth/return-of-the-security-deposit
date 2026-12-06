@@ -319,7 +319,7 @@ function cabDoor(side: 1 | -1, open: number): Prop[] {
   const { door } = truckF;
   const name = side > 0 ? "r" : "l";
   const [hinge, len, y0, y1] = [2.35, 1.4, 0.8, 1.62];
-  const slab = door(`cab-door-${name}`, hinge, side, len, y0, y1, open, TRUCK.color, { text: "LINDQVIST\n\nJOINERY", oneSide: true, shape: "round" });
+  const slab = door(`cab-door-${name}`, hinge, side, len, y0, y1, open, TRUCK.color, { text: "LINDQVIST\n\nWOODWORKS", oneSide: true, shape: "round" });
   // The patch sits a few millimetres proud of the door's outer face.
   const t = (slab.turn ?? 0) * DEG;
   const n: [number, number] = [-Math.sin(t), Math.cos(t)];

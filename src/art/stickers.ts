@@ -312,7 +312,7 @@ function drawBrand(g: CanvasRenderingContext2D, name: string, x: number, y: numb
 
 /**
  * Brands with a painted stamp (public/<path>.webp: the stamp in black on transparent, 512 px), drawn in place of the
- * sticker's outline once loaded. Bart's acorn is his joinery's round maker's stamp: LINDQVIST over the acorn, JOINERY
+ * sticker's outline once loaded. Bart's acorn is his woodworks' round maker's stamp: LINDQVIST over the acorn, WOODWORKS
  * under it, in a double ring.
  */
 const PAINTED_BRANDS: Record<string, string> = { acorn: "brand/lindqvist" };

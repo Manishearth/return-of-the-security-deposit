@@ -1269,7 +1269,7 @@ const m8: Moment = {
     ...houseFixtures({ week: 5, dress: ["hall", "bigBedroom", "devRoom", "adeyemiRoom", "tamsinRoom", "sunroom", "upBath", "upBedroom"] }),
     ...mattress(),
     // In the corner north of her door, a pile of the things rust made her, each with his maker's stamp burnt into it
-    // (LINDQVIST JOINERY round an acorn): a three-legged stool on its side (its seat to the hall), a chopping board stood
+    // (LINDQVIST WOODWORKS round an acorn): a three-legged stool on its side (its seat to the hall), a chopping board stood
     // against it, a bird box tipped over in front. The last of them, a wall shelf, she has just let fall onto the pile.
     at("pile-stool", [PILE8[0], S2(0.15), PILE8[2]], [0.3, 0.3, 0.3], "#b5874f", {
       turn: 255, cant: 90, shape: "milking-stool", mark: "acorn", markAt: { face: "+y", size: 0.12, brand: true },
@@ -1377,7 +1377,7 @@ const kit = (): Prop[] => [
  * Behind the kit, the arch under a dust sheet. Its carved face is towards
  * the west wall; the sheet covers the side towards the room and the top, and
  * hangs in folds over the "M" and the "YEARS", so only from behind it, between
- * it and the wall, can "& B" and "XX" be read.
+ * it and the wall, can "& B" and "20" be read.
  */
 const shrouded = (): Prop[] => {
   const SHEET = "#e9e4d8";
@@ -1387,7 +1387,7 @@ const shrouded = (): Prop[] => {
     b("arch-post-s", [x0, B(0), 0.99], [x0 + 0.14, B(2.0), 1.13], "#b0814e", { shape: "round" }),
     b("arch-head-n", [x0, B(1.6), -0.41], [x0 + 0.14, B(2.05), 0.2], "#b0814e", { shape: "round" }),
     at("arch-head-s", [x0 + 0.07, B(1.825), 0.6], [0.14, 0.45, 0.78], "#b0814e", { text: "& B", oneSide: true, turn: 180, shape: "slab" }),
-    at("arch-rail-n", [x0 + 0.07, B(1.3), -0.06], [0.14, 0.24, 0.7], "#b0814e", { text: "XX", oneSide: true, turn: 180, shape: "slab" }),
+    at("arch-rail-n", [x0 + 0.07, B(1.3), -0.06], [0.14, 0.24, 0.7], "#b0814e", { text: "20", oneSide: true, turn: 180, shape: "slab" }),
     b("arch-rail-s", [x0, B(1.18), 0.29], [x0 + 0.14, B(1.42), 0.99], "#b0814e", { shape: "round" }),
     // The sheet: down the room side to the floor, over the top, and folds down the back.
     b("sheet-front", [x0 + 0.16, B(0), -0.65], [x0 + 0.28, B(2.12), 1.23], SHEET, { shape: "drape" }),

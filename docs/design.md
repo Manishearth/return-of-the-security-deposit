@@ -487,7 +487,7 @@ Facts:
   of handmade things in the corner of the hall north of her door: a
   three-legged stool on its side, a chopping board, a bird box. Every one
   of them, the shelf too, has the maker's stamp burnt into it: a roundel,
-  LINDQVIST above an acorn, JOINERY below. Post at her door: M. ZHAO, a
+  LINDQVIST above an acorn, WOODWORKS below. Post at her door: M. ZHAO, a
   parcel (under it, a mailshot to THE OCCUPIER).
 - Dev, in his doorway, has kicked a cardboard box out of it along the
   landing to Jules at the head of the stairs, one fist raised; a yellow
@@ -531,7 +531,7 @@ Facts:
 - Gig poster on the door: IGNACIO BELTRÁN TRIO.
 - A tutor book on the music stand: BACKBEAT.
 - Behind the kit, something tall under a dust sheet.
-- From behind the sheet only: carved wood, "& B" and "XX".
+- From behind the sheet only: carved wood, "& B" and "20".
 Trap: it looks like a bed under the sheet.
 
 ### Chapter 5: The big night (week 7)
@@ -540,7 +540,7 @@ Trap: it looks like a bed under the sheet.
 Facts:
 - Present: all twelve tenants, Pip.
 - An arch in the garden, the size of a bed's headboard on two posts,
-  carved M & B and XX YEARS. Bart on one knee in
+  carved M & B and 20 YEARS. Bart on one knee in
   front of it, ring box open, sawdust on his knees. Jules beside the arch,
   holding the sketchbook open at the same drawing.
 - Margo faces him. Her left hand holds Mei's. Her right holds a slip:
@@ -580,7 +580,7 @@ Trap: a door off its hinges is not how anything ended.
 Facts:
 - Present: all twelve tenants, Pip, a firefighter.
 - A fire engine has just pulled into the drive; the truck, LINDQVIST
-  JOINERY on the door, was parked in its way. Jules has jumped in to move
+  WOODWORKS on the door, was parked in its way. Jules has jumped in to move
   it and reversed it, wheels hard over, straight through the side fence:
   its bed and tailgate in the garden, its cab and front wheels still on
   the drive, the engine's nose where it stood, reversing lights on. Seen
@@ -646,7 +646,7 @@ Facts:
 - Five vehicles, doors open:
   - Hatchback: boxes with leaf stickers; the house binder (gold star) on
     the dashboard.
-  - Truck, the door now reading LINDQVIST & ABERNATHY JOINERY, the last
+  - Truck, the door now reading LINDQVIST & ABERNATHY WOODWORKS, the last
     two words in fresh paint: on the dashboard the sketchbook, open at a
     drawing of a staircase with measurements; the toolbox with the acorn sticker; a bicycle
     and the bike helmet with the rainbow sticker; a grey sleeping bag; the

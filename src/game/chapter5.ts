@@ -163,7 +163,7 @@ interface ArchLook { carved?: boolean; scorched?: boolean }
 /**
  * The arch: the size of a bed's headboard on two posts, 1.68 m wide and 2.05
  * high, its carved face towards local +z (south at turn 0). Carving: M & B on
- * the head, XX YEARS on the rail.
+ * the head, 20 YEARS on the rail.
  */
 function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
   const p = (u: number, y: number): Vec3 => turned(c, turn, [u, c[1] + y, 0]);
@@ -183,7 +183,7 @@ function arch(id: string, c: Vec3, turn: number, look: ArchLook = {}): Prop[] {
     ...piece("head", 0, look.scorched ? 2.0 : 1.825, [1.68, look.scorched ? 0.16 : 0.45, 0.14], "M & B"),
     // The low crossrail has burnt through: the surviving two posts and arched
     // crown form a clear opening instead of reading as a carried headboard.
-    ...(look.scorched ? [] : piece("rail", 0, 1.3, [1.4, 0.24, 0.12], "XX YEARS")),
+    ...(look.scorched ? [] : piece("rail", 0, 1.3, [1.4, 0.24, 0.12], "20 YEARS")),
     // The curved top over the head, as drawn in the sketchbook: drawn only, never in the way.
     at(`${id}-crest`, p(0, 2.05 + 0.16), [1.68, 0.32, 0.14], wood, { turn, solid: false, shape: look.scorched ? "arch-crest-burnt" : "arch-crest" }),
   ];
@@ -533,7 +533,7 @@ const FIRE_AT: Vec3 = [4.0, 0, -7.5];
 const REMI11: Vec3 = [0.8, 0, -6.3];
 const REMI11_H = toward(REMI11, FIRE_AT);
 
-// The fire engine has just pulled into the drive and the joinery truck was parked in its way. The one in the bike
+// The fire engine has just pulled into the drive and the woodworks truck was parked in its way. The one in the bike
 // helmet jumped in to move it and has reversed it, wheels hard over, straight through the side fence into the garden:
 // its bed and tailgate through the flattened panels, its cab and front wheels still on the drive, the engine's nose
 // where it stood. On the lawn the one who made the arch drags it clear of the burning pergola by hand.
@@ -624,14 +624,14 @@ function truck11(): Prop[] {
       tPart(`lamp-reverse-${k > 0 ? "r" : "l"}`, -2.54, -2.5, 0.55, 0.67, k * 0.48, k * 0.64, "#fff4d8", { shape: "lamp-lit" }),
     ]),
   );
-  // The doors: LINDQVIST JOINERY on each. The driver's (right) hangs ajar on its front hinge, as she jumped in.
+  // The doors: LINDQVIST WOODWORKS on each. The driver's (right) hangs ajar on its front hinge, as she jumped in.
   const AJAR = 28;
   const a = (AJAR * Math.PI) / 180;
   out.push(at("truck-door-r", inPiece(tE(2.35 - 0.7 * Math.cos(a), 1.21, 1.025 + 0.7 * Math.sin(a)), SEAT_E), [1.4, 0.82, 0.05], CREAM_TRUCK, {
-    turn: TRUCK_TURN - AJAR, text: "LINDQVIST\n\nJOINERY", oneSide: true, shape: "round", ...WITH_TRUCK,
+    turn: TRUCK_TURN - AJAR, text: "LINDQVIST\n\nWOODWORKS", oneSide: true, shape: "round", ...WITH_TRUCK,
   }));
   out.push(at("truck-door-l", inPiece(tE(1.65, 1.21, -1.025), SEAT_E), [1.4, 0.82, 0.05], CREAM_TRUCK, {
-    turn: TRUCK_TURN + 180, text: "LINDQVIST\n\nJOINERY", oneSide: true, shape: "round", ...WITH_TRUCK,
+    turn: TRUCK_TURN + 180, text: "LINDQVIST\n\nWOODWORKS", oneSide: true, shape: "round", ...WITH_TRUCK,
   }));
   return out;
 }

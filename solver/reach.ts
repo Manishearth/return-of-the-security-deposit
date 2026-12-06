@@ -195,7 +195,7 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
   m9: [
     { fact: "'& B' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-head-s" },
-    { fact: "'XX' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
+    { fact: "'20' on the arch, from behind the sheet", feet: [-1.8, H.BASEMENT, 0.3], target: "arch-rail-n" },
     { fact: "the hospital staff ID", feet: [2.2, H.BASEMENT, 0.3], target: "badge" },
     { fact: "I. BELTRÃN post inside the door", feet: [2.2, H.BASEMENT, 1.25], target: "post-ignacio-0" },
     { fact: "the wall clock", feet: [0.5, H.BASEMENT, -0.8], target: "wall-clock" },
@@ -214,8 +214,8 @@ const WITNESSES: Record<string, Witness[]> = {
   ],
   m11: [
     { fact: "the card handed to the firefighter", feet: [11.2, 0, -3.25], target: "company-card" },
-    { fact: "LINDQVIST JOINERY on the truck's open door, from the drive", feet: [10.08, 0, -4.0], target: "truck-door-r" },
-    { fact: "LINDQVIST JOINERY on the truck's far door, from the top of the drive", feet: [10.4, 0, -11.36], target: "truck-door-l" },
+    { fact: "LINDQVIST WOODWORKS on the truck's open door, from the drive", feet: [10.08, 0, -4.0], target: "truck-door-r" },
+    { fact: "LINDQVIST WOODWORKS on the truck's far door, from the top of the drive", feet: [10.4, 0, -11.36], target: "truck-door-l" },
     { fact: "the driver at the wheel looking back through the rear window, from the lawn", feet: [5.28, 0, -10.0], target: { face: "yellow", up: 0.7 } },
     { fact: "the fire engine's nose where the truck stood, from the top of the drive", feet: [10.4, 0, -11.36], target: "engine-bumper" },
     { fact: "the arch dragged clear by the bearded one, from the lawn", feet: [5.12, 0, -3.52], target: { face: "rust", up: 1.4 } },
@@ -283,7 +283,7 @@ const RESTRICTED: Record<string, Restricted[]> = {
   m9: [
     // "From behind the sheet only."
     { fact: "'& B' on the arch, from behind the sheet only", target: "arch-head-s", from: () => false },
-    { fact: "'XX' on the arch, from behind the sheet only", target: "arch-rail-n", from: () => false },
+    { fact: "'20' on the arch, from behind the sheet only", target: "arch-rail-n", from: () => false },
   ],
   m10: [
     // "his card is read from the roof itself": from the ground it is too far up to read.

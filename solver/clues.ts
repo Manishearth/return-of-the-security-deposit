@@ -297,7 +297,7 @@ export const OBS: Obs[] = [
   { m: '8', id: 'shelf-out', k: 'putOut', act: 'shelf', who: 'face:shortest', obj: 'shelf' },
   { m: '8', id: 'shelf-acorn', k: 'mark', obj: 'shelf', sticker: 'acorn' }, // a maker's brand, burnt in
   { m: '8', id: 'pile', k: 'scene', text: 'in the corner by the sunroom door a pile of handmade things, a stool, a chopping board and a bird box, each branded with an acorn' },
-  // The brand is a round maker's stamp: LINDQVIST over the acorn, JOINERY under it (as on the truck in 11 and 13).
+  // The brand is a round maker's stamp: LINDQVIST over the acorn, WOODWORKS under it (as on the truck in 11 and 13).
   { m: '8', id: 'stamp', k: 'stamp', surname: 'LINDQVIST', sticker: 'acorn' },
   // The box is kicked out of his doorway along the landing to the curly figure; her yellow raincoat is in it.
   { m: '8', id: 'box', k: 'act', who: 'face:topbun', to: null, aim: 'none', method: M.box },
@@ -334,7 +334,7 @@ export const OBS: Obs[] = [
   { m: '9', id: 'post', k: 'postAt', lease: 'I. Beltrán', room: 'basement' },
   { m: '9', id: 'kit', k: 'kitIn', who: 'face:lanky', room: 'basement' },
   { m: '9', id: 'poster', k: 'scene', text: 'gig poster on the door: IGNACIO BELTRÁN TRIO' },
-  { m: '9', id: 'dust-sheet', k: 'scene', text: 'something tall under a dust sheet; from behind it only: carved "& B" and "XX"' },
+  { m: '9', id: 'dust-sheet', k: 'scene', text: 'something tall under a dust sheet; from behind it only: carved "& B" and "20"' },
 
   // ---- 10. Pergola burnt ----
   cause('10', 'face:teen'),
@@ -355,7 +355,7 @@ export const OBS: Obs[] = [
   // ---- 11. Side fence flattened ----
   cause('11', 'face:curly'),
   { m: '11', id: 'card', k: 'company', obj: 'card', who: 'face:lanky' },
-  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST JOINERY truck reversed through the side fence out of the fire engine\'s way, the curly figure in the bike helmet at the wheel looking back, mouth open; the widest drags the scorched arch clear of the pergola by hand; the braid figure in a harness brings the teen down the roof' },
+  { m: '11', id: 'truck', k: 'scene', text: 'LINDQVIST WOODWORKS truck reversed through the side fence out of the fire engine\'s way, the curly figure in the bike helmet at the wheel looking back, mouth open; the widest drags the scorched arch clear of the pergola by hand; the braid figure in a harness brings the teen down the roof' },
 
   // ---- 12. Cracked pane ----
   cause('12', 'face:afro'),
@@ -389,7 +389,7 @@ export const OBS: Obs[] = [
   { m: '13', id: 'fob', k: 'heldOut', who: 'face:topbun', obj: 'key fob', to: 'face:tallest' }, // presses into her hand
   { m: '13', id: 'fob-mushroom', k: 'mark', obj: 'key fob', sticker: 'mushroom' },
   { m: '13', id: 'keyring', k: 'scene', text: 'the lanky figure holds a mug and a ring of eleven identical house keys on plain numbered tags; the mushroom key "is not a house key"' },
-  { m: '13', id: 'truck', k: 'scene', text: 'truck door LINDQVIST & ABERNATHY JOINERY (last two words fresh); sketchbook on the dashboard' },
+  { m: '13', id: 'truck', k: 'scene', text: 'truck door LINDQVIST & ABERNATHY WOODWORKS (last two words fresh); sketchbook on the dashboard' },
   { m: '13', id: 'ring', k: 'scene', text: 'the widest figure, by the truck, still wears his wedding ring' },
   { m: '13', id: 'shift', k: 'scene', text: 'hospital shift rota with today ringed, in the estate car' },
   { m: '13', id: 'pink', k: 'scene', text: 'the round figure alone by the estate car, knitting in pink' },
@@ -466,7 +466,7 @@ export const SOFT: Soft[] = [
   { id: '14.deduction', group: 'identity', ms: ['1', '14'], c: [{ c: 'same', a: 'lease:I. Beltrán', b: 'face:lanky' }],
     soft: 'LESS FRONT HALL GOUGE on BELTRÁN\'s envelope read as Beltrán having caused 1 (a deduction shows liability, not agency)' },
   { id: '11.truck', group: 'identity', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
-    soft: 'LINDQVIST JOINERY on the truck read as the surname of the man dragging the arch (the driver is someone else)' },
+    soft: 'LINDQVIST WOODWORKS on the truck read as the surname of the man dragging the arch (the driver is someone else)' },
   { id: '14.hold-notice', group: 'identity', ms: ['10', '14'], c: [{ c: 'same', a: 'lease:M. Okafor', b: 'face:tallest' }],
     soft: 'the NOTICE TO VACATE, M. OKAFOR, HIS TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
   { id: '3.kiln', group: 'identity', ms: ['3'], c: [{ c: 'activity', who: 'sticker:chilli', activity: 'pottery' }],
