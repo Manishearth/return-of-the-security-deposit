@@ -1108,42 +1108,43 @@ const m7: Moment = {
 // 8: the upstairs hall, a week later. Doors: Mei's sunroom (west, north end), the big bedroom (west),
 // Dev (west, by the stairs), the Adeyemis (east). The stairs come up from the south.
 
-const BART8: Vec3 = [5.05, S, 4.75];
+const BART8: Vec3 = [4.94, S, 3.55];
 // At the head of the stairs, behind rust, crouched over the box as it reaches her.
-const JULES8: Vec3 = [4.72, S, 5.02];
+const JULES8: Vec3 = [4.42, S, 4.62];
 // A step out of his doorway, the kick just landed.
-const DEV8: Vec3 = [3.35, S, 4.45];
+const DEV8: Vec3 = [3.34, S, 4.45];
 // In her doorway, stooped over the pile of his things at her feet.
 // At the north end of the hall, past her door, turned to the corner north of it where the pile is (off to its east
 // side, so that the pile is seen past her from down the hall).
-const MEI8: Vec3 = [3.68, S, -2.55];
+const MEI8: Vec3 = [3.82, S, -2.52];
 /** The pile of things rust made her, in the corner of the hall north of her door (M. ZHAO's post is south of it). */
 const PILE8: Vec3 = [3.25, S, -2.78];
-const MARGO8: Vec3 = [3.84, S, 0.66];
+const MARGO8: Vec3 = [3.68, S, 0.68];
 const REMI8: Vec3 = [5.1, S, 0.85];
 const IGNACIO8: Vec3 = [5.0, tread(7.85), 7.85];
 
 /**
  * Ignacio's key in 8: his right hand at his side, chest high, a little ahead of him (towards nobody); the key pinched
- * by its blade under his fingers, bow down; through the bow a short loop of string and a small paper tag hanging plumb,
+ * cleanly by the top of its bow under his thumb and forefinger so its notched blade angles clearly out below his hand;
+ * through the bow a short loop of string and a small paper tag hanging plumb clear of the blade and banister,
  * BASEMENT on both faces (east and west, the way the front hall and the gallery see it), legible held up close.
  */
 const keyTag8 = (): Prop[] => {
-  const hand = near(IGNACIO8, 270, [0.2, IGNACIO8[1] + 1.05, 0.26]);
-  const KEY = { len: 0.065, wide: 0.026 };
+  const hand = near(IGNACIO8, 270, [0.22, IGNACIO8[1] + 1.18, 0.25]);
+  const KEY = { len: 0.072, wide: 0.028 };
   const TAG = { wide: 0.045, tall: 0.028 };
-  const LOOP = 0.014;
-  // The key hangs from the pinch at the front of the hand, under the fingertips.
-  const top = near(hand, 270, [0.04, hand[1] - 0.025, 0]);
-  const keyAt: Vec3 = [top[0], top[1] - KEY.len / 2, top[2]];
-  const bow = top[1] - KEY.len;
-  const tagTop = bow - LOOP;
+  const LOOP = 0.022;
+  // Pinch at the top edge of the bow directly between thumb and forefinger tips, with the notched blade hanging
+  // straight down in open air (clear of fingers and forearm) and the small tag hanging plumb right beside/below it.
+  const pinch = near(hand, 270, [0.032, hand[1] + 0.022, 0.015]);
+  const keyAt: Vec3 = [pinch[0], pinch[1] - KEY.len * 0.42, pinch[2] - 0.022];
+  const bowHole: Vec3 = [pinch[0], pinch[1] - 0.016, pinch[2] + 0.006];
+  const tagTop = bowHole[1] - LOOP;
   return [
-    // (Bow down: the key shape hangs bow up, so turned over about the box's own z.)
-    at("key", keyAt, [0.006, KEY.len, KEY.wide], STEEL, { shape: "key", cant: 180 }),
-    at("key-tag-string", [top[0], bow - LOOP / 2 + 0.003, top[2]], [0.0015, LOOP + 0.006, 0.0015], "#d9d2c0"),
-    at("key-tag", [top[0], tagTop - TAG.tall / 2, top[2]], [0.003, TAG.tall, TAG.wide], PAPER, { text: "BASEMENT" }),
-    ...arm("ignacio8-arm", near(IGNACIO8, 270, [0.02, IGNACIO8[1] + 1.22, 0.19]), hand, NAVY, 3, handOf("navy", "right")),
+    at("key", keyAt, [0.006, KEY.len, KEY.wide], STEEL, { shape: "key" }),
+    at("key-tag-string", [bowHole[0], bowHole[1] - LOOP / 2, bowHole[2]], [0.0015, LOOP + 0.004, 0.0015], "#d9d2c0"),
+    at("key-tag", [bowHole[0], tagTop - TAG.tall / 2, bowHole[2]], [0.003, TAG.tall, TAG.wide], PAPER, { text: "BASEMENT" }),
+    ...arm("ignacio8-arm", near(IGNACIO8, 270, [0.02, IGNACIO8[1] + 1.24, 0.19]), hand, NAVY, 3, handOf("navy", "right")),
   ];
 };
 
@@ -1190,7 +1191,7 @@ const MEI8_HANDS = ([0.24, -0.24] as const).map((u) => {
  * The dropped tin of wood stain, at rust's feet: on its side, its mouth to the north-east (its side, and the sticker, to the landing),
  * the stain run out of it across the boards, the brush still in it, the lid rolled off the other way.
  */
-const TIN8: Vec3 = [4.8, S2(0.08), 4.32];
+const TIN8: Vec3 = [4.68, S2(0.08), 3.16];
 const TIN8_TURN = 301;
 const tinAlong = (d: number, y: number): Vec3 => [TIN8[0] + d * Math.cos(TIN8_TURN * DEG), y, TIN8[2] + d * Math.sin(TIN8_TURN * DEG)];
 const stainTin = (): Prop[] => {
@@ -1204,7 +1205,7 @@ const stainTin = (): Prop[] => {
     { ...sticker("stain-tin-acorn", tinAlong(-0.035, S2(0.154)), "acorn", "y", 0.05), markAt: { alone: true, brand: true }, ...withRust },
     at("stain-spill", tinAlong(0.38, S2(0.001)), [0.7, 0.002, 0.38], "#4a2a14", { ...withRust, turn: TIN8_TURN, shape: "spill", shapeColors: ["#9a6a40"] }),
     at("brush-handle", tinAlong(0.11, S2(0.017)), [0.26, 0.026, 0.06], WOOD, { ...withRust, turn: TIN8_TURN + 180, shape: "paintbrush" }),
-    at("stain-lid", [5.36, S2(0.08), 4.28], [0.012, 0.16, 0.16], "#a8acb0", { ...withRust, turn: 240, shape: "tin-lid" }),
+    at("stain-lid", [5.36, S2(0.08), 3.14], [0.012, 0.16, 0.16], "#a8acb0", { ...withRust, turn: 240, shape: "tin-lid" }),
   ];
 };
 
@@ -1308,9 +1309,9 @@ const m8: Moment = {
     at("dev8-shoe", inBox(-0.31, -0.09, 0), [0.24, 0.09, 0.1], "#2a2420", { turn: BOX_H - 90, body: handOf("mustard", "right", "foot") }),
     ...arm("jules8-arm", near(JULES8, JULES8_H, [0.2, S2(0.78), -0.18]), inBox(0.11, 0.17, 0.07), "#f3eab6", 6, handOf("yellow", "left")),
     // Bart: recoiling, palms up in front of him, a ring box's corner in his bib pocket; the dropped tin of wood stain.
-    b("bart-palm-a", [4.74, S2(1.16), 4.38], [4.84, S2(1.19), 4.5], SKIN, { body: handOf("rust", "left") }),
-    b("bart-palm-b", [5.26, S2(1.16), 4.38], [5.36, S2(1.19), 4.5], SKIN, { body: handOf("rust", "right") }),
-    b("ring-box", [5.08, S2(1.22), 4.68], [5.14, S2(1.27), 4.72], "#8a1c2a", { shape: "round" }),
+    b("bart-palm-a", [4.63, S2(1.16), 3.18], [4.73, S2(1.19), 3.30], SKIN, { body: handOf("rust", "left") }),
+    b("bart-palm-b", [5.15, S2(1.16), 3.18], [5.25, S2(1.19), 3.30], SKIN, { body: handOf("rust", "right") }),
+    b("ring-box", [4.97, S2(1.22), 3.48], [5.03, S2(1.27), 3.52], "#8a1c2a", { shape: "round" }),
     ...stainTin(),
     // The big bedroom: post at its door, one pile.
     ...post("post-bigbed", 3.22, S, 2.86, { pile: [0.34, 0.025, 0.56], turn: -4, pieces: [

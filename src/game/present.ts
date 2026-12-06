@@ -339,7 +339,8 @@ const spots: DamageSpot[] = [
   { item: "m5", focus: [0.45, 0.15, -4.75], stand: [1.28, 0, -6.0] },
   { item: "m6", focus: [5.95, 0.85, -3.12], look: [3.44, .85, -3.36], stand: [7.04, 0, -6] },
   { item: "m7", focus: [7.8, 0.0, 1.2], stand: [8.56, 0, -.56], look: [7.52,1.1,1.92] },
-  { item: "m8", focus: [3.4, S, 1.9], stand: [4.7, S, 3.0] },
+  // From the top of the stairs: the kicked box (Dev, Jules, Bart) in front, Margo dragging the mattress over the drag marks in the middle, and Mei over the north-end pile beyond.
+  { item: "m8", focus: [3.4, S, 1.9], stand: [5.05, 2.4, 6.02], look: [3.68, S + 0.72, 1.9] },
   { item: "m9", focus: [3.07, y(1.0), 0.65], look: [.71, y(.9), .42], stand: [3.75, BASEMENT, 1.05] },
   { item: "m10", focus: [4.0, 2.0, -7.5], stand: [5.4, 0, -3.5], look: [2.8, 1.65, -8.3] },
   // Back on the lawn: in the moment, the one holding the door off its frame is in the same view as the doorway.

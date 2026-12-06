@@ -75,8 +75,8 @@ export const MIDDLE: PoseTable = {
     yellow: { kind: "crouch", head: -18, lean: 14, spine: [{ bend: 8 }, { bend: 12 }], arms: [EASY, { fwd: 30, out: 14, elbow: 75, turn: 25 }] },
     // Outside the door, knitting, eyes up from the needles to teal and the mattress.
     pink: { head: -4, yaw: -30, arms: [KNIT, KNIT] },
-    // On the stairs facing down, one foot a tread lower, looking down at the key navy holds up.
-    violet: { head: -38, yaw: -10, arms: [{ fwd: 20, out: 10, elbow: 70, turn: 50 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .14] }, { at: [-.102, 0, -.106] }] },
+    // On the stairs facing down, one foot a tread lower, looking down at the key navy holds at his side (left arm pulled back at her hip, not reaching).
+    violet: { head: -38, yaw: -10, arms: [{ fwd: -18, out: 14, elbow: 25 }, MOUTH], step: [0, -0.2], stride: 18, feet: [{ at: [.102, -.2, .14] }, { at: [-.102, 0, -.106] }] },
     // The key pinched in his right hand at his side, chest high (data), looking down at it, one foot a tread up.
     navy: { head: -30, yaw: -35, arms: [EASY, EASY], step: [0, 0.2], stride: -14, feet: [{ at: [.13, -.2, -.096] }, { at: [-.0935, 0, .096] }],
       pole: [null, [-0.3, -1, -0.4]], handShape: ["relaxed", "pinch"] },
