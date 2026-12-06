@@ -30,6 +30,8 @@ export interface Reply {
   /** Printed at the head of the sheet, where the paper has a heading of its own. A line break is kept; words between carets are written in by hand. */
   heading?: string;
   text: Block[];
+  /** A check enclosed with the reply, shown tucked under the sheet: drawn on the company named in `heading`. */
+  check?: { date: string; payee: string; figures: string; words: string; memo: string };
 }
 
 export const SCHEDULE_F = {
@@ -139,5 +141,7 @@ export const REPLIES: Reply[] = [
       { sign: "Ignacio Beltr\u00e1n" },
       { sign: "Backbeat Properties LLC" },
     ],
+    // The company pays its only remaining tenant, who signs for it.
+    check: { date: "July 1, 2024", payee: "Ignacio Beltr\u00e1n", figures: "$1,800.00", words: "One thousand eight hundred and 00/100", memo: "Deposit, returned in full" },
   },
 ];

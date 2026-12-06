@@ -166,7 +166,23 @@ export class Finale {
     return `<article class="f-letter ${r.paper}" aria-label="Reply: ${esc(r.sheet)}">
         ${r.heading ? `<p class="f-heading typed"><span>${esc(r.heading).replace(/\^([^^]+)\^/g, `<span class="f-added">$1</span>`).replace(/\n/g, "<br>")}</span></p>` : ""}
         <div class="f-text">${r.text.map(block).join("")}</div>
-      </article>`;
+      </article>${this.check(r)}`;
+  }
+
+  /** The check enclosed with a reply: the printed words in type, what was filled in by hand, the same scrawl as the lease. */
+  private check(r: Reply): string {
+    const c = r.check;
+    if (!c) return "";
+    const said = `A check from ${r.heading ?? "the company"}, dated ${c.date}: pay to the order of ${c.payee}, ${c.figures}. Memo: ${c.memo}. Signed illegibly.`;
+    return `<aside class="f-check" role="img" aria-label="${esc(said)}">
+        <span class="c-co typed">${esc(r.heading ?? "")}</span>
+        <span class="c-date hand-write">${esc(c.date)}</span>
+        <span class="c-payee"><span class="c-print">PAY TO THE ORDER OF</span><span class="hand-write">${esc(c.payee)}</span></span>
+        <span class="c-fig hand-write">${esc(c.figures)}</span>
+        <span class="c-words"><span class="hand-write">${esc(c.words)}</span><span class="c-print">DOLLARS</span></span>
+        <span class="c-memo"><span class="c-print">MEMO</span><span class="hand-write">${esc(c.memo)}</span></span>
+        <svg class="c-sig" viewBox="0 0 160 40" aria-hidden="true"><path d="M6 26 C 18 8, 30 36, 44 18 S 66 10, 70 28 S 92 30, 100 12 C 106 4, 112 30, 124 22 S 146 16, 156 10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </aside>`;
   }
 
   /** Lay the reply over the blank foot of the statement, so that everything printed on the statement shows. */

@@ -507,6 +507,20 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .f-letter { position: relative; align-self: flex-end; width: 84%; aspect-ratio: 3 / 4; margin-top: calc(-1 * var(--over, 104px)); background: center / 100% 100% no-repeat; padding: 13.3% 10%; transform: rotate(1.4deg); font-family: var(--hand); color: #24304e; font-size: .98rem; line-height: 1.5; }
 .f-desk.solo { padding-top: 28px; }
 .f-desk.solo .f-letter { margin-top: 0; align-self: center; }
+/* The check enclosed (public/post/check.webp): fields placed by the painting's own boxes, sized by the check's width. */
+.f-check { position: relative; z-index: 1; align-self: flex-start; width: 74%; margin: -24% 0 0 2%; aspect-ratio: 1200 / 520; background: url("/post/check.webp") center / 100% 100% no-repeat; transform: rotate(-2.5deg); container-type: inline-size; color: #24304e; }
+.f-check > * { position: absolute; display: flex; align-items: flex-end; gap: 1.2cqw; white-space: nowrap; line-height: 1; }
+.f-check .hand-write { font-family: var(--hand); font-size: 3.6cqw; }
+.f-check .c-print { font-family: var(--type); font-size: 1.5cqw; letter-spacing: .08em; color: #2a1f17; padding-bottom: .5cqw; }
+.c-co { left: 10%; top: 12%; width: 41%; height: 14%; font-size: 2.3cqw; font-weight: 700; letter-spacing: .08em; color: #2a1f17; align-items: center; }
+.c-date { left: 73%; top: 20%; width: 18%; height: 10%; }
+.c-payee { left: 8%; top: 40%; width: 64%; height: 11%; }
+.c-fig { left: 77%; top: 41%; width: 15%; height: 11%; justify-content: center; align-items: center; }
+.c-words { left: 8%; top: 55%; width: 83%; height: 11%; justify-content: space-between; }
+.c-memo { left: 8%; top: 70%; width: 32%; height: 11%; }
+.f-check .c-memo .hand-write { font-size: 2.9cqw; }
+.f-check .c-fig { font-size: 3cqw; }
+.c-sig { left: 62%; top: 66%; width: 28%; height: 16%; color: #24304e; }
 .f-text p { margin: 0 0 10px; }
 .f-text em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
 .f-text .f-sign { text-align: right; font-size: 1.08rem; }
@@ -533,12 +547,15 @@ body.sheet-wide { --side: min(780px, 58vw); }
 .f-dot::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); }
 .f-dot.cur::before { background: var(--stamp); border-color: var(--stamp); }
 /* Tab F: not a manila tab but the post itself, a sheaf of papers tucked under the tabs. */
-.tab.tab-post { background: none; box-shadow: none; margin-top: 8px; min-height: 92px; padding-top: 30px; }
-.tab-post .sheaf { position: absolute; inset: 0 0 0 2px; background: url("/post/sheaf.webp") center / contain no-repeat; filter: drop-shadow(-1px 1px 1px rgba(0,0,0,.3)); transition: transform .12s; }
-.tab-post .sheaf i { display: none; }
+.tab.tab-post { background: none; box-shadow: none; margin-top: -22px; min-height: 100px; padding-top: 55px; gap: 0; }
+/* A stack of envelopes (public/post, handoff chatgpt 4): two frames on one canvas, the top envelope opening under the pointer. */
+.tab-post .sheaf, .tab-post .sheaf i { position: absolute; inset: 0; background: url("/post/mail-shut.webp") center bottom / contain no-repeat; }
+.tab-post .sheaf i { background-image: url("/post/mail-open.webp"); opacity: 0; }
+.tab-post:hover .sheaf, .tab-post:focus-visible .sheaf { background-image: none; }
+.tab-post:hover .sheaf i, .tab-post:focus-visible .sheaf i { opacity: 1; }
 .tab-post .tab-letter, .tab-post .tab-word { position: relative; }
-.tab-post .tab-letter { color: var(--stamp); }
-.tab-post:hover .sheaf { transform: translateY(-2px) rotate(-1.5deg); }
+.tab-post .tab-letter { color: var(--stamp); font-size: 1.15rem; }
+.tab-post .tab-word { font-size: .62rem; }
 @media (max-width: 520px) { .f-slip { width: 94%; } .f-letter { width: 92%; } }
 @media (prefers-reduced-motion: reduce) { .f-card, .f-desk, .f-later, .f-closed-stamp { animation: none; } }
 

@@ -395,7 +395,7 @@ export class Notebook {
       </button>`;
     }).join("") + (this.post
       ? `<button type="button" class="tab tab-post" data-action="post" data-key="tab-F" aria-label="F, correspondence received: ${this.post} replies. Opens the letters.">
-        <span class="sheaf" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sheaf" aria-hidden="true"><i></i></span>
         <span class="tab-letter" aria-hidden="true">F</span><span class="tab-word" aria-hidden="true">Mail</span>
       </button>`
       : "");
