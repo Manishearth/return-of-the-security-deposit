@@ -474,13 +474,13 @@ export const m10a: Moment = {
   outside: "night",
   rooms: HOUSE_HATCH,
   vantages: vantages([
-    ["yard", [6.8, 1.6, -4.4], [-1, 1.45, -8.3]],
+    ["lawn", [-3.05, 1.6, -5.15], [-2.20, 1.15, -8.80]],
     ["doorway", [-2.8, 1.6, -7.0], [-2.75, 0.8, -11.0]],
     ["west", [-4.3, 1.6, -7.8], [-2.5, 1.2, -9.0]],
     ["east", [-0.6, 1.6, -9.1], [-1.75, 1.35, -8.35]],
-    ["lawn", [-1.0, 1.6, -6.6], [-2.2, 1.2, -8.8]],
+    ["yard", [6.8, 1.6, -4.4], [-1, 1.45, -8.3]],
   ]),
-  start: "yard",
+  start: "lawn",
   // The west corner of the garden in front of the shed, from the garden wall to a little east of the shed. Seen: the
   // shed, through its empty doorway (the kiln, the wheel, the dice).
   reach: {

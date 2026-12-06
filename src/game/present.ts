@@ -344,8 +344,9 @@ const spots: DamageSpot[] = [
   { item: "m8", focus: [3.4, S, 1.9], stand: [5.05, 2.4, 6.02], look: [3.68, S + 0.72, 1.9] },
   { item: "m9", focus: [3.07, y(1.0), 0.65], look: [.71, y(.9), .42], stand: [3.75, BASEMENT, 1.05] },
   { item: "m10", focus: [4.0, 2.0, -7.5], stand: [5.4, 0, -3.5], look: [2.8, 1.65, -8.3] },
-  // Back on the lawn: in the moment, the one holding the door off its frame is in the same view as the doorway.
-  { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [6.8, 0, -4.4], look: [-1, 1.45, -8.3] },
+  // On the west lawn facing the shed doorway: Remi holding the lifted door clear of its frame, Johanne's hand on his
+  // shoulder, and the two caught in each other's clothes beside the open doorway in one view.
+  { item: "m10a", focus: [-2.95, 0.05, -8.3], stand: [-3.05, 0, -5.15], look: [-2.20, 1.15, -8.80] },
   // Out on the lawn, south-west of the gap: in the moment, the arch being dragged clear and, beyond it, the truck's
   // tail through the fence, in one view.
   { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.28, 0, -10], look: [9.2, 1.4, -8.16] },
