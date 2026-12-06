@@ -1238,7 +1238,7 @@ export const m12: Moment = {
   vantages: vantages([
     ["door", [2.72,1.6,1.52], [2.1925,1.15,.575]],
     ["pane", [2.88, 1.6, 1.3], [2.33, 1.08, 0.6]],
-    ["corner", [1.1, 1.6, 0.95], [2.0, 0.95, 1.55]],
+    ["corner", [0.25, 1.6, 0.92], [1.58, 0.84, 1.88]],
     ["kitchen", [-0.9, 1.6, CALENDAR.z], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     ["hall", [4.4, 1.6, -0.05], [CALENDAR.x, CALENDAR.y, CALENDAR.z]],
     ["south", [0.3, 1.6, 4.55], [0.3, 1.0, 2.6]],

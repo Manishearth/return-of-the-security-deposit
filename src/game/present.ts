@@ -352,7 +352,7 @@ const spots: DamageSpot[] = [
   // West of the table corner, looking across it: in the moment, the hand out for the scarf's end, the scarf going round
   // her neck and her turned away in one view, the glazed door behind them. (The elbow through the pane is a turn left;
   // the necklace she has left lies on the table corner, below.)
-  { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.28, 1.15, 1.64], stand: [0.8, 0, 2.72] },
+  { item: "m12", focus: [2.07, 1.3, 0.56], look: [1.58, 0.84, 1.88], stand: [0.25, 0, 0.92] },
   { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },
   { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [0.9, BASEMENT, 0.2] },
 ];
