@@ -396,7 +396,7 @@ export function derive(m: Model, A: Int32Array): LeafOut | null {
   LEASE.forEach((l, i) => add('A:' + l, FACES[leaseFace[i]]));
   MOMENTS.forEach((x, i) => {
     const c = m.causes[i];
-    if (c === null) { for (const l of LEASE) add('B:' + x, l); add('B:' + x, 'pet'); add('B:' + x, 'guest'); add('B:' + x, 'fair wear and tear'); return; }
+    if (c === null) { for (const l of LEASE) add('B:' + x, l); add('B:' + x, 'pet'); add('B:' + x, 'guest'); add('B:' + x, 'normal wear and tear'); return; }
     if (c === 'cat') { add('B:' + x, 'pet'); return; }
     const f = F(c); add('B:' + x, T(f) ? LEASE[lineOf[f]] : 'guest');
   });

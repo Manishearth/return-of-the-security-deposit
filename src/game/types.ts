@@ -13,8 +13,8 @@ export const GUEST = "guest";
 export const WEAR = "wear";
 export const OTHER_CAUSES: [Id, string][] = [
   [PET, "pet"],
-  [GUEST, "guest or unauthorised occupant"],
-  [WEAR, "fair wear and tear"],
+  [GUEST, "guest or unauthorized occupant"],
+  [WEAR, "normal wear and tear"],
 ];
 
 /** A line on the lease. Only the name and move-in date are ever shown. */
@@ -22,7 +22,7 @@ export interface Person {
   id: Id;
   /** As on the lease: initial and surname, "M. Okafor". */
   name: string;
-  /** As printed: "6 Apr 2024". */
+  /** As printed: "Apr 6, 2024". */
   movedIn: string;
 }
 
@@ -481,7 +481,7 @@ export interface Closing {
 export const KINDS: [Id, string][] = [["married", "married"], ["partners", "partners (declared to the house)"], ["undeclared", "undeclared"]];
 export const HOWS = [
   "returned their belongings in a box", "dragged the mattress out", "handed back something the other had made",
-  "put their things in a bin bag", "took their sticker back", "took off the ring", "gave away a gift meant for them",
+  "put their things in a trash bag", "took their sticker back", "took off the ring", "gave away a gift meant for them",
   "changed the locks", "left a note", "moved out without a word",
 ];
 

@@ -100,7 +100,7 @@ const DRAWINGS: Record<string, (g: CanvasRenderingContext2D) => void> = {
     g.moveTo(44, 16);
     g.quadraticCurveTo(50, 2, 56, 16);
     g.fill();
-    printed(g, ["KILN & CLAY", "SUPPLY CO"]);
+    printed(g, ["KILN & CLAY", "SUPPLY CO."]);
   },
   // A wool shop's printed sender mark, in words first: THE WOOL BARN, a small ball of wool with needles above it.
   wool: (g) => {

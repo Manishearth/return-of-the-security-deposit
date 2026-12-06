@@ -288,7 +288,7 @@ const margoAndMei = (): Prop[] => [
   ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
   at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
     turn: 15, cant: 24, oneSide: true, shape: "slab", enlarge: {with:"teal"},
-    text: "NOTICE TO QUIT\nRECEIVED\nBACKBEAT\nPROPERTIES LTD\nREASON FOR LEAVING:\nHIS TUESDAYS",
+    text: "NOTICE TO VACATE\nRECEIVED\nBACKBEAT\nPROPERTIES LLC\nREASON FOR LEAVING:\nHIS TUESDAYS",
   }),
 ];
 
@@ -343,7 +343,7 @@ const kissInTheShed = (): Prop[] => {
 
 export const m10: Moment = {
   id: "m10",
-  item: "Pergola burnt",
+  item: "Pergola burned",
   cause: GUEST,
   outside: "night",
   rooms: HOUSE_HATCH,
@@ -901,7 +901,7 @@ export const m11: Moment = {
     ...fireEngine(),
     // Ignacio hands the firefighter a card.
     ...arm("ignacio11-arm", near(IGNACIO11, IGNACIO11_H, [0.02, 1.38, 0.2]), near(IGNACIO11, IGNACIO11_H, [0.38, 1.22, 0.1]), NAVY, 5, handOf("navy", "right")),
-    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LTD", oneSide: true, turn: facingTurn(IGNACIO11_H) }),
+    at("company-card", CARD11, [0.15, 0.09, 0.004], "#f4f1e8", { text: "BACKBEAT\nPROPERTIES LLC", oneSide: true, turn: facingTurn(IGNACIO11_H) }),
     // (The two keep their distance when the house is enlarged: the card is between them.)
     ...arm("firefighter-arm", near(FIREFIGHTER, FIREFIGHTER_H, [0.02, 1.38, -0.24]), near(FIREFIGHTER, FIREFIGHTER_H, [0.42, 1.2, -0.06]), CHARCOAL, 5, handOf("charcoal", "left")).map((p): Prop => ({ ...p, enlarge: { with: "navy" } })),
     ...roofRescue(),
@@ -1207,7 +1207,7 @@ const wet = (figures: Figure[]): Prop[] =>
 
 /** The kitchen calendar, week 7: the planner page on the kitchen wall, as in 3 and 7. */
 const WEEK7 = calendar({
-  text: "WEEK OF 27 MAY", cols: 1, cells: [
+  text: "WEEK OF MAY 27", cols: 1, cells: [
     "", "MON 27   {star}{leaf}", "TUE 28   {acorn} OUT   {rainbow} LIFE DRAWING", "WED 29   {star}{mushroom}",
     "THU 30   {die} GAME PREP   {chilli} KILN", "FRI 31   {aeroplane}{chilli}", "SAT 1   {chilli}{yarn}", "SUN 2   {yarn}{die}",
   ],

@@ -97,7 +97,7 @@ export const DAMAGE: Record<string, string> = {
   '1': 'Gouge, front hall wall', '2': 'Door frame sawn, pantry room', 'G1': 'Ceiling light pulled down',
   'G2': 'Burn, dining table', '3': 'Cracked floor tile', '4': 'Scorched counter', '5': 'Flowerbed dug up',
   '6': 'Torn screen, back door', '7': 'Wine stain, living room carpet', '8': 'Drag marks, upstairs hall floor',
-  '9': 'Basement door off its hinges', '10': 'Pergola burnt', '10a': 'Shed door off its hinges',
+  '9': 'Basement door off its hinges', '10': 'Pergola burned', '10a': 'Shed door off its hinges',
   '11': 'Side fence flattened', '12': 'Cracked pane, dining room door', '13': 'Gatepost snapped, driveway',
   '14': 'Drill holes, basement wall',
 };
@@ -105,7 +105,7 @@ export const DAMAGE: Record<string, string> = {
 export const KINDS = ['married', 'partners', 'undeclared'];
 export const METHODS = [
   'returned their belongings in a box', 'dragged the mattress out', 'handed back something the other had made',
-  'put their things in a bin bag', 'took their sticker back', 'took off the ring', 'gave away a gift meant for them',
+  'put their things in a trash bag', 'took their sticker back', 'took off the ring', 'gave away a gift meant for them',
   'changed the locks', 'left a note', 'moved out without a word',
 ];
 export const M = {
@@ -114,8 +114,8 @@ export const M = {
 };
 export const VEHICLES = ['hatchback', 'truck', 'small car', 'estate', 'camper'];
 export const CLOSING: Record<string, string> = {
-  lessor: "Lessor or lessor's agent resident at the property",
-  admitter: 'Unauthorised occupant admitted by',
+  lessor: "Landlord or landlord's agent residing at the property",
+  admitter: 'Unauthorized occupant admitted by',
   breach: 'Tenants in breach of house agreement 7 (two)',
 };
 
@@ -214,7 +214,7 @@ export const OBS: Obs[] = [
   { m: '1', id: 'towards', k: 'carriedTowards', obj: 'wardrobe', room: 'pantry room' },
   { m: '1', id: 'points', k: 'pointsAt', who: 'face:curly', room: 'pantry room' },
   { m: '1', id: 'climbing-helmet', k: 'holds', who: 'face:braid', obj: 'climbing helmet', how: 'holds' }, // "a climbing helmet in her hand"; its flame sticker is seen in 13
-  // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRWAYS, PAYROLL (printed small in the corner, as the sender).
+  // The large letter on top of the tallest pile: J. BRANDT, from NORDWIND AIRLINES, PAYROLL (printed small in the corner, as the sender).
   { m: '1', id: 'envelope', k: 'envelopeSender', lease: 'J. Brandt', sender: 'airline' },
   knits('1'),
   { m: '1', id: 'arm', k: 'scene', text: "Dev's arm is round Jules" },
@@ -233,9 +233,9 @@ export const OBS: Obs[] = [
 
   // ---- G1. Ceiling light pulled down ----
   cause('G1', 'face:longhair'),
-  sheet('face:round', 'SIR PURL'), sheet('face:afro', 'BRICK'), sheet('face:buzzcut', 'GRAVEDIGGER NAN'),
+  sheet('face:round', 'SIR PURL'), sheet('face:afro', 'BRICK'), sheet('face:buzzcut', 'GRAVEDIGGER GRANNY'),
   sheet('face:topbun', 'BROTHER CRUMB'), sheet('face:curly', 'POCKET'), sheet('face:shortest', 'MOSS'),
-  roster('SIR PURL', 'yarn'), roster('BRICK', 'chilli'), roster('GRAVEDIGGER NAN', 'skull'),
+  roster('SIR PURL', 'yarn'), roster('BRICK', 'chilli'), roster('GRAVEDIGGER GRANNY', 'skull'),
   roster('BROTHER CRUMB', 'mushroom'), roster('POCKET', 'rainbow'), roster('MOSS', 'leaf'), roster('DM', 'die'),
   { m: 'G1', id: 'screen', k: 'screen', who: 'face:longhair' },
   { m: 'G1', id: 'screen-die', k: 'mark', obj: 'game screen', sticker: 'die' },
@@ -306,7 +306,7 @@ export const OBS: Obs[] = [
   { m: '8', id: 'tin', k: 'holds', who: 'face:widest', obj: 'stain tin', how: 'dropped at feet' },
   { m: '8', id: 'tin-acorn', k: 'mark', obj: 'stain tin', sticker: 'acorn' },
   { m: '8', id: 'photo', k: 'photo', a: 'face:afro', b: 'face:round' },
-  // Printed senders on the boxes, in words with a small picture: KILN & CLAY SUPPLY CO (a wheel), THE WOOL BARN (wool).
+  // Printed senders on the boxes, in words with a small picture: KILN & CLAY SUPPLY CO. (a wheel), THE WOOL BARN (wool).
   { m: '8', id: 'parcel-K', k: 'parcel', lease: 'K. Adeyemi', logo: "potter's wheel" },
   { m: '8', id: 'parcel-R', k: 'parcel', lease: 'R. Adeyemi', logo: 'ball of wool' },
   { m: '8', id: 'zhao-post', k: 'postAt', lease: 'M. Zhao', room: 'sunroom' },
@@ -317,7 +317,7 @@ export const OBS: Obs[] = [
 
   // ---- 9. Basement door off its hinges ----
   cause('9', 'face:braid'), // boot print on the swinging door; she is inside, in boots
-  // Her hospital staff ID on its lanyard: photo, ST BRIDE'S HOSPITAL, then the name. No sticker on it.
+  // Her hospital staff ID on its lanyard: photo, ST. BRIGID'S HOSPITAL, then the name. No sticker on it.
   { m: '9', id: 'badge', k: 'nameBadge', who: 'face:braid', text: 'S. QUINN RN' },
   { m: '9', id: 'lanyard', k: 'holds', who: 'face:braid', obj: 'lanyard', how: 'wears' },
   { m: '9', id: 'kick', k: 'holds', who: 'face:lanky', obj: 'kick drum', how: 'plays' },
@@ -411,7 +411,7 @@ export const OBS: Obs[] = [
   { m: '14', id: 'plate', k: 'company', obj: 'plate', who: 'face:lanky' },
   { m: '14', id: 'letter', k: 'company', obj: 'instruction letter', who: 'face:lanky' }, // on his desk; he is alone
   { m: '14', id: 'envelopes', k: 'scene', text: "twelve deposit envelopes; I. BELTRÁN's reads LESS FRONT HALL GOUGE" },
-  { m: '14', id: 'hold', k: 'scene', text: 'HOLD tray: NOTICE TO QUIT, M. OKAFOR, REASON FOR LEAVING: HIS TUESDAYS, week 6, never countersigned' },
+  { m: '14', id: 'hold', k: 'scene', text: 'HOLD tray: NOTICE TO VACATE, M. OKAFOR, REASON FOR LEAVING: HIS TUESDAYS, week 6, never countersigned' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -468,7 +468,7 @@ export const SOFT: Soft[] = [
   { id: '11.truck', group: 'identity', ms: ['11'], c: [{ c: 'same', a: 'lease:B. Lindqvist', b: 'face:widest' }],
     soft: 'LINDQVIST JOINERY on the truck read as the surname of the man dragging the arch (the driver is someone else)' },
   { id: '14.hold-notice', group: 'identity', ms: ['10', '14'], c: [{ c: 'same', a: 'lease:M. Okafor', b: 'face:tallest' }],
-    soft: 'the NOTICE TO QUIT, M. OKAFOR, HIS TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
+    soft: 'the NOTICE TO VACATE, M. OKAFOR, HIS TUESDAYS in the HOLD tray (14) read as the slip the tallest figure holds in 10' },
   { id: '3.kiln', group: 'identity', ms: ['3'], c: [{ c: 'activity', who: 'sticker:chilli', activity: 'pottery' }],
     soft: 'the chilli\'s Thursday entry KILN read as the chilli owner doing pottery' },
   { id: '2.helmet-worn', group: 'identity', ms: ['1', '2'], c: [{ c: 'same', a: 'sticker:rainbow', b: 'face:curly' }],

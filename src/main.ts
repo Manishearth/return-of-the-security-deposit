@@ -256,7 +256,7 @@ notebook.onChange = (s) => {
 };
 
 // The opening: the letter in full, before the house.
-const intro = new Intro(app, game.title, "Backbeat Properties Ltd", game.letter);
+const intro = new Intro(app, game.title, "Backbeat Properties LLC", game.letter);
 let begun = state.flipped;
 intro.onBegin = () => {
   viewer.frozen = false;

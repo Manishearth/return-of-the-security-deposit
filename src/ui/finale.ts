@@ -62,10 +62,10 @@ export class Finale {
     this.el.dataset.stage = "closed";
     this.el.setAttribute("aria-label", "The file is closed");
     this.el.innerHTML = `<div class="f-card">
-        <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE</p>
+        <p class="form-ref">BACKBEAT PROPERTIES LLC &middot; MOVE-OUT FILE</p>
         <h1 class="f-closed-title">12 Halfpenny Lane</h1>
         <p class="stamp f-closed-stamp">File closed</p>
-        <p class="typed f-closed-text">Schedules A to E are filed in full. The company thanks the inspector for a thorough inspection.</p>
+        <p class="typed f-closed-text">Schedules A through E are filed in full. The company thanks the inspector for a thorough inspection.</p>
         <button type="button" class="btn f-continue">Continue</button>
       </div>`;
     this.el.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
@@ -149,7 +149,7 @@ export class Finale {
     if (!r.from.length) return "";
     const to = r.from.map((id) => esc(this.name(id).toUpperCase())).join(", ");
     return `<article class="f-slip" aria-label="Statement of deductions">
-        <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LTD</p><p class="lh-rule" aria-hidden="true"></p></header>
+        <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LLC</p><p class="lh-rule" aria-hidden="true"></p></header>
         <p class="form-ref">RETURN OF DEPOSIT &middot; STATEMENT OF DEDUCTIONS</p>
         <p class="typed f-to"><span class="small-print">To</span> ${to}</p>
         <p class="typed f-re"><span class="small-print">Re</span> 12 Halfpenny Lane, as assessed on Schedule B</p>

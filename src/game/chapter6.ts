@@ -191,7 +191,7 @@ function shiftRota(c: Vec3): Prop[] {
   };
   return [
     ...strung(chain("rota-string", [c[0], c[1] + 0.08, c[2]], [c[0], c[1] + 0.2, c[2]], 3, 0.006, ["#d8d0c0"]), { profile: "round" }),
-    at("shift-rota", c, [0.20, 0.24, 0.004], "#ffffff", { text: "HOSPITAL\nSHIFT ROTA", turn: 90 }),
+    at("shift-rota", c, [0.20, 0.24, 0.004], "#ffffff", { text: "HOSPITAL\nSHIFT SCHEDULE", turn: 90 }),
     ...[...ring(1), ...ring(-1)].map(p => ({...p, position: [c[0]-(p.position[2]-c[2]),p.position[1],c[2]+(p.position[0]-c[0])] as Vec3, turn:90})),
   ];
 }
@@ -367,8 +367,8 @@ function staircaseDrawing(): Prop[] {
     line("dim", -0.005, -0.08, 0.13, 0.002),
     line("dim-a", -0.07, -0.08, 0.002, 0.012),
     line("dim-b", 0.06, -0.08, 0.002, 0.012),
-    at("stair-going", on(-0.005, -0.098, 0.005), [0.05, 0.002, 0.018], "#f7f1e1", { text: "2400", turn: 180 }),
-    at("stair-rise", on(-0.075, 0.02, 0.005), [0.035, 0.002, 0.016], "#f7f1e1", { text: "190", turn: 180 }),
+    at("stair-going", on(-0.005, -0.098, 0.005), [0.05, 0.002, 0.018], "#f7f1e1", { text: "94\u00bd\"", turn: 180 }),
+    at("stair-rise", on(-0.075, 0.02, 0.005), [0.035, 0.002, 0.016], "#f7f1e1", { text: "7\u00bd\"", turn: 180 }),
   );
   return out;
 }
@@ -764,7 +764,7 @@ const READ = -90;
 
 /** The brass plate on the south wall, three screws in and the fourth being drilled. */
 const plate = (): Prop[] => [
-  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "BACKBEAT PROPERTIES LTD\nREGISTERED OFFICE", shape: "round" }),
+  b("brass-plate", [0.55, B(1.35), 1.44], [1.25, B(1.67), 1.455], BRASS, { text: "BACKBEAT PROPERTIES LLC\nCORPORATE HEADQUARTERS", shape: "round" }),
   ...[[1.2, 1.4], [0.6, 1.62], [1.2, 1.62]].map(([x, h], i) => b(`plate-screw-${i}`, [x - 0.012, B(h) - 0.012, 1.432], [x + 0.012, B(h) + 0.012, 1.44], STEEL, { shape: "disc" })),
 ];
 
@@ -804,8 +804,8 @@ const desk = (): Prop[] => {
     const col=n<6?0:1,row=n%6,[name,less]=ENVELOPES[i];
     const p:Vec3=[-1.85+row*.116,top+.004+row*.003,-1.05+col*.43];
     out.push(at(`envelope-${i}`,p,[.36,.003,.18],"#f3eee2",{
-      text:["DEPOSIT REFUND", "BACKBEAT PROPERTIES LTD",name,less].filter(Boolean).join("\n"),oneSide:true,turn:READ,
-      paper:"refund-window",print:{sender:"DEPOSIT REFUND\nBACKBEAT PROPERTIES LTD",address:name,pencil:less?"LESS FRONT\nHALL GOUGE":""},
+      text:["DEPOSIT REFUND", "BACKBEAT PROPERTIES LLC",name,less].filter(Boolean).join("\n"),oneSide:true,turn:READ,
+      paper:"refund-window",print:{sender:"DEPOSIT REFUND\nBACKBEAT PROPERTIES LLC",address:name,pencil:less?"LESS FRONT\nHALL GOUGE":""},
       enlarge:n===0?"anchor":{with:"envelope-0"},
     }));
   });
@@ -820,7 +820,7 @@ const desk = (): Prop[] => {
   out.push(
     at("instruction-letter", [lx, top + 0.003, lz], [0.21, 0.004, 0.297], PAPER, { turn: READ, shape: "packed-board" }),
     at("instruction-letter-text", [lx - 0.03, top + 0.0055, lz], [0.2, 0.002, 0.2], PAPER, {
-      text: ["BACKBEAT PROPERTIES LTD", "", ...LETTER].join("\n"), oneSide: true, turn: READ, shape: "packed-board",
+      text: ["BACKBEAT PROPERTIES LLC", "", ...LETTER].join("\n"), oneSide: true, turn: READ, shape: "packed-board",
     }),
     ...signature(lx + 0.09, top + 0.0065, lz),
   );
@@ -833,7 +833,7 @@ const desk = (): Prop[] => {
     b("hold-tray-lip-s", [-1.72, top, tz + 0.15], [-1.4, top + 0.05, tz + 0.17], "#6a6a6a", { shape: "packed-board" }),
     b("hold-tray-label", [-1.4, top, tz - 0.12], [-1.39, top + 0.055, tz + 0.12], CREAM, { text: "HOLD", shape: "packed-board" }),
     at("hold-notice", [-1.56, top + 0.018, tz], [0.28, 0.003, 0.25], PAPER, {
-      text: "NOTICE TO QUIT\nM. OKAFOR\nREASON FOR LEAVING: HIS TUESDAYS\n22 MAY 2024\n______________", oneSide: true, turn: READ, shape: "packed-board",
+      text: "NOTICE TO VACATE\nM. OKAFOR\nREASON FOR LEAVING: HIS TUESDAYS\nMAY 22, 2024\n______________", oneSide: true, turn: READ, shape: "packed-board",
     }),
   );
   return out;

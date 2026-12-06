@@ -29,7 +29,7 @@ import { K } from "./enlarge";
 export const LETTER = [
   "Re: 12 Halfpenny Lane, the whole house.",
   "Instruction: move-out inspection.",
-  "Return of deposit is subject to Schedules A to E.",
+  "Return of deposit is subject to Schedules A through E.",
 ];
 
 /**
@@ -41,7 +41,7 @@ export const BRIEFING = [
   "Dear Inspector,",
   "The twelve tenants of the above left in a single weekend. They left seventeen items of damage and no forwarding addresses.",
   "The items have not been tagged. Please tag them in the order they occurred. The enclosed Tenanto Mori will show you each as it happened; it stirs when the next one is near. Nothing there can be moved. Note who is present and anything written down.",
-  "The enclosed file requires: who each tenant is, who caused each item, and where each of them has gone. The house agreements also oblige us to complete Schedule C. We apologise in advance.",
+  "The enclosed file requires: who each tenant is, who caused each item, and where each of them has gone. The house agreements also oblige us to complete Schedule C. We apologize in advance.",
   "The company has not had the pleasure of meeting the tenants.",
 ];
 

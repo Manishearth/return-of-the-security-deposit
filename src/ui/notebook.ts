@@ -50,6 +50,9 @@ const parseParty = (v: string | undefined): Party | null =>
   v?.startsWith("n:") ? named(v.slice(2)) : v?.startsWith("s:") ? sketched(v.slice(2)) : null;
 
 
+/** A sticker's name as the player reads it: two of the ids are spelt the British way (they are in saved files). */
+const stickerWord = (n: string): string => ({ chilli: "chili", aeroplane: "airplane" } as Record<string, string>)[n] ?? n;
+
 const stamp = (word: string, cls: string, fresh: boolean): string =>
   `<span class="stamp ${cls}${fresh ? " fresh" : ""}" aria-hidden="true">${esc(word)}</span>`;
 const sample = (kind: string): string =>
@@ -251,7 +254,7 @@ export class Notebook {
   /** The same, for a screen reader, to follow a name. */
   private noteSaid(id: Id): string {
     const n = this.state.notes[id];
-    return n ? ` (pencilled ${n})` : "";
+    return n ? ` (penciled ${stickerWord(n)})` : "";
   }
 
   // ---------------------------------------------------------------- changes
@@ -295,7 +298,7 @@ export class Notebook {
         return `Schedule B: ${c.epilogue ? "epilogue" : `chapter ${d.chapter! + 1}`} assessed`;
       }
       case "C": return d.sheet ? "Schedule C: filed in full" : `Schedule C: ${d.count} line${s(d.count)} filed`;
-      case "D": return "Schedule D: all post forwarded";
+      case "D": return "Schedule D: all mail forwarded";
       case "E": return "Schedule E: so declared";
     }
   }
@@ -313,10 +316,10 @@ export class Notebook {
     const line = this.paper.querySelector<HTMLElement>(`[data-key="cause-${CSS.escape(id)}"]`);
     if (!line || line.querySelector(".rub")) return;
     const was = line.innerHTML;
-    line.innerHTML = `<span class="rub" aria-hidden="true"><span class="hand-write rub-text">fair wear and tear</span><span class="rub-rubber"></span></span>`;
+    line.innerHTML = `<span class="rub" aria-hidden="true"><span class="hand-write rub-text">normal wear and tear</span><span class="rub-rubber"></span></span>`;
     this.onWrite();
     this.onRub();
-    this.announce("Fair wear and tear: rubbed out.");
+    this.announce("Normal wear and tear: erased.");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(() => {
       if (line.isConnected && line.querySelector(".rub")) line.innerHTML = was;
@@ -378,8 +381,8 @@ export class Notebook {
       const sel = t.id === this.tab && !this.letter;
       const text = p.sealed ? "sealed" : p.total === null ? `${p.ink} filed` : `${p.ink}/${p.total}`;
       const sr = p.sealed ? "sealed" : p.total === null
-        ? `${p.ink} line${p.ink === 1 ? "" : "s"} filed, ${p.pencil} pencilled${p.complete ? ", filed in full" : ""}`
-        : `${p.ink} of ${p.total} ${t.id === "C" ? "filed" : "confirmed"}, ${p.pencil} pencilled`;
+        ? `${p.ink} line${p.ink === 1 ? "" : "s"} filed, ${p.pencil} penciled${p.complete ? ", filed in full" : ""}`
+        : `${p.ink} of ${p.total} ${t.id === "C" ? "filed" : "confirmed"}, ${p.pencil} penciled`;
       const w = (n: number): number => (p.total ? Math.round((n / p.total) * 100) : 0);
       const meter = p.sealed ? "" : p.total === null
         ? `<span class="meter" aria-hidden="true"><span class="m-ink" style="width:${p.complete ? 100 : 0}%"></span><span class="m-pencil" style="width:${p.complete ? 0 : p.pencil ? 100 : 0}%"></span></span>`
@@ -393,7 +396,7 @@ export class Notebook {
     }).join("") + (this.post
       ? `<button type="button" class="tab tab-post" data-action="post" data-key="tab-F" aria-label="F, correspondence received: ${this.post} replies. Opens the letters.">
         <span class="sheaf" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="tab-letter" aria-hidden="true">F</span><span class="tab-word" aria-hidden="true">Post</span>
+        <span class="tab-letter" aria-hidden="true">F</span><span class="tab-word" aria-hidden="true">Mail</span>
       </button>`
       : "");
   }
@@ -413,12 +416,12 @@ export class Notebook {
 
   /** The instruction letter clipped on top of the schedules: letterhead, three printed lines, a signature. */
   private letterSheet(): string {
-    return letterHtml("Backbeat Properties Ltd", this.game.letter);
+    return letterHtml("Backbeat Properties LLC", this.game.letter);
   }
 
   private formHead(ref: string, title: string, small: string): string {
     return `<header class="form-head">
-      <p class="form-ref">BACKBEAT PROPERTIES LTD &middot; MOVE-OUT FILE &middot; ${esc(ref)}</p>
+      <p class="form-ref">BACKBEAT PROPERTIES LLC &middot; MOVE-OUT FILE &middot; ${esc(ref)}</p>
       <h2 class="form-title" id="panel-title" tabindex="-1">${title}</h2>
       ${small ? `<p class="small-print">${small}</p>` : ""}
     </header>`;
@@ -431,7 +434,7 @@ export class Notebook {
     const rows = this.game.people.map((p, i) => {
       const f = this.face(this.state.lease[p.id]);
       const locked = this.has(`lease:${p.id}`);
-      const label = `Likeness for line ${i + 1}, ${p.name}: ${f ? this.faceAlt(f) : "blank"}${locked ? ", verified" : f ? ", pencilled" : ""}.${locked ? "" : hf ? " Affix the sketch in hand." : " Choose a sketch."}`;
+      const label = `Likeness for line ${i + 1}, ${p.name}: ${f ? this.faceAlt(f) : "blank"}${locked ? ", verified" : f ? ", penciled" : ""}.${locked ? "" : hf ? " Affix the sketch in hand." : " Choose a sketch."}`;
       const inner = f ? this.photo(f, locked ? "inked" : "pencil") : `<span class="photo-box">${hf ? "Affix sketch in hand" : "Affix likeness"}</span>`;
       return `<li class="lease-line${locked ? " locked" : f ? " pencilled" : ""}">
         <span class="ln" aria-hidden="true">${i + 1}.</span>
@@ -440,13 +443,13 @@ export class Notebook {
         ${locked ? stamp("Verified", "s-verified", this.fresh.has(`lease:${p.id}`)) : ""}
       </li>`;
     }).join("");
-    return this.formHead("SCHEDULE A", "Parties to the tenancy",
+    return this.formHead("SCHEDULE A", "Parties to the lease",
       "Affix a likeness of each party in the box provided. Likenesses need not be flattering. Entries are verified in batches of four, for reasons of administrative efficiency.") +
       `<ol class="lease" aria-label="Lease lines">${rows}</ol>
       <footer class="lease-foot">
-        <span class="small-print">Countersigned for the lessor</span>
+        <span class="small-print">Countersigned for the landlord</span>
         <svg class="scribble" viewBox="0 0 160 40" role="img" aria-label="an illegible signature"><path d="M4 28 C 20 4, 26 40, 40 20 S 60 6, 64 26 S 84 34, 92 14 C 98 4, 104 34, 116 22 S 140 18, 156 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        <span class="small-print">Backbeat Properties Ltd</span>
+        <span class="small-print">Backbeat Properties LLC</span>
       </footer>`;
   }
 
@@ -454,7 +457,7 @@ export class Notebook {
   private noteSlot(p: Person, i: number): string {
     const n = this.state.notes[p.id];
     return `<button type="button" class="note-btn${n ? " set" : ""}" data-action="note-slot" data-id="${esc(p.id)}" data-key="note-${esc(p.id)}"
-      aria-label="Margin note, line ${i + 1}, ${esc(p.name)}: ${n ? `pencilled ${n}` : "none"}. Pencil in a sticker.">${n ? this.note(p.id) : NOTE_BLANK}</button>`;
+      aria-label="Margin note, line ${i + 1}, ${esc(p.name)}: ${n ? `penciled ${stickerWord(n)}` : "none"}. Pencil in a sticker.">${n ? this.note(p.id) : NOTE_BLANK}</button>`;
   }
 
   // ---------------------------------------------------------------- B. Damage
@@ -545,7 +548,7 @@ export class Notebook {
     const fig = (n: number): string => shown ? esc(word(n)) : `<span class="struck" aria-hidden="true"></span><span class="sr">a number not yet released</span>`;
     const lines = fig(truth.length);
     const ended = fig(truth.filter((r) => !!r.endedBy).length);
-    return `<p class="on-file-count typed${shown ? "" : " withheld"}">The office holds ${lines} lines on file for this tenancy. ${shown ? ended.charAt(0).toUpperCase() + ended.slice(1) : ended} are recorded as ended.</p>`;
+    return `<p class="on-file-count typed${shown ? "" : " withheld"}">The office holds ${lines} lines on file for this lease. ${shown ? ended.charAt(0).toUpperCase() + ended.slice(1) : ended} are recorded as ended.</p>`;
   }
 
   // ---------------------------------------------------------------- C. Schedule C
@@ -567,7 +570,7 @@ export class Notebook {
     }).join("");
     const status = this.status.C ?? (sheet ? "" : "Draw a line from one party to another, or select each in turn. Select a line to describe it.");
     return this.formHead("SCHEDULE C", "Relationship disclosure",
-      "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the tenancy. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
+      "Under house agreement 4, tenants are to keep this schedule current. Enter every relationship between parties at any time during the lease. Lines are filed in batches of three when correct in every part. The schedule is filed in full only when complete and correct.") +
       `${this.onFile(s)}<p class="web-status" aria-live="polite">${esc(status)}</p>
       <div class="ring-wrap">
         <div class="ring" data-ring></div>
@@ -581,7 +584,7 @@ export class Notebook {
       <h3 class="sub-head typed">Register of lines <span class="small-print">(${s.lines.length} drawn · ${s.lines.filter((l) => !!l.kind && (l.ended === false || (l.ended === true && !!l.by && l.how !== null))).length} complete · ${s.lines.filter((l) => this.has(lineKey(l))).length}${lineTotalShown(this.game, s) ? ` of ${this.game.scheduleC.truth.length}` : ""} filed)</span></h3>
       ${reg ? `<ol class="register">${reg}</ol>` : `<p class="small-print">No lines entered.</p>`}
       <details class="methods-ref">
-        <summary class="typed">Schedule C-2: Recognised methods of ending</summary>
+        <summary class="typed">Schedule C-2: Recognized methods of ending</summary>
         <ol>${HOWS.map((m) => `<li>${esc(m[0].toUpperCase() + m.slice(1))}.</li>`).join("")}</ol>
       </details>`;
   }
@@ -735,7 +738,7 @@ export class Notebook {
       this.status.C = `From ${name}. Select the other party.`;
     } else if (this.pending === id) {
       this.pending = null;
-      this.status.C = "Cancelled.";
+      this.status.C = "Canceled.";
     } else {
       const a = this.pending;
       this.pending = null;
@@ -850,7 +853,7 @@ export class Notebook {
     const back = pp && s.household[pp.id] ? `<button type="button" class="drop" data-action="place" data-id="" data-key="place-tray">Back to the tray</button>` : "";
     const status = this.status.D ?? (pp ? `Holding ${pp.name}. Choose an envelope.` : "Select a tenant, then an envelope.");
     return this.formHead("SCHEDULE D", "Forwarding addresses",
-      "Group the tenants by the household they left in. Post is forwarded to the household, not the person. Nothing is forwarded until every household is complete and correct.") +
+      "Group the tenants by the household they left in. Mail is forwarded to the household, not the person. Nothing is forwarded until every household is complete and correct.") +
       `<p class="web-status" aria-live="polite">${esc(status)}</p>
       <section class="tray" aria-labelledby="tray-h"><h3 class="env-head typed" id="tray-h">Not yet forwarded</h3><div class="env-body">${tray || `<span class="small-print">Every tenant is in an envelope.</span>`}</div>${back}</section>
       <div class="envelopes">${env}</div>`;
@@ -996,7 +999,7 @@ export class Notebook {
           const on = s.lease[p.id] === f.id;
           const other = g.people.find((q) => q.id !== p.id && s.lease[q.id] === f.id);
           return `<button type="button" class="pick face-pick" data-action="pick-face" data-id="${esc(p.id)}" data-val="${esc(f.id)}" data-key="pf-${esc(f.id)}" aria-pressed="${on}"
-            aria-label="${esc(this.faceAlt(f))}${other ? `, pencilled on line ${this.lineNo(other.id)}; choosing it moves it here` : ""}${s.hand === f.id ? ", in hand" : ""}">
+            aria-label="${esc(this.faceAlt(f))}${other ? `, penciled on line ${this.lineNo(other.id)}; choosing it moves it here` : ""}${s.hand === f.id ? ", in hand" : ""}">
             ${this.photo(f)}${other ? `<span class="tag">line ${this.lineNo(other.id)}</span>` : s.hand === f.id ? `<span class="tag">in hand</span>` : ""}</button>`;
         }).join("");
         return this.slipHead("Affix a likeness", `Line ${this.lineNo(p.id)}: ${esc(p.name.toUpperCase())}, took possession ${esc(p.movedIn)}.`) +
@@ -1036,11 +1039,11 @@ export class Notebook {
           const where = others.length === 1 ? `line ${this.lineNo(others[0].id)}` : others.length ? `${others.length} lines` : "";
           const said = others.map((q) => `line ${this.lineNo(q.id)}, ${q.name}`).join(" and ");
           return `<button type="button" class="pick note-pick${others.length && cur !== n ? " used" : ""}" data-action="set-note" data-id="${esc(p.id)}" data-val="${n}" data-key="pn-${n}" aria-pressed="${cur === n}"
-            aria-label="${n}${said ? `, also pencilled on ${esc(said)}` : ""}"><img class="pnote" src="${pencilSticker(n)}" alt="" draggable="false"><span class="pn-name typed" aria-hidden="true">${n}</span>${where ? `<span class="pn-used hand-write" aria-hidden="true">${where}</span>` : ""}</button>`;
+            aria-label="${stickerWord(n)}${said ? `, also penciled on ${esc(said)}` : ""}"><img class="pnote" src="${pencilSticker(n)}" alt="" draggable="false"><span class="pn-name typed" aria-hidden="true">${stickerWord(n)}</span>${where ? `<span class="pn-used hand-write" aria-hidden="true">${where}</span>` : ""}</button>`;
         }).join("");
         return this.slipHead("Margin note", `Line ${this.lineNo(p.id)}: ${esc(p.name.toUpperCase())}. Margin notes in pencil are the inspector's own and form no part of the file.`) +
           `<div class="pick-grid notes">${grid}</div>` +
-          this.slipFoot(cur ? `<button type="button" class="btn-quiet" data-action="set-note" data-id="${esc(p.id)}" data-val="" data-key="pn-none">Rub out</button>` : "");
+          this.slipFoot(cur ? `<button type="button" class="btn-quiet" data-action="set-note" data-id="${esc(p.id)}" data-val="" data-key="pn-none">Erase</button>` : "");
       }
       case "reset":
         return this.slipHead("Void this file", "Every entry, sketch and stamp in this file will be struck out, and the file started again. This cannot be undone.") +
@@ -1069,7 +1072,7 @@ export class Notebook {
       `${this.photo(fa, "mini")} ${esc(A.name.toUpperCase())}${this.note(A.id)} and ${this.photo(fb, "mini")} ${esc(B.name.toUpperCase())}${this.note(B.id)}`) +
       (locked ? `<p class="on-file">${stamp("Filed", "s-filed", false)}<span>On file. No further alterations.</span></p>` : "") +
       `<fieldset class="field"><legend class="typed">1. Kind</legend><div class="choices">${kinds}</div></fieldset>
-      <fieldset class="field"><legend class="typed">2. As at move-out</legend><div class="choices">${outs}</div></fieldset>
+      <fieldset class="field"><legend class="typed">2. As of move-out</legend><div class="choices">${outs}</div></fieldset>
       ${l.ended ? `<fieldset class="field"><legend class="typed">3. Ended by</legend><div class="choices">${by}</div></fieldset>
       <fieldset class="field"><legend class="typed">4. How (Schedule C-2)</legend><ol class="choices methods">${hows}</ol></fieldset>` : ""}` +
       this.slipFoot(locked || this.has(SHEET_C) ? "" : `<button type="button" class="btn-quiet danger" data-action="line-erase" data-id="${esc(id)}" data-key="line-erase">Erase line</button>`);
@@ -1123,7 +1126,7 @@ export class Notebook {
     }
     if (e.key === "Escape" && this.pending && !this.dialog.open) {
       this.pending = null;
-      this.status.C = "Cancelled.";
+      this.status.C = "Canceled.";
       this.render();
     }
   }
@@ -1178,7 +1181,7 @@ export class Notebook {
         const p = this.person(d.id);
         if (!p || (val && !STICKERS.includes(val))) return;
         s.notes[p.id] = val;
-        this.announce(val ? `${val[0].toUpperCase() + val.slice(1)} pencilled beside ${p.name}.` : `Note beside ${p.name} rubbed out.`);
+        this.announce(val ? `${stickerWord(val)[0].toUpperCase() + stickerWord(val).slice(1)} penciled beside ${p.name}.` : `Note beside ${p.name} erased.`);
         this.closeSlip();
         return this.changed();
       }

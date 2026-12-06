@@ -10,15 +10,15 @@ import type { Id } from "./types";
 
 export const SAID: Record<Id, string[]> = {
   m1: [
-    "“Welcome in!” “Cheers! It’s going in there, on the left.”",
-    "“Left a bit. Left. No, your left!”",
-    "“Got it, got it, plenty of room— bloody doormat—”",
+    "“Welcome in!” “Thanks! It’s going in there, on the left.”",
+    "“A little left. Left. No, your left!”",
+    "“Got it, got it, plenty of room— stupid doormat—”",
     "“…Well. That’s somebody’s deposit.”",
   ],
   m2: [
     "“Stuck solid. Take its doors off, it’ll squeeze past.”",
     "“No! Don’t open it! It’s, um… packed. Really weirdly packed.”",
-    "“Right you are. Hold it shut, then. The frame’s coming out.”",
+    "“Okay, okay. Hold it shut, then. The frame’s coming out.”",
   ],
   g1: [
     "“Brother Crumb, roll for courage.” “…Four.”",
@@ -26,18 +26,18 @@ export const SAID: Record<Id, string[]> = {
     "“…something DESCENDS— aah! Oops.”",
   ],
   g2: [
-    "“Right. Lamp’s dead. Good thing we had the candle. Carry on.”",
+    "“Okay. Lamp’s dead. Good thing we had the candle. Keep going.”",
     "“Hold still, I’m measuring you.”",
     "“Sorry I’m late, we circled for an hour—” “You came!”",
     "“…Should the map be on fire?”",
   ],
   m3: [
     "“My starter. He’s gone. The whole jar, scraped clean!”",
-    "“It’ll be the cat. Look, floury paw prints, all over my counter.”",
+    "“It must’ve been the cat. Look, floury paw prints, all over my counter.”",
     "“Four years I fed him! Every morning, before I fed mys— oh!”",
   ],
   m4: [
-    "“Shh! Nobody’s meant to see you! It’s three in the morning!”",
+    "“Shh! Nobody’s supposed to see you! It’s three in the morning!”",
     "“I was starving! I made pancakes. Used up that bubbly stuff.”",
     "“Wait. WHICH bubbly stuff?!”",
   ],
@@ -45,10 +45,10 @@ export const SAID: Record<Id, string[]> = {
     "“Here lies a sourdough starter. Four years old. He rose every morning.”",
     "“He’d have liked it here. Near the tomatoes.”",
     "“Ashes to ashes. Crumb to crumb.”",
-    "“Oi! Down there! Those are my SEEDLINGS!”",
+    "“Hey! Down there! Those are my SEEDLINGS!”",
   ],
   m6: [
-    "“‘Working late.’ Every bloody Tuesday!”",
+    "“‘Working late.’ Every damn Tuesday!”",
     "“Don’t. Please don’t look down there—”",
     "“That’s him. And that’s HER! Oh, the whole house is seeing this.”",
   ],
@@ -56,19 +56,19 @@ export const SAID: Record<Id, string[]> = {
     "“Look at this. Every Tuesday. In our basement. With HER.”",
     "“No. They wouldn’t—” “Zoom in! That’s the two of them!”",
     "“Oh no. Oh, no no no—”",
-    "“Hullo! Anyone want the last slice?”",
+    "“Hey! Anyone want the last slice?”",
   ],
   m8: [
     "“What are you— that’s our bed! Where are you taking our bed?!”",
-    "“Half of it’s mine! Oh, don’t play dumb— every bloody Tuesday!”",
+    "“Half of it’s mine! Oh, don’t play dumb— every damn Tuesday!”",
     "“Tuesdays? What—” “And you can have your shelf back.”",
     "“Here. Your things.” “Me too?! What did I do?!”",
   ],
   m9: [
-    "“Seven in the morning! Twelve hours on nights and you’re DRUMMING?!”",
+    "“Seven in the morning! Twelve-hour night shift and you’re DRUMMING?!”",
     "“You gave him your key! Tuesdays in your basement, and not a word!”",
     "“Save your breath, he’s in headphones. Where d’you want his clothes?”",
-    "“Right— keep drumming, then. I’m having this back.”",
+    "“Fine— keep drumming, then. I’m taking this back.”",
   ],
   m10: [
     "“Twenty years. Every Tuesday, down in the basement, I was building you this.”",
@@ -77,22 +77,22 @@ export const SAID: Record<Id, string[]> = {
     "“Did she say yes?! Lighting it now!” “WAIT, NOT YET—”",
   ],
   m10a: [
-    "“The garden’s on fire! Where are you going? Leave the shed!”",
+    "“The backyard’s on fire! Where are you going? Leave the shed!”",
     "“Didn’t you see the window when the firework flashed?”",
-    "“‘Thursdays are for the kiln,’ she said. Odd sort of kiln.”",
+    "“‘Thursdays are for the kiln,’ she said. Weird kind of kiln.”",
     "“…We— um— we can explain.”",
   ],
   m11: [
-    "“Shift that truck! The fire engine can’t get past!”",
+    "“Get your truck out of the way! The fire truck can’t get past!”",
     "“Keys are in it! I’ll move it, stand back!”",
     "“Not backwards! That’s reverse! THAT’S REV—”",
     "“…Well. That was the fence.”",
   ],
   m12: [
-    "“Mind the loose end, only just cast it off. You’re shivering.”",
+    "“Watch the loose end, I just cast it off. You’re shivering.”",
     "“Hey, that’s mine! You’re not seriously putting it on her?!”",
     "“Here. Have the ring back.”",
-    "“Sorry, love. Take these too. I can’t wear them.”",
+    "“Sorry, babe. Take these too. I can’t wear them.”",
     "“Careful, the door’s right behind y—”",
   ],
   m13: [
@@ -103,7 +103,7 @@ export const SAID: Record<Id, string[]> = {
   ],
   m14: [
     "“House to myself. Might as well make it official, keeping secrets sucks.”",
-    "“…ten, eleven, twelve. Sorted. Just the wall now.”",
-    "“Up a hair… straight as a die. Lovely.”",
+    "“…ten, eleven, twelve. Done. Just the wall now.”",
+    "“Up a hair… straight as an arrow. Perfect.”",
   ],
 };

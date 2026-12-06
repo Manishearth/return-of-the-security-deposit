@@ -208,13 +208,13 @@ const m1: Moment = {
     // Post in piles at the foot of the stairs, against the front wall; the tallest is J. BRANDT's, a large letter from
     // an airline, its sender printed above the address. The other two are topped with junk mail for nobody in particular.
     ...post("post-a", 4.63, 0, 9.78, { pile: [0.36, 0.2, 0.3], turn: 6, pieces: [
-      { id: "post-brandt", kind: "large", from: "NORDWIND AIRWAYS", text: "J. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
+      { id: "post-brandt", kind: "large", from: "NORDWIND AIRLINES", text: "J. BRANDT\n~~~~~~\n~~~~~", turn: 62 },
     ] }),
     ...post("post-b", 5.02, 0, 9.83, { pile: [0.3, 0.07, 0.28], turn: -8, rolls: [[0.0, 0.05, 78]], pieces: [
-      { id: "post-b-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.01, -0.03], turn: 20 },
+      { id: "post-b-junk", kind: "flyer", text: "CURRENT RESIDENT\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.01, -0.03], turn: 20 },
     ] }),
     ...post("post-c", 5.34, 0, 9.84, { pile: [0.27, 0.045, 0.26], turn: 12, pieces: [
-      { id: "post-c-junk", kind: "flyer", text: "TO THE\nHOUSEHOLDER\n~~~~~~~\n~~~~~", color: "#cfe0b8", turn: -15 },
+      { id: "post-c-junk", kind: "flyer", text: "TO THE\nRESIDENT\n~~~~~~~\n~~~~~", color: "#cfe0b8", turn: -15 },
     ] }),
   ],
 };
@@ -411,7 +411,7 @@ const pencil = (id: string, x: number, z: number, turn: number, lift = 0, color 
 const sheets = (lift = 0): Prop[] => [
   sheet("remi", 1.27, 2.47, "SIR PURL", "sir-purl", 176, lift),
   sheet("kemi", 1.34, 3.03, "BRICK", "brick", 356, lift),
-  sheet("tamsin", 0.5, 3.03, "GRAVEDIGGER NAN", "gravedigger-nan", 3, lift),
+  sheet("tamsin", 0.5, 3.03, "GRAVEDIGGER GRANNY", "gravedigger-nan", 3, lift),
   sheet("dev", -0.12, 3.03, "BROTHER CRUMB", "brother-crumb", 7, lift, 1),
   sheet("jules", -0.485, 2.76, "POCKET", "pocket", 95, lift, 2),
   sheet("mei", -0.12, 2.47, "MOSS", "moss", 184, lift, 1),
@@ -469,10 +469,10 @@ const screenAndNotes = (lift = 0): Prop[] => {
     // and its sticker each, under THE PARTY. 0.28 by 0.40 m: the names about 1.7 cm high.
     at("roster", turned(notes, turn, [0, y + 0.0065, 0]), [0.28, 0.001, 0.396], PAPER, {
       turn, oneSide: true, paper: "party-list",
-      text: "THE PARTY\nSIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER NAN {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
+      text: "THE PARTY\nSIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER GRANNY {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
       print: {
         heading: "THE PARTY",
-        rows: "SIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER NAN {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
+        rows: "SIR PURL {yarn}\nBRICK {chilli}\nGRAVEDIGGER GRANNY {skull}\nBROTHER CRUMB {mushroom}\nPOCKET {rainbow}\nMOSS {leaf}\nDM {die}",
       },
     }),
     pencil("notes-pencil", 1.06, 2.36, 194, lift, "#2f5a3a"),
@@ -640,11 +640,11 @@ const g2: Moment = {
 const calendar = (title: string, days: string[]): Prop[] => planner({ text: title, cols: 1, cells: ["", ...days] });
 
 const THURSDAY = "{die} GAME PREP   {chilli} KILN";
-const WEEK3 = calendar("WEEK OF 29 APRIL", [
+const WEEK3 = calendar("WEEK OF APRIL 29", [
   "MON 29   {star}{acorn}", "TUE 30   {acorn}{leaf}", "WED 1   {mushroom}{rainbow}", `THU 2   ${THURSDAY}`,
   "FRI 3   {skull}{lightning}", "SAT 4   {chilli}{yarn}", "SUN 5",
 ]);
-const WEEK4 = calendar("WEEK OF 6 MAY", [
+const WEEK4 = calendar("WEEK OF MAY 6", [
   "MON 6   {star}{mushroom}", "TUE 7   {acorn} OUT   {rainbow} LIFE DRAWING", "WED 8   {mushroom}{skull}", `THU 9   ${THURSDAY}`,
   "FRI 10   {lightning}{flame}", "SAT 11   {flame}{aeroplane}", "SUN 12",
 ]);
@@ -1291,7 +1291,7 @@ const m8: Moment = {
     ...arm("mei8-arm-b", near(MEI8, MEI8_H, [0.05, S2(1.2), 0.19]), MEI8_HANDS[0], "#3E9A4A", 4, handOf("green", "right")),
     // Post at her feet, against the skirting beside the sunroom door: a parcel for M. ZHAO on top, junk under it.
     ...post("post-sunroom", 3.22, S, -1.28, { pile: [0.36, 0.02, 0.36], turn: 8, pieces: [
-      { id: "post-sunroom-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.03, 0.08], turn: 280 },
+      { id: "post-sunroom-junk", kind: "flyer", text: "CURRENT RESIDENT\n~~~~~~~~\n~~~~~~\n~~~~", at: [0.03, 0.08], turn: 280 },
       { id: "post-zhao-0", kind: "parcel", text: "M. ZHAO\n~~~~~", size: [0.26, 0.09, 0.19], label: [0.165, 0.095], at: [0.01, -0.07], turn: 285 },
     ] }),
     // Mustard has kicked a cardboard box of yellow's things out of his doorway; it skids along the landing to her at the
@@ -1314,7 +1314,7 @@ const m8: Moment = {
     ...stainTin(),
     // The big bedroom: post at its door, one pile.
     ...post("post-bigbed", 3.22, S, 2.86, { pile: [0.34, 0.025, 0.56], turn: -4, pieces: [
-      { id: "post-bigbed-junk", kind: "flyer", text: "TO THE HOUSEHOLDER", at: [0.05, 0.04], turn: 75 },
+      { id: "post-bigbed-junk", kind: "flyer", text: "TO THE RESIDENT", at: [0.05, 0.04], turn: 75 },
       { id: "post-bigbed-0", kind: "letter", text: "M. OKAFOR\n~~~~~~", size: [0.229, 0.004, 0.162], at: [-0.02, -0.16], turn: 263 },
       { id: "post-bigbed-1", kind: "padded", text: "B. LINDQVIST\n~~~~~~", size: [0.3, 0.022, 0.22], label: [0.24, 0.095], at: [0.0, 0.135], turn: 273 },
     ] }),
@@ -1325,7 +1325,7 @@ const m8: Moment = {
     // not a clue (docs/design.md, 8).
     ...post("post-eastdoor", 5.2, S, 1.62, { pile: [0.5, 0.014, 0.44], turn: -8, pieces: [
       { id: "post-eastdoor-old", kind: "old", text: "R. OYELARAN", redirect: "ADEYEMI", size: [0.229, 0.004, 0.162], at: [-0.04, 0.0], turn: 93 },
-      { id: "parcel-kemi", kind: "parcel", from: "KILN & CLAY SUPPLY CO", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
+      { id: "parcel-kemi", kind: "parcel", from: "KILN & CLAY SUPPLY CO.", text: "K. ADEYEMI\n~~~~~~", logo: "wheel", size: [0.36, 0.12, 0.25], label: [0.19, 0.095], at: [0.12, -0.19], turn: 93 },
       { id: "parcel-remi", kind: "parcel", from: "THE WOOL BARN", text: "R. ADEYEMI\n~~~~~~", logo: "wool", size: [0.34, 0.1, 0.24], label: [0.19, 0.095], at: [0.12, 0.18], turn: 86 },
     ] }),
     // Ignacio, on the stairs between Tamsin and Saoirse, a key in his right hand at his side, chest high: pinched by
@@ -1461,7 +1461,7 @@ const m9: Moment = {
     ...brokenDoor(),
     // Post on the floor inside the door: a padded envelope for I. BELTRÁN on top, a mailshot and a magazine.
     ...post("post-basement", 2.55, BASEMENT, 0.95, { pile: [0.36, 0.02, 0.28], turn: -12, rolls: [[0.05, -0.15, 8]], pieces: [
-      { id: "post-basement-junk", kind: "flyer", text: "THE OCCUPIER\n~~~~~~~~\n~~~~~~\n~~~~", color: "#f0c4b0", at: [0.05, 0.07], turn: 70 },
+      { id: "post-basement-junk", kind: "flyer", text: "CURRENT RESIDENT\n~~~~~~~~\n~~~~~~\n~~~~", color: "#f0c4b0", at: [0.05, 0.07], turn: 70 },
       { id: "post-ignacio-0", kind: "padded", text: "I. BELTRÁN\n~~~~~~", label: [0.2, 0.095], at: [-0.02, 0.02], turn: 96 },
     ] }),
     b("wall-clock", [-0.75, B(1.85), 1.45], [-0.45, B(2.15), 1.48], "#f4f1e8", { text: "7:05", shape: "round" }),
@@ -1470,7 +1470,7 @@ const m9: Moment = {
     ...arm("saoirse-arm", [1.64, B(0.95), 0.61], [1.385, B(0.33), 0.42], "#D63B3B", 5, handOf("red", "right")),
     // Her lanyard round her neck, the hospital ID hanging on her chest.
     ...strung(chain("lanyard", [1.5, B(1.06), 0.67], [1.46, B(0.84), 0.63], 4, 0.02, ["#2a4a8a"]), { profile: "flat", width: 0.02, thick: 0.003 }),
-    at("badge", [1.45, B(0.79), 0.62], [0.1, 0.07, 0.006], "#ffffff", { text: "ST BRIDE'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 140, shape: "slab" }),
+    at("badge", [1.45, B(0.79), 0.62], [0.1, 0.07, 0.006], "#ffffff", { text: "ST. BRIGID'S\nHOSPITAL\nS. QUINN\nRN", mark: "idphoto", turn: 140, shape: "slab" }),
     at("badge-clip", [1.452, B(0.836), 0.622], [0.018, 0.024, 0.008], STEEL, { turn: 140, shape: "slab" }),
     // Saoirse's boots, muddy (her prints lead back to the door); Tamsin's clean white trainers.
     b("saoirse-boot-a", [1.646, B(0), 0.727], [1.826, B(0.18), 0.847], "#2a2420", { body: handOf("red", "right", "foot") }),
@@ -1499,29 +1499,29 @@ export const plan: Game = {
   title:"Return of the Security Deposit",
   // Twelve move-in days in one month, in lease order; Jules is the last.
   people: [
-    { id: "margo", name: "M. Okafor", movedIn: "1 Apr 2024" },
-    { id: "bart", name: "B. Lindqvist", movedIn: "1 Apr 2024" },
-    { id: "dev", name: "D. Raghunathan", movedIn: "3 Apr 2024" },
-    { id: "kemi", name: "K. Adeyemi", movedIn: "4 Apr 2024" },
-    { id: "remi", name: "R. Adeyemi", movedIn: "4 Apr 2024" },
-    { id: "tamsin", name: "T. Vale", movedIn: "6 Apr 2024" },
-    { id: "ignacio", name: "I. Beltrán", movedIn: "7 Apr 2024" },
-    { id: "theo", name: "T. Marchetti", movedIn: "8 Apr 2024" },
-    { id: "saoirse", name: "S. Quinn", movedIn: "9 Apr 2024" },
-    { id: "johanne", name: "J. Brandt", movedIn: "10 Apr 2024" },
-    { id: "mei", name: "M. Zhao", movedIn: "11 Apr 2024" },
-    { id: "jules", name: "J. Abernathy", movedIn: "12 Apr 2024" },
+    { id: "margo", name: "M. Okafor", movedIn: "Apr 1, 2024" },
+    { id: "bart", name: "B. Lindqvist", movedIn: "Apr 1, 2024" },
+    { id: "dev", name: "D. Raghunathan", movedIn: "Apr 3, 2024" },
+    { id: "kemi", name: "K. Adeyemi", movedIn: "Apr 4, 2024" },
+    { id: "remi", name: "R. Adeyemi", movedIn: "Apr 4, 2024" },
+    { id: "tamsin", name: "T. Vale", movedIn: "Apr 6, 2024" },
+    { id: "ignacio", name: "I. Beltrán", movedIn: "Apr 7, 2024" },
+    { id: "theo", name: "T. Marchetti", movedIn: "Apr 8, 2024" },
+    { id: "saoirse", name: "S. Quinn", movedIn: "Apr 9, 2024" },
+    { id: "johanne", name: "J. Brandt", movedIn: "Apr 10, 2024" },
+    { id: "mei", name: "M. Zhao", movedIn: "Apr 11, 2024" },
+    { id: "jules", name: "J. Abernathy", movedIn: "Apr 12, 2024" },
   ],
   faces,
   // Week 0 is Jules's move-in, Friday 12 April 2024; weeks run Monday to Sunday (the planner's weeks).
   chapters: [
-    { id: "c1", date: "12 Apr 2024", items: [m1, m2] },
-    { id: "c2", date: "26 Apr 2024", items: [g1, g2] },
-    { id: "c3", date: "1 May 2024", items: [m3, m4, m5] },
-    { id: "c4", date: "7 to 21 May 2024", items: [m6, m7, m8, m9] },
-    { id: "c5", date: "28 May 2024", items: [m10, m10a, m11, m12] },
-    { id: "c6", date: "15 Jun 2024", items: [m13] },
-    { id: "ep", date: "17 Jun 2024", epilogue: true, items: [m14] },
+    { id: "c1", date: "Apr 12, 2024", items: [m1, m2] },
+    { id: "c2", date: "Apr 26, 2024", items: [g1, g2] },
+    { id: "c3", date: "May 1, 2024", items: [m3, m4, m5] },
+    { id: "c4", date: "May 7–21, 2024", items: [m6, m7, m8, m9] },
+    { id: "c5", date: "May 28, 2024", items: [m10, m10a, m11, m12] },
+    { id: "c6", date: "Jun 15, 2024", items: [m13] },
+    { id: "ep", date: "Jun 17, 2024", epilogue: true, items: [m14] },
   ],
   // Schedule C, completed (docs/design.md, draft 6): thirteen lines.
   scheduleC: {
@@ -1544,9 +1544,9 @@ export const plan: Game = {
   },
   households: [["margo", "mei"], ["bart", "jules"], ["dev", "tamsin"], ["johanne", "remi", "saoirse"], ["kemi", "theo"], ["ignacio"]],
   closing: [
-    { id: "lessor", question: "Lessor or lessor's agent resident at the property", answer: ["ignacio"] },
+    { id: "lessor", question: "Landlord or landlord's agent residing at the property", answer: ["ignacio"] },
     // Pip ("grey"): the one person in the house on no lease line, so a sketch is the only way to name him.
-    { id: "occupant", question: "Unauthorised occupant", answer: [GUEST], likeness: true },
+    { id: "occupant", question: "Unauthorized occupant", answer: [GUEST], likeness: true },
     { id: "admitted", question: "admitted by", answer: ["jules"], part: true },
     { id: "breach", question: "Tenants in breach of house agreement 7 (two)", answer: ["tamsin", "saoirse"] },
   ],
