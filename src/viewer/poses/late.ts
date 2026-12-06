@@ -9,7 +9,7 @@ const spot = (m: Moment, id: string): Vec3 | null => m.props.find((p) => p.id ==
 /** Both hands clasped in front of the chest. */
 const CLASP: Arm = { fwd: 30, out: 10, elbow: 80, turn: 60 };
 /** A forearm raised before the face against heat or light. */
-const SHIELD: Arm = { fwd: 75, out: 10, elbow: 80, turn: 70 };
+const SHIELD: Arm = { fwd: 100, out: 8, elbow: 115, turn: 78 };
 /** Hands in the front pocket of a hoodie. */
 const POCKET: Arm = { fwd: 10, out: 10, elbow: 70, turn: 70 };
 /** An arm up overhead, waving someone on. */
@@ -44,7 +44,7 @@ export const LATE: PoseTable = {
   // The shed door lifted off; the two inside caught in each other's clothes.
   m10a: {
     rust: {lean:12, knees:18, grip:[{prop:"arch-post-e",offset:[.06,.2,0]},{prop:"arch-post-e",offset:[.06,-.1,0]}],handShape:["grip","grip"]},
-    teal: {arms:[SHIELD,HANG],head:18},
+    teal: {arms:[SHIELD,HANG],head:18,handShape:["open","relaxed"]},
     green: {lean:16,knees:20,grip:[{prop:"clear-chair-back",offset:[-.16,.19,0]},{prop:"clear-chair-back",offset:[.16,.19,0]}]},
     yellow: {arms:[WAVE,HANG],head:12,twist:-20},
     mustard: {lean:10,stride:32,knees:20,grip:[null,{prop:"fire-bucket",offset:[0,.18,0]}],arms:[WAVE,HANG]},
