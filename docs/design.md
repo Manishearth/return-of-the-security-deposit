@@ -616,9 +616,10 @@ Facts:
   afro-puff figure's pots, each with the same chilli stamp. Her own neck
   is bare. The ring and the necklace are offered side by side; the
   afro-puff figure leans away from both.
-- Remi's right hand is winding the finished olive scarf round Johanne's
-  neck. Its loose end hangs from her shoulder with the knitted die on it,
-  and the long-haired figure's hand is reaching for that end.
+- The finished olive scarf is round Johanne's neck, and Remi's right hand
+  rests on her shoulder. The long-haired figure, a pace to her south, has
+  the scarf's other end in his fist at his chest, pulled out taut from her
+  neck; the end hanging from his fist has the knitted die on it.
 - Layout: Remi stands at one corner of the table, Johanne at his right
   shoulder, the afro-puff figure across the corner from them.
 - Bart stands in the garden doorway, tilting the scorched arch through it.

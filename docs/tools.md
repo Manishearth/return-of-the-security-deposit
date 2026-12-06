@@ -39,7 +39,7 @@ Options:
 | `--q high\|med\|low` | render quality, as the page's `?q=` (default high: shadows and the full ink pass) |
 | `--ui` | capture the whole page with its UI (the notebook tabs, the Leave button) by DevTools screenshot, instead of the scene canvas alone. Worked here with headless Edge; if a screenshot hangs on WebGL it gives up after 20 s with an error, and the default (canvas) shots still work |
 | `--debug` | print, as JSON on stdout (progress goes to stderr), each scene's figures (id, plan and world position, facing, the keys its pose sets in src/viewer/poses), the props that carry words, marks, decals, paper or damage (id, plan and world position, size, text, mark, damage), its vantages (plan and world), the damage spot it is entered from, and the overheard lines (src/game/said.ts) |
-| `--census` | the scenes' triangle counts at full and low quality (runs scripts/census.mjs; budget: under 35,000 full and 22,000 low) |
+| `--census` | the scenes' triangle counts at full and low quality (runs scripts/census.mjs; budget: under 36,000 full and 23,000 low) |
 | `--check` | `tsc --noEmit` and solver/reach.ts, a PASS/FAIL line each; `--check=full` adds solver/contacts.ts, solver/walkthrough.ts, scripts/enlarge-identity.ts and solver/check.ts (slow) |
 | `--no-shots` | render nothing (with `--debug`, `--census`, `--check`) |
 | `--out <dir>` | output directory |

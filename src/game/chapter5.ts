@@ -936,7 +936,7 @@ const REMI12_H = toward(REMI12, KEMI12);
 const JOHANNE12: Vec3 = [2.24, 0, 1.96];
 const JOHANNE12_H = toward(JOHANNE12, KEMI12);
 // On Johanne's south-east side, cleanly visible to the right of Remi and within natural reach of the scarf's loose end.
-const THEO12: Vec3 = [2.44, 0, 2.62];
+const THEO12: Vec3 = [2.42, 0, 2.98];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -957,14 +957,16 @@ const KEMI12_H = toward(KEMI12, [2.0, 0, 2.6]);
 const JOHANNE12_FACE = JOHANNE12_H;
 /** Johanne's extended left hand holding the clay-bead necklace out toward Kemi, clearly above and left of Remi's ring hand. */
 const JOHANNE_LEFT_HAND = near(JOHANNE12, JOHANNE12_FACE, [0.54, 1.30, -0.16]);
-/** The finished end of the scarf, tugged cleanly out south-east from Johanne's shoulder into open air toward Theo. */
-const SCARF_TAIL: Vec3 = near(JOHANNE12, JOHANNE12_FACE, [-0.42, 1.04, 0.32]);
-const TAIL_LEN = 0.50;
-/** Theo's hand reaching in from the south-east to grab the loose knitted-die end of the scarf. */
-const THEO_REACH: Vec3 = [SCARF_TAIL[0] + 0.04, SCARF_TAIL[1] - TAIL_LEN / 2 + 0.05, SCARF_TAIL[2] + 0.08];
+/** The finished end of the scarf, pulled out south of Johanne to where it shows past Remi from the corner. */
+const SCARF_TAIL: Vec3 = [2.0, 1.0, 2.8];
+/** Theo's fist, closed on the top of the scarf's knitted-die end, holding it up at chest height. */
+const SCARF_FOOT = 0.84;
+const SCARF_PANEL = 0.3;
+const THEO_REACH: Vec3 = [SCARF_TAIL[0] + 0.01, SCARF_FOOT + SCARF_PANEL - 0.03, SCARF_TAIL[2] + 0.03];
 const THEO12_H = toward(THEO12, THEO_REACH);
 const SCARF_NECK: Vec3 = [JOHANNE12[0], 1.34, JOHANNE12[2]];
-const REMI_RIGHT_HAND = near(REMI12, REMI12_H, [0.06, 1.36, 0.48]);
+/** Remi's right hand, resting on Johanne's near shoulder. */
+const REMI_RIGHT_HAND: Vec3 = [JOHANNE12[0] - 0.2, 1.43, JOHANNE12[2] + 0.02];
 const REMI_LEFT_HAND = near(REMI12, REMI12_H, [0.38, 0.96, -0.24]);
 /** The ring, pinched at the tips of Remi's held-out bare left hand. */
 const RING12: Vec3 = near(REMI_LEFT_HAND, REMI12_H, [0.07, REMI_LEFT_HAND[1] + 0.03, 0]);
@@ -1037,42 +1039,52 @@ const kemiElbow = (): Prop[] => {
   ];
 };
 
-/** Remi: the ring held out at the fingertips of his bare left hand; his right hand winding the finished scarf round Johanne's neck. */
+/**
+ * Remi: the ring held out at the fingertips of his bare left hand, his right hand on Johanne's shoulder. The scarf he
+ * has just finished is already round her neck. Theo has hold of its other end, the one with his die knitted into it,
+ * and is holding it up between them.
+ */
 const ringAndScarf = (): Prop[] => {
-  // One continuous cloth path: once round the neck, through the hand, then down.
-  // Each control point follows its own wearer, so enlargement cannot split the scarf.
-  const end: Vec3 = [REMI_RIGHT_HAND[0] - 0.04, 0.55, REMI_RIGHT_HAND[2] + 0.06];
+  // Once round the neck, then a short end down her front.
   const points: Vec3[] = Array.from({length:11}, (_,i) => {
     const t = Math.PI + i / 10 * Math.PI * 2;
     return [SCARF_NECK[0] + Math.cos(t)*.135, SCARF_NECK[1]-.055+i*.002, SCARF_NECK[2]+Math.sin(t)*.135];
   });
-  points.push([(SCARF_NECK[0]+REMI_RIGHT_HAND[0])/2,1.12,(SCARF_NECK[2]+REMI_RIGHT_HAND[2])/2],REMI_RIGHT_HAND,
-    [REMI_RIGHT_HAND[0]+.015,1.14,REMI_RIGHT_HAND[2]+.04],
-    [end[0]-.015,.82,end[2]+.035],end);
-  const cloth = points.map((p,i):Prop => at(`scarf-${i}`,p,[.07,.045,.07],i===3||i===15?PINK:OLIVE,{
-    solid:false, enlarge:{with:i<12?"sky":"pink"},
+  const end: Vec3 = [SCARF_NECK[0] - 0.07, 0.94, SCARF_NECK[2] - 0.2];
+  points.push([SCARF_NECK[0] - 0.11, 1.25, SCARF_NECK[2] - 0.13], [end[0], 1.12, end[2]], end);
+  const cloth = points.map((p,i):Prop => at(`scarf-${i}`,p,[.07,.045,.07],OLIVE,{
+    solid:false, enlarge:{with:"sky"},
     strand:{profile:"flat",upright:true,width:.085,thick:.018},
-    ...(i===12?{heldBy:[{figure:"pink",side:"right"}]}:{}),
   }));
-  // The other end, the finished one, tugged out from Johanne's right (south-east) shoulder into open air toward Theo:
-  // the die knitted into it in pale wool, low down, facing west-northwest toward the arrival camera and Theo's hand.
-  const tail = knittedDie("scarf-end", SCARF_TAIL, [0.105, TAIL_LEN, 0.02], 0.095, { face: "+z", at: [0, -TAIL_LEN / 2 + 0.095], turn: 108, cant: 24, shape: "slab", enlarge: { with: "sky" }, heldBy: [{ figure: "olive", side: "left" }] });
-  const foot = SCARF_TAIL[1] - TAIL_LEN / 2;
-  // The run of cloth from the neck out to that end, so the scarf is one piece: off the loop on the tail's side, sagging
-  // a little, and into the top of the slab.
-  const top: Vec3 = [SCARF_TAIL[0], SCARF_TAIL[1] + TAIL_LEN / 2 - 0.02, SCARF_TAIL[2]];
-  const out = Math.atan2(top[2] - SCARF_NECK[2], top[0] - SCARF_NECK[0]);
-  const from: Vec3 = [SCARF_NECK[0] + Math.cos(out) * 0.12, SCARF_NECK[1] - 0.05, SCARF_NECK[2] + Math.sin(out) * 0.12];
-  const span = Math.hypot(top[0] - from[0], top[2] - from[2]);
-  // One flat band, not a strand: this scene has no triangles to spare.
-  const run: Prop[] = [at("scarf-run", [(from[0] + top[0]) / 2, (from[1] + top[1]) / 2, (from[2] + top[2]) / 2], [span + 0.04, 0.1, 0.018], OLIVE,
-    { solid: false, turn: out / DEG, shape: "slab", enlarge: { with: "sky" } })];
+  // The other end, the finished one, pulled out from her neck to Theo's fist. One ribbon, lying flat across its run:
+  // off the neck loop level, drooping a little as it goes, and turning straight down at his fist into the hanging end,
+  // a flat panel with the die knitted in pale wool and three tassels on its hem.
+  const foot = SCARF_FOOT;
+  const PANEL = SCARF_PANEL;
+  const WIDE = 0.105;
+  const yNeck = SCARF_NECK[1] - 0.05;
+  const yJoin = foot + PANEL;
+  const reach = Math.hypot(SCARF_TAIL[0] - SCARF_NECK[0], SCARF_TAIL[2] - SCARF_NECK[2]);
+  const N = 8;
+  // Pulled nearly taut, on edge, with a little sag; it ends bunched in his fist, and the panel hangs from the fist with
+  // its die turned to the corner the scene is first seen from.
+  const turn = 90;
+  const across: Vec3 = [Math.cos(turn * DEG), 0, Math.sin(turn * DEG)];
+  const run = Array.from({ length: N + 1 }, (_, n): Prop => {
+    const t = n / N;
+    const d = (0.12 + (reach - 0.12) * t) / reach;
+    return at(`scarf-run-${n}`, [SCARF_NECK[0] + (SCARF_TAIL[0] - SCARF_NECK[0]) * d, yNeck + (yJoin - 0.03 - yNeck) * t - Math.sin(Math.PI * t) * 0.07, SCARF_NECK[2] + (SCARF_TAIL[2] - SCARF_NECK[2]) * d],
+      [0.07, 0.045, 0.07], OLIVE, { solid: false, enlarge: { with: n > N / 2 ? "olive" : "sky" }, strand: { profile: "flat", upright: true, width: 0.09, thick: 0.018 } });
+  });
+  // The panel hangs plumb from his fist.
+  const tail = knittedDie("scarf-end", [SCARF_TAIL[0], foot + PANEL / 2, SCARF_TAIL[2]], [WIDE, PANEL, 0.02], 0.095, { face: "+z", at: [0, -PANEL / 2 + 0.095], turn, shape: "slab", enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] });
   return [
     ...cloth,
     ...run,
     tail,
-    ...[-0.03, 0, 0.03].map((dz, i) => b(`scarf-end-tassel-${i}`, [SCARF_TAIL[0] - 0.006, foot - 0.1, SCARF_TAIL[2] + dz - 0.006], [SCARF_TAIL[0] + 0.006, foot, SCARF_TAIL[2] + dz + 0.006], OLIVE, { enlarge: { with: "sky" } })),
-    ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{enlarge:{with:"pink"}})),
+    ...[-0.036, 0, 0.036].map((d, i) => at(`scarf-end-tassel-${i}`, [SCARF_TAIL[0] + across[0] * d, foot - 0.045, SCARF_TAIL[2] + across[2] * d], [0.014, 0.1, 0.014], OLIVE, { turn, enlarge: { with: "olive" } })),
+    ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{enlarge:{with:"sky"}})),
+    // His right hand on her near shoulder.
     ...arm("remi12-right", near(REMI12, REMI12_H, [0.0, 1.22, 0.27]), REMI_RIGHT_HAND, PINK, 5, handOf("pink", "right")),
     // The left hand, held out, bare, the ring at its fingertips.
     ...limb(chain("remi12-left", near(REMI12, REMI12_H, [0.0, 1.22, -0.27]), REMI_LEFT_HAND, 5, 0.07, [PINK])),

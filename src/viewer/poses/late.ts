@@ -104,10 +104,11 @@ export const LATE: PoseTable = {
       pole: [[.6,-.7,-1.6],null],
       arms: [HANG, { fwd: 42, out: 52, elbow: 82, turn: -28 }],
     },
-    // Reaching in from Johanne's south-east side to grab the knitted-die end of the scarf (data), looking straight at the scarf.
-    olive: { lean: 14, head: -20, yaw: 0, stride: 26, grip: [{ prop: "scarf-end", offset: [0.02, -0.17, 0] }, null], handShape: ["grip", "relaxed"], pole: [[-0.2, -1, 0.4], null] },
-    // Right hand winding the scarf round Johanne's neck, bare left hand extended with the ring toward Kemi (data).
-    pink: { head: -6, roll: -4, lean: 6, handShape: ["open", "grip"] },
+    // At Johanne's south-east side, a fist closed on the top of the scarf's knitted-die end (data), holding it up
+    // between them; looking at the one who knitted it.
+    olive: { lean: 6, head: 0, yaw: -35, stride: 12, grip: [{ prop: "scarf-end", offset: [0, 0.12, 0] }, null], handShape: ["grip", "relaxed"], pole: [[-0.2, -1, 0.4], null] },
+    // Right hand on Johanne's shoulder, bare left hand extended with the ring toward Kemi (data).
+    pink: { head: -6, roll: -4, lean: 6, handShape: ["open", "relaxed"] },
     // Facing Kemi beside Remi's right shoulder, bare neck under the scarf, left hand extended holding the undone beads toward Kemi (data).
     sky: { head: -8, yaw: 0, lean: 6, arms: [HANG, HANG], handShape: ["pinch", "relaxed"], pole: [[-0.4, -1, 0.2], null] },
     // In the garden doorway with the scorched arch (data), braced under it.
