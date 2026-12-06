@@ -492,6 +492,8 @@ export function addHairAndHeadgear(
     if (cover === "none") {
       addHairCap(m, headMat, rx, ry, rz, hair, { scale: 1.14, backDrop: -0.42, frontLine: 0.46 });
     }
+    // Under a hood the hair still covers the scalp up to the hood's rim: without it the forehead reads as bald.
+    if (cover === "hood") addHairCap(m, headMat, rx, ry, rz, hair, { scale: 1.09, backDrop: -0.3, frontLine: 0.5 });
   };
 
   // ---- Pip: Slouchy hoodie hood up + peeking curls

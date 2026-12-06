@@ -545,13 +545,22 @@ function populateGlb(
     // Add a clean sculpted neck column descending from the jaw into the GLB shirt collar so there is zero gap!
     const neckR = dims.rx * 0.44;
     const neckSkin = { c: sketchSkin(b.skin), t: "plain", keep: true };
-    hm.tube(v3(0, -dims.ry * 1.55, -dims.rz * 0.08), v3(0, -dims.ry * 0.45, -dims.rz * 0.05), neckR * 1.15, neckR * 0.96, neckSkin, [0, 1], { segs: 14, ao: 0.84 });
     const headWorld = new THREE.Vector3();
     head.getWorldPosition(headWorld);
     const headHolder = new THREE.Group();
     headHolder.position.copy(headWorld).add(v3(0, dims.ry * 0.88, 0.004).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(J.head)));
     headHolder.quaternion.setFromRotationMatrix(J.head);
     headHolder.updateMatrix();
+    // The neck runs from under the jaw to the body's own neck joint, sunk a little into the collar: hung off the
+    // head alone it swings clear of the collar whenever the head tilts or turns.
+    {
+      const top = v3(0, -dims.ry * 0.45, -dims.rz * 0.05);
+      const neckBone = B("Neck");
+      const base = neckBone
+        ? neckBone.getWorldPosition(new THREE.Vector3()).add(v3(0, -0.035, 0)).applyMatrix4(headHolder.matrix.clone().invert())
+        : v3(0, -dims.ry * 1.55, -dims.rz * 0.08);
+      hm.tube(base, top, neckR * 1.2, neckR * 0.96, neckSkin, [0, 1], { segs: 14, ao: 0.84 });
+    }
     // The braid hangs to the small of the back: that point on the posed rig (lifted with the GLB), in the head's frame.
     let braidEnd: THREE.Vector3 | undefined;
     if (cues.includes("braid")) {
