@@ -3,6 +3,8 @@ import { drawnSides, loadCast, pending, VIEWS, type Side, type View } from "../a
 import { figureCards } from "../art/cutout";
 import type { Face, Figure, Prop } from "../game/types";
 import { buildMannequin, standsInForBody } from "./mannequin";
+import { buildRiggedFigure } from "./rigged";
+import { buildGlbFigure, preloadGlbs } from "./rigged/glbRig";
 
 const CARD = 0.025; // the gap between a figure's back-to-back cards, metres
 const DEG = Math.PI / 180;
@@ -31,12 +33,19 @@ export type Arrangement = "cross" | "pick" | "turn";
 const switches = new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("fig")?.split(",") ?? [];
 export const ARRANGEMENT: Arrangement = (["cross", "pick", "turn"] as const).find((m) => switches.includes(m)) ?? "pick";
 const CODE = switches.includes("code");
-/** The default: each person as a posed low-poly figure (see mannequin.ts). `card`, or any of the card switches above, draws the cutouts instead. */
+/** Legacy Mii-like primitive mannequin (`?fig=mii` or `?fig=old`) for A/B comparison. */
+const LEGACY_MII = switches.includes("mii") || switches.includes("old");
+/** Procedural 18-bone `THREE.SkinnedMesh` characters (`?fig=rigged`) for A/B comparison. */
+const PROCEDURAL_RIG = switches.includes("rigged");
 const MANNEQUIN = !CODE && !["card", "cross", "pick", "turn"].some((m) => switches.includes(m));
+/** Unified CC0 Quaternius rigged GLB bodies with sculpted heads (`src/viewer/rigged/`), behind `?fig=glb` until every clothing cue is drawn on them. */
+const GLB_RIG = MANNEQUIN && switches.includes("glb") && !LEGACY_MII && !PROCEDURAL_RIG;
+const RIGGED = MANNEQUIN && PROCEDURAL_RIG && !LEGACY_MII;
 /** The most a `turn` card turns off its fixed plane toward the viewer. */
 const TURN = 30 * DEG;
 
 if (!CODE && !MANNEQUIN) void loadCast();
+if (GLB_RIG) void preloadGlbs();
 
 /** Sleeve and hand stand-ins in the scene data, which a figure with a body of its own replaces. */
 export const replacedByFigure = (prop: Prop): boolean => MANNEQUIN && standsInForBody(prop);
@@ -69,6 +78,8 @@ function codeSides(face: Face, figure: Figure): Record<View, Side> {
  * arrives). This is the one place figure cards are made.
  */
 export function buildFigure(figure: Figure, face: Face, mat: CardMaterial = plainCard): THREE.Group {
+  if (GLB_RIG) return buildGlbFigure(figure, face, mat);
+  if (RIGGED) return buildRiggedFigure(figure, face, mat);
   if (MANNEQUIN) return buildMannequin(figure, face, mat);
   const group = new THREE.Group();
   group.position.set(...figure.position);

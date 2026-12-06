@@ -30,7 +30,7 @@ const HELP = `usage: node scripts/shots.mjs <moment|all|house ...> [options]
 // ---------------------------------------------------------------- arguments
 
 const args = process.argv.slice(2);
-const opt = { ids: [], cams: [], sizes: [], world: false, vantages: false, sheet: false, ui: false, debug: false, census: false, check: null, shots: true, url: null, out: path.join(ROOT, "shots"), q: "high", batch: 6, timeout: 60 };
+const opt = { ids: [], cams: [], sizes: [], world: false, vantages: false, sheet: false, ui: false, debug: false, census: false, check: null, shots: true, url: null, out: path.join(ROOT, "shots"), q: "high", fig: null, eyes: null, brows: null, batch: 6, timeout: 60 };
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   const value = () => {
@@ -56,6 +56,9 @@ for (let i = 0; i < args.length; i++) {
     opt.q = value();
     if (!["high", "med", "low"].includes(opt.q)) fail(`--q is high, med or low`);
   } else if (a === "--out") opt.out = path.resolve(value());
+  else if (a === "--fig") opt.fig = value();
+  else if (a === "--eyes") opt.eyes = value();
+  else if (a === "--brows") opt.brows = value();
   else if (a === "--url") opt.url = value().replace(/\/+$/, "");
   else if (a === "--batch") opt.batch = Math.max(1, Number(value()) || 6);
   else if (a === "--timeout") opt.timeout = Math.max(5, Number(value()) || 60);
@@ -203,7 +206,10 @@ async function openPage(b, base, size) {
   await b.call("Page.enable");
   // Mark the page being left, so it is not mistaken for the new one before the navigation lands.
   await b.evaluate("window.__leaving = true").catch(() => {});
-  await b.call("Page.navigate", { url: `${base}/?admin&sound=0&still&q=${opt.q}` });
+  const figParam = opt.fig ? `&fig=${encodeURIComponent(opt.fig)}` : "";
+  const eyesParam = opt.eyes ? `&eyes=${encodeURIComponent(opt.eyes)}` : "";
+  const browsParam = opt.brows ? `&brows=${encodeURIComponent(opt.brows)}` : "";
+  await b.call("Page.navigate", { url: `${base}/?admin&sound=0&still&q=${opt.q}${figParam}${eyesParam}${browsParam}` });
   const t0 = t();
   for (;;) {
     const ready = await b.evaluate("!window.__leaving && document.readyState === 'complete' && (window.deposit ? (window.deposit.show ? 'ok' : 'old') : '')").catch(() => "");

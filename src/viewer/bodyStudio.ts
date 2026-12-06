@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { deposit } from '../game/deposit';
 import type { Figure } from '../game/types';
 import { buildMannequin } from './mannequin';
+import { buildRiggedFigure } from './rigged';
 import { plainCard } from './figures';
 import { BUILDS, joints, poseOf } from './skeleton';
 import { BODY_STUDIES, bodyStudy, type BodyStudy } from './poses/studies';
@@ -39,14 +40,15 @@ function rebuild() {
   dispose(group);dispose(supports, true);
   const face=deposit.faces.find(f=>f.id===selectFigure.value)!;
   figure={id:face.id,face:face.id,position:[0,0,0],facing:180};
-  group=buildMannequin(figure,face,plainCard,pose);group.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=true});scene.add(group);
+  const legacy = new URLSearchParams(location.search).get('fig')?.split(',').some(s => s === 'mii' || s === 'old');
+  group=(legacy ? buildMannequin : buildRiggedFigure)(figure,face,plainCard,pose);group.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=true});scene.add(group);
   supports=new THREE.Group();scene.add(supports);
   const box=(at: THREE.Vector3,size: THREE.Vector3,color:string)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size.toArray()),new THREE.MeshStandardMaterial({color,roughness:1}));mesh.position.copy(at);mesh.castShadow=true;mesh.receiveShadow=true;supports!.add(mesh)};
   if(pose.seat!==undefined){box(new THREE.Vector3(0,pose.seat-.025,.02),new THREE.Vector3(.65,.05,.55),'#8a7560');for(const x of [-.26,.26])for(const z of [-.2,.24])box(new THREE.Vector3(x,pose.seat/2,z),new THREE.Vector3(.035,pose.seat,.035),'#8a7560')}
   if(selectStudy.value==='step'){const at=pose.feet![0]!.at;box(new THREE.Vector3(at[0],at[1]/2,at[2]),new THREE.Vector3(.5,at[1],.48),'#a99b84')}
   const b=BUILDS[face.id],J=joints(face.height-b.top,b,pose,figure);
   if(selectStudy.value==='strain'&&pose.reach[0]&&pose.reach[1]){const a=new THREE.Vector3(...pose.reach[0]),b=new THREE.Vector3(...pose.reach[1]);box(a.clone().lerp(b,.5),new THREE.Vector3(a.distanceTo(b)+.12,.055,.055),'#5e7480')}
-  const triangles=(group.children[0] as THREE.Mesh).geometry.index!.count/3;
+  let triangles=0;group.traverse(o=>{if(o instanceof THREE.Mesh&&o.userData.triangles)triangles=o.userData.triangles;});
   element('status').textContent=`${triangles} triangles\nHand miss: ${J.reachMiss.map(v=>v===null?'—':(v*100).toFixed(1)+' cm').join(' / ')}\nFoot miss: ${J.footMiss.map(v=>v===null?'—':(v*100).toFixed(1)+' cm').join(' / ')}\nPelvis drop: ${(J.pelvisDrop*100).toFixed(1)} cm`;
   render();return {triangles,handMiss:J.reachMiss,footMiss:J.footMiss,pelvisDrop:J.pelvisDrop};
 }
