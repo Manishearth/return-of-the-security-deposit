@@ -12,12 +12,12 @@ import { BONE, buildRig } from "./rig";
 import { addLayeredGarments, addSculptedHead, addSkinnedArms, addSkinnedLegsAndShoes, addTorsoAndNeck, RiggedMesher, skin1 } from "./sculpt";
 import { kitHooks, riggedMaterialsFor, riggedResolution } from "./shader";
 
-interface Around {
+export interface Around {
   wet: boolean;
   foil: boolean;
 }
 
-function aroundOf(figure: Figure): Around {
+export function aroundOf(figure: Figure): Around {
   const moment = momentOf(figure);
   if (!moment) return { wet: false, foil: false };
   const i = moment.figures.indexOf(figure);

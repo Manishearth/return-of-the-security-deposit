@@ -1209,7 +1209,7 @@ function addSculptedHand(m: RiggedMesher, rig: RigState, b: Build, pose: Pose, i
 }
 
 /** Sawdust knee paint (for Pip/Bart kneeling cues). */
-function dustPaint(under: Paint, tag: string): Paint {
+export function dustPaint(under: Paint, tag: string): Paint {
   return painted(`rdust:${tag}:${under.t}:${under.c}`, (c) => {
     if (under.draw) under.draw(c);
     else fill(c, under.c);

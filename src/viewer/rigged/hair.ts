@@ -82,6 +82,8 @@ export function addHairAndHeadgear(
   dims: { rx: number; ry: number; rz: number },
   wet: boolean,
   headphonesOn: boolean,
+  /** Where the braid ends, when the head is built in a frame of its own (the GLB bodies): the braid is then bound to the head throughout. */
+  braidEnd?: THREE.Vector3,
 ): void {
   const { rx, ry, rz } = dims;
   const headMat = rig.restMats[BONE.HEAD];
@@ -383,7 +385,7 @@ export function addHairAndHeadgear(
     const neckR = buildTorsoRing(rig, b, 0.96, 0, 0.01);
     const waistR = buildTorsoRing(rig, b, 0.42, 0, 0.01);
     const start = H(v3(0, -ry * 0.45, -rz * 1.04));
-    const end = v3(0, waistR.center.y, -waistR.rz - 0.025);
+    const end = braidEnd ?? v3(0, waistR.center.y, -waistR.rz - 0.025);
     const nPlaits = 11;
     // Alternating angled chevron plaits (genuine sculpted braid, NOT stacked round balls!)
     for (let k = 0; k < nPlaits; k++) {
@@ -394,7 +396,7 @@ export function addHairAndHeadgear(
       const a = start.clone().lerp(end, t0).add(v3(side * w * 0.65, 0, -0.008));
       const mid = start.clone().lerp(end, (t0 + t1) * 0.5).add(v3(side * w * 0.2, 0, -0.014));
       const bb = start.clone().lerp(end, Math.min(1, t1)).add(v3(-side * w * 0.45, 0, -0.006));
-      const sk = t0 < 0.2 ? skin2(BONE.HEAD, 0.5, BONE.NECK, 0.5) : t0 < 0.55 ? skin1(BONE.CHEST) : skin1(BONE.SPINE2);
+      const sk = braidEnd ? skin1(BONE.HEAD) : t0 < 0.2 ? skin2(BONE.HEAD, 0.5, BONE.NECK, 0.5) : t0 < 0.55 ? skin1(BONE.CHEST) : skin1(BONE.SPINE2);
       m.ribbonLock([a, mid, bb], [w * 0.72, w * 0.85, w * 0.55], [w * 0.55, w * 0.62, w * 0.42], v3(0, 0, -1), k % 2 ? hairDark : hair, sk);
     }
     // Hair tie + tapered tassel

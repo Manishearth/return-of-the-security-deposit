@@ -38,8 +38,8 @@ const LEGACY_MII = switches.includes("mii") || switches.includes("old");
 /** Procedural 18-bone `THREE.SkinnedMesh` characters (`?fig=rigged`) for A/B comparison. */
 const PROCEDURAL_RIG = switches.includes("rigged");
 const MANNEQUIN = !CODE && !["card", "cross", "pick", "turn"].some((m) => switches.includes(m));
-/** Unified CC0 Quaternius rigged GLB bodies with sculpted heads (`src/viewer/rigged/`), behind `?fig=glb` until every clothing cue is drawn on them. */
-const GLB_RIG = MANNEQUIN && switches.includes("glb") && !LEGACY_MII && !PROCEDURAL_RIG;
+/** The default: unified CC0 Quaternius rigged GLB bodies with sculpted heads and the clothing cues painted and laid over them (`src/viewer/rigged/`). */
+const GLB_RIG = MANNEQUIN && !LEGACY_MII && !PROCEDURAL_RIG;
 const RIGGED = MANNEQUIN && PROCEDURAL_RIG && !LEGACY_MII;
 /** The most a `turn` card turns off its fixed plane toward the viewer. */
 const TURN = 30 * DEG;

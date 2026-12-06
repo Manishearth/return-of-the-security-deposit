@@ -7,12 +7,13 @@ import type { CardMaterial } from "../figures";
 import { readSwitches } from "../looks";
 import type { Pose } from "../poses/model";
 import { BUILDS, DEG, FALLBACK, handShape, heft, joints, momentOf, orth, poseOf, SIDES, v3, type Build } from "../skeleton";
-import { CREAM, INK, riggedAtlas, shade, sketchSkin } from "./atlas";
+import { riggedAtlas, sketchSkin } from "./atlas";
+import { dressUniforms, glbMarks, glbOverlay, makeDressMat, withSlots } from "./glbDress";
 import { addHairAndHeadgear } from "./hair";
-import { buildRiggedFigure } from "./index";
+import { aroundOf, buildRiggedFigure } from "./index";
 import { resolveOutfit } from "./outfits";
-import { BONE_COUNT, buildRig } from "./rig";
-import { addSculptedHead, RiggedMesher } from "./sculpt";
+import { applyMatricesToBones, BONE, BONE_COUNT, buildRig } from "./rig";
+import { addSculptedHead, buildTorsoRing, RiggedMesher } from "./sculpt";
 import { kitHooks, riggedMaterialsFor, riggedResolution, type KitHooks } from "./shader";
 
 /**
@@ -73,99 +74,9 @@ export function preloadGlbs(): Promise<void> {
 
 // ---- Sketch-faithful matte gouache + whisper-thin warm umber contour shader for GLB SkinnedMeshes
 
-const LIGHT = { value: new THREE.Vector3(-0.38, 0.84, 0.39).normalize() };
-const FILL = { value: new THREE.Vector3(0.55, 0.25, -0.78).normalize() };
 const INK_LINE = new THREE.Color("#2d2620");
 const LOW = readSwitches().quality === "low";
 const drawnSize = new THREE.Vector2();
-
-function makeGlbGouacheMat(colorHex: string, k: KitHooks, isSkin = false): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uColor: { value: new THREE.Color(colorHex) },
-      uTint: k.tint,
-      uLight: LIGHT,
-      uFill: FILL,
-      uWarm: { value: new THREE.Vector3(1.03, 1.02, 0.99) },
-      uShade: { value: isSkin ? new THREE.Vector3(0.84, 0.82, 0.85) : new THREE.Vector3(0.80, 0.80, 0.86) },
-      uDeep: { value: isSkin ? new THREE.Vector3(0.74, 0.71, 0.75) : new THREE.Vector3(0.69, 0.69, 0.77) },
-      uGrain: { value: LOW ? 0 : 0.045 },
-    },
-    side: THREE.FrontSide,
-    vertexShader: /* glsl */ `
-varying vec3 vN;
-varying vec3 vVN;
-varying vec3 vVP;
-varying vec3 vRestP;
-#include <skinning_pars_vertex>
-void main() {
-  vRestP = position;
-  vec3 transformed = vec3(position);
-  vec3 objectNormal = vec3(normal);
-  #include <skinbase_vertex>
-  #include <skinnormal_vertex>
-  #include <skinning_vertex>
-  vN = normalize(mat3(modelMatrix) * objectNormal);
-  vVN = normalize(normalMatrix * objectNormal);
-  vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
-  vVP = mv.xyz;
-  gl_Position = projectionMatrix * mv;
-}`,
-    fragmentShader: /* glsl */ `
-uniform vec3 uColor;
-uniform vec3 uTint;
-uniform vec3 uLight;
-uniform vec3 uFill;
-uniform vec3 uWarm;
-uniform vec3 uShade;
-uniform vec3 uDeep;
-uniform float uGrain;
-varying vec3 vN;
-varying vec3 vVN;
-varying vec3 vVP;
-varying vec3 vRestP;
-
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-float noise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-    f.z
-  );
-}
-
-void main() {
-  vec3 n = normalize(vN);
-  float ndl = dot(n, uLight);
-  float litMain = smoothstep(-0.08, 0.16, ndl);
-  float litHi   = smoothstep(0.42, 0.72, ndl);
-  float fillBounce = smoothstep(0.1, 0.85, dot(n, uFill)) * 0.08;
-  float hemi = n.y * 0.5 + 0.5;
-  vec3 shadeTone = mix(uDeep, uShade, 0.55 + 0.45 * hemi);
-  vec3 tone = mix(shadeTone, vec3(1.0), litMain);
-  tone = mix(tone, uWarm, litHi * 0.45);
-  tone += vec3(fillBounce * 0.9, fillBounce * 0.95, fillBounce * 1.1);
-  vec3 c = uColor * tone;
-  if (uGrain > 0.0) {
-    float gr = noise(vRestP * 2.5) * 0.6 + noise(vRestP * 0.9) * 0.4;
-    c *= 1.0 + (gr - 0.5) * uGrain;
-  }
-  vec3 vn = normalize(vVN);
-  float ndv = abs(dot(vn, normalize(-vVP)));
-  c = mix(c, vec3(0.18, 0.15, 0.12), smoothstep(0.22, 0.03, ndv) * 0.08);
-  gl_FragColor = vec4(c * uTint, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`,
-  });
-}
 
 const glbInkCache = new WeakMap<object, THREE.ShaderMaterial>();
 function getGlbInkMat(k: KitHooks): THREE.ShaderMaterial | null {
@@ -325,53 +236,6 @@ function aimBone(bone: THREE.Object3D, child: THREE.Object3D, targetWorldDir: TH
       }
     }
   }
-}
-
-/** Resolve per-material-slot colours for each of the 6 unified Quaternius outfit models. */
-function slotColorFor(model: ModelKey, meshName: string, matName: string, face: Face, figure: Figure, cues: Cue[], b: Build): string {
-  const g = figure.color ?? face.color;
-  const outfit = resolveOutfit(face, figure, cues, b);
-  const mn = matName.toLowerCase();
-  const ms = meshName.toLowerCase();
-  const skin = sketchSkin(b.skin);
-  const trouserHex = outfit.thigh.c === "#ffffff" ? INK : outfit.thigh.c;
-  const shoeHex = outfit.foot.c === "#ffffff" ? "#24201c" : outfit.foot.c;
-
-  if (mn === "skin") return skin;
-  if (ms.includes("feet")) {
-    if (mn === "brown2" || mn === "white") return shade(shoeHex, 0.72);
-    return shoeHex;
-  }
-  if (ms.includes("legs") || ms.includes("pants")) {
-    if (cues.includes("wings") || cues.includes("pillbox")) return g;
-    return trouserHex;
-  }
-
-  // Body material slots per model archetype!
-  if (model === "Farmer.glb") {
-    // Bart: LightBlue = overalls bib/straps (rust!), Brown = work shirt (cream!), Beige = rolled sleeve cuffs (warm cream!)
-    if (mn === "lightblue") return g;
-    if (mn === "brown") return CREAM;
-    if (mn === "beige") return "#e8dcc2";
-    return g;
-  }
-  if (model === "Suit_Woman.glb") {
-    // Margo/Tamsin/Mei/Kemi/Johanne: Black = outer jacket/cardigan (signature colour!), White = inner top (cream!)
-    if (mn === "white") return cues.includes("ribs") || cues.includes("cloak") || cues.includes("wings") || cues.includes("pillbox") ? CREAM : g;
-    return g;
-  }
-  if (model === "Suit_Man.glb") {
-    // Theo: Suit = open robe (olive!), White = inner tee (cream!), Tie = robe lapel trim (cream!)
-    if (mn === "white" || mn === "tie") return CREAM;
-    return g;
-  }
-  if (model === "Punk.glb") {
-    // Ignacio: Black = denim vest (navy!), White = inner dark T-shirt (`#141a2b`)!
-    if (mn === "white") return "#161c2e";
-    return g;
-  }
-  // Casual2.glb: LightBrown = shirt/cardigan (signature colour!)
-  return g;
 }
 
 /** Populate `container` with the unified Quaternius GLB body + build morph + beloved sketch head/face/hair! */
@@ -567,44 +431,55 @@ function populateGlb(
 
   // Ground standing feet cleanly at y = 0
   scaleWrap.updateMatrixWorld(true);
+  let lift = 0;
   if (posed.kind === "stand") {
     const ftL = B("FootL"), ftR = B("FootR");
     if (ftL && ftR) {
       const pL = new THREE.Vector3(), pR = new THREE.Vector3();
       ftL.getWorldPosition(pL);
       ftR.getWorldPosition(pR);
-      scaleWrap.position.y += 0.024 - Math.min(pL.y, pR.y);
+      lift = 0.024 - Math.min(pL.y, pR.y);
+      scaleWrap.position.y += lift;
       scaleWrap.updateMatrixWorld(true);
     }
   }
 
+  // Where the GLB's forearms end, for sleeves that reach past the hands (in the overlay's frame, which is lifted with the body).
+  const wrists = SIDES.map((_s, i) => {
+    const suf = i === 0 ? "L" : "R";
+    const la = B(`LowerArm${suf}`), ha = B(`Hand${suf}`);
+    const elbow = la ? la.getWorldPosition(new THREE.Vector3()) : J.elbow[i].clone();
+    const wrist = ha ? ha.getWorldPosition(new THREE.Vector3()) : J.wrist[i].clone();
+    return { elbow: elbow.add(v3(0, -lift, 0)), wrist: wrist.add(v3(0, -lift, 0)) };
+  });
+
   // 5. Morph body meshes per `Build`, hide generic Quaternius Head (replaced by our beloved sketch head!),
-  //    and apply our sketch-faithful matte gouache + warm umber contour shaders!
+  //    and paint body, legs and feet with the outfit (`glbDress.ts`) in the matte gouache + warm umber contour look.
   const inkMat = getGlbInkMat(k);
   const skinnedMeshes: THREE.SkinnedMesh[] = [];
   root.traverse((o) => {
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinnedMeshes.push(o as THREE.SkinnedMesh);
   });
+  const marks = glbMarks(model, skinnedMeshes);
+  const outfit = resolveOutfit(face, figure, cues, b);
+  const around = aroundOf(figure);
+  const ctx = { face, figure, cues, b, posed, outfit, wet: around.wet };
+  const dress = dressUniforms(ctx, marks, THREE.MathUtils.clamp(b.sw / 0.175, 0.9, 1.42));
 
   for (const sm of skinnedMeshes) {
-    const isHead = sm.name.toLowerCase().includes("head");
-    if (isHead) {
+    const name = sm.name.toLowerCase();
+    if (name.includes("head")) {
       // Replace generic Quaternius blocky head with our beloved `public/cast/`-style head, face & hair!
       sm.visible = false;
       continue;
     }
 
-    const isLegs = sm.name.toLowerCase().includes("legs") || sm.name.toLowerCase().includes("pants");
-    // Apply smooth anatomical vertex morph for heavy/round builds (Bart's barrel overalls, Jules's roundness!)
-    sm.geometry = morphGlbGeometry(sm.geometry, `${model}:${sm.name}`, b, isLegs);
-
-    const srcMats = Array.isArray(sm.material) ? sm.material : [sm.material];
-    const newMats = srcMats.map((m) => {
-      const mn = m?.name ?? "";
-      const hex = slotColorFor(model, sm.name, mn, face, figure, cues, b);
-      return makeGlbGouacheMat(hex, k, mn.toLowerCase() === "skin");
-    });
-    sm.material = Array.isArray(sm.material) ? newMats : newMats[0];
+    const isLegs = name.includes("legs") || name.includes("pants");
+    const part = isLegs ? 1 : name.includes("feet") ? 2 : 0;
+    const matNames = (Array.isArray(sm.material) ? sm.material : [sm.material]).map((m) => m?.name ?? "");
+    // Apply smooth anatomical vertex morph for heavy/round builds (Bart's barrel overalls, Jules's roundness!), one draw per mesh
+    sm.geometry = withSlots(morphGlbGeometry(sm.geometry, `${model}:${sm.name}`, b, isLegs), sm.name, matNames);
+    sm.material = makeDressMat(part, dress, k, LOW ? 0 : 0.045);
     sm.frustumCulled = false;
     sm.userData.figure = figure;
 
@@ -624,10 +499,31 @@ function populateGlb(
     }
   }
 
+  // The rigged path's garments and accessories over the GLB body, on a rig posed from the same joints.
+  const rig = buildRig(H, b, posed, figure);
+  // The GLB's spine is not the rig's length: move the rig's chest, neck, head and arms onto the GLB's neck, so what
+  // is worn there (headphones, scarves, collars, the tops of gowns and straps) sits on the GLB's shoulders.
+  const glbNeck = B("Neck");
+  if (glbNeck) {
+    const delta = glbNeck.getWorldPosition(new THREE.Vector3()).add(v3(0, -lift, 0)).sub(rig.poseJ.neck);
+    const weights: [number, number][] = [
+      [BONE.SPINE2, 0.5], [BONE.CHEST, 1], [BONE.NECK, 1], [BONE.HEAD, 1],
+      [BONE.UPPER_ARM_L, 1], [BONE.FOREARM_L, 1], [BONE.HAND_L, 1], [BONE.UPPER_ARM_R, 1], [BONE.FOREARM_R, 1], [BONE.HAND_R, 1],
+    ];
+    for (const [i, w] of weights) rig.poseMats[i] = new THREE.Matrix4().makeTranslation(delta.x * w, delta.y * w, delta.z * w).multiply(rig.poseMats[i]);
+    applyMatricesToBones(rig.bones, rig.poseMats);
+  }
+  const overlay = glbOverlay(ctx, rig, around, k, readSwitches().rim, wrists);
+  if (overlay.length) {
+    const holder = new THREE.Group();
+    holder.position.y = lift;
+    holder.add(...overlay);
+    container.add(holder);
+  }
+
   // 6. Attach our beloved sketch-faithful sculpted head + minimalist dot/arc face + 17 expressions +
   //    sculpted hair/headgear/beard/glasses cleanly onto the GLB's `Head` bone position!
   if (head) {
-    const rig = buildRig(H, b, posed, figure);
     const expr = FACES[momentOf(figure)?.id ?? ""]?.[figure.face];
     const hm = new RiggedMesher();
     const localRig = { ...rig, restMats: rig.restMats.map(() => new THREE.Matrix4()), restHeadCenter: v3() };
@@ -636,9 +532,22 @@ function populateGlb(
     const neckR = dims.rx * 0.44;
     const neckSkin = { c: sketchSkin(b.skin), t: "plain", keep: true };
     hm.tube(v3(0, -dims.ry * 1.55, -dims.rz * 0.08), v3(0, -dims.ry * 0.45, -dims.rz * 0.05), neckR * 1.15, neckR * 0.96, neckSkin, [0, 1], { segs: 14, ao: 0.84 });
-    // Use relative hair/headgear cues (exclude torso-anchored `long`/`braid` ribbons and add clean shoulder-draped hair below)
-    const headCues = cues.filter((c) => c !== "long" && c !== "braid");
-    addHairAndHeadgear(hm, localRig, face, headCues, b, dims, false, momentOf(figure)?.id === "m9");
+    const headWorld = new THREE.Vector3();
+    head.getWorldPosition(headWorld);
+    const headHolder = new THREE.Group();
+    headHolder.position.copy(headWorld).add(v3(0, dims.ry * 0.88, 0.004).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(J.head)));
+    headHolder.quaternion.setFromRotationMatrix(J.head);
+    headHolder.updateMatrix();
+    // The braid hangs to the small of the back: that point on the posed rig (lifted with the GLB), in the head's frame.
+    let braidEnd: THREE.Vector3 | undefined;
+    if (cues.includes("braid")) {
+      const waist = buildTorsoRing(rig, b, 0.42, 0, 0.01);
+      const toPose = rig.poseMats[BONE.SPINE2].clone().multiply(rig.restMats[BONE.SPINE2].clone().invert());
+      braidEnd = v3(0, waist.center.y, -waist.rz - 0.025).applyMatrix4(toPose).add(v3(0, lift, 0)).applyMatrix4(headHolder.matrix.clone().invert());
+    }
+    // Use relative hair/headgear cues (exclude torso-anchored `long` ribbons and add clean shoulder-draped hair below)
+    const headCues = cues.filter((c) => c !== "long");
+    addHairAndHeadgear(hm, localRig, face, headCues, b, dims, false, momentOf(figure)?.id === "m9", braidEnd);
 
     // Clean head-local long hair / braid fallback when on GLB head
     if (cues.includes("long")) {
@@ -671,11 +580,6 @@ function populateGlb(
     hMesh.frustumCulled = false;
     hMesh.userData.figure = figure;
 
-    const headWorld = new THREE.Vector3();
-    head.getWorldPosition(headWorld);
-    const headHolder = new THREE.Group();
-    headHolder.position.copy(headWorld).add(v3(0, dims.ry * 0.88, 0.004).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(J.head)));
-    headHolder.quaternion.setFromRotationMatrix(J.head);
     headHolder.add(hMesh);
     if (mats.ink) {
       const hHull = new THREE.SkinnedMesh(hGeo, mats.ink);
