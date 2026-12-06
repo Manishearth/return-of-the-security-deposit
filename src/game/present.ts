@@ -27,7 +27,7 @@ import { K } from "./enlarge";
 
 /** The instruction letter: three printed lines, and nothing else. */
 export const LETTER = [
-  "Re: 12 Halfpenny Lane, the whole house.",
+  "Re: 12 Thrupp Place, the whole house.",
   "Instruction: move-out inspection.",
   "Return of deposit is subject to Schedules A through E.",
 ];

@@ -63,7 +63,7 @@ export class Finale {
     this.el.setAttribute("aria-label", "The file is closed");
     this.el.innerHTML = `<div class="f-card">
         <p class="form-ref">BACKBEAT PROPERTIES LLC &middot; MOVE-OUT FILE</p>
-        <h1 class="f-closed-title">12 Halfpenny Lane</h1>
+        <h1 class="f-closed-title">12 Thrupp Place</h1>
         <p class="stamp f-closed-stamp">File closed</p>
         <p class="typed f-closed-text">Schedules A through E are filed in full. The company thanks the inspector for a thorough inspection.</p>
         <button type="button" class="btn f-continue">Continue</button>
@@ -157,7 +157,7 @@ export class Finale {
         <header class="letterhead"><p class="lh-name">BACKBEAT PROPERTIES LLC</p><p class="lh-rule" aria-hidden="true"></p></header>
         <p class="form-ref">RETURN OF DEPOSIT &middot; STATEMENT OF DEDUCTIONS</p>
         <p class="typed f-to"><span class="small-print">To</span> ${to}</p>
-        <p class="typed f-re"><span class="small-print">Re</span> 12 Halfpenny Lane, as assessed on Schedule B</p>
+        <p class="typed f-re"><span class="small-print">Re</span> 12 Thrupp Pl., as assessed on Schedule B</p>
         <ol class="f-rows">${rows}</ol><p class="typed f-total">Balance returned herewith.</p>
         <p class="small-print f-right">A party may dispute a deduction in writing to the independent inspector within fourteen days of this statement.</p>
       </article>`;
