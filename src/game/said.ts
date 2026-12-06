@@ -60,7 +60,7 @@ export const SAID: Record<Id, string[]> = {
   ],
   m8: [
     "“What are you— that’s our bed! Where are you taking our bed?!”",
-    "“Half of it’s mine! Oh, don’t play dumb— every damn Tuesday!”",
+    "“Half of it’s mine! Oh, don’t play dumb— every damn Tuesday! Mei and I are done.”",
     "“Tuesdays? What—” “And you can have your shelf back.”",
     "“Here. Your things.” “Me too?! What did I do?!”",
   ],

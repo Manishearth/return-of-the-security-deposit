@@ -23,10 +23,10 @@ export const LATE: PoseTable = {
   m10: {
     // On one knee, the ring box held up in both hands (data), looking up at her.
     rust: { kind: "stand", kneel: "left", lean: 8, head: 32 },
-    // Left hand to the mouth; right hand pinching the top edge of the notice slip.
-    teal: { head: 14, yaw: -30, lean: -3, roll: -6, arms: [MOUTH, HANG], grip: [null, { prop: "notice-slip", offset: [0, 0.135, 0] }], pole: [[1, -1, 0], [0.2, -1, 0.4]], handShape: ["edge", "pinch"] },
-    // Hands separate, looking up at the carved arch.
-    green: { head: 14, yaw: 0, arms:[HANG,HANG] },
+    // Left hand holding Mei's (data); right hand pinching the top edge of the notice slip.
+    teal: { head: 14, yaw: -30, lean: -3, roll: -6, arms: [HANG, HANG], grip: [null, { prop: "notice-slip", offset: [0, 0.135, 0] }], pole: [null, [0.2, -1, 0.4]], handShape: ["relaxed", "pinch"] },
+    // One hand in Margo's (data), looking up at the carved arch.
+    green: { head: 14, yaw: 0 },
     // The sketchbook held open (data); eyes on the couple.
     yellow: { head: -14, lean: 6, yaw: -10 },
     // Walking off towards the shed window, knitting as he goes.

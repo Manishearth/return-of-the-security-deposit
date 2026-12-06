@@ -282,9 +282,16 @@ const proposal = (): Prop[] => {
   ];
 };
 
-/** Teal holds the notice slip in her right hand by its top edge; her free left hand goes to her mouth. */
+/** Where Margo's left hand and Mei's nearer hand meet, low between them. */
+const MARGO10_LEFT = near(MARGO10, MARGO10_H, [0, 1.38, -0.22]);
+const MEI10_SIDE = ([-1, 1] as const).map((s) => ({ s, p: near(MEI10, MEI10_H, [0, 1.16, s * 0.2]) }))
+  .sort((a, c) => Math.hypot(a.p[0] - MARGO10[0], a.p[2] - MARGO10[2]) - Math.hypot(c.p[0] - MARGO10[0], c.p[2] - MARGO10[2]))[0];
+const HELD10: Vec3 = [(MARGO10_LEFT[0] + MEI10_SIDE.p[0]) / 2, 0.86, (MARGO10_LEFT[2] + MEI10_SIDE.p[2]) / 2];
+
+/** Teal holds the notice slip in her right hand by its top edge; her left hand holds Mei's. */
 const margoAndMei = (): Prop[] => [
-  ...arm("teal-mouth", near(MARGO10,MARGO10_H,[0,1.38,-.22]),near(MARGO10,MARGO10_H,[.055,1.51,.07]),TEAL,4,handOf("teal","left")),
+  ...arm("teal-hold", MARGO10_LEFT, [HELD10[0], HELD10[1] + 0.02, HELD10[2]], TEAL, 5, handOf("teal", "left")),
+  ...arm("mei10-hold", MEI10_SIDE.p, [HELD10[0], HELD10[1] - 0.02, HELD10[2]], GREEN, 4, handOf("green", MEI10_SIDE.s < 0 ? "left" : "right")),
   ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.29, 0.14]), TEAL, 5, handOf("teal", "right")),
   at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
     turn: 26, cant: 8, oneSide: true, shape: "slab", enlarge: { with: "teal" },
@@ -1051,8 +1058,18 @@ const ringAndScarf = (): Prop[] => {
   // the die knitted into it in pale wool, low down, facing west-northwest toward the arrival camera and Theo's hand.
   const tail = knittedDie("scarf-end", SCARF_TAIL, [0.105, TAIL_LEN, 0.02], 0.095, { face: "+z", at: [0, -TAIL_LEN / 2 + 0.095], turn: 108, cant: 24, shape: "slab", enlarge: { with: "sky" }, heldBy: [{ figure: "olive", side: "left" }] });
   const foot = SCARF_TAIL[1] - TAIL_LEN / 2;
+  // The run of cloth from the neck out to that end, so the scarf is one piece: off the loop on the tail's side, sagging
+  // a little, and into the top of the slab.
+  const top: Vec3 = [SCARF_TAIL[0], SCARF_TAIL[1] + TAIL_LEN / 2 - 0.02, SCARF_TAIL[2]];
+  const out = Math.atan2(top[2] - SCARF_NECK[2], top[0] - SCARF_NECK[0]);
+  const from: Vec3 = [SCARF_NECK[0] + Math.cos(out) * 0.12, SCARF_NECK[1] - 0.05, SCARF_NECK[2] + Math.sin(out) * 0.12];
+  const span = Math.hypot(top[0] - from[0], top[2] - from[2]);
+  // One flat band, not a strand: this scene has no triangles to spare.
+  const run: Prop[] = [at("scarf-run", [(from[0] + top[0]) / 2, (from[1] + top[1]) / 2, (from[2] + top[2]) / 2], [span + 0.04, 0.1, 0.018], OLIVE,
+    { solid: false, turn: out / DEG, shape: "slab", enlarge: { with: "sky" } })];
   return [
     ...cloth,
+    ...run,
     tail,
     ...[-0.03, 0, 0.03].map((dz, i) => b(`scarf-end-tassel-${i}`, [SCARF_TAIL[0] - 0.006, foot - 0.1, SCARF_TAIL[2] + dz - 0.006], [SCARF_TAIL[0] + 0.006, foot, SCARF_TAIL[2] + dz + 0.006], OLIVE, { enlarge: { with: "sky" } })),
     ...[-0.03,0,.03].map((dx,i)=>b(`scarf-tassel-${i}`,[end[0]+dx-.006,end[1]-.11,end[2]-.006],[end[0]+dx+.006,end[1],end[2]+.006],OLIVE,{enlarge:{with:"pink"}})),
