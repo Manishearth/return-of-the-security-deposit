@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { ball, barePart, block, extra, glowPart, lathe, loft, part, ring, rod, roundBox, seg, v3, type Part, type Shape, type ShapeInput, type V3 } from "./model";
+import { ball, barePart, block, extra, glowPart, lathe, part, ring, rod, roundBox, seg, v3, veilPart, type Part, type Shape, type ShapeInput, type V3 } from "./model";
 
 // Shapes for the big night (chapter5.ts, and what it leaves behind in chapter6.ts and present.ts): the firework
 // rocket's smoke trail from the roof ridge to the pergola, what launched it and what is left of it, smoke off the
 // fire; and the truck reversing in through the side fence (the broken fence, the ruts, the lamps).
 //
-// Smoke is never inked (barePart): soft overlapping rounded forms with smooth normals, so it reads as one body of
-// smoke and never as a string of lumps.
+// Smoke is drawn as crossed, tapered layer-1 translucent veils (veilPart): drawn after the ink pass with no depth
+// write, so it never takes outlines, never turns solid under local lamps, and reads as drifting vapour.
 
 /** A colour a little darker (k < 1) or lighter. */
 function tone(hex: string, k: number): string {
@@ -18,11 +18,37 @@ function mix(a: string, b: string, k: number): string {
   return `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
 }
 
-/** A soft ball of smoke: smooth, a little squashed, never faceted. */
-function blob(s: ShapeInput, c: V3, r: number, squash = 0.85, full = 10): THREE.BufferGeometry {
-  const g = ball([r, r * squash, r * (0.9 + s.rand() * 0.2)], seg(s, full, 6));
-  g.rotateY(s.rand() * Math.PI);
-  return g.translate(c.x, c.y, c.z);
+/**
+ * A tapered translucent ribbon swept along a 3D curve `pts(t)` (`t` in 0..1), pinching cleanly to zero width at both
+ * ends so overlapping bands blend seamlessly without hard edges.
+ */
+function veilRibbon(pts: (t: number) => V3, width: (t: number) => number, steps: number, angle: number, twist = 0): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const P = pts(t);
+    const T = pts(Math.min(1, t + 0.01)).sub(pts(Math.max(0, t - 0.01)));
+    if (T.lengthSq() < 1e-8) T.set(1, 0, 0);
+    else T.normalize();
+    const ref = Math.abs(T.z) < 0.85 ? v3(0, 0, 1) : v3(0, 1, 0);
+    const U = ref.cross(T).normalize();
+    const V = T.clone().cross(U).normalize();
+    const a = angle + twist * t;
+    const dir = U.multiplyScalar(Math.cos(a)).addScaledVector(V, Math.sin(a));
+    const env = Math.sin(Math.pow(t, 0.78) * Math.PI);
+    const hw = Math.max(0, width(t) * env);
+    pos.push(P.x - dir.x * hw, P.y - dir.y * hw, P.z - dir.z * hw, P.x + dir.x * hw, P.y + dir.y * hw, P.z + dir.z * hw);
+    if (i < steps) {
+      const k = i * 2;
+      idx.push(k, k + 1, k + 3, k, k + 3, k + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 // ---------------------------------------------------------------- the rocket's trail
@@ -89,26 +115,61 @@ function rocketTrail(s: ShapeInput, age: number): Part[] {
   const radius = (u: number): number =>
     (A.r1 + (A.r0 - A.r1) * Math.pow(1 - u, 1.4)) * (0.35 + 0.65 * Math.min(1, Math.max(0, u - A.from) / 0.14));
 
-  const groups = new Map<string, THREE.BufferGeometry[]>();
-  const add = (color: string, g: THREE.BufferGeometry): void => {
-    const l = groups.get(color) ?? [];
-    l.push(g);
-    groups.set(color, l);
+  /** Two crossed translucent ribbons along `[u0, u1]` with gentle curl undulation (no sharp twists). */
+  const band = (u0: number, u1: number, scale: number, steps: number, phase: number, drift = 0): THREE.BufferGeometry[] => {
+    const pts = (t: number): V3 => {
+      const u = u0 + (u1 - u0) * t;
+      const p = at(u);
+      const s0 = Math.sin(t * Math.PI);
+      const curl = 0.035 + drift;
+      p.y += curl * s0 * Math.sin(phase + u * 18);
+      p.z += curl * s0 * Math.cos(phase * 1.3 + u * 15);
+      return p;
+    };
+    const w = (t: number): number => Math.max(0.06, radius(u0 + (u1 - u0) * t)) * scale;
+    return [
+      veilRibbon(pts, w, steps, phase, 0.25),
+      veilRibbon(pts, w, steps, phase + Math.PI / 2, -0.25),
+    ];
   };
 
-  // Disconnected cool wisps leave sky between them; no solid rod marks the flight.
-  const count=age===2?12:28;
-  for(let i=0;i<count;i++){
-    const u=A.from+(A.to-A.from)*(i+.35)/count;
-    if(i%5===2)continue;
-    const P=at(u); const r=radius(u)*(1.0+s.rand()*.5);
-    P.z+=(s.rand()-.5)*r;
-    const c=u>.8?"#697a91":u>.4?"#53667f":"#405069";
-    add(c,blob(s,P,r,.38,8));
+  const parts: Part[] = [];
+  if (age === 0) {
+    // Just now: thin warm-lit tail curling into the pergola, continuous moonlit arc overhead, softer dispersing wisps
+    // back to the launch bottle on the roof ridge.
+    const sLow = seg(s, 14, 8);
+    const sMid = seg(s, 18, 10);
+    const sTop = seg(s, 14, 8);
+    parts.push(
+      veilPart("#f4d0a4", 0.26, ...band(0.66, 1.0, 1.35, sLow, salt, 0.02)),
+      veilPart("#d8b99a", 0.16, ...band(0.62, 1.0, 2.3, sLow, salt + 0.75, 0.07)),
+      veilPart("#c6d2e2", 0.23, ...band(0.24, 0.80, 1.15, sMid, salt + 0.3, 0.04)),
+      veilPart("#98acc4", 0.14, ...band(0.20, 0.82, 1.85, sMid, salt + 1.1, 0.14)),
+      veilPart("#b2c2d8", 0.18, ...band(0.0, 0.38, 1.05, sTop, salt + 0.6, 0.08)),
+      veilPart("#8c9fb8", 0.12, ...band(0.02, 0.26, 1.75, seg(s, 10, 6), salt + 1.4, 0.20), ...band(0.16, 0.42, 1.7, seg(s, 10, 6), salt + 2.3, 0.18)),
+    );
+  } else if (age === 1) {
+    // A minute on: wider, softer, more drifted, breaking gently along the upper arc.
+    const sLow = seg(s, 12, 7);
+    const sMid = seg(s, 16, 9);
+    const sTop = seg(s, 12, 7);
+    parts.push(
+      veilPart("#dfbfa0", 0.19, ...band(0.66, 0.98, 1.4, sLow, salt, 0.06)),
+      veilPart("#c0a894", 0.12, ...band(0.62, 0.98, 2.2, sLow, salt + 0.8, 0.12)),
+      veilPart("#b6c4d8", 0.17, ...band(0.26, 0.78, 1.25, sMid, salt + 0.35, 0.12)),
+      veilPart("#8e9fb8", 0.11, ...band(0.22, 0.80, 1.95, sMid, salt + 1.15, 0.20)),
+      veilPart("#9eb0c8", 0.13, ...band(0.05, 0.34, 1.25, sTop, salt + 0.7, 0.18)),
+      veilPart("#7f92ac", 0.09, ...band(0.08, 0.28, 1.9, seg(s, 10, 6), salt + 1.7, 0.24), ...band(0.20, 0.44, 1.85, seg(s, 10, 6), salt + 2.5, 0.22)),
+    );
+  } else {
+    // Long after (m11): only a broad pale broken haze high along the upper arc, the low end gone.
+    const sHaze = seg(s, 10, 6);
+    parts.push(
+      veilPart("#a4b4cc", 0.11, ...band(0.12, 0.38, 1.15, sHaze, salt + 0.2, 0.18), ...band(0.32, 0.60, 1.1, sHaze, salt + 1.3, 0.20)),
+      veilPart("#8294ae", 0.07, ...band(0.10, 0.44, 1.8, sHaze, salt + 0.9, 0.26), ...band(0.36, 0.64, 1.75, sHaze, salt + 2.1, 0.24)),
+    );
   }
-
-  // Moonlit high smoke stays cool; warm local lamps must not turn it into glowing embers.
-  return [...groups].map(([c, gs]) => ({...barePart(c, ...gs), glow:true as const}));
+  return parts;
 }
 
 /** Sparks falling from the fresh end of the trail: short glowing streaks, hot heads below, spread through the box. */
@@ -195,50 +256,48 @@ function scorch(s: ShapeInput): Part[] {
 }
 
 /**
- * Smoke rising off a fire: a column of soft overlapping puffs from the box's floor, widening as it rises and leaning
- * downwind (+x) to the top of the box; lit warm low down. colors: low, middle, high.
+ * Smoke rising off a fire: layered translucent crossed smoke veils rising from the box's floor, widening and bending
+ * downwind (+x) as they lift; lit warm low down, grading to pale drifting haze above. colors: low, middle, high.
  */
 function plume(s: ShapeInput, count: number): Part[] {
   const [sx, sy, sz] = s.size;
-  const n = seg(s, count, Math.max(4, Math.round(count / 2)));
-  const cols = [extra(s, 0, "#9a7462"), extra(s, 1, s.color), extra(s, 2, mix(s.color, "#c8c4be", 0.4))];
-  const groups: THREE.BufferGeometry[][] = [[], [], []];
-  // One soft lumpy column (no seams between puffs to ink), rising and bending over downwind, widening as it goes, with
-  // a few puffs breaking off its sides: a sheared column, never a cap.
-  const rMax = Math.min(sz / 2, sx / 4.5);
+  const cols = [
+    mix(extra(s, 0, "#9a7462"), "#e0a87e", 0.35),
+    mix(extra(s, 1, s.color), "#c2beb8", 0.25),
+    extra(s, 2, mix(s.color, "#d0ccc6", 0.45)),
+  ];
+  const rMax = Math.min(sz / 2, sx / 4.2);
   const salt = s.rand() * 10;
   const at = (t: number): V3 =>
-    v3(-sx / 2 + rMax + (sx - 2 * rMax) * Math.pow(t, 1.8), -sy / 2 + rMax * 0.4 + (sy - rMax * 1.4) * Math.pow(t, 0.75), 0.15 * rMax * Math.sin(salt + t * 7));
-  const radius = (t: number): number => rMax * (0.3 + 0.6 * t);
-  const sides = seg(s, 9, 6);
-  const ringAt = (t: number): V3[] => {
-    const P = at(t);
-    const T = at(Math.min(1, t + 0.01)).sub(at(Math.max(0, t - 0.01))).normalize();
-    const W = v3(0, 0, 1).cross(T).normalize();
-    const N = T.clone().cross(W).normalize();
-    const r = radius(t);
-    return Array.from({ length: sides }, (_, i) => {
-      const a = (i / sides) * Math.PI * 2;
-      const q = r * (1 + 0.2 * Math.sin(a * 2 + t * 19 + salt) * Math.cos(a * 3 - t * 11));
-      return P.clone().addScaledVector(W, Math.cos(a) * q).addScaledVector(N, Math.sin(a) * q);
-    });
+    v3(-sx / 2 + rMax + (sx - 2 * rMax) * Math.pow(t, 1.75), -sy / 2 + rMax * 0.2 + (sy - rMax * 0.8) * Math.pow(t, 0.78), 0.18 * rMax * Math.sin(salt + t * 6.5));
+  const radius = (t: number): number => rMax * (0.38 + 0.72 * t);
+  const steps = seg(s, Math.max(10, count), 7);
+  const ribbon = (t0: number, t1: number, scale: number, phase: number, drift = 0): THREE.BufferGeometry[] => {
+    const pts = (u: number): V3 => {
+      const t = t0 + (t1 - t0) * u;
+      const p = at(t);
+      if (drift) {
+        const s0 = Math.sin(u * Math.PI);
+        p.x += drift * s0 * Math.cos(phase + u * 2.4);
+        p.z += drift * s0 * Math.sin(phase * 1.4 + u * 2.6);
+      }
+      return p;
+    };
+    const w = (u: number): number => radius(t0 + (t1 - t0) * u) * scale;
+    // Aligned orthogonal planes (like cooking-smoke) keep a soft silhouette from every viewing angle.
+    return [
+      veilRibbon(pts, w, steps, salt, 0),
+      veilRibbon(pts, w, steps, salt + Math.PI / 2, 0),
+    ];
   };
-  const rings = seg(s, 13, 7);
-  const cuts = [0, 0.3, 0.7, 1];
-  for (let b = 0; b < 3; b++) {
-    const len = Math.max(2, Math.round(rings * (cuts[b + 1] - cuts[b])) + 1);
-    const ts = Array.from({ length: len }, (_, i) => cuts[b] + ((cuts[b + 1] - cuts[b]) * i) / (len - 1));
-    groups[b].push(loft(ts.map(ringAt), { start: b === 0, end: b === 2 }));
-  }
-  // Puffs breaking off: fewer low down, more up where it bends over, on the outside of the bend and downwind.
-  const puffs = Math.round(n / 2.5);
-  for (let i = 0; i < puffs; i++) {
-    const t = 0.25 + 0.75 * Math.pow((i + 0.5) / puffs, 0.8);
-    const r = radius(t) * (0.45 + s.rand() * 0.3);
-    const c = at(t).add(v3((s.rand() - 0.2) * radius(t) * 0.9, (s.rand() - 0.3) * radius(t) * 0.8, (s.rand() - 0.5) * radius(t) * 1.2));
-    groups[t < 0.3 ? 0 : t < 0.7 ? 1 : 2].push(blob(s, c, r, 0.8, 8));
-  }
-  return groups.flatMap((g, i) => (g.length ? [barePart(cols[i], ...g)] : []));
+  return [
+    veilPart(cols[0], 0.24, ...ribbon(0.0, 0.48, 0.9, salt)),
+    veilPart(cols[0], 0.12, ...ribbon(0.02, 0.54, 1.3, salt + 0.7, rMax * 0.08)),
+    veilPart(cols[1], 0.20, ...ribbon(0.20, 0.82, 1.0, salt + 0.4, rMax * 0.06)),
+    veilPart(cols[1], 0.11, ...ribbon(0.24, 0.86, 1.4, salt + 1.1, rMax * 0.11)),
+    veilPart(cols[2], 0.14, ...ribbon(0.46, 0.96, 1.05, salt + 0.8, rMax * 0.09)),
+    veilPart(cols[2], 0.08, ...ribbon(0.52, 0.98, 1.4, salt + 1.8, rMax * 0.13)),
+  ];
 }
 
 // ---------------------------------------------------------------- the truck through the fence
