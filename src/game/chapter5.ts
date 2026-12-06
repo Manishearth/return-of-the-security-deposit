@@ -261,7 +261,7 @@ const MEI10_H = toward(MEI10, ARCH10);
 const JULES10_H = toward(JULES10, [5.4,0,-3.5]);
 const REMI10_H = toward(REMI10, SHED_WINDOW);
 
-const SLIP10 = near(MARGO10, MARGO10_H, [0.43, 0.85, 0.14]);
+const SLIP10 = near(MARGO10, MARGO10_H, [0.43, 1.15, 0.14]);
 const CARD10: Vec3 = [PIP10[0] - 0.42, PIP10[1] + 0.62, PIP10[2] - 0.2];
 const LIGHTER10: Vec3 = [PIP10[0] + 0.24, PIP10[1] + 0.5, PIP10[2] - 0.28];
 
@@ -282,12 +282,13 @@ const proposal = (): Prop[] => {
   ];
 };
 
-/** Teal's offered notice has just left her right fingertips; the free hand goes to her mouth. */
+/** Teal holds the notice slip in her right hand by its top edge; her free left hand goes to her mouth. */
 const margoAndMei = (): Prop[] => [
   ...arm("teal-mouth", near(MARGO10,MARGO10_H,[0,1.38,-.22]),near(MARGO10,MARGO10_H,[.055,1.51,.07]),TEAL,4,handOf("teal","left")),
-  ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.25, 0.14]), TEAL, 5, handOf("teal", "right")),
+  ...arm("margo10-right", near(MARGO10, MARGO10_H, [0.0, 1.38, 0.22]), near(MARGO10, MARGO10_H, [0.43, 1.29, 0.14]), TEAL, 5, handOf("teal", "right")),
   at("notice-slip", SLIP10, [0.21, 0.29, 0.006], PAPER, {
-    turn: 15, cant: 24, oneSide: true, shape: "slab", enlarge: {with:"teal"},
+    turn: 26, cant: 8, oneSide: true, shape: "slab", enlarge: { with: "teal" },
+    heldBy: [{ figure: "teal", side: "right" }],
     text: "NOTICE TO VACATE\nRECEIVED\nBACKBEAT\nPROPERTIES LLC\nREASON FOR LEAVING:\nHIS TUESDAYS",
   }),
 ];
@@ -349,7 +350,7 @@ export const m10: Moment = {
   rooms: HOUSE_HATCH,
   vantages: vantages([
     ["lawn", [5.4, 1.6, -3.5], [2.8, 1.65, -8.3]],
-    ["slip", [3.85, 1.6, -7.2], SLIP10],
+    ["slip", [4.15, 1.48, -5.2], SLIP10],
     ["arch", [4.7, 1.6, -4.3], [4.2, 1.5, -7.5]],
     ["shed", [-1.1, 1.6, -8.3], SHED_WINDOW],
     ["back", [2.1, 1.6, -10.6], [PIP10[0], PIP10[1] - 0.6, PIP10[2]]],
