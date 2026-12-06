@@ -7,7 +7,7 @@
 import type { Id } from "./types";
 
 /** How a reply's paper looks: a class of the sheet (src/style.css, .f-letter.<paper>). */
-export type Paper = "postcard" | "notepad" | "rota" | "lined" | "estimate" | "sketch" | "headed";
+export type Paper = "postcard" | "notepad" | "rota" | "lined" | "letterhead" | "sketch" | "headed";
 
 /** One block of a reply: a paragraph, or a line someone signed (set to the right). */
 export type Block = string | { sign: string } | { ps: string };
@@ -102,7 +102,7 @@ export const REPLIES: Reply[] = [
     // The guest's two items are charged to the tenant who let him in. Their letter leaves those to his.
     items: ["m2", "m11", "m4", "m10"],
     host: "jules",
-    paper: "estimate",
+    paper: "letterhead",
     sheet: "Woodworks letterhead, a second name added by hand",
     heading: "LINDQVIST ^& Abernathy^\nWOODWORKS",
     text: [
