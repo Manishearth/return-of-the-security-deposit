@@ -142,7 +142,7 @@ export class Finale {
     const rows = r.items.map((id) => {
       const it = all.find((i) => i.id === id);
       // A tenant's own item is charged to that tenant; the pet's, to whoever keeps it.
-      const who = !it ? "" : r.from.includes(it.cause) ? this.name(it.cause) : it.cause === PET && r.keeper ? `${this.name(r.keeper)}, for the pet` : it.cause === GUEST && r.host ? `${this.name(r.host)}, for the guest` : "";
+      const who = !it ? "" : r.from.includes(it.cause) ? this.name(it.cause) : it.cause === PET && r.keeper ? `${this.name(r.keeper)}, for the pet` : it.cause === GUEST && r.host ? `${this.name(r.host)}, for the unauthorized occupant` : "";
       return `<li><span class="typed f-no">Item ${esc(itemNo(this.game, id))}</span><span class="typed f-what">${esc(it?.item ?? id)}</span><span class="f-less">less ${esc(who)}</span></li>`;
     }).join("");
     // Nobody off the lease is sent a statement: such a reply is shown on its own.
