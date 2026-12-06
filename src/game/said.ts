@@ -89,10 +89,9 @@ export const SAID: Record<Id, string[]> = {
     "“…Well. That was the fence.”",
   ],
   m12: [
-    "“Watch the loose end, I just cast it off. You’re shivering.”",
-    "“Hey, that’s mine! You’re not seriously putting it on her?!”",
-    "“Here. Have the ring back.”",
-    "“Sorry, babe. Take these too. I can’t wear them.”",
+    "“You’re shivering. Here, the scarf’s just off the needles.” “That scarf was for ME!”",
+    "“And you can have your ring back.”",
+    "“Your beads too, babe. Sorry. I can’t wear them now.”",
     "“Careful, the door’s right behind y—”",
   ],
   m13: [
