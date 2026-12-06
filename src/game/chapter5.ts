@@ -936,7 +936,7 @@ const REMI12_H = toward(REMI12, KEMI12);
 const JOHANNE12: Vec3 = [2.24, 0, 1.96];
 const JOHANNE12_H = toward(JOHANNE12, KEMI12);
 // On Johanne's south-east side, cleanly visible to the right of Remi and within natural reach of the scarf's loose end.
-const THEO12: Vec3 = [2.42, 0, 2.98];
+const THEO12: Vec3 = [2.28, 0, 2.82];
 const MARGO12: Vec3 = [-0.9, 0, 1.9];
 const ARCH12: Vec3 = [-2.0, 0.03, 4.1];
 const MARGO12_H = toward(MARGO12, ARCH12);
@@ -958,7 +958,7 @@ const JOHANNE12_FACE = JOHANNE12_H;
 /** Johanne's extended left hand holding the clay-bead necklace out toward Kemi, clearly above and left of Remi's ring hand. */
 const JOHANNE_LEFT_HAND = near(JOHANNE12, JOHANNE12_FACE, [0.54, 1.30, -0.16]);
 /** The finished end of the scarf, pulled out south of Johanne to where it shows past Remi from the corner. */
-const SCARF_TAIL: Vec3 = [2.0, 1.0, 2.8];
+const SCARF_TAIL: Vec3 = [1.9, 1.0, 2.5];
 /** Theo's fist, closed on the top of the scarf's knitted-die end, holding it up at chest height. */
 const SCARF_FOOT = 0.84;
 const SCARF_PANEL = 0.3;

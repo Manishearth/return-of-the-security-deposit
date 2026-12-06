@@ -352,8 +352,8 @@ const spots: DamageSpot[] = [
   { item: "m11", focus: [8.8, 0.05, -7.7], stand: [5.28, 0, -10], look: [9.2, 1.4, -8.16] },
   // North-west of the table corner, looking across the two chilli pots toward the north-east group: Kemi recoiling into
   // the glazed door on the left, Remi's bare ring hand and Johanne's clay-bead hand extended toward her in the middle,
-  // and Remi winding the olive scarf while Theo grabs its knitted-die end cleanly separated on the right.
-  { item: "m12", focus: [2.07, 1.3, 0.56], look: [1.94, 1.06, 1.54], stand: [-0.14, 0, 1.24] },
+  // and on the right the olive scarf pulled taut from her neck to Theo's fist, its knitted-die end hanging from it.
+  { item: "m12", focus: [2.07, 1.3, 0.56], look: [2.0, 1.06, 1.78], stand: [-0.14, 0, 1.24] },
   { item: "m13", focus: [9.3, 0.3, 13.9], look: [9.6, 0.8, 16.2], stand: [7.9, 0, 15.3] },
   { item: "m14", focus: [0.9, y(1.5), 1.45], stand: [0.9, BASEMENT, 0.2] },
 ];
