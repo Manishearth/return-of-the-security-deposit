@@ -327,7 +327,7 @@ const dressing: Prop[] = [
 /** Where each item is, where to look on arriving in its moment, and where to stand when arriving from the clipboard. */
 const spots: DamageSpot[] = [
   // From the porch threshold: the bunched doormat and caught foot at the bottom, the stumbling lurch and wall gouge in one view.
-  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.68, 0.92, 8.65], stand: [4.38, 0, 10.65] },
+  { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.65, 0.92, 8.65], stand: [3.92, 0, 10.48] },
   // From the hall: full view of Jules holding the wardrobe shut, Bart uncropped sawing the head, and the acorn toolbox.
   { item: "m2", focus: [3.075, 2.13, 7.09], stand: [4.38, 0, 4.95], look: [3.35, 1.44, 6.82] },
   // From the west end of the table, lifted so the torn ceiling rose, taut cord, whacked lamp, orb staff, and seated players all read in one view.
