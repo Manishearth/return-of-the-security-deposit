@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { barePart, block, extra, lathe, part, ring, rod, roundBox, seg, torus, tube, v3, type Part, type Shape, type ShapeInput } from "./model";
+import { barePart, block, extra, lathe, part, ring, rod, roundBox, seg, torus, tube, v3, veilPart, type Part, type Shape, type ShapeInput } from "./model";
 
 // Things on the game-night table: character sheets, party notes, the ceiling rose and lamp.
 
@@ -267,5 +267,56 @@ export const TABLE: Record<string, Shape> = {
       pts.push(v3(Math.cos(a) * r, -Y / 2 + 0.008 + k * (Y - 0.016), Math.sin(a) * r * 0.9));
     }
     return [part(extra(s, 0, CORD), tube(pts, 0.0075, 6, steps))];
+  },
+
+  /**
+   * A wizard's staff along y (butt at -y, orb head at +y): gently tapered carved wooden shaft (`color`), dark leather
+   * grip wrap around the upper-middle (~62% up), brass collar, four curved wooden prongs cradling a faceted crystal orb
+   * (colors[0]) with a soft layer-1 glow aura.
+   */
+  "wizard-staff": (s) => {
+    const [, Y] = s.size;
+    const n = seg(s, 8, 6);
+    const headBase = Y / 2 - 0.19;
+    const orbY = Y / 2 - 0.075;
+    const orbR = 0.058;
+    // Slightly organic gnarled wooden shaft tapering gently from butt to collar.
+    const shaftPts = [
+      v3(0, -Y / 2, 0),
+      v3(0.004, -Y * 0.22, -0.003),
+      v3(-0.003, Y * 0.06, 0.004),
+      v3(0.003, Y * 0.25, -0.002),
+      v3(0, headBase, 0),
+    ];
+    const shaft = tube(shaftPts, 0.017, n, seg(s, 14, 8));
+    const buttCap = rod(v3(0, -Y / 2 - 0.005, 0), v3(0, -Y / 2 + 0.03, 0), 0.015, 0.017, n);
+    // Leather grip wrap around the upper-middle (~58%–70% up from butt) where a standing wizard holds a staff.
+    const grip = rod(v3(0, Y * 0.05, 0), v3(0, Y * 0.21, 0), 0.021, 0.021, n);
+    // Turned brass ferrule & ring below the wooden prongs.
+    const collar = rod(v3(0, headBase - 0.025, 0), v3(0, headBase + 0.015, 0), 0.022, 0.026, n);
+    const ringBand = torus(0.026, 0.005, n, 4).rotateX(Math.PI / 2).translate(0, headBase + 0.012, 0);
+    // Four carved wooden claw prongs curving out around the crystal orb and curling slightly inward at the tips.
+    const prongs: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      prongs.push(tube([
+        v3(ca * 0.018, headBase + 0.008, sa * 0.018),
+        v3(ca * 0.064, orbY - 0.032, sa * 0.064),
+        v3(ca * 0.074, orbY + 0.012, sa * 0.074),
+        v3(ca * 0.052, orbY + 0.056, sa * 0.052),
+      ], 0.009, 5, seg(s, 8, 5)));
+    }
+    const orb = new THREE.IcosahedronGeometry(orbR, s.detail < 1 ? 0 : 1).translate(0, orbY, 0);
+    const aura = new THREE.IcosahedronGeometry(orbR * 1.48, 1).translate(0, orbY, 0);
+    const orbColor = extra(s, 0, "#7cd8ec");
+    return [
+      part(s.color, shaft, ...prongs),
+      part("#402818", grip, buttCap),
+      part("#c9a54a", collar, ringBand),
+      part(orbColor, orb),
+      veilPart("#c2f2ff", 0.26, aura),
+    ];
   },
 };

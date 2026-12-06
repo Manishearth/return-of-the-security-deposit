@@ -54,11 +54,14 @@ export const EARLY: PoseTable = {
     grey: { floor: "up", lean: 14, head: -4, yaw: -70, roll: -6, arms: [HUG, HUG] },
   },
   g1: {
-    // On his chair, knees bent, both arms flung up: the left straight up a little forward, the lamp's flex wound round
-    // that wrist (in the data), the right up and out; head thrown back and turned up to the lamp and the torn rose.
+    // On his chair, knees slightly bent, caught mid-wizard-flourish: left hand raised forward gripping the wizard's
+    // staff at its upper-middle leather wrap as its orb whacks the lamp sideways, right arm thrown wide in theatrical
+    // casting; head tipped up in alarm at the swinging lamp and tearing ceiling rose.
     olive: {
-      knees: 16, head: 40, yaw: 18, lean: -6, tilt: { back: 5 }, arms: [FLUNG, FLUNG],
-      reach: [[0.74, 2.20, 2.22], null], pole: [[1, -0.4, 0.2], null],
+      knees: 12, head: 34, yaw: -22, lean: 6, spine: [{ bend: 4 }, { bend: -6 }],
+      arms: [FLUNG, { fwd: 38, out: 62, elbow: 22, turn: -15 }],
+      reach: [[0.74, 2.02, 2.34], null], pole: [[0.8, -0.7, 0.2], null],
+      handShape: ["grip", "open"],
     },
     pink: { head: 25, arms: [{...KNIT,fwd:60}, {...KNIT,fwd:60}] },
     stripes: { head: 30, lean: -12, arms: [TABLE, TABLE] },

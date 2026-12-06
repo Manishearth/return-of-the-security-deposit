@@ -330,7 +330,8 @@ const spots: DamageSpot[] = [
   { item: "m1", focus: [3.06, 0.85, 8.75], look: [3.68, 0.92, 8.65], stand: [4.38, 0, 10.65] },
   // From the hall: full view of Jules holding the wardrobe shut, Bart uncropped sawing the head, and the acorn toolbox.
   { item: "m2", focus: [3.075, 2.13, 7.09], stand: [4.38, 0, 4.95], look: [3.35, 1.44, 6.82] },
-  { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
+  // From the west end of the table, lifted so the torn ceiling rose, taut cord, whacked lamp, orb staff, and seated players all read in one view.
+  { item: "g1", focus: [0.5, 2.6, 2.75], stand: [-1.75, 0, 3.3], look: [0.5, 1.48, 2.58] },
   { item: "g2", focus: [1.0, 0.76, 2.9], stand: [-1.75, 0, 3.3], look: [.5,.8,2.6] },
   { item: "m3", focus: [0.16, 0.0, -1.3], stand: [.9, 0, .2], look: [-.04,.6,-1.3] },
   { item: "m4", focus: [-1.7, 0.9, -1.2], stand: [-.6,0,-.3], look: [-1.712,.95,-1.78] },

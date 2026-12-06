@@ -506,14 +506,15 @@ const gameVantages = vantages([
 ]);
 
 /**
- * G1's lamp: where the flex leaves the torn rose's grip (shapes/table.ts "rose-torn" in its box), the raised wrist it
- * is wound round, and the shade swinging under the wrist on 15 cm of flex, tipped 30 degrees to the wrist.
+ * G1's lamp and wizard staff: Theo stands on his chair mid-flourish, gripping his orb-topped wizard's staff at its
+ * upper-middle leather wrap; the glowing orb head has whacked the pendant drum shade hard sideways (+x), snapping
+ * the black flex dead-taut diagonally from the torn ceiling rose to the swinging shade.
  */
-const G1_LAMP: { grip: Vec3; wrist: Vec3; top: Vec3; at: Vec3 } = {
-  grip: [0.5, 2.692, 2.676],
-  wrist: [0.745, 2.155, 2.21],
-  top: [0.745, 1.995, 2.3],
-  at: [0.745, 1.908, 2.35],
+const G1_LAMP: { grip: Vec3; top: Vec3; at: Vec3; staff: Vec3 } = {
+  grip: [0.54, 2.695, 2.75],
+  top: [1.10, 2.30, 2.84],
+  at: [1.20, 2.16, 2.84],
+  staff: [0.672, 1.934, 2.217],
 };
 
 const g1: Moment = {
@@ -542,22 +543,22 @@ const g1: Moment = {
     // cracks running out from it across the plaster. (Both just under the ceiling, which sits a hair below 2.8.)
     b("ceiling-hole", [0.28, 2.785, 2.53], [0.72, 2.793, 2.97], "#2a221c", { shape: "hole" }),
     b("ceiling-crack", [0.0, 2.789, 2.35], [1.0, 2.792, 3.15], "#7a6a5a", { shape: "crack" }),
-    b("ceiling-rose", [0.415, 2.64, 2.665], [0.585, 2.8, 2.835], "#ddd6c8", { shape: "rose-torn" }),
-    // The flex, taut on the diagonal from the rose to his raised wrist, wound round it, then down to the lamp swinging
-    // under it: pulled off plumb towards him and tipped.
-    // His improvised staff has snagged the pendant flex. The bowed loose flex
-    // still loops round his wrist, but the long pole supplies the missing reach.
-    ...strung(chain("game-staff", [0.85, 1.84, 1.87], [0.55, 2.77, 2.88], 12, 0.035, ["#987247"]), { profile: "round", width: 0.035 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
-    ...strung(chain("lamp-cord", G1_LAMP.grip, [0.745, 2.18, 2.245], 12, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p, i): Prop => ({ ...p, position: [p.position[0] - 0.13 * Math.sin(i / 11 * Math.PI), p.position[1] - 0.12 * Math.sin(i / 11 * Math.PI), p.position[2]], enlarge: "stretch" })),
-    at("lamp-coil", G1_LAMP.wrist, [0.07, 0.06, 0.07], INK, { shape: "cord-coil", solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }] }),
+    b("ceiling-rose", [0.415, 2.64, 2.665], [0.585, 2.8, 2.835], "#ddd6c8", { shape: "rose-torn", turn: -90 }),
+    // Theo's carved wizard's staff with glowing crystal orb head, held comfortably around its upper-middle leather wrap
+    // by his left hand as his sweeping flourish whacks the pendant lamp shade hard to the east (+x).
+    at("game-staff", G1_LAMP.staff, [0.16, 1.40, 0.16], "#7d5432", {
+      shape: "wizard-staff", shapeColors: ["#7cd8ec"], turn: 61, cant: -58.5,
+      solid: false, enlarge: { with: "olive" }, heldBy: [{ figure: "olive", side: "left" }],
+    }),
+    // Taut black pendant flex yanked diagonally from the torn ceiling rose straight to the top of the swinging shade.
+    ...strung(chain("lamp-cord", G1_LAMP.grip, G1_LAMP.top, 8, 0.016, [INK]), { profile: "round", width: 0.015 }).map((p): Prop => ({ ...p, enlarge: "stretch" })),
     // The candle the game is lit by, standing where the cat will find it in the next moment.
     b("candle-holder", [1.07, TABLE.top, 2.84], [1.21, TABLE.top + 0.02, 2.98], "#8d8f8c", { shape: "candle-holder" }),
     b("candle-stick", [1.115, TABLE.top + 0.02, 2.885], [1.165, TABLE.top + 0.22, 2.935], "#faf6ec", { shape: "candle-upright" }),
     b("candle-lit", [1.125, TABLE.top + 0.225, 2.895], [1.155, TABLE.top + 0.29, 2.925], "#f2a02c", { shape: "flame", solid: false }),
-    ...strung(chain("lamp-flex", [0.745, 2.13, 2.225], G1_LAMP.top, 5, 0.025, [INK]), { profile: "round", width: 0.016 }).map((p): Prop => ({ ...p, enlarge: { with: "olive" } })),
     at("lamp", G1_LAMP.at, [0.26, 0.2, 0.26], "#e6d7a8", { covered: true, enlarge: { with: "olive" } }),
-    // The lamp drawn as a cream fabric drum tipped 30 degrees, its top towards him (which the flex hangs from).
-    at("lamp-drum", G1_LAMP.at, [0.34, 0.343, 0.394], "#f3e7c4", { shape: "shade-tilt", solid: false, enlarge: { with: "olive" } }),
+    // The knocked-sideways cream drum shade, its top yanked back towards the rose and its bottom flying east (+x).
+    at("lamp-drum", G1_LAMP.at, [0.34, 0.343, 0.394], "#f3e7c4", { shape: "shade-tilt", turn: -90, solid: false, enlarge: { with: "olive" } }),
     // Plaster falling from the hole on to the table.
     ...([[0.46, 2.62, 2.8, 0.07], [0.58, 2.42, 2.7, 0.05], [0.4, 2.2, 2.86, 0.08], [0.55, 1.95, 2.76, 0.045], [0.62, 1.62, 2.84, 0.06], [0.44, 1.38, 2.92, 0.05], [0.56, 1.12, 2.86, 0.04], [0.38, 2.5, 2.7, 0.035]] as const)
       .map(([x, y, z, s], i) => at(`plaster-fall-${i}`, [x, y, z], [s, s * 0.6, s * 0.8], "#e6dfd0", { turn: i * 50, shape: "plaster-chunk", solid: false, enlarge: { with: "olive" } })),
